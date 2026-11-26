@@ -1,0 +1,140 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Finance Agent read-only tool contracts",
+  "description": "Bounded contracts for the initial D365 Finance vendor invoice scenario.",
+  "type": "object",
+  "required": ["tools"],
+  "properties": {
+    "tools": {
+      "type": "array",
+      "items": {
+        "oneOf": [
+          { "$ref": "#/definitions/getOverdueVendorInvoices" },
+          { "$ref": "#/definitions/summarizeVendorBalances" }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 2
+    }
+  },
+  "definitions": {
+    "commonResponse": {
+      "type": "object",
+      "required": ["correlationId", "sourceSystem", "dataAreaId", "retrievedAtUtc", "isComplete"],
+      "properties": {
+        "correlationId": { "type": "string", "minLength": 1 },
+        "sourceSystem": { "const": "D365 Finance" },
+        "dataAreaId": { "type": "string", "pattern": "^[A-Za-z0-9]{1,5}$" },
+        "retrievedAtUtc": { "type": "string", "format": "date-time" },
+        "isComplete": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    },
+    "company": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9]{1,5}$",
+      "description": "Explicit permitted D365 Finance legal entity; wildcard values are not allowed."
+    },
+    "date": { "type": "string", "format": "date" },
+    "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "getOverdueVendorInvoices": {
+      "type": "object",
+      "required": ["name", "input", "output"],
+      "properties": {
+        "name": { "const": "getOverdueVendorInvoices" },
+        "input": {
+          "type": "object",
+          "required": ["dataAreaId", "asOfDate", "minimumOutstandingAmount", "currencyCode", "pageSize"],
+          "properties": {
+            "dataAreaId": { "$ref": "#/definitions/company" },
+            "asOfDate": { "$ref": "#/definitions/date" },
+            "minimumOutstandingAmount": { "type": "number", "exclusiveMinimum": 0 },
+            "currencyCode": { "$ref": "#/definitions/currency" },
+            "vendorAccount": { "type": ["string", "null"], "maxLength": 40 },
+            "pageSize": { "type": "integer", "minimum": 1, "maximum": 100 },
+            "continuationToken": { "type": ["string", "null"], "maxLength": 2048 }
+          },
+          "additionalProperties": false
+        },
+        "output": {
+          "allOf": [
+            { "$ref": "#/definitions/commonResponse" },
+            {
+              "type": "object",
+              "required": ["items", "continuationToken"],
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["vendorAccount", "vendorName", "invoiceNumber", "invoiceDate", "dueDate", "currencyCode", "outstandingAmount", "status"],
+                    "properties": {
+                      "vendorAccount": { "type": "string" },
+                      "vendorName": { "type": "string" },
+                      "invoiceNumber": { "type": "string" },
+                      "invoiceDate": { "$ref": "#/definitions/date" },
+                      "dueDate": { "$ref": "#/definitions/date" },
+                      "currencyCode": { "$ref": "#/definitions/currency" },
+                      "outstandingAmount": { "type": "number", "exclusiveMinimum": 0 },
+                      "status": { "const": "Open" }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "continuationToken": { "type": ["string", "null"] }
+              }
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
+    "summarizeVendorBalances": {
+      "type": "object",
+      "required": ["name", "input", "output"],
+      "properties": {
+        "name": { "const": "summarizeVendorBalances" },
+        "input": {
+          "type": "object",
+          "required": ["dataAreaId", "asOfDate", "currencyCode", "top"],
+          "properties": {
+            "dataAreaId": { "$ref": "#/definitions/company" },
+            "asOfDate": { "$ref": "#/definitions/date" },
+            "currencyCode": { "$ref": "#/definitions/currency" },
+            "vendorAccounts": { "type": "array", "maxItems": 100, "items": { "type": "string", "maxLength": 40 } },
+            "top": { "type": "integer", "minimum": 1, "maximum": 100 }
+          },
+          "additionalProperties": false
+        },
+        "output": {
+          "allOf": [
+            { "$ref": "#/definitions/commonResponse" },
+            {
+              "type": "object",
+              "required": ["items"],
+              "properties": {
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "required": ["vendorAccount", "vendorName", "currencyCode", "outstandingAmount", "invoiceCount", "rank"],
+                    "properties": {
+                      "vendorAccount": { "type": "string" },
+                      "vendorName": { "type": "string" },
+                      "currencyCode": { "$ref": "#/definitions/currency" },
+                      "outstandingAmount": { "type": "number", "minimum": 0 },
+                      "invoiceCount": { "type": "integer", "minimum": 0 },
+                      "rank": { "type": "integer", "minimum": 1 }
+                    },
+                    "additionalProperties": false
+                  }
+                }
+              }
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    }
+  }
+}

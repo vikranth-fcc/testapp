@@ -1,0 +1,57 @@
+# Integration Services
+
+## Principles
+
+Use standard D365 Data Entities, OData, business events, Dual-write, and DMF before custom APIs. Use Azure Integration Services for orchestration, transformation, routing, retries, monitoring, and dead-letter handling. D365 is the system of record for ERP transactions. Integrations never write directly to the database.
+
+## Patterns
+
+| Need | Preferred pattern | Avoid |
+|---|---|---|
+| Interactive read/write | OData on a Data Entity, or a custom service | Unbounded `$filter` from callers; reads across companies without `dataAreaId` |
+| Bulk or scheduled movement | DMF package, Recurring Integrations, or the Package REST API | OData for more than a few thousand records |
+| Dataverse synchronization | Dual-write where supported | Custom bidirectional sync jobs |
+| Event notification | Business events → Service Bus / Event Grid | Polling tables on a timer |
+| Complex orchestration | Logic Apps, Functions, API Management, Service Bus | Orchestration logic inside X++ |
+| AI agent access | Typed read-only tools behind a custom connector and API (see the Finance Agent below) | Giving the model raw OData, entity names, or SQL |
+
+## Interface catalog
+
+Every interface needs an entry here before it goes to UAT.
+
+| ID | Interface | Direction | Pattern | Frequency | Auth | Owner | Status |
+|---|---|---|---|---|---|---|---|
+| INT-001 | Finance Agent: overdue vendor invoices | D365 → Agent | Custom connector → API → OData | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Designed, not built |
+| INT-002 | Finance Agent: vendor balance summary | D365 → Agent | Custom connector → API → OData | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Designed, not built |
+
+No other interfaces have been confirmed. The candidate external systems listed in [architecture.md](../architecture.md#external-systems) need discovery.
+
+## Interface specification template
+
+Each interface entry must state:
+
+| Attribute | Description |
+|---|---|
+| Contract | Schema or entity, with a version (for example `finance-agent/tool-contracts.json`) |
+| Authentication | Identity type (delegated / managed identity / app), scope, and where the secret is stored |
+| Frequency & volume | Calls per day, peak, and record counts |
+| SLA | Latency and availability targets |
+| Idempotency key | The field or fields that make a retry safe |
+| Retry policy | Retryable errors, number of attempts, backoff, and dead-letter destination |
+| Reconciliation | How source and target counts and totals are compared, and how often |
+| Monitoring & alerts | Metrics, thresholds, and the alert recipient |
+| Data classification | Highest classification carried, and masking outside production |
+| Failure handling | What the user or operator sees, and how to replay |
+
+## Finance Agent integration rules
+
+- Expose only the operations defined in `finance-agent/tool-contracts.json`.
+- The API builds every OData query from validated parameters. Callers never supply filters, entities, or fields.
+- Always filter by a single explicit `dataAreaId`. Page with a maximum of 100 records.
+- Pass the `correlationId` end to end: agent → connector → API → D365 logs.
+- Handle D365 throttling (HTTP 429) with `Retry-After` and exponential backoff. Surface `UPSTREAM_UNAVAILABLE` once retries are exhausted.
+- See [technical-design.md](../technical-design.md#3-api-design) for the processing pipeline and error mapping.
+
+## General rules
+
+Use managed identity and Key Vault where supported. Never silently discard failed messages. Version contracts, and keep the previous version running until every consumer has migrated. Test each interface for duplicates, out-of-order delivery, partial failure, and replay.

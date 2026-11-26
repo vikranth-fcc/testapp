@@ -1,0 +1,37 @@
+# Finance Module
+
+## Processes
+
+General ledger, chart of accounts, financial dimensions, journals, allocations, period close, accounts payable, accounts receivable, fixed assets, budgeting, cash and bank management, tax, settlements, and financial reporting.
+
+## Key tables
+
+Representative standard tables include `Ledger`, `MainAccount`, `DimensionAttributeValueCombination`, `GeneralJournalEntry`, `GeneralJournalAccountEntry`, `CustTable`, `VendTable`, `CustTrans`, `VendTrans`, `AssetTable`, `BankAccountTable`, and `BudgetTransactionLine`. Confirm exact usage and custom extensions in metadata.
+
+## Data entities
+
+Use standard entities for customers, vendors, journals, ledger accounts, financial dimensions, fixed assets, bank accounts, invoices, and budget transactions where available. Extend or create entities only when the standard contract cannot meet the requirement.
+
+## Forms
+
+Representative areas include general journals, trial balance, vendor and customer transactions, free-text invoices, purchase and sales invoices, fixed assets, bank reconciliation, budgeting, and financial reports.
+
+## Batch jobs
+
+Period close, settlements, payment proposals, interest and aging, currency revaluation, bank statement processing, allocations, asset depreciation, and budget processes should be scheduled through supported batch patterns.
+
+## Integrations
+
+Banks, payment services, tax providers, payroll, reporting platforms, Dataverse, and external billing are common dependencies. Define reconciliation, acknowledgements, retry, and duplicate handling for each interface.
+
+## Security roles
+
+Use least-privilege duties for general ledger, AP, AR, fixed assets, budgeting, cash and bank, and financial reporting. Apply segregation of duties for vendor maintenance, payment preparation, approval, and posting.
+
+## Extension opportunities
+
+Table and form extensions, posting validation, workflow events, dimension defaults, delegates, Chain of Command, custom financial reports, and Data Entity extensions.
+
+## Common customization patterns
+
+Prefer configuration, workflows, posting profiles, number sequences, financial dimensions, and standard inquiry/reporting before custom code. Avoid replacing posting logic or writing directly to transaction tables.

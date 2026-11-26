@@ -1,0 +1,161 @@
+# Finance Agent Read-Only Tool Contracts
+
+These contracts define the first implementation boundary for the finance agent. They are read-only and must be backed by approved D365 Finance data entities, OData endpoints, REST APIs, custom services, or Azure integration workflows.
+
+## Common contract rules
+
+All tools must:
+
+- Authenticate the caller with Microsoft Entra ID and OAuth 2.0.
+- Enforce D365 Finance roles, duties, privileges, and company access.
+- Require an explicit `dataAreaId` or resolve it from the authenticated user's permitted context; never accept an unrestricted company wildcard.
+- Apply server-side validation for dates, amounts, currencies, statuses, page size, and result limits.
+- Return a `correlationId`, `sourceSystem`, `dataAreaId`, `retrievedAtUtc`, and `isComplete` value.
+- Return only fields required by the tool contract.
+- Never accept arbitrary SQL, OData filters, table names, endpoints, or field names from the model.
+- Return structured errors without credentials, tokens, payment details, or unnecessary personal data.
+
+## `getOverdueVendorInvoices`
+
+Find open vendor invoices whose due date is before the requested effective date.
+
+### Input
+
+```json
+{
+  "dataAreaId": "USMF",
+  "asOfDate": "2025-01-31",
+  "minimumOutstandingAmount": 100000,
+  "currencyCode": "INR",
+  "vendorAccount": null,
+  "pageSize": 100,
+  "continuationToken": null
+}
+```
+
+### Output
+
+```json
+{
+  "correlationId": "correlation-id",
+  "sourceSystem": "D365 Finance",
+  "dataAreaId": "USMF",
+  "retrievedAtUtc": "2025-01-31T12:00:00Z",
+  "isComplete": true,
+  "items": [
+    {
+      "vendorAccount": "V-1001",
+      "vendorName": "Example Vendor",
+      "invoiceNumber": "INV-10001",
+      "invoiceDate": "2024-12-01",
+      "dueDate": "2025-01-01",
+      "currencyCode": "INR",
+      "outstandingAmount": 125000,
+      "status": "Open"
+    }
+  ],
+  "continuationToken": null
+}
+```
+
+## `summarizeVendorBalances`
+
+Aggregate open vendor balances by vendor for a permitted company and date context.
+
+### Input
+
+```json
+{
+  "dataAreaId": "USMF",
+  "asOfDate": "2025-01-31",
+  "currencyCode": "INR",
+  "vendorAccounts": [],
+  "top": 5
+}
+```
+
+### Output
+
+```json
+{
+  "correlationId": "correlation-id",
+  "sourceSystem": "D365 Finance",
+  "dataAreaId": "USMF",
+  "retrievedAtUtc": "2025-01-31T12:00:00Z",
+  "isComplete": true,
+  "items": [
+    {
+      "vendorAccount": "V-1001",
+      "vendorName": "Example Vendor",
+      "currencyCode": "INR",
+      "outstandingAmount": 325000,
+      "invoiceCount": 4,
+      "rank": 1
+    }
+  ]
+}
+```
+
+## `getVendorTransactions`
+
+Retrieve authorized vendor transaction details for investigation and reconciliation.
+
+Required filters are `dataAreaId`, `fromDate`, `toDate`, and at least one bounded vendor, document, status, or transaction-type filter. Unbounded requests must be rejected or aggregated.
+
+## `getLedgerTransactions`
+
+Retrieve authorized general-ledger transaction details for a bounded company, period, main-account scope, financial dimension scope, or document reference. The tool must not expose unrestricted ledger data.
+
+## `getExpenseSummary`
+
+Return aggregated expense information for a bounded company, period, currency, account or dimension scope. The output must identify the aggregation basis and must not expose individual sensitive transactions unless a separate authorized tool is used.
+
+## `getFinancialCloseStatus`
+
+Return the status of configured close activities for a permitted company and accounting period, including incomplete tasks, owners where authorized, due dates, and blocking exceptions.
+
+## `getReconciliationExceptions`
+
+Return unresolved finance integration or reconciliation exceptions for a bounded company and date range. Include source reference, exception category, status, age, and remediation state where authorized.
+
+## Error contract
+
+```json
+{
+  "correlationId": "correlation-id",
+  "code": "AUTHORIZATION_DENIED",
+  "message": "The requested company or data is not available to this user.",
+  "retryable": false
+}
+```
+
+Supported error categories include:
+
+- `AUTHENTICATION_REQUIRED`
+- `AUTHORIZATION_DENIED`
+- `INVALID_PARAMETER`
+- `COMPANY_CONTEXT_REQUIRED`
+- `RESULT_LIMIT_EXCEEDED`
+- `D365_VALIDATION_FAILED`
+- `UPSTREAM_UNAVAILABLE`
+- `TIMEOUT`
+- `INCOMPLETE_DATA`
+
+## Agent orchestration rules
+
+1. Resolve the authenticated user and permitted company context.
+2. Classify the request as read-only inquiry, analysis, recommendation, or transaction.
+3. Ask for missing company, period, date, currency, or amount criteria.
+4. Select exactly the approved tool matching the business intent.
+5. Validate tool inputs before invocation.
+6. Use only returned records for calculations and rankings.
+7. Treat `isComplete: false` or a continuation token as incomplete evidence and retrieve or disclose the limitation.
+8. Present source context, filters, facts, calculations, and recommendations separately.
+9. Never call write operations; no write tools are defined in this initial release.
+10. Record the request, tool, correlation ID, outcome, and escalation state in the audit system.
+
+## Implementation status
+
+- Contract status: defined for read-only phase.
+- Backend status: not connected in this repository.
+- Required next step: map each contract to confirmed D365 Finance entities or services and implement the integration layer with security, monitoring, and test evidence.

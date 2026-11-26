@@ -1,0 +1,139 @@
+# Solution Architecture
+
+> Repository baseline (verified 2026-11-26): the repository contains one X++ project, `testapp/testapp.rnrproj`, for model **`FCC_KFASCustomization`** (USR layer). The project has **no X++ objects yet**. The only implementation artifact is `finance-agent/tool-contracts.json`. Items still marked **TBD** need confirmation from the deployed Finance & Operations environments, LCS, and source control.
+
+## Repository inventory
+
+| Item | Current state |
+|---|---|
+| Solution | `testapp.sln` (Visual Studio 17.14) |
+| X++ project | `testapp/testapp.rnrproj`: model `FCC_KFASCustomization`, USR layer, .NET Framework 4.6, Dynamics build tasks 17.0 |
+| Build settings | Cross-references on; App Checker rules off; DB sync in build off; online deploy off |
+| X++ objects | None (no classes, tables, forms, data entities, or extensions) |
+| Integration artifacts | `finance-agent/tool-contracts.json` (JSON Schema for two read-only Finance Agent tools) |
+| Not in repository | Finance Agent API, Azure Function, custom connector, Copilot Studio export |
+
+## Solution overview
+
+The target solution is a Microsoft Dynamics 365 Finance & Operations implementation supporting finance, procurement, inventory, sales, production, and human resources processes. The platform should remain the system of record for ERP transactions, with extensions and integrations implemented through supported platform patterns.
+
+## Business objectives
+
+- Standardize and control end-to-end ERP processes.
+- Improve financial close, operational visibility, and auditability.
+- Reduce manual data entry through automation and integrations.
+- Provide governed master data and reliable reporting.
+- Deliver extensibility without overlayering or blocking platform updates.
+
+## D365 modules
+
+| Area | Expected capability | Status |
+|---|---|---|
+| Finance | General ledger, AP, AR, fixed assets, budgeting, cash and bank management, financial reporting | Validate configuration |
+| Procurement | Requisitions, purchase orders, vendors, purchasing policies, invoice matching | Validate configuration |
+| Inventory | Products, inventory dimensions, costing, reservations, warehouse operations | Validate configuration |
+| Sales | Customers, quotations, sales orders, pricing, shipment, invoicing | Validate configuration |
+| Production | Bills of material, routes, production orders, master planning | Validate configuration |
+| Human resources | Workers, positions, organizations, leave, benefits, payroll dependencies | Validate configuration |
+
+## Environment landscape
+
+```mermaid
+flowchart LR
+    DEV[DEV / Build and unit test] --> UAT[UAT / Functional and integration test]
+    UAT --> PROD[PROD / Controlled operations]
+    DEV --> LCS[Lifecycle Services]
+    UAT --> LCS
+    PROD --> LCS
+    LCS --> MON[Monitoring, diagnostics, deployment history]
+```
+
+| Environment | Purpose | Data | Change control |
+|---|---|---|---|
+| DEV | Development, debugging, unit testing | Synthetic or masked | Developer branch and PR |
+| UAT | End-to-end, regression, security, and business acceptance | Refreshed and masked | Release candidate |
+| PROD | Business operations | Production | Approved deployment and rollback plan |
+
+Known environment facts:
+
+- The Finance Agent work uses a non-production **cloud-hosted environment**. Dynamics 365 ERP MCP is not used there.
+- The test legal entity is **`USMF`**. A least-privilege, read-only finance test user is set up and restricted to it (see `agents/finance-agent-implementation-guide.md`).
+
+Environment URLs are intentionally kept out of the repository and must live in secure configuration. Topology, the full legal-entity list, platform and application versions, and refresh schedules are **TBD**.
+
+## Integration architecture
+
+```mermaid
+flowchart LR
+    ERP[D365 Finance & Operations]
+    DMF[Data Management Framework]
+    ODATA[OData / REST]
+    DW[Dual-write]
+    AIS[Azure Integration Services]
+    DV[Dataverse]
+    EXT[External systems]
+    BI[Reporting / data warehouse]
+
+    ERP --> DMF
+    ERP --> ODATA
+    ERP <--> DW
+    ODATA <--> AIS
+    AIS <--> EXT
+    DW <--> DV
+    DMF --> BI
+    AIS --> BI
+```
+
+Use Data Entities and OData for supported synchronous or near-real-time business integration. Use DMF packages for bulk and recurring movement. Use Azure Integration Services for orchestration, transformation, retries, dead-letter handling, and external connectivity. Confirm the system of record, ownership, idempotency key, error contract, and monitoring owner for every interface.
+
+## Security architecture
+
+Use role-based security with duties and privileges, segregation of duties, least privilege, legal-entity and organization scoping, and periodic access reviews. Protect secrets in Azure Key Vault or an approved managed secret store. Do not place credentials in X++, configuration files, logs, or source control. Record security changes in the release evidence and test them with representative personas.
+
+## Data entities
+
+Expected entity categories include customers, vendors, products, released products, on-hand inventory, purchase orders, sales orders, journals, workers, and financial dimensions. The model contains **no custom data entities**. The Finance Agent's first release will read vendor invoice data through a standard D365 Finance data entity, an OData endpoint, or a supported custom service. Which entity it uses is not yet confirmed. The full list of entities in use, staging mappings, and data-area behavior are **TBD** and must come from the Data Management configuration.
+
+## Batch framework
+
+Long-running and retryable work should use SysOperation with a data contract, service, controller, batch-capable execution, and explicit parameters. Use batch groups to isolate workloads and configure alerts, recurrence, dependencies, and history retention. Avoid unbounded loops, transaction scopes spanning large datasets, and work that cannot be restarted safely.
+
+## External systems
+
+The repository did not expose a verified external-system inventory. Confirm ERP dependencies such as banks, tax providers, payment gateways, payroll, warehouse systems, e-commerce, CRM/Dataverse, identity, reporting, and regulatory services. Maintain an interface catalog with owner, protocol, frequency, data classification, SLA, retry policy, and reconciliation method.
+
+## Extension model
+
+Use extension models, table and form extensions, delegates, event handlers, Chain of Command, extensible enums, data entity extensions, and feature flags. Never overlayer standard objects. Keep business logic in appropriate domain classes rather than forms, preserve upgrade compatibility, and document dependencies on protected or internal APIs.
+
+## Customizations versus standard features
+
+| Decision | Preferred approach |
+|---|---|
+| Configuration gap | Configure standard capability first |
+| Small behavior change | Extension, event handler, or Chain of Command |
+| New business process | New service, data contract, and UI only where justified |
+| Integration | Standard Data Entity, OData, DMF, or approved connector |
+| Reporting | Standard inquiry, analytical workspace, entity export, or governed BI |
+
+Customization inventory: **none**. The `FCC_KFASCustomization` model has no X++ objects yet. Add each new customization to this section. Every customization should include business justification, alternatives considered, supportability impact, test coverage, and retirement criteria.
+
+## Risks and technical debt
+
+- Unverified environment, integration, and customization inventory.
+- Potential dependency on unsupported direct SQL or overlayering.
+- Incomplete automated regression and performance coverage.
+- Master-data ownership and reconciliation gaps.
+- Batch contention and insufficient operational monitoring.
+- Excessive custom fields or bespoke workflows increasing upgrade cost.
+
+Prioritize discovery, code and metadata inventory, security review, interface reconciliation, and performance baselines.
+
+## Future roadmap
+
+1. Baseline models, packages, versions, environments, and configuration.
+2. Produce an authoritative integration and data-entity catalog.
+3. Rationalize customizations against standard functionality.
+4. Establish automated build, test, quality gates, and deployment evidence.
+5. Improve observability, reconciliation, and batch performance.
+6. Plan platform updates and retire unsupported custom code.
