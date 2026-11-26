@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_VendorRequestWFStatusResponse</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_VendorRequestWFStatusResponse
+{
+    Str             status;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmWFStatus</Name>
+				<Source><![CDATA[
+    [DataMember('WorkflowSatus')]
+    public Str parmWFStatus(Str _status = status)
+    {
+        status = _status;
+        return status;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

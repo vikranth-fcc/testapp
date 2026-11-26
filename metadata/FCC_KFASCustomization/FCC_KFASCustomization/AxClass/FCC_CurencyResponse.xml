@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_CurencyResponse</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_CurencyResponse
+{
+    CurrencyCodeBase currencyCode;
+    Name             currencyName;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmCurrencyCode</Name>
+				<Source><![CDATA[
+    [DataMember('CurrencyCode')]
+    public CurrencyCodeBase parmCurrencyCode(CurrencyCodeBase _currencyCode = currencyCode)
+    {
+        currencyCode = _currencyCode;
+        return currencyCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCurrencyName</Name>
+				<Source><![CDATA[
+    [DataMember('CurrencyName')]
+    public Name parmCurrencyName(Name _currencyName = currencyName)
+    {
+        currencyName = _currencyName;
+        return currencyName;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

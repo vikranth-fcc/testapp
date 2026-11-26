@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RfqQuestionAnswerListContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[DataContract]
+class FCC_RfqQuestionAnswerListContract
+{
+    List questions;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmQuestions</Name>
+				<Source><![CDATA[
+    [
+        DataMember("Questions"), DataCollectionAttribute(Types::Class,classStr(FCC_RfqQuestionAnswerResponseContract))
+    ]
+    public List parmQuestions(List _questions = questions)
+    {
+        questions = _questions;
+        return questions;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

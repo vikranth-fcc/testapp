@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_QuestionAnsPostService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_QuestionAnsPostService
+{
+    FCC_RfqDetailsUpdateResponseContract    response;
+   
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>postQuestion</Name>
+				<Source><![CDATA[
+    public FCC_RfqDetailsUpdateResponseContract postQuestion(FCC_QuestionAnsPostContract contract)
+    {
+        
+        FCC_VendorGeneralQuestionsAndAnswers    questionAnswer;
+        boolean                                 flag;
+        changecompany(contract.parmCompanyId())
+        {
+            if (contract.parmQuestion() && contract.parmVendAccount())
+            {
+                questionAnswer.Questions = contract.parmQuestion();
+                questionAnswer.VendorName = VendTable::find(contract.parmVendAccount()).name();
+                questionAnswer.KFASProcurementUser = 'KFAS Procurement';
+                questionAnswer.insert();
+                response = new FCC_RfqDetailsUpdateResponseContract();
+                response.parmSuccess(true);
+                response.parmMessage("Posted successfully");
+            }
+            else
+            {
+                response.parmSuccess(false);
+                response.parmMessage("Not posted please try again");
+            }
+        }
+        return response;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

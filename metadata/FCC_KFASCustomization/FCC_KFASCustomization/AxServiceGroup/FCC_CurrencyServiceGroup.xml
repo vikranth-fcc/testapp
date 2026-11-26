@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxServiceGroup xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_CurrencyServiceGroup</Name>
+	<Description>Currency service group</Description>
+	<Services>
+		<AxServiceGroupService>
+			<Name>CurrencyService</Name>
+			<Service>FCC_CurrencyService</Service>
+		</AxServiceGroupService>
+	</Services>
+</AxServiceGroup>

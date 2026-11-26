@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxService xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_VendorRequestWFStatusService</Name>
+	<Class>FCC_VendorRequestWFStatusService</Class>
+	<Description>Vendor request WF status service</Description>
+	<ExternalName>VendorRequestWFStatusService</ExternalName>
+	<ServiceOperations>
+		<AxServiceOperation>
+			<Name>ServiceOperation1</Name>
+			<EnableIdempotence>Yes</EnableIdempotence>
+			<Method>getWFStatus</Method>
+		</AxServiceOperation>
+	</ServiceOperations>
+</AxService>

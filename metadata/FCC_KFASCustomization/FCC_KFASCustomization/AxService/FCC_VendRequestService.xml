@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxService xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_VendRequestService</Name>
+	<Class>FCC_VendRequestService</Class>
+	<Description>Vend request service</Description>
+	<ExternalName>VendRequestService</ExternalName>
+	<ServiceOperations>
+		<AxServiceOperation>
+			<Name>vendorMaster</Name>
+			<EnableIdempotence>Yes</EnableIdempotence>
+			<Method>vendorMaster</Method>
+		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>validateUserPassword</Name>
+			<EnableIdempotence>Yes</EnableIdempotence>
+			<Method>validateUserPassword</Method>
+		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>changePassword</Name>
+			<EnableIdempotence>Yes</EnableIdempotence>
+			<Method>changePassword</Method>
+		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>forgotPassword</Name>
+			<EnableIdempotence>Yes</EnableIdempotence>
+			<Method>forgotPassword</Method>
+		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>updateVendorMaster</Name>
+			<EnableIdempotence>Yes</EnableIdempotence>
+			<Method>updateVendorMaster</Method>
+		</AxServiceOperation>
+	</ServiceOperations>
+</AxService>

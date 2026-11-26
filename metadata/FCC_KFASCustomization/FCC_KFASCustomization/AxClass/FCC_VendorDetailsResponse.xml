@@ -1,0 +1,147 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_VendorDetailsResponse</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_VendorDetailsResponse
+{
+    str  vendSince,companyName,companyRegistrationId,taxNumber,emailId,bankIban,swiftNo, bankAcName,contactPersonName, serviceCategory, country;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmCompanyName</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute("companyName")]
+    public str parmCompanyName(str _companyName = companyName)
+    {
+        companyName = _companyName;
+        return companyName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmContactPersonName</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute("contactPersonName")]
+    public str parmContactPersonName(str _contactPersonName = contactPersonName)
+    {
+        contactPersonName = _contactPersonName;
+        return contactPersonName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmServiceCategory</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute("ServiceCategory")]
+    public str parmServiceCategory(str _serviceCategory = serviceCategory)
+    {
+        serviceCategory = _serviceCategory;
+        return serviceCategory;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCompanyRegistrationId</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute("companyRegistrationId")]
+    public str parmCompanyRegistrationId(str _companyRegistrationId = companyRegistrationId)
+    {
+        companyRegistrationId = _companyRegistrationId;
+        return companyRegistrationId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCountry</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute("country")]
+    public str parmCountry(str _country = country)
+    {
+        country = _country;
+        return country;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmTaxNumber</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute("taxNumber")]
+    public str parmTaxNumber(str _taxNumber = taxNumber)
+    {
+        taxNumber = _taxNumber;
+        return taxNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmEmailId</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute("emailId")]
+    public str parmEmailId(str _emailId = emailId)
+    {
+        emailId = _emailId;
+        return emailId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmBankIban</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute("bankIban")]
+    public str parmBankIban(str _bankIban = bankIban)
+    {
+        bankIban = _bankIban;
+        return bankIban;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmSwiftNo</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute("swiftNo")]
+    public str parmSwiftNo(str _swiftNo = swiftNo)
+    {
+        swiftNo = _swiftNo;
+        return swiftNo;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmBankAcName</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute("bankAcName")]
+    public str parmBankAcName(str _bankAcName = bankAcName)
+    {
+        bankAcName = _bankAcName;
+        return bankAcName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmVendSince</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute("VendSince")]
+    public str parmVendSince(str _vendSince = vendSince)
+    {
+        vendSince = _vendSince;
+        return vendSince;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

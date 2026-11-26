@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxService xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_WorkerService</Name>
+	<Class>FCC_WorkerService</Class>
+	<Description>Worker service</Description>
+	<ExternalName>WorkerService</ExternalName>
+	<ServiceOperations>
+		<AxServiceOperation>
+			<Name>getWorkerDetails</Name>
+			<EnableIdempotence>Yes</EnableIdempotence>
+			<Method>getWorkerDetails</Method>
+		</AxServiceOperation>
+	</ServiceOperations>
+</AxService>

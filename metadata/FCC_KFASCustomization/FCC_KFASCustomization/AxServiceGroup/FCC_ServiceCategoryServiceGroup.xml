@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxServiceGroup xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_ServiceCategoryServiceGroup</Name>
+	<Description>Service category service group</Description>
+	<Services>
+		<AxServiceGroupService>
+			<Name>ServiceGroupService</Name>
+			<Service>FCC_ServiceCategoryService</Service>
+		</AxServiceGroupService>
+	</Services>
+</AxServiceGroup>

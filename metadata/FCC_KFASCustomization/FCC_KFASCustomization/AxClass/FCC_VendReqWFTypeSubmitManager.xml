@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_VendReqWFTypeSubmitManager</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The FCC_VendReqWFTypeSubmitManager menu item action event handler.
+/// </summary>
+public class FCC_VendReqWFTypeSubmitManager 
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>main</Name>
+				<Source><![CDATA[
+    public static void main(Args _args)
+	{
+        FCC_VendRequest             vendReq;
+        WorkflowComment             note = "";
+        WorkflowSubmitDialog        workflowSubmitDialog;
+        WorkflowCorrelationId       workflowCorrelationId;
+        WorkflowTypeName            workflowTypeName = workFlowTypeStr("FCC_VendReqWFType");
+        FormDataSource              formDataSource;
+      
+        workflowSubmitDialog = WorkflowSubmitDialog::construct(_args.caller().getActiveWorkflowConfiguration());
+        workflowSubmitDialog.run();
+
+        if (workflowSubmitDialog.parmIsClosedOK())
+        {
+            vendReq = _args.record();
+            note = workflowSubmitDialog.parmWorkflowComment();
+            try
+            {
+                workflowCorrelationId = Workflow::activateFromWorkflowType(workflowTypeName, vendReq.RecId, note, NoYes::No);
+                vendReq.Status = FCC_VendReqStatus::Submitted;
+                vendReq.UserComment = note;
+                ttsbegin;
+                vendReq.update();
+                ttscommit;
+               
+                info("Submitted to workflow.");
+                formDataSource = _args.record().dataSource();
+                formDataSource.research(true);
+            }
+            catch (Exception::Error)
+                error("Error on workflow activation.");
+        }
+        _args.caller().updateWorkFlowControls();
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

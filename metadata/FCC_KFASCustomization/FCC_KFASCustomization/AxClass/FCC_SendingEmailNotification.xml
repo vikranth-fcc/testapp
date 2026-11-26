@@ -1,0 +1,247 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_SendingEmailNotification</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_SendingEmailNotification
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>sendApprovalRequestEmail</Name>
+				<Source><![CDATA[
+    public static void sendApprovalRequestEmail(str _recipientEmail, str _comment,str _recipientName, str _vendRequestId)
+    {
+        SysMailerMessageBuilder messageBuilder;
+        str subject;
+        str body;
+
+        subject = strFmt("Approval Request - Vend Request %1", _vendRequestId);
+
+        body =
+            "<html>" +
+            "<body style='font-family:Segoe UI, Arial, sans-serif; " +
+                         "font-size:14px; color:#333333; margin:0; padding:0;'>" +
+                strFmt("<p style='margin-bottom:20px;'>Dear %1,</p>",
+                    _recipientName) +
+                "<p style='margin-bottom:20px;'>" +
+                    "Please check you have received the approval request for the following Vend Request:" +
+                "</p>" +
+                "<table style='border-collapse:collapse; width:400px; margin-bottom:25px;'>" +
+                    "<tr>" +
+                        "<td style='border:1px solid #d9d9d9; " +
+                                    "background-color:#f2f2f2; " +
+                                    "padding:8px; " +
+                                    "font-weight:bold; " +
+                                    "width:150px;'>" +
+                            "Vend Request ID" +
+                        "</td>" +
+                        "<td style='border:1px solid #d9d9d9; " +
+                                    "padding:8px;'>" +
+                            _vendRequestId +
+                        "</td>" +
+                    "</tr>" +
+                "</table>" +
+                "<p style='margin-bottom:5px;'>" +
+                    "<b>Vendor Comments:</b>" +
+                "</p>" +
+                "<p style='margin-top:0; margin-bottom:25px;'>" +
+                    strReplace(_comment, '\n', '<br/>') +
+                "</p>" +
+                "<p style='margin-bottom:20px;'>" +
+                    "Kindly review and take the necessary action." +
+                "</p>" +
+                "<p>" +
+                    "Thank you." +
+                "</p>" +
+            "</body>" +
+            "</html>";
+
+        messageBuilder = new SysMailerMessageBuilder();
+
+        messageBuilder.setSubject(subject);
+        messageBuilder.setBody(body, true);
+        messageBuilder.addTo(_recipientEmail);
+
+        SysMailerFactory::sendNonInteractive(messageBuilder.getMessage());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sendRequestForDocEmail</Name>
+				<Source><![CDATA[
+    public static void sendRequestForDocEmail(str _recipientEmail, str _comment, str _recipientName,str _vendRequestId)
+    {
+        SysMailerMessageBuilder messageBuilder;
+        str subject;
+        str body;
+
+        subject = strFmt("Request for Documentation - Vendor RequestId %1",_vendRequestId);
+        body =
+        "<html>" +
+        "<body style='font-family:Segoe UI, Arial, sans-serif; font-size:14px; color:#333333;'>" +
+        strFmt("<p style='margin-bottom:20px;'>Dear %1,</p>",
+            _recipientName) +
+        "<p style='margin-bottom:20px;'>" +
+            "We require additional documentation for the following Vendor Request:" +
+        "</p>" +
+        "<table style='border-collapse:collapse; width:400px; margin-bottom:25px;'>" +
+            "<tr>" +
+                "<td style='border:1px solid #d9d9d9; " +
+                            "background-color:#f2f2f2; " +
+                            "padding:8px; " +
+                            "font-weight:bold; " +
+                            "width:150px;'>" +
+                    "Vendor Request ID" +
+                "</td>" +
+                "<td style='border:1px solid #d9d9d9; " +
+                            "padding:8px;'>" +
+                    _vendRequestId +
+                "</td>" +
+            "</tr>" +
+        "</table>" +
+        "<p style='margin-bottom:5px;'>" +
+            "<b>Approver Comments:</b>" +
+        "</p>" +
+        strFmt("<p style='margin-top:0; margin-bottom:25px;'>%1</p>",
+            _comment) +
+        "<p style='margin-bottom:20px;'>" +
+            "Kindly provide the required documentation and take the necessary action." +
+        "</p>" +
+        "<p>Thank you.</p>" +
+        "</body>" +
+        "</html>";
+        messageBuilder = new SysMailerMessageBuilder();
+
+        messageBuilder.setSubject(subject);
+        messageBuilder.setBody(body, true);
+        messageBuilder.addTo(_recipientEmail);
+
+        SysMailerFactory::sendNonInteractive(messageBuilder.getMessage());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sendRejectedEmail</Name>
+				<Source><![CDATA[
+    public static void sendRejectedEmail(str _recipientEmail, str comment,str _recipientName,str _vendRequestId)
+    {
+        SysMailerMessageBuilder messageBuilder;
+        str subject;
+        str body;
+
+        subject = strFmt("Vend Request Rejected - %1", _vendRequestId);
+
+        body =
+            "<html>" +
+            "<body style='font-family:Segoe UI, Arial, sans-serif; " +
+                         "font-size:14px; color:#333333;'>" +
+            strFmt(
+                "<p style='margin-bottom:20px;'>Dear %1,</p>",
+                _recipientName) +
+            "<p style='margin-bottom:20px;'>" +
+                "Your Vend Request has been " +
+                "<b style='color:red;'>rejected</b>." +
+            "</p>" +
+            "<table style='border-collapse:collapse; width:400px; margin-bottom:25px;'>" +
+                "<tr>" +
+                    "<td style='border:1px solid #d9d9d9; " +
+                                "background-color:#f2f2f2; " +
+                                "padding:8px; " +
+                                "font-weight:bold; " +
+                                "width:150px;'>" +
+                        "Vend Request ID" +
+                    "</td>" +
+                    "<td style='border:1px solid #d9d9d9; " +
+                                "padding:8px;'>" +
+                        _vendRequestId +
+                    "</td>" +
+                "</tr>" +
+            "</table>" +
+            "<p style='margin-bottom:5px;'>" +
+                "<b>Rejection Comment:</b>" +
+            "</p>" +
+            strFmt("<p style='margin-top:0; margin-bottom:25px;'>%1</p>",comment) +
+            "<p style='margin-bottom:20px;'>" +
+                "The Vend Request has been reviewed and rejected. " +
+                "Please review the rejection comment and take the necessary action." +
+            "</p>" +
+            "<p>Thank you.</p>" +
+            "</body>" +
+            "</html>";
+
+        messageBuilder = new SysMailerMessageBuilder();
+
+        messageBuilder.setSubject(subject);
+        messageBuilder.setBody(body, true);
+        messageBuilder.addTo(_recipientEmail);
+
+        SysMailerFactory::sendNonInteractive(messageBuilder.getMessage());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sendReSubmitEmail</Name>
+				<Source><![CDATA[
+    public static void sendReSubmitEmail(str _recipientEmail, str comment,str _recipientName,str _vendRequestId)
+    {
+        SysMailerMessageBuilder messageBuilder;
+        str subject;
+        str body;
+
+        subject = strFmt("Approval Request - Vend Request %1", _vendRequestId);
+
+        body =
+            "<html>" +
+            "<body style='font-family:Segoe UI, Arial, sans-serif; " +
+                         "font-size:14px; color:#333333;'>" +
+            strFmt(
+                "<p style='margin-bottom:20px;'>Dear %1,</p>",
+                _recipientName) +
+            "<p style='margin-bottom:20px;'>" +
+                "Please check you have received the approval request for the following Vend Request:" +
+            "</p>" +
+            "<table style='border-collapse:collapse; width:400px; margin-bottom:25px;'>" +
+                "<tr>" +
+                    "<td style='border:1px solid #d9d9d9; " +
+                                "background-color:#f2f2f2; " +
+                                "padding:8px; " +
+                                "font-weight:bold; " +
+                                "width:150px;'>" +
+                        "Vend Request ID" +
+                    "</td>" +
+                    "<td style='border:1px solid #d9d9d9; " +
+                                "padding:8px;'>" +
+                        _vendRequestId +
+                    "</td>" +
+                "</tr>" +
+            "</table>" +
+            "<p style='margin-bottom:5px;'>" +
+                "<b>Comments:</b>" +
+            "</p>" +
+            strFmt("<p style='margin-top:0; margin-bottom:25px;'>%1</p>",comment) +
+            "<p style='margin-bottom:20px;'>" +
+                "Kindly review and take the necessary action." +
+            "</p>" +
+            "<p>Thank you.</p>" +
+            "</body>" +
+            "</html>";
+
+        messageBuilder = new SysMailerMessageBuilder();
+
+        messageBuilder.setSubject(subject);
+        messageBuilder.setBody(body, true);
+        messageBuilder.addTo(_recipientEmail);
+
+        SysMailerFactory::sendNonInteractive(messageBuilder.getMessage());
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

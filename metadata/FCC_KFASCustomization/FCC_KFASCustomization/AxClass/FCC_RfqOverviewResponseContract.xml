@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RfqOverviewResponseContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[DataContractAttribute]
+class FCC_RfqOverviewResponseContract
+{
+    str         rfqId;
+    str         title;
+    str         category;
+    date        issueDate;
+    utcdatetime submissionDeadline;
+    str         estimatedBudget;
+    str         contractDuration;
+    str         issuingDepartment;
+    str         contactPerson;
+    str         description;
+    str         scope;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmRFQId</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('RFQId')]
+    public str parmRFQId(str _rfqId = rfqId)
+    {
+        rfqId = _rfqId;
+        return rfqId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmTitle</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('Title')]
+    public str parmTitle(str _title = title)
+    {
+        title = _title;
+        return title;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCategory</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('Category')]
+    public str parmCategory(str _category = category)
+    {
+        category = _category;
+        return category;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmIssueDate</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('IssueDate')]
+    public date parmIssueDate(date _issueDate = issueDate)
+    {
+        issueDate = _issueDate;
+        return issueDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmSubmissionDeadline</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('SubmissionDeadline')]
+    public utcdatetime parmSubmissionDeadline(utcdatetime _submissionDeadline = submissionDeadline)
+    {
+        submissionDeadline = _submissionDeadline;
+        return submissionDeadline;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmEstimatedBudget</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('EstimatedBudget')]
+    public str parmEstimatedBudget(str _estimatedBudget = estimatedBudget)
+    {
+        estimatedBudget = _estimatedBudget;
+        return estimatedBudget;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmContractDuration</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('ContractDuration')]
+    public str parmContractDuration(str _contractDuration = contractDuration)
+    {
+        contractDuration = _contractDuration;
+        return contractDuration;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmIssuingDepartment</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('IssuingDepartment')]
+    public str parmIssuingDepartment(str _issuingDepartment = issuingDepartment)
+    {
+        issuingDepartment = _issuingDepartment;
+        return issuingDepartment;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmContactPerson</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('ContactPerson')]
+    public str parmContactPerson(str _contactPerson = contactPerson)
+    {
+        contactPerson = _contactPerson;
+        return contactPerson;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDescription</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('Description')]
+    public str parmDescription(str _description = description)
+    {
+        description = _description;
+        return description;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmScope</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('Scope')]
+    public str parmScope(str _scope = scope)
+    {
+        scope = _scope;
+        return scope;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

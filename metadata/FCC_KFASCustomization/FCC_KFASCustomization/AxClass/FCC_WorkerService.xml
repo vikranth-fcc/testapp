@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_WorkerService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_WorkerService
+{
+    FCC_WorkerResponse  response;
+    HCMWorker hcmWorker;
+    HcmEmployment hcmEmployment;
+  
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>getWorkerDetails</Name>
+				<Source><![CDATA[
+    [
+        SysEntryPointAttribute(true),
+        AifCollectionTypeAttribute('return', Types::Class, classStr(FCC_WorkerResponse))
+    ]
+    public list getWorkerDetails(FCC_WorkerContract contract)
+    {
+        List workerList = new List(Types::Class);
+        changecompany(contract.parmCompanyId())
+        {
+            while select hcmWorker
+                join hcmEmployment
+                   where hcmEmployment.Worker == hcmWorker.RecId
+                   && hcmEmployment.ValidFrom <= DateTimeUtil::utcNow()
+                   && hcmEmployment.ValidTo >= DateTimeUtil::utcNow()
+            {
+                response = new FCC_WorkerResponse();
+                response.parmName(hcmWorker.name());
+                response.parmWorker(hcmWorker.RecId);
+                workerList.addEnd(response);
+            }
+        }
+        return workerList;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

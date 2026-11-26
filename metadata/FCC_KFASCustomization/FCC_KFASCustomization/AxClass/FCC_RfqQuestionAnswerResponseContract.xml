@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RfqQuestionAnswerResponseContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[DataContract]
+class FCC_RfqQuestionAnswerResponseContract
+{
+    str     answer;
+    str     vendorId;
+    str     vendorName;
+    str     question;
+    str     department;   
+    str     askedDays;
+    str     answerDays;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmVendorId</Name>
+				<Source><![CDATA[
+    [DataMember("VendorId")]
+    public str parmVendorId(str _value = vendorId)
+    {
+        vendorId = _value;
+        return vendorId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmVendorName</Name>
+				<Source><![CDATA[
+    [DataMember("VendorName")]
+    public str parmVendorName(str _value = vendorName)
+    {
+        vendorName = _value;
+        return vendorName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmQuestion</Name>
+				<Source><![CDATA[
+    [DataMember("Question")]
+    public str parmQuestion(str _value = question)
+    {
+        question = _value;
+        return question;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAskedDays</Name>
+				<Source><![CDATA[
+    [DataMember("AskedDays")]
+    public str parmAskedDays(str _value = askedDays)
+    {
+        askedDays = _value;
+        return askedDays;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDepartment</Name>
+				<Source><![CDATA[
+    [DataMember("Department")]
+    public str parmDepartment(str _value = department)
+    {
+        department = _value;
+        return department;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAnswer</Name>
+				<Source><![CDATA[
+    [DataMember("Answer")]
+    public str parmAnswer(str _value = answer)
+    {
+        answer = _value;
+        return answer;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAnswerDays</Name>
+				<Source><![CDATA[
+    [DataMember("AnswerDays")]
+    public str parmAnswerDays(str _value = answerDays)
+    {
+        answerDays = _value;
+        return answerDays;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

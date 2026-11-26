@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_VendReqWFApprovalResubmitActionMgr</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The FCC_VendReqWFApprovalResubmitActionMgr menu item action event handler.
+/// </summary>
+public class FCC_VendReqWFApprovalResubmitActionMgr 
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>main</Name>
+				<Source><![CDATA[
+    public static void main(Args _args)
+	{
+        FCC_VendRequest           vendReq    =   _args.record();
+        recID                           recId = _args.record().RecId;
+        tableId                         tableId = _args.record().TableId;
+        WorkflowWorkItemTable           workItem = _args.caller().getActiveWorkflowWorkItem();
+        WorkflowWorkItemActionDialog    workflowWorkItemActionDialog;
+      
+        if (workItem.RecId > 0)
+        {
+            workflowWorkItemActionDialog = WorkflowWorkItemActionDialog::construct(workItem, WorkflowWorkItemActionType::Resubmit, new MenuFunction(_args.menuItemName(),_args.menuItemType()));
+            workflowWorkItemActionDialog.run();
+
+            if (workflowWorkItemActionDialog.parmIsClosedOK())
+            {
+                try
+                {
+                    workItem = _args.caller().getActiveWorkflowWorkItem();
+
+                    WorkflowWorkItemActionManager::dispatchWorkItemAction(workItem,
+                                                                        workflowWorkItemActionDialog.parmWorkflowComment(),
+                                                                        workflowWorkItemActionDialog.parmTargetUser(),
+                                                                        WorkflowWorkItemActionType::Resubmit,
+                                                                        _args.menuItemName(),
+                                                                        "");
+                    vendReq.selectForUpdate(true);
+                    vendReq.Status= FCC_VendReqStatus::Resubmit;
+                    vendReq.UserComment = workflowWorkItemActionDialog.parmWorkflowComment();
+                    ttsbegin;
+                    vendReq.update();
+                    ttscommit;
+                    info("Resubmitted to workflow.");
+                }
+                catch (Exception::Error)
+                {
+                    error("Error on transfer order workflow activation.");
+                }
+            }
+        }
+        _args.caller().updateWorkFlowControls();
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

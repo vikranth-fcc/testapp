@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxService xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_CurrencyService</Name>
+	<Class>FCC_CurrencyService</Class>
+	<Description>Currency service</Description>
+	<ExternalName>CurrencyService</ExternalName>
+	<ServiceOperations>
+		<AxServiceOperation>
+			<Name>getCurrencyInfo</Name>
+			<EnableIdempotence>Yes</EnableIdempotence>
+			<Method>getCurrencyInfo</Method>
+		</AxServiceOperation>
+	</ServiceOperations>
+</AxService>

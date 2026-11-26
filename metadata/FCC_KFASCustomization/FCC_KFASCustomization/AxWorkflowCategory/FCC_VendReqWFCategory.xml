@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxWorkflowCategory xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns="Microsoft.Dynamics.AX.Metadata.V2">
+	<Name>FCC_VendReqWFCategory</Name>
+	<HelpText>Vend request workflow category</HelpText>
+	<Label>Vend request workflow category</Label>
+	<Module>Vendor</Module>
+</AxWorkflowCategory>

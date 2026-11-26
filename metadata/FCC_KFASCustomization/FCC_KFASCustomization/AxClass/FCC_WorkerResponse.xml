@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_WorkerResponse</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_WorkerResponse
+{
+    str     name;
+    RecId   worker;
+   
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmName</Name>
+				<Source><![CDATA[
+    [DataMember('name')]
+    public str parmName(str _name = name)
+    {
+        name = _name;
+        return name;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmWorker</Name>
+				<Source><![CDATA[
+    [DataMember('worker')]
+    public RecId parmWorker(RecId _worker = worker)
+    {
+        worker = _worker;
+        return worker;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_VendorRequestWFStatusService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_VendorRequestWFStatusService
+{
+    FCC_VendorRequestWFStatusResponse  response;
+    FCC_VendRequest                    vendRequest;
+  
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>getWFStatus</Name>
+				<Source><![CDATA[
+    public FCC_VendorRequestWFStatusResponse getWFStatus(FCC_VendorRequestWFStatusContract contract)
+    {
+        changecompany(contract.parmCompanyId())
+        {
+          select Status,RecId from vendRequest
+                where vendRequest.EmailId == contract.parmEmail();
+            if (vendRequest.RecId)
+            {
+                response = new FCC_VendorRequestWFStatusResponse();
+                response.parmWFStatus(enum2Str(vendRequest.Status));
+            }
+        }
+        return response;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

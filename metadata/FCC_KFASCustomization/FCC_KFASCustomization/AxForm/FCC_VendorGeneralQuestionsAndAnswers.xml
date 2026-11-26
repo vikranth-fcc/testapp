@@ -1,0 +1,351 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxForm xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns="Microsoft.Dynamics.AX.Metadata.V6">
+	<Name>FCC_VendorGeneralQuestionsAndAnswers</Name>
+	<SourceCode>
+		<Methods xmlns="">
+			<Method>
+				<Name>classDeclaration</Name>
+				<Source><![CDATA[
+[Form]
+public class FCC_VendorGeneralQuestionsAndAnswers extends FormRun
+{
+
+}
+]]></Source>
+			</Method>
+		</Methods>
+		<DataSources xmlns="">
+			<DataSource>
+				<Name>FCC_VendorGeneralQuestionsAndAnswers</Name>
+				<Methods>
+					<Method>
+						<Name>active</Name>
+						<Source><![CDATA[
+        /// <summary>
+        ///
+        /// </summary>
+        /// <returns></returns>
+        public int active()
+        {
+            int ret;
+    
+            ret = super();
+            if (FCC_VendorGeneralQuestionsAndAnswers.RecId && FCC_VendorGeneralQuestionsAndAnswers.Answers == strMin())
+            {
+                Answer.enabled(true);
+                Send.enabled(true);
+            }
+            else
+            {
+                Answer.enabled(false);
+                Send.enabled(false);
+            }
+    
+            return ret;
+        }
+
+]]></Source>
+					</Method>
+				</Methods>
+				<Fields />
+			</DataSource>
+		</DataSources>
+		<DataControls xmlns="">
+			<Control>
+				<Name>Send</Name>
+				<Type>Button</Type>
+				<Methods>
+					<Method>
+						<Name>clicked</Name>
+						<Source><![CDATA[
+        /// <summary>
+        ///
+        /// </summary>
+        public void clicked()
+        {
+            FCC_VendorGeneralQuestionsAndAnswers   questionsAndAnswers;
+            super();
+            select forupdate questionsAndAnswers 
+                where questionsAndAnswers.RecId == FCC_VendorGeneralQuestionsAndAnswers.RecId;
+            questionsAndAnswers.Answers = Answer.valueStr();
+            ttsbegin;
+                questionsAndAnswers.update();
+            ttscommit;
+            Answer.text('');
+            Info("sent successfully");
+            FCC_VendorGeneralQuestionsAndAnswers_ds.research(true);
+        }
+
+]]></Source>
+					</Method>
+				</Methods>
+			</Control>
+		</DataControls>
+		<Members xmlns="" />
+	</SourceCode>
+	<DataSources>
+		<AxFormDataSource xmlns="">
+			<Name>FCC_VendorGeneralQuestionsAndAnswers</Name>
+			<Table>FCC_VendorGeneralQuestionsAndAnswers</Table>
+			<Fields>
+				<AxFormDataSourceField>
+					<DataField>Answers</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>CreatedDateTime</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>DataAreaId</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>KFASProcurementUser</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>Partition</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>Questions</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>RecId</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>TableId</DataField>
+				</AxFormDataSourceField>
+				<AxFormDataSourceField>
+					<DataField>VendorName</DataField>
+				</AxFormDataSourceField>
+			</Fields>
+			<ReferencedDataSources />
+			<InsertIfEmpty>No</InsertIfEmpty>
+			<DataSourceLinks />
+			<DerivedDataSources />
+		</AxFormDataSource>
+	</DataSources>
+	<Design>
+		<AllowUserSetup xmlns="">No</AllowUserSetup>
+		<Caption xmlns="">Questions &amp; answers support</Caption>
+		<Pattern xmlns="">Custom</Pattern>
+		<Style xmlns="">SimpleList</Style>
+		<Controls xmlns="">
+			<AxFormControl xmlns=""
+				i:type="AxFormActionPaneControl">
+				<Name>ActionPane</Name>
+				<Type>ActionPane</Type>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormButtonGroupControl">
+						<Name>FormButtonGroup</Name>
+						<Type>ButtonGroup</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormButtonControl">
+								<Name>Send</Name>
+								<AutoDeclaration>Yes</AutoDeclaration>
+								<Type>Button</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<Text>Send answer</Text>
+							</AxFormControl>
+						</Controls>
+					</AxFormControl>
+				</Controls>
+			</AxFormControl>
+			<AxFormControl xmlns=""
+				i:type="AxFormGroupControl">
+				<Name>Navigation</Name>
+				<HeightMode>SizeToAvailable</HeightMode>
+				<Type>Group</Type>
+				<Width>300</Width>
+				<WidthMode>Manual</WidthMode>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl>
+						<Name>QuickFilter</Name>
+						<FormControlExtension>
+							<Name>QuickFilterControl</Name>
+							<ExtensionComponents />
+							<ExtensionProperties>
+								<AxFormControlExtensionProperty>
+									<Name>targetControlName</Name>
+									<Type>String</Type>
+									<Value>Grid</Value>
+								</AxFormControlExtensionProperty>
+								<AxFormControlExtensionProperty>
+									<Name>placeholderText</Name>
+									<Type>String</Type>
+								</AxFormControlExtensionProperty>
+								<AxFormControlExtensionProperty>
+									<Name>defaultColumnName</Name>
+									<Type>String</Type>
+									<Value>FCC_VendorGeneralQuestionsAndAnswers_VendorName</Value>
+								</AxFormControlExtensionProperty>
+							</ExtensionProperties>
+						</FormControlExtension>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormGridControl">
+						<Name>Grid</Name>
+						<AllowEdit>No</AllowEdit>
+						<Type>Grid</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormStringControl">
+								<Name>FCC_VendorGeneralQuestionsAndAnswers_VendorName</Name>
+								<Type>String</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<DataField>VendorName</DataField>
+								<DataSource>FCC_VendorGeneralQuestionsAndAnswers</DataSource>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormStringControl">
+								<Name>FCC_VendorGeneralQuestionsAndAnswers_Questions1</Name>
+								<Type>String</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<DataField>Questions</DataField>
+								<DataSource>FCC_VendorGeneralQuestionsAndAnswers</DataSource>
+								<DisplayHeight>1</DisplayHeight>
+								<DisplayHeightMode>Fixed</DisplayHeightMode>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormStringControl">
+								<Name>FCC_VendorGeneralQuestionsAndAnswers_KFASProcurementUser</Name>
+								<Type>String</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<DataField>KFASProcurementUser</DataField>
+								<DataSource>FCC_VendorGeneralQuestionsAndAnswers</DataSource>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormStringControl">
+								<Name>FCC_VendorGeneralQuestionsAndAnswers_Answers1</Name>
+								<Type>String</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<DataField>Answers</DataField>
+								<DataSource>FCC_VendorGeneralQuestionsAndAnswers</DataSource>
+								<DisplayHeight>1</DisplayHeight>
+								<DisplayHeightMode>Fixed</DisplayHeightMode>
+							</AxFormControl>
+							<AxFormControl xmlns=""
+								i:type="AxFormDateTimeControl">
+								<Name>FCC_VendorGeneralQuestionsAndAnswers_CreatedDateTime</Name>
+								<Type>DateTime</Type>
+								<FormControlExtension
+									i:nil="true" />
+								<DataField>CreatedDateTime</DataField>
+								<DataSource>FCC_VendorGeneralQuestionsAndAnswers</DataSource>
+								<Label>Created on</Label>
+								<TimeHours>No</TimeHours>
+								<TimeMinute>No</TimeMinute>
+								<TimeSeconds>No</TimeSeconds>
+							</AxFormControl>
+						</Controls>
+						<MultiSelect>No</MultiSelect>
+						<Style>Tabular</Style>
+					</AxFormControl>
+				</Controls>
+				<FrameType>None</FrameType>
+				<Style>SidePanel</Style>
+			</AxFormControl>
+			<AxFormControl xmlns=""
+				i:type="AxFormGroupControl">
+				<Name>Splitter</Name>
+				<Type>Group</Type>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls />
+				<Style>SplitterVerticalContainer</Style>
+			</AxFormControl>
+			<AxFormControl xmlns=""
+				i:type="AxFormGroupControl">
+				<Name>FormSendGroup</Name>
+				<Height>200</Height>
+				<HeightMode>Manual</HeightMode>
+				<Type>Group</Type>
+				<Width>800</Width>
+				<WidthMode>Manual</WidthMode>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>FCC_VendorGeneralQuestionsAndAnswers_Questions</Name>
+						<AllowEdit>No</AllowEdit>
+						<Height>150</Height>
+						<HeightMode>Manual</HeightMode>
+						<Type>String</Type>
+						<Width>380</Width>
+						<WidthMode>Manual</WidthMode>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>Questions</DataField>
+						<DataSource>FCC_VendorGeneralQuestionsAndAnswers</DataSource>
+					</AxFormControl>
+					<AxFormControl xmlns=""
+						i:type="AxFormStringControl">
+						<Name>FCC_VendorGeneralQuestionsAndAnswers_Answers</Name>
+						<AllowEdit>No</AllowEdit>
+						<Height>150</Height>
+						<HeightMode>Manual</HeightMode>
+						<Type>String</Type>
+						<Width>380</Width>
+						<WidthMode>Manual</WidthMode>
+						<FormControlExtension
+							i:nil="true" />
+						<DataField>Answers</DataField>
+						<DataSource>FCC_VendorGeneralQuestionsAndAnswers</DataSource>
+					</AxFormControl>
+				</Controls>
+				<Columns>2</Columns>
+			</AxFormControl>
+			<AxFormControl xmlns=""
+				i:type="AxFormTabControl">
+				<Name>AnswerTab</Name>
+				<Type>Tab</Type>
+				<FormControlExtension
+					i:nil="true" />
+				<Controls>
+					<AxFormControl xmlns=""
+						i:type="AxFormTabPageControl">
+						<Name>AnswerTabPage</Name>
+						<Type>TabPage</Type>
+						<FormControlExtension
+							i:nil="true" />
+						<Controls>
+							<AxFormControl xmlns=""
+								i:type="AxFormStringControl">
+								<Name>Answer</Name>
+								<AutoDeclaration>Yes</AutoDeclaration>
+								<Height>30</Height>
+								<HeightMode>Manual</HeightMode>
+								<Type>String</Type>
+								<Width>800</Width>
+								<WidthMode>Manual</WidthMode>
+								<FormControlExtension
+									i:nil="true" />
+								<DisplayHeight>10</DisplayHeight>
+								<DisplayLength>10</DisplayLength>
+								<Label>Reply answer</Label>
+								<MultiLine>Yes</MultiLine>
+							</AxFormControl>
+						</Controls>
+						<ArrangeMethod>Auto</ArrangeMethod>
+						<ColumnsMode>Fill</ColumnsMode>
+						<Caption>Send Response</Caption>
+					</AxFormControl>
+				</Controls>
+			</AxFormControl>
+		</Controls>
+	</Design>
+	<Parts />
+</AxForm>

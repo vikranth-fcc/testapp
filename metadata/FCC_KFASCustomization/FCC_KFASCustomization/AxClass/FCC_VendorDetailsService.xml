@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_VendorDetailsService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_VendorDetailsService
+{
+    FCC_VendorDetailsResponse  response;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>getVendorInfo</Name>
+				<Source><![CDATA[
+    public FCC_VendorDetailsResponse getVendorInfo(FCC_VedorDetailsContract contract)
+    {
+        VendTable                  vendTable;
+        DirPartyTable              dirPartyTable;
+        TaxRegistration            taxRegistration;
+        LogisticsElectronicAddress logisticsElectronicAddress;
+        VendBankAccount            vendBankAccount;
+        DirParty                   dirParty;
+        DirPartyContactInfoView    contactInfoView;
+        RetailVendTable            retailVendTable;
+        DirPartyLocation           dirPartyLocation;
+        DirPartyPostalAddressView  dirPartyPostalAddressView;
+        changecompany(contract.parmCompanyId())
+        {
+            select vendTable where vendTable.AccountNum == contract.parmVendAccount();
+            if (vendTable.RecId)
+            {
+                dirPartyTable       = DirPartyTable::findRec(vendTable.Party);
+                response = new FCC_VendorDetailsResponse();
+                response.parmCompanyName(dirPartyTable.Name);
+                response.parmContactPersonName(HcmWorker::find(vendTable.MainContactWorker).name()); 
+                select CountryRegionId from dirPartyPostalAddressView where dirPartyPostalAddressView.Party == vendTable.Party;
+                response.parmCountry(dirPartyPostalAddressView.CountryRegionId);
+                select Name, BankIBAN, SWIFTNo from vendBankAccount where vendBankAccount.VendAccount == vendTable.AccountNum;
+                response.parmBankAcName(vendBankAccount.Name);
+                response.parmBankIban(vendBankAccount.BankIBAN);
+                response.parmSwiftNo(vendBankAccount.SWIFTNo);
+                select serviceCategory from retailVendTable where retailVendTable.AccountNum == vendTable.AccountNum;
+                response.parmServiceCategory(retailVendTable.serviceCategory);
+                select RecId from dirPartyLocation where dirPartyLocation.party == VendTable.Party;
+                while select taxRegistration
+                    join dirPartyLocation 
+                    where dirPartyLocation.party == VendTable.Party
+                    && taxRegistration.DirPartyLocation == dirPartyLocation.RecId
+                {
+                    if (taxRegistration.TaxRegistrationTypeApplicabilityRule  == taxRegistrationType::findByType("Tax Registration").RecId)
+                        response.parmTaxNumber(taxRegistration.RegistrationNumber);
+                    else if (taxRegistration.TaxRegistrationTypeApplicabilityRule == taxRegistrationType::findByType("Company Registration").RecId)
+                        response.parmCompanyRegistrationId(taxRegistration.RegistrationNumber);
+                }
+                
+                response.parmEmailId(this.getContactinfo(VendTable.Party));
+                response.parmVendSince(date2Str(DateTimeUtil::date(VendTable.CreatedDateTime),
+                                                 123,
+                                                 DateDay::Digits2,
+                                                 DateSeparator::Space,
+                                                 DateMonth::Long,
+                                                 DateSeparator::Space,
+                                                 DateYear::Digits4));
+                
+
+            }
+        }
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>getContactinfo</Name>
+				<Source><![CDATA[
+    public str getContactinfo(recid _party)
+    {
+        DirPartyLocation dirPartyLocation;
+        LogisticsElectronicAddress logisticsElectronicAddress;
+ 
+        select  dirPartyLocation 
+            where  dirPartyLocation.Party == _party
+            join logisticsElectronicAddress
+            order by logisticsElectronicAddress.IsPrimary desc
+            where logisticsElectronicAddress.Location == dirPartyLocation.Location
+            && logisticsElectronicAddress.Type == LogisticsElectronicAddressMethodType::Email;
+        return logisticsElectronicAddress.Locator;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxServiceGroup xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_VendorQuestionRequestServiceGroup</Name>
+	<Description>Vendor question request service group</Description>
+	<Services>
+		<AxServiceGroupService>
+			<Name>VendorQuestionRequestService</Name>
+			<Service>FCC_VendorQuestionRequestService</Service>
+		</AxServiceGroupService>
+		<AxServiceGroupService>
+			<Name>AllQuestionsRequestService</Name>
+			<Service>FCC_RFQAllQuestionsRequestService</Service>
+		</AxServiceGroupService>
+		<AxServiceGroupService>
+			<Name>GeneralQuestionAnswerSupport</Name>
+			<Service>FCC_QuestionAnswerSupportListService</Service>
+		</AxServiceGroupService>
+		<AxServiceGroupService>
+			<Name>QuestionAnsPostService</Name>
+			<Service>FCC_QuestionAnsPostService</Service>
+		</AxServiceGroupService>
+	</Services>
+</AxServiceGroup>

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxWorkflowApproval xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns="Microsoft.Dynamics.AX.Metadata.V2">
+	<Name>FCC_VendReqWFApproval</Name>
+	<CanceledEventHandler>FCC_VendReqWFApprovalEventHandler</CanceledEventHandler>
+	<DelegateMenuItem>FCC_VendReqWFApprovalDelegateMenuItem</DelegateMenuItem>
+	<Document>FCC_VendReqWFTypeDocument</Document>
+	<DocumentMenuItem>FCC_VendRequest</DocumentMenuItem>
+	<DocumentPreviewFieldGroup>Status</DocumentPreviewFieldGroup>
+	<HelpText>Vendor request for approval element</HelpText>
+	<Label>FCC_VendReqWFApproval Approval</Label>
+	<ResubmitMenuItem>FCC_VendReqWFApprovalResubmitMenuItem</ResubmitMenuItem>
+	<StartedEventHandler>FCC_VendReqWFApprovalEventHandler</StartedEventHandler>
+	<WorkItemsCreatedEventHandler>FCC_VendReqWFApprovalEventHandler</WorkItemsCreatedEventHandler>
+	<Approve>
+		<Name xmlns="">Approve</Name>
+		<ActionMenuItem xmlns="">FCC_VendReqWFApprovalApprove</ActionMenuItem>
+		<EventHandler xmlns="">FCC_VendReqWFApprovalEventHandler</EventHandler>
+	</Approve>
+	<Deny>
+		<Name xmlns="">Deny</Name>
+		<Type xmlns="">Deny</Type>
+	</Deny>
+	<Reject>
+		<Name xmlns="">Reject</Name>
+		<ActionMenuItem xmlns="">FCC_VendReqWFApprovalReject</ActionMenuItem>
+		<EventHandler xmlns="">FCC_VendReqWFApprovalEventHandler</EventHandler>
+		<Type xmlns="">Return</Type>
+	</Reject>
+	<RequestChange>
+		<Name xmlns="">RequestChange</Name>
+		<ActionMenuItem xmlns="">FCC_VendReqWFApprovalRequestChange</ActionMenuItem>
+		<EventHandler xmlns="">FCC_VendReqWFApprovalEventHandler</EventHandler>
+		<Type xmlns="">RequestChange</Type>
+	</RequestChange>
+</AxWorkflowApproval>

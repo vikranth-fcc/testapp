@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RfqQuestionListRequestContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[DataContract]
+class FCC_RfqQuestionListRequestContract
+{
+    PurchRFQId  rfqId;
+    str         companyId, comment;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmRFQId</Name>
+				<Source><![CDATA[
+    [DataMember("RFQId")]
+    public PurchRFQId parmRFQId(PurchRFQId _rfqId = rfqId)
+    {
+        rfqId = _rfqId;
+        return rfqId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCompanyId</Name>
+				<Source><![CDATA[
+    [DataMember("CompanyId")]
+    public str parmCompanyId(str _value = companyId)
+    {
+        companyId = _value;
+        return companyId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmComment</Name>
+				<Source><![CDATA[
+    [DataMember("comment")]
+    public str parmComment(str _comment = comment)
+    {
+        comment = _comment;
+        return comment;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_UserDetailsContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[DataContractAttribute]
+class FCC_UserDetailsContract
+{
+    str companyId, emailId, password, newPassword, companyName;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmCompanyId</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('companyId')]
+    public str parmCompanyId(str _companyId = companyId)
+    {
+        companyId = _companyId;
+        return companyId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmEmailId</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('emailId')]
+    public str parmEmailId(str _emailId = emailId)
+    {
+        emailId = _emailId;
+        return emailId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCompanyName</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('companyName')]
+    public str parmCompanyName(str _companyName = companyName)
+    {
+        companyName = _companyName;
+        return companyName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPassword</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('password')]
+    public str parmPassword(str _password = password)
+    {
+        password = _password;
+        return password;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmNewPassword</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('newPassword')]
+    public str parmNewPassword(str _newPassword = newPassword)
+    {
+        newPassword = _newPassword;
+        return newPassword;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RfqTimelineLineResponseContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[DataContract]
+class FCC_RfqTimelineLineResponseContract
+{
+    str     stage;
+    str     status;
+    date    stageDate;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmStage</Name>
+				<Source><![CDATA[
+    [DataMember("Stage")]
+    public str parmStage(str _value = stage)
+    {
+        stage = _value;
+        return stage;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmStatus</Name>
+				<Source><![CDATA[
+    [DataMember("Status")]
+    public str parmStatus(str _value = status)
+    {
+        status = _value;
+        return status;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmStageDate</Name>
+				<Source><![CDATA[
+    [DataMember("Date")]
+    public date parmStageDate(date _value = stageDate)
+    {
+        stageDate = _value;
+        return stageDate;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RfqQuestionListService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_RfqQuestionListService
+{
+  
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>getQuestions</Name>
+				<Source><![CDATA[
+    public FCC_RfqQuestionResponseContract getQuestions( FCC_RfqQuestionListRequestContract contract)
+    {
+        FCC_RfqQuestionResponseContract     response;
+        PurchRFQTable                       rfqTable;
+        PurchRFQVendPostedQuestionAnswer    purchRFQVendPostedQuestionAnswer, vendPostedQuestionAnswer;
+
+        changecompany(contract.parmCompanyId())
+        {
+            try
+            {
+                ttsbegin;
+                rfqTable = PurchRFQTable::find(contract.parmRFQId());
+
+                purchRFQVendPostedQuestionAnswer.RFQId = rfqTable.RFQId;
+                purchRFQVendPostedQuestionAnswer.RFQCaseId = rfqTable.RFQCaseId;
+                purchRFQVendPostedQuestionAnswer.QuestionSubmittedOn = DateTimeUtil::utcNow();
+                PurchRFQVendPostedQuestionAnswer.IsDirectResponse = PurchRFQParameters::find().IsDefaultedToDirectVendorResponse;
+                select maxof(QuestionNumber) from vendPostedQuestionAnswer
+                        where vendPostedQuestionAnswer.RFQCaseId == rfqTable.RFQCaseId
+                        && vendPostedQuestionAnswer.RFQId == rfqTable.RFQId;
+                purchRFQVendPostedQuestionAnswer.QuestionNumber = vendPostedQuestionAnswer.QuestionNumber + 1;
+                purchRFQVendPostedQuestionAnswer.VendQuestion = contract.parmComment();
+                purchRFQVendPostedQuestionAnswer.insert();
+                ttscommit;
+
+                this.sendProcurementEmail( rfqTable,contract.parmComment());
+                    
+                   
+                if (purchRFQVendPostedQuestionAnswer)
+                {
+                    response = new FCC_RfqQuestionResponseContract();
+                    response.parmMsgFlag("success");
+                    response.parmMsg("Questions has been sent successfully");
+                }
+                //ttscommit;
+            }
+            catch(Exception::Error)
+            {
+                response = new FCC_RfqQuestionResponseContract();
+                response.parmMsg(infolog.text());
+                response.parmMsgFlag("failed");
+                ttsabort;
+            }
+            catch(Exception::CLRError)
+            {
+                response = new FCC_RfqQuestionResponseContract();
+                response .parmMsg(infolog.text());
+                response .parmMsgFlag("failed");
+                ttsabort;
+            }
+        }
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sendProcurementEmail</Name>
+				<Source><![CDATA[
+    private void sendProcurementEmail(PurchRFQTable _rfqTable, str   _question)
+    {
+        SysMailerMessageBuilder messageBuilder;
+        VendTable               vendTable;
+
+        str                     procurementEmail;
+        str                     subject;
+        str                     body;
+
+        procurementEmail = "chanduch235@gmail.com";
+       
+        vendTable = VendTable::find(_rfqTable.VendAccount);
+
+        subject = strFmt("New Question from Vendor - RFQ %1", _rfqTable.RFQId);
+
+        body = strFmt(
+                    "Dear Procurement Team,<br><br>" +
+
+                    "A new question has been submitted by " +
+                    "<b>Vendor %1 - %2</b> " +
+                    "for the following RFQ.<br><br>" +
+
+                    "<b>RFQ Number:</b> %3<br><br>" +
+
+                    //"<b>Question:</b><br>" +
+                    //"%4<br>" +
+
+                    "Please log in to the Vendor Portal to review " +
+                    "and respond to the question.<br><br>" ,
+
+                    _rfqTable.VendAccount,
+                    vendTable.name(),
+                    _rfqTable.RFQId);
+                    //_question);
+
+        messageBuilder = new SysMailerMessageBuilder();
+
+        messageBuilder.setSubject(subject);
+        messageBuilder.setBody(body);
+        messageBuilder.addTo(procurementEmail);
+
+        SysMailerFactory::sendNonInteractive( messageBuilder.getMessage());
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

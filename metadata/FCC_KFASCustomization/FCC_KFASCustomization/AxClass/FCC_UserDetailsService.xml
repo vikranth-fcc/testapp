@@ -1,0 +1,142 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_UserDetailsService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_UserDetailsService
+{
+    FCC_UserLogin   userLog;
+    FCC_UserDetailsResponse msgResponse;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>validateUserPassword</Name>
+				<Source><![CDATA[
+    public FCC_UserDetailsResponse  validateUserPassword(FCC_UserDetailsContract   contract)
+    {
+        try
+        {
+            changecompany(contract.parmCompanyId())
+            {
+                msgResponse = new FCC_UserDetailsResponse();
+
+                select userLog
+                    where userLog.EmailId == contract.parmEmailId()
+                    && userLog.Password == contract.parmPassword();
+                if (userLog.recid)
+                {
+                    msgResponse.parmMsgFlag('Success');
+                    msgResponse.parmMsg('Emailid and Password verified successfully');
+                }
+                else
+                {
+                    msgResponse.parmMsgFlag('Failed');
+                    msgResponse.parmMsg('Emailid and password doesnot mach');
+                }
+            }
+        }
+        catch (Exception::Error)
+        {
+            msgResponse.parmMsgFlag('Failed');
+            msgResponse.parmMsg(infolog.text(infologLine()));
+        }
+        return msgResponse;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>changePassword</Name>
+				<Source><![CDATA[
+    /// <summary>
+    ///
+    /// </summary>
+    /// <param name = "contract"></param>
+    /// <returns></returns>
+    public FCC_UserDetailsResponse changePassword(FCC_UserDetailsContract contract)
+    {
+        try
+        {
+            changecompany(contract.parmCompanyId())
+            {
+                msgResponse = new FCC_UserDetailsResponse();
+
+                select forupdate userLog
+                    where userLog.EmailId == contract.parmEmailId()
+                    && userLog.Password == contract.parmPassword();
+                if(userLog)
+                {
+                    userLog.Password = contract.parmNewPassword();
+                    ttsbegin;
+                    userLog.doUpdate();
+                    ttscommit;
+                    msgResponse.parmMsgFlag('Success');
+                    msgResponse.parmMsg('password successfully updated ');
+                }
+                else
+                {
+                    msgResponse.parmMsgFlag('Failed');
+                    msgResponse.parmMsg('Emailid and password doesnot exist');
+                }
+            }
+        }
+        catch (Exception::Error)
+        {
+            msgResponse.parmMsgFlag('Failed');
+            msgResponse.parmMsg(infolog.text(infologLine()));
+        }
+        return msgResponse;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>forgotPassword</Name>
+				<Source><![CDATA[
+    /// <summary>
+    ///
+    /// </summary>
+    /// <param name = "contract"></param>
+    /// <returns></returns>
+    public FCC_UserDetailsResponse forgotPassword(FCC_UserDetailsContract contract)
+    {
+        str msg;
+        try
+        {
+            msgResponse = new FCC_UserDetailsResponse();
+            changecompany(contract.parmCompanyId())
+            {
+                select forupdate userLog
+                    where userLog.EmailId == contract.parmEmailId()
+                    && userLog.CompanyName == contract.parmCompanyName();
+                if(userLog)
+                {
+                    userLog.Password = contract.parmNewPassword();
+                    ttsbegin;
+                    userLog.doUpdate();
+                    ttscommit;
+                    msgResponse.parmMsgFlag('Success');
+                    msgResponse.parmMsg('password successfully updated');
+                }
+                else
+                {
+                    msgResponse.parmMsgFlag('Failed');
+                    msgResponse.parmMsg('Invalid Emailid and contact person name specified');
+                }
+            }
+        }
+        catch (Exception::Error)
+        {
+            msgResponse.parmMsgFlag('Failed');
+            msg = infolog.text(infologLine());
+            msgResponse.parmMsg(msg);
+        }
+        return msgResponse;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

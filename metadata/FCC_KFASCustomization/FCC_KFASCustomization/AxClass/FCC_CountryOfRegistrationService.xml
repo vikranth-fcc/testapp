@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_CountryOfRegistrationService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_CountryOfRegistrationService
+{
+    FCC_CountryOfRegistrationResponse           response;
+    LogisticsAddressCountryRegion               countryRegion;
+    LogisticsAddressCountryRegionTranslation    countryRegionTranslation;
+  
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>getCountryOfRegistrationInfo</Name>
+				<Source><![CDATA[
+    [
+        SysEntryPointAttribute(true),
+        AifCollectionTypeAttribute('return', Types::Class, classStr(FCC_CountryOfRegistrationResponse))
+    ]
+    /*public list getCountryOfRegistrationInfo(FCC_CountryOfRegistrationContract contract)
+    {
+        List countryList = new List(Types::Class);
+        changecompany(contract.parmCompanyId())
+        {
+            while select countryregionid from countryRegion group by countryregionid
+            {
+                response = new FCC_CountryOfRegistrationResponse();
+                response.parmCountry(countryRegion.CountryRegionId);
+                countryList.addEnd(response);
+            }
+        }
+        return countryList;
+    }*/
+
+    public list getCountryOfRegistrationInfo(FCC_CountryOfRegistrationContract contract)
+        
+    {
+        List countryList = new List(Types::Class);
+
+        changecompany(contract.parmCompanyId())
+        {
+            while select countryRegion
+                group by CountryRegionId
+            {
+                response = new FCC_CountryOfRegistrationResponse();
+                
+                response.parmCountry(countryRegion.CountryRegionId);
+                
+                select firstOnly countryRegionTranslation
+                    where countryRegionTranslation.CountryRegionId == countryRegion.CountryRegionId                            
+                       && countryRegionTranslation.LanguageId == 'en-us';
+
+                if (countryRegionTranslation.RecId)
+                {
+                    response.parmCountryName(countryRegionTranslation.ShortName);                       
+                }
+                countryList.addEnd(response);
+            }
+        }
+        return countryList;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

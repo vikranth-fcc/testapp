@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_PurchaseRequisitionResult</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[DataContractAttribute]
+class FCC_PurchaseRequisitionResult
+{
+    List      purchaseRequisitionList;
+ 
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmPurchaseRequisitionList</Name>
+				<Source><![CDATA[
+    [
+        DataMemberAttribute('purchaseRequisitionList'), AifCollectionType('purchaseRequisitionList',Types::Class,classStr(FCC_PurchaseRequisitionResponse))   
+    ]
+    public List parmPurchaseRequisitionList(List _purchaseRequisitionList = purchaseRequisitionList)
+    {
+        purchaseRequisitionList = _purchaseRequisitionList;
+        return purchaseRequisitionList;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

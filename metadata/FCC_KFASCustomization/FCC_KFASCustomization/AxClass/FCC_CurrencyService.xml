@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_CurrencyService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_CurrencyService
+{
+    FCC_CurencyResponse  response;
+    CurrencyEntity        currency;
+  
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>getCurrencyInfo</Name>
+				<Source><![CDATA[
+    [
+        SysEntryPointAttribute(true),
+        AifCollectionTypeAttribute('return', Types::Class, classStr(FCC_CurencyResponse))
+    ]
+    public list getCurrencyInfo(FCC_CurrencyContract contract)
+    {
+        List currencyList = new List(Types::Class);
+        changecompany(contract.parmCompanyId())
+        {
+            while select CurrencyCode, Name from currency
+            {
+                response = new FCC_CurencyResponse();
+                response.parmCurrencyCode(currency.CurrencyCode);
+                response.parmCurrencyName(currency.Name);
+                currencyList.addEnd(response);
+            }
+        }
+        return currencyList;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

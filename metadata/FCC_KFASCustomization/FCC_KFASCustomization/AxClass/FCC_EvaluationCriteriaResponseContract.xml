@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_EvaluationCriteriaResponseContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[DataContract]
+class FCC_EvaluationCriteriaResponseContract
+{
+    str     evaluationType;
+    real    evaluationPercentage;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmEvaluationType</Name>
+				<Source><![CDATA[
+    [DataMember("EvaluationType")]
+    public str parmEvaluationType(str _evaluationType = evaluationType)
+    {
+        evaluationType = _evaluationType;
+        return evaluationType;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmEvaluationPercentage</Name>
+				<Source><![CDATA[
+    [DataMember("EvaluationPercentage")]
+    public real parmEvaluationPercentage(real _evaluationPercentage = evaluationPercentage)
+    {
+        evaluationPercentage = _evaluationPercentage;
+        return evaluationPercentage;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

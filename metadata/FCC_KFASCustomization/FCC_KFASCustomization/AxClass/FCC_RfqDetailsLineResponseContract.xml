@@ -1,0 +1,286 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RfqDetailsLineResponseContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[DataContract]
+class FCC_RfqDetailsLineResponseContract
+{
+    int64       lineRecId;
+    str         lineType;
+    real        lineNumber;
+    str         procurementCategory;
+    str         issuingDepartment;
+    str         itemNumber;
+    str         productName;
+    str         site;
+    str         warehouse;
+    date        requestedReceiptDate;
+    date        expirationDate;
+    str         lowestStatus;
+    str         highestStatus;
+    real        quantity;
+    str         unit;
+    real        unitPrice, oldUnitPrice;
+    real        discountPercent;
+    real        netAmount, oldNetAmount;
+    int         remainingDays;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmLineRecId</Name>
+				<Source><![CDATA[
+    [DataMember("LineRecId")]
+    public int64 parmLineRecId(int64 _value = lineRecId)
+    {
+        lineRecId = _value;
+        return lineRecId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmLineType</Name>
+				<Source><![CDATA[
+    [DataMember("LineType")]
+    public str parmLineType(str _value = lineType)
+    {
+        lineType = _value;
+        return lineType;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmLineNumber</Name>
+				<Source><![CDATA[
+    [DataMember("LineNumber")]
+    public real parmLineNumber(real _value = lineNumber)
+    {
+        lineNumber = _value;
+        return lineNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmProcurementCategory</Name>
+				<Source><![CDATA[
+    [DataMember("ProcurementCategory")]
+    public str parmProcurementCategory(str _value = procurementCategory)
+    {
+        procurementCategory = _value;
+        return procurementCategory;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmItemNumber</Name>
+				<Source><![CDATA[
+    [DataMember("ItemNumber")]
+    public str parmItemNumber(str _value = itemNumber)
+    {
+        itemNumber = _value;
+        return itemNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmProductName</Name>
+				<Source><![CDATA[
+    [DataMember("ProductName")]
+    public str parmProductName(str _value = productName)
+    {
+        productName = _value;
+        return productName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmSite</Name>
+				<Source><![CDATA[
+    [DataMember("Site")]
+    public str parmSite(str _value = site)
+    {
+        site = _value;
+        return site;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmWarehouse</Name>
+				<Source><![CDATA[
+    [DataMember("Warehouse")]
+    public str parmWarehouse(str _value = warehouse)
+    {
+        warehouse = _value;
+        return warehouse;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRequestedReceiptDate</Name>
+				<Source><![CDATA[
+    [DataMember("RequestedReceiptDate")]
+    public date parmRequestedReceiptDate(date _value = requestedReceiptDate)
+    {
+        requestedReceiptDate = _value;
+        return requestedReceiptDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmExpirationDate</Name>
+				<Source><![CDATA[
+    [DataMember("ExpirationDate")]
+    public date parmExpirationDate(date _value = expirationDate)
+    {
+        expirationDate = _value;
+        return expirationDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRemainingDays</Name>
+				<Source><![CDATA[
+    [DataMember("RemainingDays")]
+    public int parmRemainingDays(int _value = remainingDays)
+    {
+        remainingDays = _value;
+        return remainingDays;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmLowestStatus</Name>
+				<Source><![CDATA[
+    [DataMember("LowestStatus")]
+    public str parmLowestStatus(str _value = lowestStatus)
+    {
+        lowestStatus = _value;
+        return lowestStatus;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmHighestStatus</Name>
+				<Source><![CDATA[
+    [DataMember("HighestStatus")]
+    public str parmHighestStatus(str _value = highestStatus)
+    {
+        highestStatus = _value;
+        return highestStatus;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmQuantity</Name>
+				<Source><![CDATA[
+    [DataMember("Quantity")]
+    public real parmQuantity(real _value = quantity)
+    {
+        quantity = _value;
+        return quantity;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmUnit</Name>
+				<Source><![CDATA[
+    [DataMember("Unit")]
+    public str parmUnit(str _value = unit)
+    {
+        unit = _value;
+        return unit;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmUnitPrice</Name>
+				<Source><![CDATA[
+    [DataMember("UnitPrice")]
+    public real parmUnitPrice(real _value = unitPrice)
+    {
+        unitPrice = _value;
+        return unitPrice;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmOldUnitPrice</Name>
+				<Source><![CDATA[
+    [DataMember("OldUnitPrice")]
+    public real parmOldUnitPrice(real _value = oldUnitPrice)
+    {
+        oldUnitPrice = _value;
+        return oldUnitPrice;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDiscountPercent</Name>
+				<Source><![CDATA[
+    [DataMember("DiscountPercent")]
+    public real parmDiscountPercent(real _value = discountPercent)
+    {
+        discountPercent = _value;
+        return discountPercent;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmNetAmount</Name>
+				<Source><![CDATA[
+    [DataMember("NetAmount")]
+    public real parmNetAmount(real _value = netAmount)
+    {
+        netAmount = _value;
+        return netAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmOldNetAmount</Name>
+				<Source><![CDATA[
+    [DataMember("OldNetAmount")]
+    public real parmOldNetAmount(real _value = oldNetAmount)
+    {
+        oldNetAmount = _value;
+        return oldNetAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmIssuingDepartment</Name>
+				<Source><![CDATA[
+    [DataMember("IssuingDepartment")]
+    public str parmIssuingDepartment(str _value = issuingDepartment)
+    {
+        issuingDepartment = _value;
+        return issuingDepartment;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

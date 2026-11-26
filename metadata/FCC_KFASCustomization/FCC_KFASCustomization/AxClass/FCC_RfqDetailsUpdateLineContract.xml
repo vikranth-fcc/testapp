@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RfqDetailsUpdateLineContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[DataContract]
+class FCC_RfqDetailsUpdateLineContract
+{
+    RecId      lineRecId;
+    AmountCur  unitPrice, purchQty;
+    str        comment,companyId;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmCompanyId</Name>
+				<Source><![CDATA[
+    [ DataMember("companyId")]
+    public str parmCompanyId(str _value = companyId)
+    {
+        companyId = _value;
+        return companyId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmLineRecId</Name>
+				<Source><![CDATA[
+    [DataMember("LineRecId")]
+    public RecId parmLineRecId(RecId _value = lineRecId)
+    {
+        lineRecId = _value;
+        return lineRecId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmUnitPrice</Name>
+				<Source><![CDATA[
+    [DataMember("UnitPrice")]
+    public AmountCur parmUnitPrice(AmountCur _value = unitPrice)
+    {
+        unitPrice = _value;
+        return unitPrice;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPurchQty</Name>
+				<Source><![CDATA[
+    [DataMember("PurchQty")]
+    public AmountCur parmPurchQty(AmountCur _value = purchQty)
+    {
+        purchQty = _value;
+        return purchQty;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmComment</Name>
+				<Source><![CDATA[
+    [DataMember("Comment")]
+    public str parmComment(str _comment = comment)
+    {
+        comment = _comment;
+        return comment;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,0 +1,2 @@
+# D365 metadata is copied byte for byte between Git and the package store.
+metadata/** -text

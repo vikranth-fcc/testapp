@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_VendRequestTest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_VendRequestTest
+{
+  
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>main</Name>
+				<Source><![CDATA[
+    public static void main(Args _args)
+    {
+       
+            DocuRef                 docuRef;
+            container               fileContainer;
+            BinData                 binData;
+            str                     base64String = "";
+            purchRFQCaseTable   purchRFQCaseTable;
+
+           
+        purchRFQCaseTable = purchRFQCaseTable::find("000085");
+            while select firstonly docuRef
+            order by RecId desc
+            where docuRef.RefTableId == purchRFQCaseTable.TableId
+            && docuRef.RefRecId   == purchRFQCaseTable.RecId
+            {
+                
+                fileContainer = DocumentManagement::getAttachmentAsContainer(docuRef);
+
+                if (fileContainer && conLen(fileContainer) > 0)
+                {
+                   
+                    binData = new BinData();
+                    binData.setData(fileContainer);
+                
+                    base64String = binData.base64Encode();
+                }
+            }
+
+            Info(base64String);
+        
+        
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

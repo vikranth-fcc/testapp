@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxService xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RFQActivityService</Name>
+	<Class>FCC_RFQActivityService</Class>
+	<Description>RFQ activity service</Description>
+	<ExternalName>FCC_RFQActivityService</ExternalName>
+	<ServiceOperations>
+		<AxServiceOperation>
+			<Name>getRFQActivities</Name>
+			<EnableIdempotence>Yes</EnableIdempotence>
+			<Method>getRFQActivities</Method>
+		</AxServiceOperation>
+	</ServiceOperations>
+</AxService>

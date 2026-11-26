@@ -1,0 +1,168 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_VendorQuestionRequestService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_VendorQuestionRequestService
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>sendQuestion</Name>
+				<Source><![CDATA[
+    [SysEntryPointAttribute(true)]
+    public FCC_VendorQuestionRequestResponse sendQuestion(FCC_VendorQuestionRequestContract _request)
+    {
+        FCC_VendorQuestionRequestResponse response;
+       
+        VendTable                   vendTable;
+        LogisticsElectronicAddress  electronicAddress;
+        SysMailerMessageBuilder     messageBuilder; 
+        str                         toEmail;
+        str                         fromEmail;
+        str                         subject;
+        str                         body;
+        PurchRFQTable               purchRFQTable;
+        PurchRFQVendLink            purchRFQVendLink; 
+        boolean                     sent;
+ 
+        response = new FCC_VendorQuestionRequestResponse();
+
+        changeCompany(_request.parmCompanyId())
+        {
+            try
+            {
+                if (!_request)
+                {
+                    response.parmSuccess(false);
+                    response.parmMessage("Request is required.");
+                    return response;
+                }
+           
+                if (!_request.parmRfqId())
+                {
+                    response.parmSuccess(false);
+                    response.parmMessage("Purchase requisition ID is required.");
+                    return response;
+                }
+            
+                if (!_request.parmSubject())
+                {
+                    response.parmSuccess(false);
+                    response.parmMessage("Subject is required.");
+                    return response;
+                }
+           
+                if (!_request.parmMessage())
+                {
+                    response.parmSuccess(false);
+                    response.parmMessage("Message is required.");
+                    return response;
+                }
+
+                select firstOnly purchRFQTable
+                    where purchRFQTable.RFQId == _request.parmRfqId();
+
+                if (!purchRFQTable.RecId)
+                {
+                    response.parmSuccess(false);
+                    response.parmMessage( strFmt( "Request for quotation %1 was not found.", _request.parmRfqId()));
+
+                    return response;
+                }
+
+                if (!purchRFQTable.VendAccount)
+                {
+                    response.parmSuccess(false);
+                    response.parmMessage(strFmt("No vendor is associated with RFQ %1.",_request.parmRfqId()));
+
+                    return response;
+                }
+
+                vendTable = VendTable::find(purchRFQTable.VendAccount);
+
+                if (!vendTable.RecId)
+                {
+                    response.parmSuccess(false);
+                    response.parmMessage(strFmt( "Vendor %1 was not found.",purchRFQTable.VendAccount));
+                    
+                    return response;
+                }
+            
+                electronicAddress =   DirParty::primaryElectronicAddress( vendTable.Party, LogisticsElectronicAddressMethodType::Email);
+ 
+                if (!electronicAddress.RecId)
+                {
+                    response.parmSuccess(false);
+                    response.parmMessage( strFmt( "No primary email address is configured for vendor %1.", vendTable.AccountNum));
+ 
+                    return response;
+                }
+ 
+                fromEmail = electronicAddress.Locator;
+                toEmail = "chanduch223@gmail.com";
+                //toEmail = "vendorsupport@kfas.gov.kw";
+ 
+                subject = strFmt( "RFQ %1 - %2",_request.parmRfqId(), _request.parmSubject());
+
+                body = strFmt(
+                         "Dear KFAS Procurement,<br><br>" +
+                         
+                         "A vendor has submitted a question " +
+                         "through the KFAS Vendor Portal.<br><br>" +
+                         
+                         "<b>Vendor Account:</b> %1<br>" +
+                         "<b>Vendor Name:</b> %2<br>" +
+                         "<b>Vendor Email:</b> %3<br>" +
+                         "<b>Purchase Req:</b> %4<br><br>" +
+                         
+                         "<b>Subject:</b><br>" +
+                         "%5<br><br>" +
+                         
+                         "<b>Question:</b><br>" +
+                         "%6<br><br>" +
+                         
+                         "Regards,<br>" +
+                         "%2",
+                         
+                         vendTable.AccountNum,
+                         vendTable.name(),
+                         fromEmail,
+                         _request.parmRfqId(),
+                         _request.parmSubject(),
+                         _request.parmMessage());
+ 
+                messageBuilder = new SysMailerMessageBuilder();
+ 
+                messageBuilder.setSubject(subject);
+                messageBuilder.setBody(body, true);
+                messageBuilder.addTo(toEmail);
+                sent = SysMailerFactory::sendNonInteractive(messageBuilder.getMessage());
+ 
+                if (sent)
+                {
+                    response.parmSuccess(true);
+                    response.parmMessage(strFmt( "Question sent successfully. Vendor %1, Email %2.", vendTable.AccountNum, fromEmail));
+                }
+                else
+                {
+                    response.parmSuccess(false);
+                    response.parmMessage( "Unable to send the email.");
+                }
+            }
+            catch (Exception::Error)
+            {
+                response.parmSuccess(false);
+                response.parmMessage( "An error occurred while sending your question.");
+            }
+        }
+ 
+        return response;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

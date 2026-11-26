@@ -1,0 +1,373 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_VendRequestService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_VendRequestService
+{
+    FCC_VendRequest         vendRequest;
+    VendGroup               vendGroup;
+    FCC_UserDetailsResponse msgResponse;
+    boolean                 attachCheck;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>vendorMaster</Name>
+				<Source><![CDATA[
+    public FCC_VendRequestResponse vendorMaster(FCC_VendRequestContract contract) 
+    {
+        FCC_VendRequestResponse          response;
+        NumberSequenceReference          numberSeqRef;
+        changecompany(contract.parmCompanyId())
+        {
+            try
+            {
+                if (FCC_VendRequest::findbyEmail(contract.parmEmailId()))
+                    throw error(strFmt("current emailid %1 already usedin please try with other email",contract.parmEmailId()));
+                ttsbegin;
+                numberSeqRef = NumberSeqReference::findReference(extendedTypeNum(FCC_VendReqId));
+
+                if (!numberSeqRef)
+                {
+                    throw error("Number sequence reference not found.");
+                }
+                vendRequest.clear();
+                vendRequest.VendReqId = NumberSeq::newGetNum(numberSeqRef).num();
+                vendRequest.CompanyName = contract.parmCompanyName();
+                vendRequest.Currency = contract.parmCurrency();
+                vendRequest.BankIBAN = contract.parmBankIban();
+                vendRequest.BankACName = contract.parmBankAcName();
+                vendRequest.BankAccount  = contract.parmBankAccount();
+                vendRequest.BankAccountID  = contract.parmBankAccountID();
+                vendRequest.MainContactWorker  = str2Int64(contract.parmContactPersonName());
+                vendRequest.ContactPersonName  = HcmWorker::find(vendRequest.MainContactWorker).name();
+                vendRequest.ContactName  = contract.parmContactName();
+                vendRequest.SelectYourPrimaryServiceCategory  = contract.parmSelectYourPrimaryServiceCategory();
+                vendRequest.CompanyRegistrationId  = contract.parmCompanyRegistrationId();
+                vendRequest.countryOfRegistration  = contract.parmCountryOfRegistration();
+                vendRequest.EmailId  = contract.parmEmailId();
+                vendRequest.MobileNumber  = contract.parmMobileNumber();
+                vendRequest.TaxNumber  = contract.parmTaxNumber();
+                vendRequest.SWIFTNo  = contract.parmSwiftNo();
+                vendRequest.Password  = VendParameters::find().FCC_DefaultPassword;
+                vendRequest.TradeLicense  = contract.parmTradeLicense();
+                vendRequest.VatCertificate  = contract.parmVatCertificate();
+                vendRequest.BankLetter  = contract.parmBankLetter();
+                vendRequest.UserComment  = contract.parmUserComment();
+                vendRequest.ManagerComment  = contract.parmManagerComment();
+                select VendGroup from vendGroup;
+                vendRequest.VendGroup  = vendGroup.VendGroup;
+               
+                vendRequest.insert();
+
+                if(vendRequest)
+                {
+                    if(contract.parmAttachFileList() != null )
+                    {
+                        attachCheck = this.attachfile(contract,vendRequest,contract.parmCompanyID());
+                    }
+
+                    ttsBegin;
+                    Workflow::activateFromWorkflowType(
+                                        workFlowTypeStr(FCC_VendReqWFType),
+                                        vendRequest.RecId,
+                                        vendRequest.UserComment,
+                                        false);
+
+                    FCC_VendRequest::updateWorkflowStatus(vendRequest.RecId,FCC_VendReqStatus::Submitted);
+                    ttsCommit;
+
+                    response = new FCC_VendRequestResponse();
+
+                    response.parmVendReqId(vendRequest.VendReqId);
+                    response.parmMsg("Data has been sent successfully");
+                    response.parmMsgFlag("success");
+                }
+                ttscommit;
+            }
+            catch(Exception::Error)
+            {
+                response = new FCC_VendRequestResponse();
+ 
+                response.parmMsg(infolog.text());
+                response.parmMsgFlag("failed");
+                ttsabort;
+            }
+            catch(Exception::CLRError)
+            {
+                response = new FCC_VendRequestResponse();
+ 
+                response .parmMsg(infolog.text());
+                response .parmMsgFlag("failed");
+                ttsabort;
+            }
+        }
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>updateVendorMaster</Name>
+				<Source><![CDATA[
+    public FCC_VendRequestResponse updateVendorMaster(FCC_VendRequestContract contract)
+    {
+        FCC_VendRequestResponse response;
+        WorkflowWorkItemTable      workItem;
+        boolean    ret;
+
+        changecompany(contract.parmCompanyId())
+        {
+            select forupdate vendRequest where vendRequest.VendReqId == contract.parmVendReqId();
+            try
+            {
+                ttsbegin;
+                if (vendRequest.RecId)
+                {
+                    vendRequest.CompanyName = contract.parmCompanyName();
+                    vendRequest.Currency = contract.parmCurrency();
+                    vendRequest.BankIBAN = contract.parmBankIban();
+                    vendRequest.BankACName = contract.parmBankAcName();
+                    vendRequest.BankAccount  = contract.parmBankAccount();
+                    vendRequest.BankAccountID  = contract.parmBankAccountID();
+                    vendRequest.MainContactWorker  = str2Int64(contract.parmContactPersonName());
+                    vendRequest.ContactPersonName  = HcmWorker::find(vendRequest.MainContactWorker).name();
+                    vendRequest.ContactName  = contract.parmContactName();
+                    vendRequest.SelectYourPrimaryServiceCategory  = contract.parmSelectYourPrimaryServiceCategory();
+                    vendRequest.CompanyRegistrationId  = contract.parmCompanyRegistrationId();
+                    vendRequest.countryOfRegistration  = contract.parmCountryOfRegistration();
+                    vendRequest.EmailId  = contract.parmEmailId();
+                    vendRequest.MobileNumber  = contract.parmMobileNumber();
+                    vendRequest.TaxNumber  = contract.parmTaxNumber();
+                    vendRequest.SWIFTNo  = contract.parmSwiftNo();
+                    vendRequest.Password  = VendParameters::find().FCC_DefaultPassword;
+                    vendRequest.TradeLicense  = contract.parmTradeLicense();
+                    vendRequest.VatCertificate  = contract.parmVatCertificate();
+                    vendRequest.BankLetter  = contract.parmBankLetter();
+                    vendRequest.UserComment  = contract.parmUserComment();
+                    vendRequest.ManagerComment  = contract.parmManagerComment();
+               
+                    if(contract.parmAttachFileList() != null )
+                    {
+                        attachCheck = this.attachfile(contract,vendRequest,contract.parmCompanyID());
+                    }
+                    ttsbegin;
+                    vendRequest.update();
+                    ttscommit;
+                    MenuItemName    menuItemName = menuItemActionStr(FCC_VendReqWFApprovalResubmitMenuItem);;
+                    select firstOnly workItem 
+                        where workItem.RefTableId == tableNum(FCC_VendRequest)
+                        && workItem.RefRecId  == vendRequest.RecId
+                        && workItem.Status    ==  WorkflowWorkItemStatus::Pending;
+
+                    if (workItem.RecId)
+                    {
+                        WorkflowWorkItemActionManager::dispatchWorkItemAction(workItem,vendRequest.UserComment,'', WorkflowWorkItemActionType::Resubmit,menuItemName);
+                        FCC_VendRequest::updateWorkflowStatus(vendRequest.RecId,FCC_VendReqStatus::Resubmit);
+                    }
+                    ret = true;
+                }
+                if(ret)
+                {
+                    response = new FCC_VendRequestResponse();
+                    response.parmVendReqId(vendRequest.VendReqId);
+                    response.parmMsg("Data has been sent successfully");
+                    response.parmMsgFlag("success");
+                }
+                ttscommit;
+            }
+            catch(Exception::Error)
+            {
+                response = new FCC_VendRequestResponse();
+ 
+                response.parmMsg(infolog.text());
+                response.parmMsgFlag("failed");
+                ttsabort;
+            }
+            catch(Exception::CLRError)
+            {
+                response = new FCC_VendRequestResponse();
+ 
+                response .parmMsg(infolog.text());
+                response .parmMsgFlag("failed");
+                ttsabort;
+            }
+        }
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>validateUserPassword</Name>
+				<Source><![CDATA[
+    public FCC_UserDetailsResponse  validateUserPassword(FCC_UserDetailsContract   contract)
+    {
+        try
+        {
+            changecompany(contract.parmCompanyId())
+            {
+                msgResponse = new FCC_UserDetailsResponse();
+
+                select vendRequest
+                    where vendRequest.EmailId == contract.parmEmailId()
+                    && vendRequest.Password == contract.parmPassword();
+                if (vendRequest.recid)
+                {
+                    msgResponse.parmMsgFlag('Success');
+                    msgResponse.parmMsg('Emailid and Password verified successfully');
+                }
+                else
+                {
+                    msgResponse.parmMsgFlag('Failed');
+                    msgResponse.parmMsg('Emailid and password doesnot mach');
+                }
+            }
+        }
+        catch (Exception::Error)
+        {
+            msgResponse.parmMsgFlag('Failed');
+            msgResponse.parmMsg(infolog.text(infologLine()));
+        }
+        return msgResponse;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>changePassword</Name>
+				<Source><![CDATA[
+    /// <summary>
+    ///
+    /// </summary>
+    /// <param name = "contract"></param>
+    /// <returns></returns>
+    public FCC_UserDetailsResponse changePassword(FCC_UserDetailsContract contract)
+    {
+        try
+        {
+            changecompany(contract.parmCompanyId())
+            {
+                msgResponse = new FCC_UserDetailsResponse();
+
+                select forupdate vendRequest
+                    where vendRequest.EmailId == contract.parmEmailId()
+                    && vendRequest.Password == contract.parmPassword();
+                if(vendRequest)
+                {
+                    vendRequest.Password = contract.parmNewPassword();
+                    ttsbegin;
+                    vendRequest.doUpdate();
+                    ttscommit;
+                    msgResponse.parmMsgFlag('Success');
+                    msgResponse.parmMsg('password successfully updated ');
+                }
+                else
+                {
+                    msgResponse.parmMsgFlag('Failed');
+                    msgResponse.parmMsg('Emailid and password doesnot exist');
+                }
+            }
+        }
+        catch (Exception::Error)
+        {
+            msgResponse.parmMsgFlag('Failed');
+            msgResponse.parmMsg(infolog.text(infologLine()));
+        }
+        return msgResponse;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>forgotPassword</Name>
+				<Source><![CDATA[
+    /// <summary>
+    ///
+    /// </summary>
+    /// <param name = "contract"></param>
+    /// <returns></returns>
+    public FCC_UserDetailsResponse forgotPassword(FCC_UserDetailsContract contract)
+    {
+        str msg;
+        try
+        {
+            msgResponse = new FCC_UserDetailsResponse();
+            changecompany(contract.parmCompanyId())
+            {
+                select forupdate vendRequest
+                    where vendRequest.EmailId == contract.parmEmailId()
+                    && vendRequest.CompanyName == contract.parmCompanyName();
+                if(vendRequest)
+                {
+                    vendRequest.Password = contract.parmNewPassword();
+                    ttsbegin;
+                    vendRequest.doUpdate();
+                    ttscommit;
+                    msgResponse.parmMsgFlag('Success');
+                    msgResponse.parmMsg('password successfully updated');
+                }
+                else
+                {
+                    msgResponse.parmMsgFlag('Failed');
+                    msgResponse.parmMsg('Invalid Emailid and contact person name specified');
+                }
+            }
+        }
+        catch (Exception::Error)
+        {
+            msgResponse.parmMsgFlag('Failed');
+            msg = infolog.text(infologLine());
+            msgResponse.parmMsg(msg);
+        }
+        return msgResponse;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>attachfile</Name>
+				<Source><![CDATA[
+    public boolean attachfile(FCC_VendRequestContract attachRefList,FCC_VendRequest  _vendRequest,str   companyId)
+    {
+        FCC_AttachmentContract           attachContract;
+        str                              docuRefernce,filename,msg;
+        System.Byte[]                    data;
+        System.IO.Stream                 fileStream;
+        DocuRef                          docuRef;
+        boolean                          msgboolean = true;
+        Newtonsoft.Json.Linq.JObject     jObject;
+        ListIterator                     listItr = new ListIterator(attachRefList.parmAttachFileList());
+ 
+        while(listItr.more())
+        {
+            jObject = listItr.value();
+            try
+            {
+                attachContract= FormJsonSerializer::deserializeObject(classIdGet(attachContract),jObject.ToString());
+                filename     = attachContract.parmFileName();
+                docuRefernce = attachContract.parmAttachName();
+                data         =  System.Convert::FromBase64String(docuRefernce);
+                fileStream   = new System.IO.MemoryStream(data);
+
+                docuRef = DocumentManagement::attachFile(_vendRequest.TableId,_vendRequest.RecId,companyId,'File',fileStream,
+                                                         attachContract.parmFileName(),System.Web.MimeMapping::GetMimeMapping(filename),
+                                                         System.IO.Path::GetFileNameWithoutExtension(filename));
+            }
+            catch
+            {
+                msg = infolog.text(infologLine());
+                msgboolean = false;
+            }
+            listItr.next();
+        }
+        return msgboolean;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>
