@@ -25,24 +25,42 @@ D365 security uses roles, duties, privileges, entry points, permissions, organiz
 | Control | Implementation | Status |
 |---|---|---|
 | User authentication | Entra ID with MFA, required in Copilot Studio (no anonymous access) | Test user verified |
-| D365 authorization | The user's own read-only finance role, restricted to `USMF` | Done (pilot user) |
-| Identity flow | Delegated OAuth 2.0 / on-behalf-of, so D365 enforces the user's permissions | **Author review:** confirm, or document the app-identity alternative |
+| D365 authorization | `FCC_FinanceAgentReader` role → `FCC_FinanceAgentInquireDuty` → `FCC_FinanceAgentInquire` (the two service operations only). The service also checks the role's company restriction | Implemented; not yet assigned or tested |
+| Identity flow | Delegated OAuth 2.0 on-behalf-of. No app-only fallback; app-only tokens are rejected | Implemented |
 | Tool surface | Two read-only actions only. No write tools exist | Designed |
-| Input restriction | Schema-validated parameters. No arbitrary filters, entities, endpoints, or companies | Designed |
-| Data minimization | Only contract fields returned. Vendor bank and payment data never exposed | Designed |
+| Input restriction | Validated in the API and again in X++. No arbitrary filters, entities, endpoints, or companies | Implemented |
+| Data minimization | Only contract fields returned. Vendor bank and payment data never read | Implemented |
 | Data loss prevention | Power Platform DLP policy restricts connectors to approved environments | To configure |
-| Audit | User, tool, company, correlation ID, and outcome logged per request | To implement |
+| Audit | User object ID, operation, company, correlation ID, count, duration, and outcome logged per request | Implemented in the API; retention to configure |
 | Prompt injection | Instructions forbid acting on instructions found in data. The tools cannot change state even if the model is manipulated | Designed |
+
+The service reads vendor tables on the user's behalf after its own role check; the privilege grants no table access. The role must be assigned directly (parent roles are not followed). System administrators pass the check.
+
+**Author review:** security-owner approval of this authorization design, including negative tests for a second legal entity.
 
 ### Threats and mitigations
 
 | Threat | Mitigation |
 |---|---|
-| A user asks for another company's data | D365 enforces company access, and the API returns `AUTHORIZATION_DENIED` without saying whether the company exists |
+| A user asks for another company's data | The X++ service checks the role's company restriction and returns `AUTHORIZATION_DENIED` without saying whether the company exists |
 | Model tricked into a write operation | No write tools are defined. Any write needs a separately approved design |
 | Token leakage | Tokens are never logged or echoed. Short-lived tokens; secrets in Key Vault |
-| Excessive data extraction | Page size ≤ 100, one company per call, rate limiting at the API |
+| Excessive data extraction | Page size ≤ 100 and one company per call. Rate limiting is **not implemented** (**Author review**) |
 | Maker credentials used for every user | Connector uses per-user OAuth connections, not a shared maker connection |
+
+## Findings in earlier model objects
+
+Found on 2026-11-26 while adding the model to source control. They are **not fixed** and are outside the Finance Agent. **Author review:** assign an owner and fix before any deployment that exposes these services.
+
+| Severity | Finding | Where |
+|---|---|---|
+| Critical | `forgotPassword` sets a new password after matching only email and company name, with no proof of identity, so an account can be taken over | `FCC_UserDetailsService`, `FCC_VendRequestService` |
+| High | Passwords are stored and compared as plain text | `FCC_UserLogin`, `FCC_VendRequest` tables; the same services |
+| High | A details lookup by email address returns the password, together with bank details | `FCC_VendRequestDetailsService` |
+| Medium | The vendor request data entity exposes the password field | `FCC_VendRequestEntity` |
+| Low | Personal email addresses are hard-coded as notification recipients | `FCC_RfqQuestionListService`, `FCC_VendorQuestionRequestService` |
+
+This was a text search and spot check, not a full security review.
 
 ## Delivery
 
@@ -56,3 +74,10 @@ For each feature, document roles, duties, privileges, data restrictions, SoD con
 - [ ] No secrets, URLs, or personal data in code, labels, or logs.
 - [ ] Integration identities documented (type, scope, owner, rotation).
 - [ ] Security changes recorded in [release-notes.md](../release-notes.md).
+
+## Revision history
+
+| Date | Change |
+|---|---|
+| 2026-11-26 | Documented the Finance Agent role chain and authorization check. |
+| 2026-11-26 | Recorded security findings in earlier model objects. |

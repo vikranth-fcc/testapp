@@ -2,6 +2,8 @@
 
 D365 Finance & Operations workspace: X++ model `FCC_KFASCustomization` (`testapp/testapp.rnrproj`) plus the read-only Finance Agent design. All documentation lives in `.github/docs/`; start at `.github/docs/README.md`.
 
+X++ source lives in the package store and is copied to `metadata/`. After changing X++ objects run `scripts/sync-model.ps1 Export`; run `Check` before committing.
+
 ## Keep documentation in sync — mandatory
 
 Every change to code, configuration, contracts, or infrastructure must update the affected docs **in the same piece of work**. A task is not complete until the docs match. Follow `.github/docs/skills/documentation-synchronization.md` and `.github/docs/skills/file-management.md`.

@@ -1,0 +1,142 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinanceAgentGuard</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Server-side validation and legal-entity authorization for the Finance Agent service.
+/// </summary>
+internal final class FCC_FinanceAgentGuard
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>isCompanyId</Name>
+				<Source><![CDATA[
+    public static boolean isCompanyId(str _value)
+    {
+        return System.Text.RegularExpressions.Regex::IsMatch(_value, '^[A-Za-z0-9]{1,5}\\z');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isCurrencyCode</Name>
+				<Source><![CDATA[
+    public static boolean isCurrencyCode(str _value)
+    {
+        return System.Text.RegularExpressions.Regex::IsMatch(_value, '^[A-Z]{3}\\z');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parseIsoDate</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Parses a yyyy-MM-dd string. Returns an empty date when the value is not a valid ISO date.
+    /// </summary>
+    public static TransDate parseIsoDate(str _value)
+    {
+        if (!System.Text.RegularExpressions.Regex::IsMatch(_value, '^[0-9]{4}-[0-9]{2}-[0-9]{2}\\z'))
+        {
+            return dateNull();
+        }
+
+        TransDate parsed = str2Date(_value, 321);
+
+        return FCC_FinanceAgentGuard::toIsoDate(parsed) == _value ? parsed : dateNull();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>toIsoDate</Name>
+				<Source><![CDATA[
+    public static str toIsoDate(TransDate _date)
+    {
+        if (_date == dateNull())
+        {
+            return '';
+        }
+
+        return date2Str(_date, 321,
+            DateDay::Digits2, DateSeparator::Hyphen,
+            DateMonth::Digits2, DateSeparator::Hyphen,
+            DateYear::Digits4);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>canReadCompany</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks that the current user holds the Finance Agent reader role (or System administrator)
+    /// for the legal entity. A role assignment without organization conditions covers all companies.
+    /// Direct role assignments only; the role must not be granted through a parent role.
+    /// </summary>
+    public static boolean canReadCompany(str _dataAreaId)
+    {
+        CompanyInfo companyInfo;
+
+        select firstonly RecId from companyInfo
+            where companyInfo.DataArea == _dataAreaId;
+
+        if (!companyInfo.RecId)
+        {
+            return false;
+        }
+
+        return FCC_FinanceAgentGuard::hasRoleForCompany(roleStr(FCC_FinanceAgentReader), _dataAreaId)
+            || FCC_FinanceAgentGuard::hasRoleForCompany('-SYSADMIN-', _dataAreaId);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>hasRoleForCompany</Name>
+				<Source><![CDATA[
+    private static boolean hasRoleForCompany(str _roleAotName, str _dataAreaId)
+    {
+        SecurityRole                securityRole;
+        SecurityUserRole            securityUserRole;
+        SecurityUserRoleCondition   condition;
+        utcdatetime                 utcNow = DateTimeUtil::utcNow();
+
+        while select RecId from securityUserRole
+            where securityUserRole.User             == curUserId()
+               && securityUserRole.AssignmentStatus == RoleAssignmentStatus::Enabled
+               && securityUserRole.ValidFrom        <= utcNow
+               && (securityUserRole.ValidTo == DateTimeUtil::minValue() || securityUserRole.ValidTo > utcNow)
+            exists join securityRole
+                where securityRole.RecId   == securityUserRole.SecurityRole
+                   && securityRole.AotName == _roleAotName
+        {
+            select firstonly RecId from condition
+                where condition.SecurityUserRole == securityUserRole.RecId;
+
+            if (!condition.RecId)
+            {
+                return true;
+            }
+
+            select firstonly RecId from condition
+                where condition.SecurityUserRole == securityUserRole.RecId
+                   && condition.DataArea         == _dataAreaId;
+
+            if (condition.RecId)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

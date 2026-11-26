@@ -21,8 +21,8 @@ Every interface needs an entry here before it goes to UAT.
 
 | ID | Interface | Direction | Pattern | Frequency | Auth | Owner | Status |
 |---|---|---|---|---|---|---|---|
-| INT-001 | Finance Agent: overdue vendor invoices | D365 → Agent | Custom connector → API → OData | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Designed, not built |
-| INT-002 | Finance Agent: vendor balance summary | D365 → Agent | Custom connector → API → OData | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Designed, not built |
+| INT-001 | Finance Agent: overdue vendor invoices | D365 → Agent | Custom connector → Azure Function → custom service | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Built, not deployed |
+| INT-002 | Finance Agent: vendor balance summary | D365 → Agent | Custom connector → Azure Function → custom service | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Built, not deployed |
 
 No other interfaces have been confirmed. The candidate external systems listed in [architecture.md](../architecture.md#external-systems) need discovery.
 
@@ -46,10 +46,10 @@ Each interface entry must state:
 ## Finance Agent integration rules
 
 - Expose only the operations defined in `finance-agent/tool-contracts.json`.
-- The API builds every OData query from validated parameters. Callers never supply filters, entities, or fields.
+- The API calls fixed custom service operations with validated values. Callers never supply filters, entities, or fields.
 - Always filter by a single explicit `dataAreaId`. Page with a maximum of 100 records.
-- Pass the `correlationId` end to end: agent → connector → API → D365 logs.
-- Handle D365 throttling (HTTP 429) with `Retry-After` and exponential backoff. Surface `UPSTREAM_UNAVAILABLE` once retries are exhausted.
+- Pass the `correlationId` from the agent response to the API logs; the API forwards it to D365 as `x-ms-client-request-id`.
+- Throttling (HTTP 429) and 502/503 get one retry after one second, then `UPSTREAM_UNAVAILABLE`. `Retry-After` is not yet honored.
 - See [technical-design.md](../technical-design.md#3-api-design) for the processing pipeline and error mapping.
 
 ## General rules

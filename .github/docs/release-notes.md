@@ -4,7 +4,55 @@ Maintained according to [agents/release-management-agent.md](agents/release-mana
 
 ---
 
-## Unreleased: documentation baseline
+## Unreleased: Finance Agent read-only service and API
+
+**Release Version:** n/a
+**Release Date:** not released (written 2026-11-26)
+**Environment Targets:** DEV first; nothing deployed
+
+### Business summary
+
+First implementation of the read-only Finance Agent tools: overdue vendor invoices and vendor open balances for one company and currency, using the signed-in user's access.
+
+### Technical summary
+
+**Added**
+- X++ objects `FCC_FinanceAgent*` in `FCC_KFASCustomization`: service, service group, contracts, authorization guard; referenced by `testapp.rnrproj`.
+- `.NET 8` API in `finance-agent/api/` (Azure Functions, core library, 59 unit tests).
+- Custom connector definition `finance-agent/connector/finance-agent.swagger.json`.
+- Source of the whole `FCC_KFASCustomization` model under `metadata/`, with `scripts/sync-model.ps1`.
+- `agents/finance-agent-environment-requirements.md`: Azure, Entra ID, Power Platform, and D365 specifications.
+
+**Changed**
+- Agent instructions describe tool selection, paging, and data limitations.
+- Release 1 uses an Azure Function and a custom service; no CrewAI layer or OData entity.
+
+**Fixed**
+- `tool-contracts.json` output schemas rejected every response because `commonResponse` disallowed the other fields. Outputs now use `unevaluatedProperties: false`.
+- `vendorAccounts` entries must be non-empty.
+
+**Removed**
+- None.
+
+**Security**
+- Recorded unfixed security findings in earlier model objects (`services/security.md`).
+- New role `FCC_FinanceAgentReader`, duty, and privilege. Per-company authorization check in X++. Delegated on-behalf-of access only; audit log without financial values.
+
+### Deployment checklist
+- [ ] Fix or accept the findings in earlier model objects.
+- [ ] Move the API to .NET 10.
+- [ ] Build and deploy the model in DEV; run negative company-access tests.
+- [ ] Assign **Finance Agent reader** to the test user for `USMF`.
+- [ ] Create app registrations, Function App, Key Vault, and settings.
+- [ ] Import the connector, create the agent, and run the implementation guide tests.
+
+### Rollback checklist
+- [ ] Disable the connector (DLP) or unpublish the agent.
+- [ ] Remove the role assignment and redeploy the previous package. No data correction is needed.
+
+---
+
+## Documentation baseline
 
 **Release Version:** n/a (documentation only)
 **Release Date:** 2026-11-26

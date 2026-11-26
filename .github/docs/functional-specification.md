@@ -1,6 +1,6 @@
 # Functional Specification
 
-> Status: **Draft**, 2026-11-26. This covers the one solution with a defined design so far: the read-only **Finance Agent**. The X++ model `FCC_KFASCustomization` has no customizations yet. Add a section here for each new feature.
+> Status: **Draft**, 2026-11-26. This covers the read-only **Finance Agent**. Earlier customizations in the model `FCC_KFASCustomization` are not specified here. Add a section for each feature.
 >
 > Items marked **Author review** need confirmation from the business or solution owner.
 
@@ -42,15 +42,17 @@ Give authorized D365 Finance users a natural-language assistant that answers que
 
 | ID | Rule |
 |---|---|
-| BR-01 | An invoice is **overdue** when it is open (not fully settled) and its due date is earlier than the as-of date. |
-| BR-02 | **Outstanding amount** is the unsettled remaining amount in the transaction currency, shown as a positive number. |
-| BR-03 | The amount threshold is applied to the outstanding amount, not the original invoice amount. "₹1,00,000" means `100000` INR. |
+| BR-01 | An invoice line is **overdue** when it is open now and its due date is earlier than the as-of date. A line without a due date is not overdue. Historical open balances are not reconstructed. |
+| BR-02 | **Outstanding amount** is the amount open now in the transaction currency, shown as a positive number. |
+| BR-03 | The amount threshold is inclusive and applies to each open invoice line's outstanding amount, not the original invoice amount. "₹1,00,000" means `100000` INR. |
 | BR-04 | Every query is scoped to exactly one explicit legal entity (`dataAreaId`, 1–5 alphanumeric characters). |
 | BR-05 | Users see only data their own D365 roles and legal-entity access allow. The agent never widens access. |
 | BR-06 | Totals and rankings are calculated only from returned records and must reconcile to them. |
 | BR-07 | If a result is paged or `isComplete` is false, the agent says the result is incomplete or fetches the remaining pages. |
 | BR-08 | Responses separate D365 facts, calculations, and recommendations. |
-| BR-09 | Credit notes, partially settled invoices, and multi-currency invoices are handled as follows. **Author review:** confirm whether credit notes reduce vendor totals and whether totals are given per currency or converted. |
+| BR-09 | Credit notes and payments are excluded and not netted. Partly settled invoices show the remaining amount. Each query and its totals cover one transaction currency. |
+| BR-10 | A **vendor balance** covers all open invoice lines, due or not yet due. Overdue totals come from the overdue invoice list, not from the balance summary. |
+| BR-11 | Using the agent requires the `Finance Agent reader` role (or System administrator) for the legal entity. |
 
 ## 6. Response requirements
 
@@ -87,3 +89,4 @@ Each successful answer contains:
 | Date | Change |
 |---|---|
 | 2026-11-26 | First draft, built from the existing Finance Agent design documents. |
+| 2026-11-26 | Recorded as-of, threshold, credit note, currency, balance, and role rules (BR-01 to BR-11). |

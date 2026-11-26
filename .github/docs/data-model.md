@@ -1,16 +1,38 @@
 # Data Model
 
-> Status: **Draft**, 2026-11-26. The model `FCC_KFASCustomization` has **no custom tables, fields, enums, or data entities**. This document covers the standard D365 data the Finance Agent reads and how it maps to the tool contracts. The source entity has **not yet been confirmed** in the target environment (see section 4).
+> Status: **Draft**, 2026-11-26. Covers the custom objects, the standard D365 data the Finance Agent reads, and how it maps to the tool contracts. The Finance Agent adds **no tables, fields, enums, or data entities**; earlier model objects do.
 
 ## 1. Custom objects
 
+### 1.1 Finance Agent objects (in `testapp.rnrproj`)
+
+| Object | Type | Purpose |
+|---|---|---|
+| `FCC_FinanceAgentService` | Class and service | The two read-only operations |
+| `FCC_FinanceAgentServiceGroup` | Service group | Publishes the service |
+| `FCC_FinanceAgentGuard` | Class | Input validation and legal-entity authorization |
+| `FCC_FinanceAgentOverdueInvoicesRequest` / `Response`, `FCC_FinanceAgentOverdueInvoice` | Data contracts | Overdue invoice input, output, and line |
+| `FCC_FinanceAgentVendorBalancesRequest` / `Response`, `FCC_FinanceAgentVendorBalance` | Data contracts | Balance input, output, and line |
+| `FCC_FinanceAgentInquire` | Security privilege | Invoke the two service operations |
+| `FCC_FinanceAgentInquireDuty` | Security duty | Holds the privilege |
+| `FCC_FinanceAgentReader` | Security role | Assigned to agent users per legal entity |
+
+No object owns data, so `SaveDataPerCompany` does not apply. The service switches company with `changecompany` after authorization.
+
+### 1.2 Earlier objects in the same model
+
+Source is under `metadata/FCC_KFASCustomization/`. These objects are not referenced by `testapp.rnrproj`.
+
 | Type | Objects |
 |---|---|
-| Tables / table extensions | None |
-| Data entities / entity extensions | None |
-| Enums / EDTs | None |
+| Tables | `FCC_EvaluationCriteria`, `FCC_UserLogin`, `FCC_VendorGeneralQuestionsAndAnswers`, `FCC_VendRequest`, `FCC_VendRequestTestTable` |
+| Table extensions | `PurchRFQCaseTable`, `PurchRFQVendPostedQuestionAnswer`, `VendParameters`, `VendTable` |
+| Data entity / query | `FCC_VendRequestEntity`, `FCC_VendReqQuery` |
+| EDT / enum | `FCC_VendReqId`, `FCC_VendReqStatus` |
+| Forms | `FCC_EvaluationCriteria`, `FCC_UserLogin`, `FCC_VendorGeneralQuestionsAndAnswers`, `FCC_VendRequest` |
+| Other | Vendor request workflow; RFQ, vendor, worker and lookup services; menu items and extensions |
 
-Add each new object here with its purpose, key, and legal-entity behavior (`SaveDataPerCompany`).
+**Author review:** describe each table's purpose, key, and legal-entity behavior.
 
 ## 2. Standard D365 sources for the Finance Agent
 
@@ -19,7 +41,7 @@ Add each new object here with its purpose, key, and legal-entity behavior (`Save
 | `VendTable` | Vendor master | `AccountNum`, `Party`, `DataAreaId` |
 | `DirPartyTable` | Vendor name | `Name` (via `VendTable.Party`) |
 | `VendTrans` | Posted vendor transactions | `RecId`, `AccountNum`, `Invoice`, `TransDate`, `DueDate`, `CurrencyCode`, `AmountCur`, `SettleAmountCur`, `TransType`, `DataAreaId` |
-| `VendTransOpen` | Open (unsettled) portion of each vendor transaction | `RefRecId` → `VendTrans.RecId`, `AmountCur`, `DueDate`, `DataAreaId` |
+| `VendTransOpen` | Open (unsettled) portion of each vendor transaction | `RecId`, `AccountNum`, `RefRecId` → `VendTrans.RecId`, `AmountCur`, `DueDate`, `DataAreaId` |
 
 D365 stores vendor invoices as **negative** amounts, because they are credits to the vendor. Credit notes and payments are positive.
 
@@ -30,37 +52,38 @@ D365 stores vendor invoices as **negative** amounts, because they are credits to
 | Contract field | Source | Transformation |
 |---|---|---|
 | `vendorAccount` | `VendTrans.AccountNum` | none |
-| `vendorName` | `DirPartyTable.Name` | via `VendTable.Party` |
+| `vendorName` | `VendTable.name()` | Party name from the global address book |
 | `invoiceNumber` | `VendTrans.Invoice` | none |
 | `invoiceDate` | `VendTrans.TransDate` | ISO date |
-| `dueDate` | `VendTransOpen.DueDate` | ISO date. The open-line due date takes priority over `VendTrans.DueDate` |
+| `dueDate` | `VendTransOpen.DueDate` | ISO date. Lines without a due date are never overdue and are not returned |
 | `currencyCode` | `VendTrans.CurrencyCode` | none |
 | `outstandingAmount` | `VendTransOpen.AmountCur` | `-1 ×` (made positive) |
 | `status` | — | constant `"Open"` (only open lines are returned) |
 
-**Filters:** `DataAreaId = dataAreaId`, `TransType = Invoice` (**Author review:** whether to include credit notes), `DueDate < asOfDate`, outstanding amount ≥ `minimumOutstandingAmount`, `CurrencyCode = currencyCode`, and optionally `AccountNum = vendorAccount`.
+**Filters:** company `dataAreaId`, `Invoice` not blank, open `AmountCur` negative with outstanding amount ≥ `minimumOutstandingAmount`, `VendTransOpen.DueDate < asOfDate`, `CurrencyCode = currencyCode`, and optionally one `AccountNum`. The sign and invoice-number filters exclude credit notes and payments. One row is one open line, so an invoice with a payment schedule can appear more than once, and the threshold applies per line. Pages are keyed on `VendTransOpen.RecId`.
 
 ### 3.2 `summarizeVendorBalances` → items
 
 | Contract field | Derivation |
 |---|---|
 | `vendorAccount`, `vendorName`, `currencyCode` | Group keys |
-| `outstandingAmount` | Σ outstanding amount of open lines for the vendor as of `asOfDate` |
+| `outstandingAmount` | Σ outstanding amount of the vendor's open invoice lines in `currencyCode`, due or not yet due, as open now. `asOfDate` does not filter |
 | `invoiceCount` | Count of open invoice lines |
-| `rank` | 1 = highest `outstandingAmount`. Ties are ordered by `vendorAccount` |
-
-**Author review:** does "balance" include lines that are open but not yet due? The contract name suggests it does. The milestone scenario sums overdue lines only.
+| `rank` | Assigned by the API: 1 = highest `outstandingAmount`, ties ordered by `vendorAccount`. The service returns at most 10,000 vendors, otherwise `RESULT_LIMIT_EXCEEDED` |
 
 ## 4. Gaps and decisions
 
-| # | Question | Options | Owner |
-|---|---|---|---|
-| D-1 | Which OData entity exposes open vendor transactions with due dates in this environment? | (a) A standard entity, if one is found in the environment's `$metadata`. (b) A new read-only custom entity in `FCC_KFASCustomization` that joins `VendTransOpen`, `VendTrans`, `VendTable`, and `DirPartyTable` | X++ developer / solution architect |
-| D-2 | Are credit notes included and netted? | Include and net / exclude | Finance owner |
-| D-3 | Multi-currency totals | Per transaction currency (contract default) / converted to accounting currency | Finance owner |
-| D-4 | Is "as-of" the current open state, or a reconstruction of open state at a past date? | Current open lines only (simpler) / reconstruction from settlements | Finance owner + architect |
+Decided 2026-11-26 by the solution owner:
 
-D-4 matters: `VendTransOpen` only shows what is open **now**. A past `asOfDate` therefore cannot reproduce historical open balances unless settlements are taken into account.
+| # | Question | Decision |
+|---|---|---|
+| D-1 | How is open vendor data exposed? | Custom read-only service in `FCC_KFASCustomization`, not a data entity |
+| D-2 | Are credit notes included? | No. Invoices only; credit notes and payments are excluded and not netted |
+| D-3 | Multi-currency totals | Per transaction currency; each query takes one `currencyCode` |
+| D-4 | What does as-of mean? | Current open items. `asOfDate` only decides what is overdue; historical open balances are not reconstructed |
+| D-5 | What is a vendor balance? | All open invoice lines, due or not yet due |
+
+**Author review:** the finance owner should confirm that "invoice number present and negative open amount" identifies every invoice in scope (for example prepayment and retention invoices).
 
 ## 5. Data classification
 
@@ -75,3 +98,4 @@ D-4 matters: `VendTransOpen` only shows what is open **now**. A past `asOfDate` 
 | Date | Change |
 |---|---|
 | 2026-11-26 | First draft. |
+| 2026-11-26 | Added Finance Agent objects, noted earlier model objects, and recorded decisions D-1 to D-5. |

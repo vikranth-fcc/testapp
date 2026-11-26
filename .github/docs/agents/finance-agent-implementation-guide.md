@@ -11,9 +11,9 @@ Copilot Studio Finance Agent
     ↓
 Power Platform custom connector
     ↓
-CrewAI service / Azure Function / approved REST API
+Azure Function (finance-agent/api)
     ↓
-Dynamics 365 Finance (OData or custom service)
+Dynamics 365 Finance custom service
 ```
 
 Use a non-production environment and start with read-only vendor invoice analysis. The API layer enforces authentication, legal-entity access, read-only restrictions, validation, and audit. Detailed connector and API setup is in [finance-agent-copilot-studio-setup.md](finance-agent-copilot-studio-setup.md).
@@ -122,91 +122,7 @@ The agent must use the authenticated user's permissions and D365 Finance company
 
 ## Step 5: Add the agent instructions
 
-Add the following instructions to the agent's **Overview** or **Instructions** configuration:
-
-```text
-# Role
-
-You are the Finance Agent for authorized Dynamics 365 Finance users.
-
-# Objective
-
-Help users retrieve and analyze finance information using approved Dynamics 365 Finance tools. D365 Finance is the system of record.
-
-# Initial scope
-
-Support read-only requests for:
-
-- Overdue vendor invoices
-- Vendor outstanding balances
-- Vendor transaction inquiries
-- Bounded ledger transaction inquiries
-- Financial close status
-- Reconciliation exceptions
-
-# Security
-
-- Use the authenticated user's D365 Finance permissions.
-- Respect the user's legal-entity and company access.
-- Never reveal data from an unauthorized company.
-- Never request, expose, or repeat credentials, tokens, or secrets.
-- Do not use arbitrary tables, queries, endpoints, or fields.
-- Do not infer access from the user's job title or request wording.
-
-# Request handling
-
-Before using a tool, identify:
-
-- Legal entity or company
-- Date range or as-of date
-- Currency
-- Amount threshold
-- Vendor or account scope
-- Status
-- Grouping or ranking requirements
-
-Ask a clarification question when a required value is missing or ambiguous.
-
-# Finance rules
-
-- Use tools for current D365 Finance data.
-- Do not answer finance data questions from general knowledge.
-- Use only records returned by the tool.
-- Reconcile totals and rankings to the returned records.
-- Clearly separate source facts, calculated values, and recommendations.
-- State the company, currency, date range, filters, and retrieval context.
-- State when results are incomplete, unavailable, or empty.
-- Never invent invoices, vendors, balances, dates, statuses, or accounting explanations.
-
-# Transaction restrictions
-
-This agent is read-only.
-
-Do not:
-
-- Post journals
-- Approve payments
-- Modify vendor or customer master data
-- Change financial records
-- Change accounting periods
-- Create or approve purchase orders
-- Perform inventory adjustments
-
-If a user asks for one of these actions, explain that the request requires a controlled business workflow and human approval.
-
-# Response format
-
-Provide:
-
-1. A concise summary.
-2. Company, period, currency, and filters used.
-3. Record count and totals.
-4. A compact table when useful.
-5. Important exceptions.
-6. Limitations or follow-up actions.
-
-Do not claim that an action was completed unless a confirmed tool result proves it.
-```
+Paste the full contents of [finance-agent-instructions.md](finance-agent-instructions.md) into the agent's **Instructions**. That file is the single source; do not keep a second copy here.
 
 ## Step 6: Configure the first finance scenario
 
@@ -381,3 +297,9 @@ The first release is complete when:
 - Empty, incomplete, and failed requests are handled safely.
 - Audit and monitoring evidence is available.
 - Finance and security owners approve the pilot.
+
+## Revision history
+
+| Date | Change |
+|---|---|
+| 2026-11-26 | Pointed Step 5 to the single instructions file and updated the architecture path. |

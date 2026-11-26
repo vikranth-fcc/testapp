@@ -1,0 +1,81 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinanceAgentOverdueInvoicesResponse</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Result of the Finance Agent overdue vendor invoice inquiry.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_FinanceAgentOverdueInvoicesResponse
+{
+    str errorCode;
+    str errorMessage;
+    List items;
+    int64 nextRecId;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    public void new()
+    {
+        items = new List(Types::Class);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmErrorCode</Name>
+				<Source><![CDATA[
+    [DataMember('errorCode')]
+    public str parmErrorCode(str _errorCode = errorCode)
+    {
+        errorCode = _errorCode;
+        return errorCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmErrorMessage</Name>
+				<Source><![CDATA[
+    [DataMember('errorMessage')]
+    public str parmErrorMessage(str _errorMessage = errorMessage)
+    {
+        errorMessage = _errorMessage;
+        return errorMessage;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmItems</Name>
+				<Source><![CDATA[
+    [DataMember('items'),
+        AifCollectionType('_items', Types::Class, classStr(FCC_FinanceAgentOverdueInvoice)),
+        AifCollectionType('return', Types::Class, classStr(FCC_FinanceAgentOverdueInvoice))]
+    public List parmItems(List _items = items)
+    {
+        items = _items;
+        return items;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmNextRecId</Name>
+				<Source><![CDATA[
+    [DataMember('nextRecId')]
+    public int64 parmNextRecId(int64 _nextRecId = nextRecId)
+    {
+        nextRecId = _nextRecId;
+        return nextRecId;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

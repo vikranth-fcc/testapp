@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="utf-8"?>
+﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="14.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <PropertyGroup>
     <Configuration Condition=" '$(Configuration)' == '' ">Debug</Configuration>
@@ -31,6 +31,81 @@
     <DebugSymbols>true</DebugSymbols>
     <EnableUnmanagedDebugging>false</EnableUnmanagedDebugging>
   </PropertyGroup>
+  <ItemGroup>
+    <Folder Include="Classes\" />
+    <Folder Include="Security Duties\" />
+    <Folder Include="Security Privileges\" />
+    <Folder Include="Security Roles\" />
+    <Folder Include="Service Groups\" />
+    <Folder Include="Services\" />
+  </ItemGroup>
+  <ItemGroup>
+    <Content Include="AxClass\FCC_FinanceAgentOverdueInvoicesRequest">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAgentOverdueInvoicesRequest</Name>
+      <Link>Classes\FCC_FinanceAgentOverdueInvoicesRequest</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinanceAgentVendorBalancesRequest">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAgentVendorBalancesRequest</Name>
+      <Link>Classes\FCC_FinanceAgentVendorBalancesRequest</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinanceAgentOverdueInvoice">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAgentOverdueInvoice</Name>
+      <Link>Classes\FCC_FinanceAgentOverdueInvoice</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinanceAgentVendorBalance">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAgentVendorBalance</Name>
+      <Link>Classes\FCC_FinanceAgentVendorBalance</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinanceAgentOverdueInvoicesResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAgentOverdueInvoicesResponse</Name>
+      <Link>Classes\FCC_FinanceAgentOverdueInvoicesResponse</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinanceAgentVendorBalancesResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAgentVendorBalancesResponse</Name>
+      <Link>Classes\FCC_FinanceAgentVendorBalancesResponse</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinanceAgentGuard">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAgentGuard</Name>
+      <Link>Classes\FCC_FinanceAgentGuard</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinanceAgentService">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAgentService</Name>
+      <Link>Classes\FCC_FinanceAgentService</Link>
+    </Content>
+    <Content Include="AxService\FCC_FinanceAgentService">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAgentService</Name>
+      <Link>Services\FCC_FinanceAgentService</Link>
+    </Content>
+    <Content Include="AxServiceGroup\FCC_FinanceAgentServiceGroup">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAgentServiceGroup</Name>
+      <Link>Service Groups\FCC_FinanceAgentServiceGroup</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\FCC_FinanceAgentInquire">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAgentInquire</Name>
+      <Link>Security Privileges\FCC_FinanceAgentInquire</Link>
+    </Content>
+    <Content Include="AxSecurityDuty\FCC_FinanceAgentInquireDuty">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAgentInquireDuty</Name>
+      <Link>Security Duties\FCC_FinanceAgentInquireDuty</Link>
+    </Content>
+    <Content Include="AxSecurityRole\FCC_FinanceAgentReader">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAgentReader</Name>
+      <Link>Security Roles\FCC_FinanceAgentReader</Link>
+    </Content>
+  </ItemGroup>
   <Import Project="$(MSBuildBinPath)\Microsoft.Common.targets" />
   <Import Project="$(BuildTasksDirectory)\Microsoft.Dynamics.Framework.Tools.BuildTasks.17.0.targets" />
 </Project>

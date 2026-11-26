@@ -1,6 +1,6 @@
 # Solution Architecture
 
-> Repository baseline (verified 2026-11-26): the repository contains one X++ project, `testapp/testapp.rnrproj`, for model **`FCC_KFASCustomization`** (USR layer). The project has **no X++ objects yet**. The only implementation artifact is `finance-agent/tool-contracts.json`. Items still marked **TBD** need confirmation from the deployed Finance & Operations environments, LCS, and source control.
+> Repository baseline (verified 2026-11-26): the repository contains the X++ project `testapp/testapp.rnrproj` for model **`FCC_KFASCustomization`** (USR layer) and the Finance Agent implementation under `finance-agent/`. Nothing for the Finance Agent is deployed. Items still marked **TBD** need confirmation from the deployed Finance & Operations environments, LCS, and source control.
 
 ## Repository inventory
 
@@ -9,9 +9,9 @@
 | Solution | `testapp.sln` (Visual Studio 17.14) |
 | X++ project | `testapp/testapp.rnrproj`: model `FCC_KFASCustomization`, USR layer, .NET Framework 4.6, Dynamics build tasks 17.0 |
 | Build settings | Cross-references on; App Checker rules off; DB sync in build off; online deploy off |
-| X++ objects | None (no classes, tables, forms, data entities, or extensions) |
-| Integration artifacts | `finance-agent/tool-contracts.json` (JSON Schema for two read-only Finance Agent tools) |
-| Not in repository | Finance Agent API, Azure Function, custom connector, Copilot Studio export |
+| X++ objects in the project | 13 Finance Agent objects (8 classes, 1 service, 1 service group, 1 privilege, 1 duty, 1 role). Source of the whole model is under `metadata/` |
+| Integration artifacts | `finance-agent/tool-contracts.json`, `finance-agent/connector/finance-agent.swagger.json`, `finance-agent/api/` (.NET 8 Azure Functions app and tests) |
+| Not in repository | Deployed Function App, Entra app registrations, custom connector instance, Copilot Studio export |
 
 ## Solution overview
 
@@ -92,7 +92,7 @@ Use role-based security with duties and privileges, segregation of duties, least
 
 ## Data entities
 
-Expected entity categories include customers, vendors, products, released products, on-hand inventory, purchase orders, sales orders, journals, workers, and financial dimensions. The model contains **no custom data entities**. The Finance Agent's first release will read vendor invoice data through a standard D365 Finance data entity, an OData endpoint, or a supported custom service. Which entity it uses is not yet confirmed. The full list of entities in use, staging mappings, and data-area behavior are **TBD** and must come from the Data Management configuration.
+Expected entity categories include customers, vendors, products, released products, on-hand inventory, purchase orders, sales orders, journals, workers, and financial dimensions. The model has an earlier custom entity (`FCC_VendRequestEntity`). The Finance Agent uses no data entity: it reads vendor invoice data through the custom service `FCC_FinanceAgentServiceGroup`. The full list of entities in use, staging mappings, and data-area behavior are **TBD** and must come from the Data Management configuration.
 
 ## Batch framework
 
@@ -116,7 +116,12 @@ Use extension models, table and form extensions, delegates, event handlers, Chai
 | Integration | Standard Data Entity, OData, DMF, or approved connector |
 | Reporting | Standard inquiry, analytical workspace, entity export, or governed BI |
 
-Customization inventory: **none**. The `FCC_KFASCustomization` model has no X++ objects yet. Add each new customization to this section. Every customization should include business justification, alternatives considered, supportability impact, test coverage, and retirement criteria.
+Customization inventory:
+
+| Customization | Justification | Alternatives considered | Test coverage | Retire when |
+|---|---|---|---|---|
+| Finance Agent read-only service (`FCC_FinanceAgent*`) | The agent needs bounded, company-authorized reads of open vendor invoices | The standard open-transaction entities checked (`VendPaymentBIVendTransOpen`, `VendPaymentBIInvoicesDue`) are not public | Compiles. No SysTest yet; **Author review** | A standard public service or entity covers the need |
+| Earlier model objects (vendor request workflow, RFQ and lookup services) | Not recorded (**Author review**) | Not recorded | Not recorded | Not recorded |
 
 ## Risks and technical debt
 

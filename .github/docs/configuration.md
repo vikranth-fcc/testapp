@@ -25,23 +25,25 @@
 | Environment URL | Secure configuration only. **Not** in the repo |
 | Test legal entity | `USMF` |
 | Test user | Entra ID user with a Finance license, created manually in **System administration → Users**. The UPN is not stored in the repo |
-| Security role | Read-only finance role, restricted to `USMF`. **Author review:** record the role name |
+| Security role | The existing read-only finance role plus **Finance Agent reader** (`FCC_FinanceAgentReader`), both restricted to `USMF`. **Author review:** record the existing role name and assign the new role |
 
 ## 3. Azure / API
 
-| Setting | Purpose | Store |
-|---|---|---|
-| `D365__BaseUrl` | D365 environment URL | App settings → Key Vault reference |
-| `D365__Resource` / scope | Token audience for D365 | App settings |
-| `Auth__TenantId` | Entra tenant | App settings |
-| `Auth__ApiClientId` | API app registration (audience) | App settings |
-| `Auth__RequiredScope` | Delegated scope, such as `Finance.Read` (**Author review**) | App settings |
-| OBO client secret / certificate | On-behalf-of token exchange | **Key Vault**, or managed identity with federated credentials |
-| `Limits__MaxPageSize` | `100` (matches the contract) | App settings |
-| `Http__TimeoutSeconds` | `30` (proposed) | App settings |
-| `ApplicationInsights__ConnectionString` | Telemetry | Key Vault reference |
+| Setting | Required | Purpose | Store |
+|---|---|---|---|
+| `D365__BaseUrl` | Yes | D365 environment URL, HTTPS | App settings |
+| `D365__Resource` | Yes | Token audience for D365; the API requests `<resource>/.default` | App settings |
+| `Auth__TenantId` | Yes | Entra tenant | App settings |
+| `Auth__ApiClientId` | Yes | API app registration (audience and on-behalf-of client) | App settings |
+| `Auth__RequiredScope` | Yes | Delegated scope: `Finance.Read` | App settings |
+| `Auth__ManagedIdentityClientId` | One of these two | User-assigned managed identity used as a federated credential (used if both are set) | App settings |
+| `Auth__ClientSecret` | One of these two | Client secret | **Key Vault** reference |
+| `Http__TimeoutSeconds` | No (default 30) | Timeout per D365 attempt | App settings |
+| `APPLICATIONINSIGHTS_CONNECTION_STRING` | For telemetry | Logs and audit entries | Key Vault reference |
+| `FUNCTIONS_WORKER_RUNTIME=dotnet-isolated` | Local only; Flex Consumption sets the runtime in the app's configuration | Functions runtime | App settings |
+| `AzureWebJobsStorage__accountName`, `__credential`, `__clientId` | Yes in Azure | Identity-based host storage | App settings |
 
-Setting names are proposals until the API is implemented. **Author review:** confirm them against the code.
+Page size (100) is fixed in code. `finance-agent/api/src/FinanceAgent.Functions/local.settings.sample.json` shows the shape with placeholders. `host.json` removes the `api` route prefix and turns off Application Insights sampling so audit entries are kept.
 
 ## 4. Power Platform / Copilot Studio
 
@@ -61,8 +63,10 @@ Setting names are proposals until the API is implemented. **Author review:** con
 
 | Registration | Type | Exposes / requests |
 |---|---|---|
-| Finance Agent API | Single-tenant | Exposes the delegated read scope. Requests D365 `user_impersonation` (for on-behalf-of) |
-| Custom connector client | Single-tenant | Requests the API's delegated scope |
+| Finance Agent API | Single-tenant | Exposes the delegated read scope. Requests D365 `CustomService.FullAccess` (for on-behalf-of) |
+| Custom connector client | Single-tenant | Requests the API's delegated scope; exposes `access_as_user` to Azure API Connections |
+
+Full settings: [the environment requirements](agents/finance-agent-environment-requirements.md#3-microsoft-entra-id).
 
 ## Change rule
 
@@ -73,3 +77,5 @@ Any change to a value in this document must be recorded in [release-notes.md](re
 | Date | Change |
 |---|---|
 | 2026-11-26 | First draft. |
+| 2026-11-26 | Replaced proposed API settings with the implemented ones and added the new role. |
+| 2026-11-26 | Added identity-based storage settings and corrected the D365 permission. |

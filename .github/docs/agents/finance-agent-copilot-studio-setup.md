@@ -9,48 +9,39 @@ Copilot Studio Finance Agent
         ↓
 Power Platform custom connector
         ↓
-CrewAI service/API
-        ↓
-Azure Function or approved REST API
-        ↓
-D365 Finance OData/custom service
+Azure Function (finance-agent/api)
+        ↓  on-behalf-of the same user
+D365 Finance custom service (FCC_FinanceAgentServiceGroup)
 ```
-
-Use the CrewAI service for finance-specific orchestration. The API layer must enforce authentication, legal-entity access, read-only restrictions, validation, and audit requirements.
 
 ## Prerequisites
 
+Order resources, licenses, and permissions using [finance-agent-environment-requirements.md](finance-agent-environment-requirements.md).
+
 - A non-production D365 Finance environment.
 - An approved test legal entity, such as `USMF`.
-- A least-privilege Finance test user with read-only vendor invoice access.
+- A least-privilege Finance test user.
 - An Azure subscription and resource group.
-- A CrewAI service or approved REST API implementing the contracts in [`finance-agent/tool-contracts.json`](../../../finance-agent/tool-contracts.json).
 - Microsoft Entra app registrations and OAuth configuration approved by the identity administrator.
 - An approved Power Platform environment where custom connectors are allowed.
-- The API's OpenAPI definition or equivalent connector action definitions.
 
 Do not place secrets, tokens, connection strings, environment URLs, or financial data in repository documentation.
 
-## 1. Create the CrewAI/API backend
+## 1. Deploy the D365 service and API
 
-The API must expose only bounded read-only operations for the first release:
-
-- `getOverdueVendorInvoices`
-- `summarizeVendorBalances`
-
-The backend must authenticate the caller, enforce D365 Finance permissions and legal-entity access, reject wildcard companies and arbitrary queries, validate all request limits, return correlation and source metadata, and produce structured safe errors.
-
-Map the API to a confirmed D365 Finance data entity, OData endpoint, or supported custom service. Do not use direct SQL.
+1. Build `testapp.sln` in Visual Studio and deploy the model (see [deployment-guide.md](../deployment-guide.md#3-x-model-fcc_kfascustomization)). No database sync is needed for these objects.
+2. In D365, assign the **Finance Agent reader** role to the test user and restrict it to the approved legal entity. Assign it directly, not through another role.
+3. Run `dotnet test` and publish the Functions app (see the [README](../README.md#building-and-testing-the-api)).
+4. Move the API to .NET 10, then create a Flex Consumption Function App (isolated worker, Functions v4), deploy the publish output, require HTTPS, and connect Application Insights.
+5. Add the settings listed in [configuration.md](../configuration.md#3-azure--api). The app does not start if a required one is missing.
 
 ## 2. Secure the API
 
-1. Register the API in Microsoft Entra ID as a single-tenant application.
-2. Expose only the required delegated scope(s).
-3. Validate issuer, audience, tenant, scope, and user identity in the API.
-4. Configure the approved D365 Finance authentication approach.
-5. Store secrets in Azure Key Vault or use managed identity.
-6. Configure timeout, retry, correlation, audit, and monitoring behavior.
-7. Test authorization for the approved and unauthorized companies.
+1. Register the API in Microsoft Entra ID as a single-tenant application with `requestedAccessTokenVersion` set to `2`.
+2. Expose one delegated scope, `Finance.Read`.
+3. Add the delegated **Microsoft Dynamics ERP** permission `CustomService.FullAccess` and have an administrator consent.
+4. Give the app a credential: a user-assigned managed identity as a federated credential (preferred), or a client secret in Key Vault.
+5. Test an approved and an unapproved company.
 
 ## 3. Create the custom connector
 
@@ -58,13 +49,10 @@ Map the API to a confirmed D365 Finance data entity, OData endpoint, or supporte
 2. Select the approved Power Platform environment.
 3. Open **More** → **Discover all** → **Data** → **Custom connectors**.
 4. Select **New custom connector**.
-5. Import the approved OpenAPI definition or create the connector from blank.
-6. Name it `Finance Agent Read Only`.
-7. Configure the approved API host and base URL.
-8. Add only the two read-only actions.
-9. Configure OAuth 2.0 with Microsoft Entra ID according to the approved design.
-10. Configure request and response schemas from [`finance-agent/tool-contracts.json`](../../../finance-agent/tool-contracts.json).
-11. Save and test with a non-production connection.
+5. Import `finance-agent/connector/finance-agent.swagger.json`.
+6. Replace `REPLACE-WITH-API-HOST`, `REPLACE-WITH-TENANT-ID`, and `REPLACE-WITH-API-CLIENT-ID` in the connector settings. Do not commit the real values.
+7. On **Security**, choose OAuth 2.0 with Microsoft Entra ID, using a separate client app registration that is permitted to request `Finance.Read`. Set the resource to the API application, turn on on-behalf-of login, and register the redirect URL the connector shows (see [the connector registration](finance-agent-environment-requirements.md#32-connector-app-registration-finance-agent-connector)).
+8. Save, create a per-user connection, and test both actions against non-production.
 
 The connector must not expose arbitrary URL paths, query strings, OData filters, table names, field names, or unrestricted company parameters.
 
@@ -72,7 +60,7 @@ The connector must not expose arbitrary URL paths, query strings, OData filters,
 
 1. Open [Copilot Studio](https://copilotstudio.microsoft.com/).
 2. Select the approved Power Platform environment.
-3. Create a custom agent named `Finance Agent`.
+3. Create a custom agent named `Finance Agent` on the **standard harness**.
 4. Require an authenticated channel or authenticated web experience.
 5. Do not enable anonymous access.
 6. Save the agent.
@@ -94,3 +82,9 @@ Do not use maker credentials to bypass D365 Finance security.
 ## 6. Validate and publish
 
 Test authorized reads, missing context, unauthorized companies, empty results, pagination, timeouts, connector failures, and write-operation requests. Apply DLP policies, enable monitoring, use the approved ALM process, and publish only to a finance pilot group after Finance and Security approval.
+
+## Revision history
+
+| Date | Change |
+|---|---|
+| 2026-11-26 | Replaced the planned CrewAI layer with the implemented Azure Function and custom service, and added deployment steps. |

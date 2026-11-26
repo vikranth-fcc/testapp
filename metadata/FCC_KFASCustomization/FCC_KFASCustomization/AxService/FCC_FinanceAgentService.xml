@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxService xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinanceAgentService</Name>
+	<Class>FCC_FinanceAgentService</Class>
+	<Description>Finance Agent read-only vendor invoice service</Description>
+	<ExternalName>FCC_FinanceAgentService</ExternalName>
+	<ServiceOperations>
+		<AxServiceOperation>
+			<Name>getOverdueVendorInvoices</Name>
+			<EnableIdempotence>Yes</EnableIdempotence>
+			<Method>getOverdueVendorInvoices</Method>
+		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>summarizeVendorBalances</Name>
+			<EnableIdempotence>Yes</EnableIdempotence>
+			<Method>summarizeVendorBalances</Method>
+		</AxServiceOperation>
+	</ServiceOperations>
+</AxService>
