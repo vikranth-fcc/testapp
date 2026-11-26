@@ -32,7 +32,7 @@ Do not place secrets, tokens, connection strings, environment URLs, or financial
 1. Build `testapp.sln` in Visual Studio and deploy the model (see [deployment-guide.md](../deployment-guide.md#3-x-model-fcc_kfascustomization)). No database sync is needed for these objects.
 2. In D365, assign the **Finance Agent reader** role to the test user and restrict it to the approved legal entity. Assign it directly, not through another role.
 3. Run `dotnet test` and publish the Functions app (see the [README](../README.md#building-and-testing-the-api)).
-4. Move the API to .NET 10, then create a Flex Consumption Function App (isolated worker, Functions v4), deploy the publish output, require HTTPS, and connect Application Insights.
+4. Create a Flex Consumption Function App (.NET 10 isolated worker, Functions v4), deploy the publish output, require HTTPS, and connect Application Insights.
 5. Add the settings listed in [configuration.md](../configuration.md#3-azure--api). The app does not start if a required one is missing.
 
 ## 2. Secure the API

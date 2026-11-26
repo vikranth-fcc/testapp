@@ -57,7 +57,7 @@ Deploy in this order. Each layer depends on the one before it.
 Deploy the X++ model and assign the **Finance Agent reader** role first.
 
 1. Run `dotnet test tests/FinanceAgent.Tests`, then `dotnet publish src/FinanceAgent.Functions -c Release -o publish` in `finance-agent/api`.
-2. Provision the resources in [the environment requirements](agents/finance-agent-environment-requirements.md) and apply the settings in [configuration.md](configuration.md#3-azure--api). The API must be on .NET 10 first.
+2. Provision the resources in [the environment requirements](agents/finance-agent-environment-requirements.md) and apply the settings in [configuration.md](configuration.md#3-azure--api).
 3. Deploy the publish output. **Author review:** CI/CD pipeline.
 4. Call each operation with the test user's token for `USMF`. There is no health endpoint.
 5. Confirm that a call for an unauthorized company returns `AUTHORIZATION_DENIED`.

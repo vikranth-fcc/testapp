@@ -18,7 +18,7 @@ First implementation of the read-only Finance Agent tools: overdue vendor invoic
 
 **Added**
 - X++ objects `FCC_FinanceAgent*` in `FCC_KFASCustomization`: service, service group, contracts, authorization guard; referenced by `testapp.rnrproj`.
-- `.NET 8` API in `finance-agent/api/` (Azure Functions, core library, 59 unit tests).
+- `.NET 10` API in `finance-agent/api/` (Azure Functions, core library, 59 unit tests).
 - Custom connector definition `finance-agent/connector/finance-agent.swagger.json`.
 - Source of the whole `FCC_KFASCustomization` model under `metadata/`, with `scripts/sync-model.ps1`.
 - `agents/finance-agent-environment-requirements.md`: Azure, Entra ID, Power Platform, and D365 specifications.
@@ -40,7 +40,6 @@ First implementation of the read-only Finance Agent tools: overdue vendor invoic
 
 ### Deployment checklist
 - [ ] Fix or accept the findings in earlier model objects.
-- [ ] Move the API to .NET 10.
 - [ ] Build and deploy the model in DEV; run negative company-access tests.
 - [ ] Assign **Finance Agent reader** to the test user for `USMF`.
 - [ ] Create app registrations, Function App, Key Vault, and settings.

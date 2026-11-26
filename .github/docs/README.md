@@ -19,7 +19,7 @@ testapp/
 ├── finance-agent/
 │   ├── tool-contracts.json         JSON Schema for the Finance Agent's read-only tools
 │   ├── connector/                  OpenAPI 2.0 definition for the Power Platform custom connector
-│   └── api/                        .NET 8 solution parts: Core library, Azure Functions app, tests
+│   └── api/                        .NET 10 solution parts: Core library, Azure Functions app, tests
 ├── metadata/                       X++ source of the FCC_KFASCustomization model
 ├── scripts/
 │   └── sync-model.ps1              Copies model source between the package store and Git
@@ -67,7 +67,7 @@ Import overwrites files that differ, so export and commit local work before pull
 
 ## Building and testing the API
 
-Requires the .NET SDK (9.0 was used) with the .NET 8 runtime, and access to nuget.org.
+Requires the .NET 10 SDK and access to nuget.org.
 
 ```powershell
 cd finance-agent/api
@@ -75,7 +75,7 @@ dotnet test tests/FinanceAgent.Tests
 dotnet publish src/FinanceAgent.Functions -c Release -o publish
 ```
 
-Running the Functions host locally also needs Azure Functions Core Tools and a `local.settings.json` made from `local.settings.sample.json` (ignored by Git).
+To run the host locally, install Azure Functions Core Tools v4, make `local.settings.json` from `local.settings.sample.json` (ignored by Git), and run `func start` in `src/FinanceAgent.Functions`.
 
 ## Core standards (summary)
 
@@ -221,7 +221,6 @@ Issues found in the repository review were resolved on 2026-11-26:
 Still open (these are real work, not documentation errors):
 
 - The earlier objects in the model are in Git but not documented, and have [security findings](services/security.md#findings-in-earlier-model-objects).
-- The API targets .NET 8 and must move to .NET 10 before deployment.
 - Environment topology and versions are still **TBD**.
 
 ## Keeping documentation current (automated)

@@ -60,6 +60,8 @@ Found on 2026-11-26 while adding the model to source control. They are **not fix
 | Medium | The vendor request data entity exposes the password field | `FCC_VendRequestEntity` |
 | Low | Personal email addresses are hard-coded as notification recipients | `FCC_RfqQuestionListService`, `FCC_VendorQuestionRequestService` |
 
+Exposure: `FCC_VendRequestService` and `FCC_VendRequestDetailsService` are published as services. No service object for `FCC_UserDetailsService` exists in the model. Calling a published service needs a D365 sign-in, so the practical reach depends on the application that calls them, which is not in this repository (**Author review**).
+
 This was a text search and spot check, not a full security review.
 
 ## Delivery

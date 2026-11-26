@@ -10,8 +10,8 @@
 |---|---|---|---|
 | X++ service | D365 F&O, model `FCC_KFASCustomization` (USR) | `testapp/testapp.rnrproj` | Compiles; not deployed |
 | Tool contracts | JSON Schema draft 2020-12 | `finance-agent/tool-contracts.json` | Defined |
-| API core | .NET 8 library: validation, token checks, on-behalf-of, D365 client, mapping, audit | `finance-agent/api/src/FinanceAgent.Core` | Unit tested |
-| API host | Azure Functions v4, isolated worker | `finance-agent/api/src/FinanceAgent.Functions` | Builds; not deployed |
+| API core | .NET 10 library: validation, token checks, on-behalf-of, D365 client, mapping, audit | `finance-agent/api/src/FinanceAgent.Core` | Unit tested |
+| API host | Azure Functions v4, isolated worker | `finance-agent/api/src/FinanceAgent.Functions` | Starts locally and rejects unauthenticated calls; not deployed |
 | Custom connector | OpenAPI 2.0 for `Finance Agent Read Only` | `finance-agent/connector/finance-agent.swagger.json` | Defined; not imported |
 | Finance Agent | Microsoft Copilot Studio custom agent | Power Platform environment | Not created |
 | System of record | D365 Finance custom service | Cloud-hosted environment | Available (test user set up) |
@@ -129,3 +129,4 @@ A missing delegated scope returns 403. D365 HTTP 500 and unusable D365 responses
 |---|---|
 | 2026-11-26 | First draft. |
 | 2026-11-26 | Documented the implemented X++ service, API, connector, authorization, and error behavior. |
+| 2026-11-26 | Moved the API to .NET 10. |

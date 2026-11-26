@@ -9,7 +9,7 @@
 | One Microsoft Entra tenant | Azure subscription, Power Platform environment, D365 Finance, and the users must all be in it. On-behalf-of sign-in depends on this |
 | D365 Finance | Non-production environment reachable over HTTPS from Azure, with the model deployed |
 | Region | Put Azure resources and the Power Platform environment in the same geography as D365 |
-| Code prerequisite | The API currently targets **.NET 8, which is no longer in the Azure Functions supported list**. It must be moved to **.NET 10** and retested before it is deployed. This needs the .NET 10 SDK on the build machine |
+| Build machine | .NET 10 SDK. Azure Functions Core Tools v4 to run locally and Azure CLI to deploy |
 
 ## 2. Azure
 
