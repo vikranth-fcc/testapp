@@ -15,7 +15,7 @@ public final class FCC_FinanceAgentService
 {
     private const int MaxPageSize = 100;
     private const int MaxVendorFilter = 100;
-    private const int MaxVendorGroups = 10000;
+    private const int MaxTop = 100;
 }
 ]]></Declaration>
 		<Methods>
@@ -145,7 +145,7 @@ public final class FCC_FinanceAgentService
             || !FCC_FinanceAgentGuard::isCurrencyCode(currencyCode)
             || FCC_FinanceAgentGuard::parseIsoDate(_request.parmAsOfDate()) == dateNull()
             || (requested && requested.elements() > MaxVendorFilter)
-            || top < 0 || top > MaxPageSize)
+            || top < 1 || top > MaxTop)
         {
             response.parmErrorCode('INVALID_PARAMETER');
             response.parmErrorMessage('One or more request values are invalid.');
@@ -205,13 +205,6 @@ public final class FCC_FinanceAgentService
                            && vendTrans.CurrencyCode == currencyCode
                            && vendTrans.Invoice      != ''
                 {
-                    if (!top && items.elements() == MaxVendorGroups)
-                    {
-                        response.parmErrorCode('RESULT_LIMIT_EXCEEDED');
-                        response.parmErrorMessage('Too many vendors match. Restrict the request to specific vendors.');
-                        return response;
-                    }
-
                     FCC_FinanceAgentVendorBalance item = new FCC_FinanceAgentVendorBalance();
 
                     item.parmVendorAccount(vendTransOpen.AccountNum);
@@ -219,15 +212,7 @@ public final class FCC_FinanceAgentService
                     item.parmOutstandingAmount(-vendTransOpen.AmountCur);
                     item.parmInvoiceCount(int642int(vendTransOpen.RecId));
 
-                    if (top)
-                    {
-                        rankedCount = this.insertRanked(ranked, rankedCount, top, item);
-                    }
-                    else
-                    {
-                        item.parmVendorName(this.vendorName(item.parmVendorAccount(), vendorNames));
-                        items.addEnd(item);
-                    }
+                    rankedCount = FCC_FinanceAgentService::insertRanked(ranked, rankedCount, top, item);
                 }
             }
 
@@ -254,9 +239,10 @@ public final class FCC_FinanceAgentService
 				<Name>insertRanked</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Keeps the largest balances in order, ties by vendor account. Returns the new element count.
+    /// Keeps the <c>_top</c> largest balances in order, ties by vendor account (ordinal, ignoring case,
+    /// as in the API). Memory is bounded by <c>_top</c>. Returns the new element count.
     /// </summary>
-    private int insertRanked(Array _ranked, int _count, int _top, FCC_FinanceAgentVendorBalance _item)
+    internal static int insertRanked(Array _ranked, int _count, int _top, FCC_FinanceAgentVendorBalance _item)
     {
         int position = _count + 1;
 
@@ -266,7 +252,8 @@ public final class FCC_FinanceAgentService
 
             boolean ranksBefore = _item.parmOutstandingAmount() > previous.parmOutstandingAmount()
                 || (_item.parmOutstandingAmount() == previous.parmOutstandingAmount()
-                    && strUpr(_item.parmVendorAccount()) < strUpr(previous.parmVendorAccount()));
+                    && System.String::Compare(_item.parmVendorAccount(), previous.parmVendorAccount(),
+                        System.StringComparison::OrdinalIgnoreCase) < 0);
 
             if (!ranksBefore)
             {

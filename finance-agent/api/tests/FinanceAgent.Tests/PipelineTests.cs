@@ -12,7 +12,7 @@ public class PipelineTests
     private Task<ApiResult> Run(
         string? authorization = null, string body = Sample.OverdueBody,
         FinanceOperation operation = FinanceOperation.GetOverdueVendorInvoices, string? correlation = null) =>
-        new ApiPipeline(Tokens.Validator(), new FinanceAgentOperations(_backend, TimeProvider.System), _log)
+        new ApiPipeline(Tokens.Validator(), new FinanceAgentOperations(_backend, Sample.Paging, TimeProvider.System), _log)
             .RunAsync(operation, authorization ?? Tokens.Bearer(), correlation, body, CancellationToken.None);
 
     private static string Code(ApiResult result) => Assert.IsType<ErrorResponse>(result.Body).Code;
@@ -103,7 +103,6 @@ public class PipelineTests
     {
         _backend.Balances =
         [
-            new("V-3", "C", "INR", 10, 1),
             new("V-2", "B", "INR", 50, 2),
             new("V-1", "A", "INR", 50, 1),
         ];
@@ -113,6 +112,16 @@ public class PipelineTests
         var items = Assert.IsType<VendorBalancesResponse>(result.Body).Items;
         Assert.Equal(["V-1", "V-2"], items.Select(i => i.VendorAccount));
         Assert.Equal([1, 2], items.Select(i => i.Rank));
+    }
+
+    [Fact]
+    public async Task Fails_closed_when_D365_returns_more_vendors_than_requested()
+    {
+        _backend.Balances = [new("V-1", "A", "INR", 3, 1), new("V-2", "B", "INR", 2, 1), new("V-3", "C", "INR", 1, 1)];
+
+        var result = await Run(body: Sample.BalancesBody, operation: FinanceOperation.SummarizeVendorBalances);
+
+        Assert.Equal("D365_VALIDATION_FAILED", Code(result));
     }
 
     [Fact]

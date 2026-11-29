@@ -28,7 +28,7 @@ flowchart LR
 3. Set `RunAppCheckerRules=True` for release builds.
 4. **Build → Rebuild Solution** (Debug | Any CPU). The build must finish with no errors and no new best-practice warnings.
 5. If tables, entities, enums, or security objects changed: **Dynamics 365 → Synchronize database**. Build does not sync it (`DBSyncInBuild=False`).
-6. Run the SysTest unit tests for the model.
+6. Run the SysTest unit tests for the model, including `FCC_FinanceAgentSecurityTest` (Test Explorer in Visual Studio). It needs a synchronized database and rolls back its data. Run it in a development environment only. From a command line, use `vstest.console.exe` with the Dynamics 365 extension folder as `/TestAdapterPath` and the model assembly as the test source.
 
 Before building, run `scripts/sync-model.ps1 Check` and resolve differences (`Import` to apply Git changes; `Export` to capture local ones). The package contains the whole model, including earlier objects that are not in this project; review their [security findings](services/security.md#findings-in-earlier-model-objects) before deploying.
 
@@ -54,7 +54,7 @@ Deploy in this order. Each layer depends on the one before it.
 
 ### 4.1 API (Azure Function)
 
-Deploy the X++ model and assign the **Finance Agent reader** role first.
+Deploy the X++ model and assign the **Finance Agent reader** role first; the API relies on D365 applying `top`. Create a random 32-byte key, store it in Key Vault, and reference it as `Paging__SigningKey`.
 
 1. Run `dotnet test tests/FinanceAgent.Tests`, then `dotnet publish src/FinanceAgent.Functions -c Release -o publish` in `finance-agent/api`.
 2. Provision the resources in [the environment requirements](agents/finance-agent-environment-requirements.md) and apply the settings in [configuration.md](configuration.md#3-azure--api).
@@ -99,3 +99,4 @@ The agent is read-only, so rollback never needs data correction in D365.
 |---|---|
 | 2026-11-26 | First draft. |
 | 2026-11-26 | Added API build and deployment steps and the X++ source control warning. |
+| 2026-11-29 | Added the X++ security tests, deployment order, and the paging key. |

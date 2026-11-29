@@ -78,6 +78,44 @@ public class BackendTests
         Assert.Equal(code, error.Code);
     }
 
+    [Theory]
+    [InlineData(1)]
+    [InlineData(5)]
+    [InlineData(100)]
+    public async Task Sends_the_vendor_limit_to_D365(int top)
+    {
+        var handler = new StubHandler(StubHandler.Reply(HttpStatusCode.OK, """{"errorCode":"","items":[]}"""));
+        var request = RequestParser.ParseVendorBalances(Sample.BalancesBody) with { Top = top };
+
+        await Backend(handler).GetVendorBalancesAsync(request, "user-token", "correlation-1", CancellationToken.None);
+
+        using var sent = System.Text.Json.JsonDocument.Parse(Assert.Single(handler.Requests).Body);
+        Assert.Equal(top, sent.RootElement.GetProperty("_request").GetProperty("top").GetInt32());
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.OK, """{"errorCode":"AUTHORIZATION_DENIED","items":[]}""")]
+    [InlineData(HttpStatusCode.Forbidden, """{"Message":"upstream detail"}""")]
+    public async Task A_company_denial_reaches_the_caller_as_403_without_data(HttpStatusCode status, string json)
+    {
+        var handler = new StubHandler(StubHandler.Reply(status, json));
+        var log = new CapturingLogger<ApiPipeline>();
+        var pipeline = new ApiPipeline(
+            Tokens.Validator(), new FinanceAgentOperations(Backend(handler), Sample.Paging, TimeProvider.System), log);
+        var token = Tokens.Bearer();
+
+        var result = await pipeline.RunAsync(
+            FinanceOperation.SummarizeVendorBalances, token, null, Sample.BalancesBody, CancellationToken.None);
+
+        Assert.Equal(403, result.Status);
+        var error = Assert.IsType<ErrorResponse>(result.Body);
+        Assert.Equal("AUTHORIZATION_DENIED", error.Code);
+        Assert.DoesNotContain("upstream detail", error.Message + string.Join('\n', log.Lines));
+        Assert.DoesNotContain(token["Bearer ".Length..], string.Join('\n', log.Lines));
+        // D365 is called with the exchanged delegated token, never the caller's API token.
+        Assert.Equal("Bearer downstream-token", Assert.Single(handler.Requests).Authorization);
+    }
+
     [Fact]
     public async Task Reports_a_timeout()
     {

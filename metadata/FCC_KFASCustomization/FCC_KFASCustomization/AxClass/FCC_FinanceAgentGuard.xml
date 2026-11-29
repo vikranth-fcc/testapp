@@ -73,11 +73,17 @@ internal final class FCC_FinanceAgentGuard
 				<Name>canReadCompany</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Checks that the current user holds the Finance Agent reader role (or System administrator)
+    /// Checks that the user (by default the current user) holds the Finance Agent reader role (or System administrator)
     /// for the legal entity. A role assignment without organization conditions covers all companies.
     /// Direct role assignments only; the role must not be granted through a parent role.
     /// </summary>
-    public static boolean canReadCompany(str _dataAreaId)
+    /// <remarks>
+    /// The user and time parameters exist for unit tests. The service passes only the company.
+    /// </remarks>
+    public static boolean canReadCompany(
+        str         _dataAreaId,
+        UserId      _userId = curUserId(),
+        utcdatetime _utcNow = DateTimeUtil::utcNow())
     {
         CompanyInfo companyInfo;
 
@@ -89,8 +95,8 @@ internal final class FCC_FinanceAgentGuard
             return false;
         }
 
-        return FCC_FinanceAgentGuard::hasRoleForCompany(roleStr(FCC_FinanceAgentReader), _dataAreaId)
-            || FCC_FinanceAgentGuard::hasRoleForCompany('-SYSADMIN-', _dataAreaId);
+        return FCC_FinanceAgentGuard::hasRoleForCompany(roleStr(FCC_FinanceAgentReader), _dataAreaId, _userId, _utcNow)
+            || FCC_FinanceAgentGuard::hasRoleForCompany('-SYSADMIN-', _dataAreaId, _userId, _utcNow);
     }
 
 ]]></Source>
@@ -98,18 +104,17 @@ internal final class FCC_FinanceAgentGuard
 			<Method>
 				<Name>hasRoleForCompany</Name>
 				<Source><![CDATA[
-    private static boolean hasRoleForCompany(str _roleAotName, str _dataAreaId)
+    private static boolean hasRoleForCompany(str _roleAotName, str _dataAreaId, UserId _userId, utcdatetime _utcNow)
     {
         SecurityRole                securityRole;
         SecurityUserRole            securityUserRole;
         SecurityUserRoleCondition   condition;
-        utcdatetime                 utcNow = DateTimeUtil::utcNow();
 
         while select RecId from securityUserRole
-            where securityUserRole.User             == curUserId()
+            where securityUserRole.User             == _userId
                && securityUserRole.AssignmentStatus == RoleAssignmentStatus::Enabled
-               && securityUserRole.ValidFrom        <= utcNow
-               && (securityUserRole.ValidTo == DateTimeUtil::minValue() || securityUserRole.ValidTo > utcNow)
+               && securityUserRole.ValidFrom        <= _utcNow
+               && (securityUserRole.ValidTo == DateTimeUtil::minValue() || securityUserRole.ValidTo > _utcNow)
             exists join securityRole
                 where securityRole.RecId   == securityUserRole.SecurityRole
                    && securityRole.AotName == _roleAotName

@@ -11,13 +11,14 @@
 | `FCC_FinanceAgentService` | Class and service | The two read-only operations |
 | `FCC_FinanceAgentServiceGroup` | Service group | Publishes the service |
 | `FCC_FinanceAgentGuard` | Class | Input validation and legal-entity authorization |
+| `FCC_FinanceAgentSecurityTest` | SysTest class | Role-assignment, company-denial, and ranking tests; every test is rolled back |
 | `FCC_FinanceAgentOverdueInvoicesRequest` / `Response`, `FCC_FinanceAgentOverdueInvoice` | Data contracts | Overdue invoice input, output, and line |
 | `FCC_FinanceAgentVendorBalancesRequest` / `Response`, `FCC_FinanceAgentVendorBalance` | Data contracts | Balance input, output, and line |
 | `FCC_FinanceAgentInquire` | Security privilege | Invoke the two service operations |
 | `FCC_FinanceAgentInquireDuty` | Security duty | Holds the privilege |
 | `FCC_FinanceAgentReader` | Security role | Assigned to agent users per legal entity |
 
-The balance request has `top` (0 returns every vendor unranked, used by the API; 1–100 ranks in X++, used by the direct connector) and each balance has `rank`. Both responses carry `dataAreaId`, `retrievedAtUtc`, and `isComplete`.
+The balance request has `top`, required, 1–100: X++ ranks and returns only that many vendors, and each balance has `rank`. Both responses carry `dataAreaId`, `retrievedAtUtc`, and `isComplete`.
 
 No object owns data, so `SaveDataPerCompany` does not apply. The service switches company with `changecompany` after authorization.
 
@@ -71,7 +72,7 @@ D365 stores vendor invoices as **negative** amounts, because they are credits to
 | `vendorAccount`, `vendorName`, `currencyCode` | Group keys |
 | `outstandingAmount` | Σ outstanding amount of the vendor's open invoice lines in `currencyCode`, due or not yet due, as open now. `asOfDate` does not filter |
 | `invoiceCount` | Count of open invoice lines |
-| `rank` | Assigned by the API (or by X++ for the direct connector): 1 = highest `outstandingAmount`, ties ordered by `vendorAccount`. The service returns at most 10,000 vendors, otherwise `RESULT_LIMIT_EXCEEDED` |
+| `rank` | 1 = highest `outstandingAmount`, ties ordered by `vendorAccount` (ordinal, ignoring case). X++ selects the top vendors; the API orders them by the same rule and numbers them |
 
 ## 4. Gaps and decisions
 
@@ -102,3 +103,4 @@ Decided 2026-11-26 by the solution owner:
 | 2026-11-26 | First draft. |
 | 2026-11-26 | Added Finance Agent objects, noted earlier model objects, and recorded decisions D-1 to D-5. |
 | 2026-11-26 | Added ranking and source context fields to the service contracts. |
+| 2026-11-29 | Made `top` required in the service, removed the vendor cap, and added the test class. |

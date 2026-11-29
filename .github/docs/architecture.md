@@ -9,7 +9,7 @@
 | Solution | `testapp.sln` (Visual Studio 17.14) |
 | X++ project | `testapp/testapp.rnrproj`: model `FCC_KFASCustomization`, USR layer, .NET Framework 4.6, Dynamics build tasks 17.0 |
 | Build settings | Cross-references on; App Checker rules off; DB sync in build off; online deploy off |
-| X++ objects in the project | 13 Finance Agent objects (8 classes, 1 service, 1 service group, 1 privilege, 1 duty, 1 role). Source of the whole model is under `metadata/` |
+| X++ objects in the project | 14 Finance Agent objects (9 classes including one test class, 1 service, 1 service group, 1 privilege, 1 duty, 1 role). Source of the whole model is under `metadata/` |
 | Integration artifacts | `finance-agent/tool-contracts.json`, `finance-agent/connector/finance-agent.swagger.json`, `finance-agent/api/` (.NET 10 Azure Functions app and tests) |
 | Not in repository | Deployed Function App, Entra app registrations, custom connector instance, Copilot Studio export |
 
@@ -120,7 +120,7 @@ Customization inventory:
 
 | Customization | Justification | Alternatives considered | Test coverage | Retire when |
 |---|---|---|---|---|
-| Finance Agent read-only service (`FCC_FinanceAgent*`) | The agent needs bounded, company-authorized reads of open vendor invoices | The standard open-transaction entities checked (`VendPaymentBIVendTransOpen`, `VendPaymentBIInvoicesDue`) are not public | Compiles. No SysTest yet; **Author review** | A standard public service or entity covers the need |
+| Finance Agent read-only service (`FCC_FinanceAgent*`) | The agent needs bounded, company-authorized reads of open vendor invoices | The standard open-transaction entities checked (`VendPaymentBIVendTransOpen`, `VendPaymentBIInvoicesDue`) are not public | Compiles. `FCC_FinanceAgentSecurityTest`: 19 tests passed in DEV | A standard public service or entity covers the need |
 | Earlier model objects (vendor request workflow, RFQ and lookup services) | Not recorded (**Author review**) | Not recorded | Not recorded | Not recorded |
 
 ## Risks and technical debt
