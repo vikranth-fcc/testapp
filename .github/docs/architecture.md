@@ -1,6 +1,6 @@
 # Solution Architecture
 
-> Repository baseline (verified 2026-11-26): the repository contains the X++ project `testapp/testapp.rnrproj` for model **`FCC_KFASCustomization`** (USR layer) and the Finance Agent implementation under `finance-agent/`. Nothing for the Finance Agent is deployed. Items still marked **TBD** need confirmation from the deployed Finance & Operations environments, LCS, and source control.
+> Repository baseline (verified 2026-11-26): the repository contains the X++ project `testapp/testapp.rnrproj` for model **`FCC_KFASCustomization`** (USR layer) and the Finance Agent implementation under `finance-agent/`. The Finance Agent X++ service is deployed in the development environment and used through the direct connector; the Azure API is not deployed. Items still marked **TBD** need confirmation from the deployed Finance & Operations environments, LCS, and source control.
 
 ## Repository inventory
 

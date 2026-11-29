@@ -1,6 +1,6 @@
 # Technical Design
 
-> Status: **Draft**, 2026-11-26. The X++ service, API, and connector definition are implemented. Nothing is deployed or tested against a live environment.
+> Status: **Draft**, 2026-11-29. The X++ service and direct connector are tested in development. The Azure API is implemented but not deployed. See the [overview](agents/finance-agent-overview.md).
 >
 > Items marked **Author review** need confirmation.
 
@@ -8,12 +8,12 @@
 
 | Component | Technology | Location | Status |
 |---|---|---|---|
-| X++ service | D365 F&O, model `FCC_KFASCustomization` (USR) | `testapp/testapp.rnrproj` | Compiles; not deployed |
+| X++ service | D365 F&O, model `FCC_KFASCustomization` (USR) | `testapp/testapp.rnrproj` | Deployed and tested in DEV |
 | Tool contracts | JSON Schema draft 2020-12 | `finance-agent/tool-contracts.json` | Defined |
 | API core | .NET 10 library: validation, token checks, on-behalf-of, D365 client, mapping, audit | `finance-agent/api/src/FinanceAgent.Core` | Unit tested |
 | API host | Azure Functions v4, isolated worker | `finance-agent/api/src/FinanceAgent.Functions` | Starts locally and rejects unauthenticated calls; not deployed |
 | Custom connector | OpenAPI 2.0 for `Finance Agent Read Only` | `finance-agent/connector/finance-agent.swagger.json` | Defined; not imported |
-| Finance Agent | Microsoft Copilot Studio custom agent | Power Platform environment | Not created |
+| Finance Agent | Microsoft Copilot Studio custom agent | Power Platform environment | Created; core tests passed; not published |
 | System of record | D365 Finance custom service | Cloud-hosted environment | Available (test user set up) |
 
 A separate CrewAI orchestration service is not part of release 1: Copilot Studio orchestrates the two tools.
@@ -135,3 +135,4 @@ A missing delegated scope returns 403. D365 HTTP 500 and unusable D365 responses
 | 2026-11-26 | Documented the implemented X++ service, API, connector, authorization, and error behavior. |
 | 2026-11-26 | Moved the API to .NET 10. |
 | 2026-11-26 | Added the direct connector variant. |
+| 2026-11-29 | Updated component status after development testing. |
