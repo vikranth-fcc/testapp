@@ -40,6 +40,21 @@
     <Folder Include="Services\" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="AxClass\FCC_FinanceAgentAgingBucket">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAgentAgingBucket</Name>
+      <Link>Classes\FCC_FinanceAgentAgingBucket</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinanceAgentVendorAgingRequest">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAgentVendorAgingRequest</Name>
+      <Link>Classes\FCC_FinanceAgentVendorAgingRequest</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinanceAgentVendorAgingResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAgentVendorAgingResponse</Name>
+      <Link>Classes\FCC_FinanceAgentVendorAgingResponse</Link>
+    </Content>
     <Content Include="AxClass\FCC_FinanceAgentSecurityTest">
       <SubType>Content</SubType>
       <Name>FCC_FinanceAgentSecurityTest</Name>

@@ -54,3 +54,31 @@ public sealed record VendorBalancesResponse(
     IReadOnlyList<VendorBalance> Items);
 
 public sealed record ErrorResponse(string CorrelationId, string Code, string Message, bool Retryable);
+
+public sealed record VendorAgingRequest(
+    string DataAreaId,
+    string AsOfDate,
+    string CurrencyCode,
+    IReadOnlyList<int> BucketDays);
+
+/// <param name="Category">NoDueDate, NotDue, PastDue, or PastDueOpenEnded.</param>
+public sealed record AgingBucket(
+    string Category,
+    int? FromDaysPastDue,
+    int? ToDaysPastDue,
+    decimal OutstandingAmount,
+    int InvoiceLineCount);
+
+public sealed record VendorAgingResponse(
+    string CorrelationId,
+    string SourceSystem,
+    string DataAreaId,
+    string RetrievedAtUtc,
+    bool IsComplete,
+    string ReportType,
+    string AsOfDate,
+    string CurrencyCode,
+    string CalculationBasis,
+    IReadOnlyList<AgingBucket> Items,
+    decimal TotalOutstandingAmount,
+    int TotalInvoiceLineCount);

@@ -16,6 +16,7 @@ The agent must run against a non-production Dynamics 365 Finance environment and
 - `finance-agent-copilot-studio-setup.md` — setup steps for the current cloud environment using a custom connector and Azure Function or approved REST API.
 - [`finance-agent/tool-contracts.json`](../../../finance-agent/tool-contracts.json) — typed, bounded contracts for the initial read-only tools.
 - [`finance-agent/connector/finance-agent.swagger.json`](../../../finance-agent/connector/finance-agent.swagger.json) — custom connector definition.
+- [`finance-agent-capabilities.md`](finance-agent-capabilities.md) — capability status and open decisions.
 - `finance-agent/api/` — Azure Functions API, core library, and tests.
 - `FCC_FinanceAgent*` X++ objects under `metadata/`, referenced by `testapp/testapp.rnrproj` (see [data-model.md](../data-model.md#1-custom-objects)).
 

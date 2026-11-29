@@ -426,7 +426,7 @@ internal final class FCC_FinanceAgentSecurityTest extends SysTestCase
 			<Method>
 				<Name>openInvoice</Name>
 				<Source><![CDATA[
-    private void openInvoice(str _vendorAccount, real _amount)
+    private void openInvoice(str _vendorAccount, real _amount, TransDate _dueDate = mkDate(31, 1, 2025))
     {
         VendTrans       vendTrans;
         VendTransOpen   vendTransOpen;
@@ -441,7 +441,7 @@ internal final class FCC_FinanceAgentSecurityTest extends SysTestCase
         vendTransOpen.RefRecId   = vendTrans.RecId;
         vendTransOpen.AmountCur  = -_amount;
         vendTransOpen.TransDate  = mkDate(1, 1, 2025);
-        vendTransOpen.DueDate    = mkDate(31, 1, 2025);
+        vendTransOpen.DueDate    = _dueDate;
         vendTransOpen.doInsert();
     }
 
@@ -624,6 +624,127 @@ internal final class FCC_FinanceAgentSecurityTest extends SysTestCase
         this.assertFalse(FCC_FinanceAgentGuard::fitsCompanyId('abcde'));
         this.assertTrue(FCC_FinanceAgentGuard::fitsVendorAccount(LongestAccount));
         this.assertFalse(FCC_FinanceAgentGuard::fitsVendorAccount(LongestAccount + 'X'));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testInvisibleCharactersInVendorAccountsAreRejected</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testInvisibleCharactersInVendorAccountsAreRejected()
+    {
+        this.assertTrue(FCC_FinanceAgentGuard::isVendorAccountInput('FA A-1_x'));
+
+        // Zero-width joiner, byte order mark, ideographic space, tab, and null.
+        container codes = [8205, 65279, 12288, 9, 1];
+
+        for (int i = 1; i <= conLen(codes); i++)
+        {
+            str character = num2Char(conPeek(codes, i));
+
+            this.assertFalse(FCC_FinanceAgentGuard::isVendorAccountInput('FAA' + character));
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>aging</Name>
+				<Source><![CDATA[
+    private FCC_FinanceAgentVendorAgingResponse aging(container _limits)
+    {
+        FCC_FinanceAgentVendorAgingRequest request = new FCC_FinanceAgentVendorAgingRequest();
+        List limits = new List(Types::Integer);
+
+        for (int i = 1; i <= conLen(_limits); i++)
+        {
+            limits.addEnd(conPeek(_limits, i));
+        }
+
+        request.parmDataAreaId(curext());
+        request.parmAsOfDate('2025-03-01');
+        request.parmCurrencyCode(TestCurrency);
+        request.parmBucketDays(limits);
+
+        return new FCC_FinanceAgentService().summarizeVendorAging(request);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testAgingBucketBoundaries</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testAgingBucketBoundaries()
+    {
+        container limits = [30, 60];
+
+        this.assertEquals(2, FCC_FinanceAgentService::agingBucketPosition(-1, limits));
+        this.assertEquals(2, FCC_FinanceAgentService::agingBucketPosition(0, limits));
+        this.assertEquals(3, FCC_FinanceAgentService::agingBucketPosition(1, limits));
+        this.assertEquals(3, FCC_FinanceAgentService::agingBucketPosition(30, limits));
+        this.assertEquals(4, FCC_FinanceAgentService::agingBucketPosition(31, limits));
+        this.assertEquals(4, FCC_FinanceAgentService::agingBucketPosition(60, limits));
+        this.assertEquals(5, FCC_FinanceAgentService::agingBucketPosition(61, limits));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testAgingReconcilesToTheOpenInvoices</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testAgingReconcilesToTheOpenInvoices()
+    {
+        this.openInvoice('FAA', 1, dateNull());
+        this.openInvoice('FAB', 2, mkDate(1, 3, 2025));
+        this.openInvoice('FAC', 4, mkDate(28, 2, 2025));
+        this.openInvoice('FAD', 8, mkDate(1, 1, 2024));
+
+        FCC_FinanceAgentVendorAgingResponse response = this.aging([30]);
+        ListEnumerator buckets = response.parmItems().getEnumerator();
+        container expected = [1.0, 2.0, 4.0, 8.0];
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals(4, response.parmItems().elements());
+        this.assertEquals(15.0, response.parmTotalOutstandingAmount());
+        this.assertEquals(4, response.parmTotalInvoiceLineCount());
+
+        for (int i = 1; i <= 4; i++)
+        {
+            buckets.moveNext();
+            FCC_FinanceAgentAgingBucket bucket = buckets.current();
+            this.assertEquals(conPeek(expected, i), bucket.parmOutstandingAmount());
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testAgingRejectsBadLimitsAndUnauthorizedUsers</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testAgingRejectsBadLimitsAndUnauthorizedUsers()
+    {
+        SecurityUserRole securityUserRole;
+
+        this.assertEquals('INVALID_PARAMETER', this.aging(conNull()).parmErrorCode());
+        this.assertEquals('INVALID_PARAMETER', this.aging([60, 30]).parmErrorCode());
+        this.assertEquals('INVALID_PARAMETER', this.aging([0]).parmErrorCode());
+        this.assertEquals('INVALID_PARAMETER', this.aging([3651]).parmErrorCode());
+        this.assertEquals('INVALID_PARAMETER', this.aging([1, 2, 3, 4, 5, 6, 7]).parmErrorCode());
+
+        while select forupdate securityUserRole
+            where securityUserRole.User == curUserId()
+        {
+            securityUserRole.doDelete();
+        }
+
+        FCC_FinanceAgentVendorAgingResponse response = this.aging([30]);
+
+        this.assertEquals('AUTHORIZATION_DENIED', response.parmErrorCode());
+        this.assertEquals(0, response.parmItems().elements());
     }
 
 ]]></Source>

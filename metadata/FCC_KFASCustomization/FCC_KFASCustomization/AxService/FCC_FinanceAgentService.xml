@@ -15,5 +15,10 @@
 			<EnableIdempotence>Yes</EnableIdempotence>
 			<Method>summarizeVendorBalances</Method>
 		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>summarizeVendorAging</Name>
+			<EnableIdempotence>Yes</EnableIdempotence>
+			<Method>summarizeVendorAging</Method>
+		</AxServiceOperation>
 	</ServiceOperations>
 </AxService>

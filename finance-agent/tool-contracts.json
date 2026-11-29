@@ -10,11 +10,12 @@
       "items": {
         "oneOf": [
           { "$ref": "#/definitions/getOverdueVendorInvoices" },
-          { "$ref": "#/definitions/summarizeVendorBalances" }
+          { "$ref": "#/definitions/summarizeVendorBalances" },
+          { "$ref": "#/definitions/summarizeVendorAging" }
         ]
       },
       "minItems": 1,
-      "maxItems": 2
+      "maxItems": 3
     }
   },
   "definitions": {
@@ -36,6 +37,68 @@
     },
     "date": { "type": "string", "format": "date" },
     "currency": { "type": "string", "pattern": "^[A-Z]{3}$" },
+    "bucketDay": { "type": "integer", "minimum": 1, "maximum": 3650 },
+    "summarizeVendorAging": {
+      "type": "object",
+      "required": ["name", "input", "output"],
+      "properties": {
+        "name": { "const": "summarizeVendorAging" },
+        "input": {
+          "type": "object",
+          "required": ["dataAreaId", "asOfDate", "currencyCode", "bucketDays"],
+          "properties": {
+            "dataAreaId": { "$ref": "#/definitions/company" },
+            "asOfDate": { "$ref": "#/definitions/date" },
+            "currencyCode": { "$ref": "#/definitions/currency" },
+            "bucketDays": {
+              "type": "array",
+              "description": "Upper limits of the past-due buckets in days, strictly increasing. No default.",
+              "minItems": 1,
+              "maxItems": 6,
+              "uniqueItems": true,
+              "items": { "$ref": "#/definitions/bucketDay" }
+            }
+          },
+          "additionalProperties": false
+        },
+        "output": {
+          "unevaluatedProperties": false,
+          "allOf": [
+            { "$ref": "#/definitions/commonResponse" },
+            {
+              "type": "object",
+              "required": ["reportType", "asOfDate", "currencyCode", "calculationBasis", "items", "totalOutstandingAmount", "totalInvoiceLineCount"],
+              "properties": {
+                "reportType": { "const": "OpenVendorInvoiceAging" },
+                "asOfDate": { "$ref": "#/definitions/date" },
+                "currencyCode": { "$ref": "#/definitions/currency" },
+                "calculationBasis": { "type": "string", "minLength": 1 },
+                "items": {
+                  "type": "array",
+                  "minItems": 4,
+                  "maxItems": 9,
+                  "items": {
+                    "type": "object",
+                    "required": ["category", "fromDaysPastDue", "toDaysPastDue", "outstandingAmount", "invoiceLineCount"],
+                    "properties": {
+                      "category": { "enum": ["NoDueDate", "NotDue", "PastDue", "PastDueOpenEnded"] },
+                      "fromDaysPastDue": { "type": ["integer", "null"] },
+                      "toDaysPastDue": { "type": ["integer", "null"] },
+                      "outstandingAmount": { "type": "number", "minimum": 0 },
+                      "invoiceLineCount": { "type": "integer", "minimum": 0 }
+                    },
+                    "additionalProperties": false
+                  }
+                },
+                "totalOutstandingAmount": { "type": "number", "minimum": 0 },
+                "totalInvoiceLineCount": { "type": "integer", "minimum": 0 }
+              }
+            }
+          ]
+        }
+      },
+      "additionalProperties": false
+    },
     "getOverdueVendorInvoices": {
       "type": "object",
       "required": ["name", "input", "output"],
@@ -49,7 +112,7 @@
             "asOfDate": { "$ref": "#/definitions/date" },
             "minimumOutstandingAmount": { "type": "number", "exclusiveMinimum": 0 },
             "currencyCode": { "$ref": "#/definitions/currency" },
-            "vendorAccount": { "type": ["string", "null"], "maxLength": 40, "pattern": "^$|^\\S(.*\\S)?$" },
+            "vendorAccount": { "type": ["string", "null"], "maxLength": 40, "pattern": "^(?!\\s)(?![\\s\\S]*\\s$)[^\\p{C}\\p{Zl}\\p{Zp}]*$" },
             "pageSize": { "type": "integer", "minimum": 1, "maximum": 100 },
             "continuationToken": { "type": ["string", "null"], "maxLength": 2048 }
           },
@@ -101,7 +164,7 @@
             "dataAreaId": { "$ref": "#/definitions/company" },
             "asOfDate": { "$ref": "#/definitions/date" },
             "currencyCode": { "$ref": "#/definitions/currency" },
-            "vendorAccounts": { "type": "array", "maxItems": 100, "items": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^\\S(.*\\S)?$" } },
+            "vendorAccounts": { "type": "array", "maxItems": 100, "items": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^(?!\\s)(?![\\s\\S]*\\s$)[^\\p{C}\\p{Zl}\\p{Zp}]+$" } },
             "top": { "type": "integer", "minimum": 1, "maximum": 100 }
           },
           "additionalProperties": false

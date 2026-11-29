@@ -6,7 +6,7 @@ namespace FinanceAgent.Tests;
 public class BackendTests
 {
     private const string OkPage =
-        """{"$id":"1","errorCode":"","errorMessage":"","nextRecId":0,"items":[{"$id":"2","vendorAccount":"V-1001","vendorName":"Example Vendor","invoiceNumber":"INV-10001","invoiceDate":"2024-12-01","dueDate":"2025-01-01","currencyCode":"INR","outstandingAmount":125000.0}]}""";
+        """{"$id":"1","errorCode":"","errorMessage":"","nextRecId":0,"isComplete":true,"items":[{"$id":"2","vendorAccount":"V-1001","vendorName":"Example Vendor","invoiceNumber":"INV-10001","invoiceDate":"2024-12-01","dueDate":"2025-01-01","currencyCode":"INR","outstandingAmount":125000.0}]}""";
 
     private static D365FinanceBackend Backend(StubHandler handler, TimeSpan? timeout = null) => new(
         new HttpClient(handler),
@@ -84,7 +84,7 @@ public class BackendTests
     [InlineData(100)]
     public async Task Sends_the_vendor_limit_to_D365(int top)
     {
-        var handler = new StubHandler(StubHandler.Reply(HttpStatusCode.OK, """{"errorCode":"","items":[]}"""));
+        var handler = new StubHandler(StubHandler.Reply(HttpStatusCode.OK, """{"errorCode":"","isComplete":true,"items":[]}"""));
         var request = RequestParser.ParseVendorBalances(Sample.BalancesBody) with { Top = top };
 
         await Backend(handler).GetVendorBalancesAsync(request, "user-token", "correlation-1", CancellationToken.None);

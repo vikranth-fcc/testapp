@@ -1,0 +1,82 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinanceAgentAgingBucket</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// One days-past-due bucket of open vendor invoice lines.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_FinanceAgentAgingBucket
+{
+    str category;
+    int fromDaysPastDue;
+    int toDaysPastDue;
+    real outstandingAmount;
+    int invoiceLineCount;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmCategory</Name>
+				<Source><![CDATA[
+    [DataMember('category')]
+    public str parmCategory(str _category = category)
+    {
+        category = _category;
+        return category;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmFromDaysPastDue</Name>
+				<Source><![CDATA[
+    [DataMember('fromDaysPastDue')]
+    public int parmFromDaysPastDue(int _fromDaysPastDue = fromDaysPastDue)
+    {
+        fromDaysPastDue = _fromDaysPastDue;
+        return fromDaysPastDue;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmToDaysPastDue</Name>
+				<Source><![CDATA[
+    [DataMember('toDaysPastDue')]
+    public int parmToDaysPastDue(int _toDaysPastDue = toDaysPastDue)
+    {
+        toDaysPastDue = _toDaysPastDue;
+        return toDaysPastDue;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmOutstandingAmount</Name>
+				<Source><![CDATA[
+    [DataMember('outstandingAmount')]
+    public real parmOutstandingAmount(real _outstandingAmount = outstandingAmount)
+    {
+        outstandingAmount = _outstandingAmount;
+        return outstandingAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmInvoiceLineCount</Name>
+				<Source><![CDATA[
+    [DataMember('invoiceLineCount')]
+    public int parmInvoiceLineCount(int _invoiceLineCount = invoiceLineCount)
+    {
+        invoiceLineCount = _invoiceLineCount;
+        return invoiceLineCount;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

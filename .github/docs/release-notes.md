@@ -18,9 +18,11 @@ First implementation of the read-only Finance Agent tools: overdue vendor invoic
 
 **Added**
 - X++ objects `FCC_FinanceAgent*` in `FCC_KFASCustomization`: service, service group, contracts, authorization guard; referenced by `testapp.rnrproj`.
-- `.NET 10` API in `finance-agent/api/` (Azure Functions, core library, 96 unit tests).
+- `.NET 10` API in `finance-agent/api/` (Azure Functions, core library, 176 unit tests).
 - Custom connector definition `finance-agent/connector/finance-agent.swagger.json`.
 - Direct test setup without Azure: `finance-agent-d365-direct.swagger.json` and `agents/finance-agent-direct-setup.md`.
+- Operation `summarizeVendorAging` (X++, API, contracts, both connectors) with caller-supplied bucket limits.
+- Capability status and decision list (`agents/finance-agent-capabilities.md`).
 - X++ tests `FCC_FinanceAgentSecurityTest` and API tests for token validation, key rotation, company denial, and paging tokens.
 - Settings `Paging__SigningKey` (required) and `Paging__PreviousSigningKey`.
 - Service fields for the direct setup: `top`, `rank`, `dataAreaId`, `retrievedAtUtc`, `isComplete`.
@@ -44,6 +46,8 @@ First implementation of the read-only Finance Agent tools: overdue vendor invoic
 
 **Security**
 - Continuation tokens are signed; unsigned, altered, or re-encoded tokens are rejected.
+- Vendor accounts with control or invisible characters are rejected, because the database treats some as equal to another or a blank value.
+- Replies whose completeness flag is missing or contradictory, or with repeated properties, are rejected.
 - Over-long vendor accounts and company IDs can no longer be shortened into another vendor or company.
 - Recorded unfixed security findings in earlier model objects (`services/security.md`).
 - New role `FCC_FinanceAgentReader`, duty, and privilege. Per-company authorization check in X++. Delegated on-behalf-of access only; audit log without financial values.
@@ -56,7 +60,8 @@ First implementation of the read-only Finance Agent tools: overdue vendor invoic
 - [x] Copilot Studio agent: overdue invoice summary matched D365 (2026-11-29).
 - [x] Copilot Studio agent: ranking, clarification, authorization, write-refusal, and off-topic tests.
 - [x] Model rebuilt in DEV; `FCC_FinanceAgentSecurityTest` passed, 19 of 19 (2026-11-29).
-- [ ] Rebuild the model and run the 25 X++ tests.
+- [x] Model rebuilt in DEV, Finance Agent security objects synchronized, 29 of 29 X++ tests passed (2026-11-29).
+- [ ] Reconcile the aging report with D365, update the connector and agent instructions, and test.
 - [ ] Repeat the connector and agent tests on the rebuilt service.
 - [ ] Paging, timeout, and failure tests.
 - [ ] Finance and security approval; publish to a pilot group.

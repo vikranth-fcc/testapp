@@ -16,6 +16,8 @@ public final class FCC_FinanceAgentService
     private const int MaxPageSize = 100;
     private const int MaxVendorFilter = 100;
     private const int MaxTop = 100;
+    private const int MaxBuckets = 6;
+    private const int MaxBucketDays = 3650;
 }
 ]]></Declaration>
 		<Methods>
@@ -253,6 +255,186 @@ public final class FCC_FinanceAgentService
         response.parmIsComplete(true);
 
         return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>summarizeVendorAging</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Open vendor invoice lines of one currency by days past due. The caller chooses the bucket
+    /// limits. This is not net payables, not a historical balance, and not a financial statement.
+    /// </summary>
+    public FCC_FinanceAgentVendorAgingResponse summarizeVendorAging(FCC_FinanceAgentVendorAgingRequest _request)
+    {
+        FCC_FinanceAgentVendorAgingResponse response = new FCC_FinanceAgentVendorAgingResponse();
+        str             companyId    = _request.parmDataAreaId();
+        str             currencyCode = _request.parmCurrencyCode();
+        TransDate       asOfDate     = FCC_FinanceAgentGuard::parseIsoDate(_request.parmAsOfDate());
+        List            requested    = _request.parmBucketDays();
+        container       limits;
+        int             previous;
+        VendTransOpen   vendTransOpen;
+        VendTrans       vendTrans;
+
+        response.parmDataAreaId(companyId);
+        response.parmRetrievedAtUtc(DateTimeUtil::toStr(DateTimeUtil::utcNow()) + 'Z');
+
+        if (!companyId)
+        {
+            response.parmErrorCode('COMPANY_CONTEXT_REQUIRED');
+            response.parmErrorMessage('A legal entity is required.');
+            return response;
+        }
+
+        boolean valid = FCC_FinanceAgentGuard::isCompanyId(companyId)
+            && FCC_FinanceAgentGuard::isCurrencyCode(currencyCode)
+            && asOfDate != dateNull()
+            && requested
+            && requested.elements() >= 1
+            && requested.elements() <= MaxBuckets;
+
+        if (valid)
+        {
+            ListEnumerator limitEnumerator = requested.getEnumerator();
+
+            while (limitEnumerator.moveNext())
+            {
+                int limit = limitEnumerator.current();
+
+                valid = valid && limit > previous && limit <= MaxBucketDays;
+                previous = limit;
+                limits += limit;
+            }
+        }
+
+        if (!valid)
+        {
+            response.parmErrorCode('INVALID_PARAMETER');
+            response.parmErrorMessage('One or more request values are invalid.');
+            return response;
+        }
+
+        if (!FCC_FinanceAgentGuard::canReadCompany(companyId))
+        {
+            response.parmErrorCode('AUTHORIZATION_DENIED');
+            response.parmErrorMessage('The requested company or data is not available to this user.');
+            return response;
+        }
+
+        // Positions: 1 no due date, 2 not due, then one per limit, then everything older.
+        int     bucketCount = conLen(limits) + 3;
+        Array   amounts     = new Array(Types::Real);
+        Array   lineCounts  = new Array(Types::Integer);
+        real    totalAmount;
+        int     totalLines;
+
+        for (int position = 1; position <= bucketCount; position++)
+        {
+            amounts.value(position, 0.0);
+            lineCounts.value(position, 0);
+        }
+
+        changecompany (companyId)
+        {
+            // One statement, so every bucket comes from the same read. Same filters as the balances.
+            while select sum(AmountCur), count(RecId) from vendTransOpen
+                group by DueDate
+                where vendTransOpen.AmountCur < 0
+                exists join vendTrans
+                    where vendTrans.RecId        == vendTransOpen.RefRecId
+                       && vendTrans.CurrencyCode == currencyCode
+                       && vendTrans.Invoice      != ''
+            {
+                int daysPastDue = vendTransOpen.DueDate == dateNull() ? 0 : asOfDate - vendTransOpen.DueDate;
+                int target = vendTransOpen.DueDate == dateNull()
+                    ? 1
+                    : FCC_FinanceAgentService::agingBucketPosition(daysPastDue, limits);
+                real amount = -vendTransOpen.AmountCur;
+                int  rowCount = int642int(vendTransOpen.RecId);
+
+                real bucketAmount = amounts.value(target);
+                int  bucketLines  = lineCounts.value(target);
+
+                amounts.value(target, bucketAmount + amount);
+                lineCounts.value(target, bucketLines + rowCount);
+                totalAmount += amount;
+                totalLines  += rowCount;
+            }
+        }
+
+        List items = new List(Types::Class);
+
+        for (int position = 1; position <= bucketCount; position++)
+        {
+            FCC_FinanceAgentAgingBucket bucket = new FCC_FinanceAgentAgingBucket();
+
+            if (position == 1)
+            {
+                bucket.parmCategory('NoDueDate');
+            }
+            else if (position == 2)
+            {
+                bucket.parmCategory('NotDue');
+            }
+            else
+            {
+                bucket.parmCategory(position == bucketCount ? 'PastDueOpenEnded' : 'PastDue');
+                bucket.parmFromDaysPastDue(position == 3 ? 1 : conPeek(limits, position - 3) + 1);
+
+                if (position < bucketCount)
+                {
+                    bucket.parmToDaysPastDue(conPeek(limits, position - 2));
+                }
+            }
+
+            bucket.parmOutstandingAmount(amounts.value(position));
+            bucket.parmInvoiceLineCount(lineCounts.value(position));
+            items.addEnd(bucket);
+        }
+
+        response.parmReportType('OpenVendorInvoiceAging');
+        response.parmSourceSystem('D365 Finance');
+        response.parmAsOfDate(_request.parmAsOfDate());
+        response.parmCurrencyCode(currencyCode);
+        response.parmCalculationBasis('Open vendor invoice lines as open now, in one transaction currency. '
+            + 'Days past due = as-of date minus due date. Credit notes and payments are excluded, so this is '
+            + 'not net payables. Not a historical balance, not reconciled to the general ledger, and not a '
+            + 'financial statement.');
+        response.parmItems(items);
+        response.parmTotalOutstandingAmount(totalAmount);
+        response.parmTotalInvoiceLineCount(totalLines);
+        response.parmIsComplete(true);
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>agingBucketPosition</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Bucket position of a line with a due date: 2 when not past due, 3 onwards by limit, and the
+    /// position after the last limit for anything older.
+    /// </summary>
+    internal static int agingBucketPosition(int _daysPastDue, container _limits)
+    {
+        if (_daysPastDue <= 0)
+        {
+            return 2;
+        }
+
+        for (int i = 1; i <= conLen(_limits); i++)
+        {
+            if (_daysPastDue <= conPeek(_limits, i))
+            {
+                return i + 2;
+            }
+        }
+
+        return conLen(_limits) + 3;
     }
 
 ]]></Source>

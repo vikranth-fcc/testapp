@@ -113,7 +113,7 @@ The custom API must implement the contracts in `finance-agent-tool-contracts.md`
 4. Select **New tool** → **Custom connector**.
 5. Select the `Finance Agent Read Only` connector created in [finance-agent-copilot-studio-setup.md](finance-agent-copilot-studio-setup.md).
 6. Create or select the approved connection and complete Microsoft Entra ID authentication.
-7. Add only the two read-only actions: `getOverdueVendorInvoices` and `summarizeVendorBalances`.
+7. Add only the three read-only actions: `getOverdueVendorInvoices`, `summarizeVendorBalances`, and `summarizeVendorAging`.
 8. Review the action inputs and outputs against `finance-agent/tool-contracts.json`.
 9. Confirm that the agent can use only the intended read-only capabilities.
 10. Save the agent.

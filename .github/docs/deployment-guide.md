@@ -27,8 +27,8 @@ flowchart LR
 2. **Dynamics 365 → Model Management → Update model parameters**: confirm the model is `FCC_KFASCustomization`.
 3. Set `RunAppCheckerRules=True` for release builds.
 4. **Build → Rebuild Solution** (Debug | Any CPU). The build must finish with no errors and no new best-practice warnings.
-5. If tables, entities, enums, or security objects changed: **Dynamics 365 → Synchronize database**. Build does not sync it (`DBSyncInBuild=False`).
-6. Run the SysTest unit tests for the model, including `FCC_FinanceAgentSecurityTest` (Test Explorer in Visual Studio). It needs a synchronized database and rolls back its data. Run it in a development environment only. From a command line, use `vstest.console.exe` with the Dynamics 365 extension folder as `/TestAdapterPath` and the model assembly as the test source.
+5. If tables, entities, enums, or security objects changed (the aging operation adds a privilege entry point): **Dynamics 365 → Synchronize database**. Build does not sync it (`DBSyncInBuild=False`).
+6. Run the SysTest unit tests for the model, including `FCC_FinanceAgentSecurityTest` (Test Explorer in Visual Studio). It needs a synchronized database and rolls back its data. When only Finance Agent security objects changed, `SyncEngine.exe -syncmode=partialsecurity` with the privilege, duty, and role names is enough (used in DEV on 2026-11-29). Run it in a development environment only. From a command line, use `vstest.console.exe` with the Dynamics 365 extension folder as `/TestAdapterPath` and the model assembly as the test source.
 
 Before building, run `scripts/sync-model.ps1 Check` and resolve differences (`Import` to apply Git changes; `Export` to capture local ones). The package contains the whole model, including earlier objects that are not in this project; review their [security findings](services/security.md#findings-in-earlier-model-objects) before deploying.
 
@@ -65,8 +65,10 @@ Deploy the X++ model and assign the **Finance Agent reader** role first; the API
 ### 4.2 Custom connector
 
 1. Import or update the OpenAPI definition in the target Power Platform environment.
-2. Confirm that only the two read-only actions exist and their schemas match `finance-agent/tool-contracts.json`.
+2. Confirm that only the three read-only actions exist and their schemas match `finance-agent/tool-contracts.json`.
 3. Test with a non-production connection.
+
+When operations are added, update the existing connector from the new definition, check that the **Security** settings and federated credential are unchanged, add the new action to the agent, and paste the new instructions.
 
 ### 4.3 Copilot Studio agent
 
@@ -100,3 +102,4 @@ The agent is read-only, so rollback never needs data correction in D365.
 | 2026-11-26 | First draft. |
 | 2026-11-26 | Added API build and deployment steps and the X++ source control warning. |
 | 2026-11-29 | Added the X++ security tests, deployment order, and the paging key. |
+| 2026-11-26 | Added steps for the new operation. |

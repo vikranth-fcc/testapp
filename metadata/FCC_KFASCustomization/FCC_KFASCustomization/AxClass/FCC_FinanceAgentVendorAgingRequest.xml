@@ -1,0 +1,81 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinanceAgentVendorAgingRequest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Input of the open vendor invoice aging report.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_FinanceAgentVendorAgingRequest
+{
+    str dataAreaId;
+    str asOfDate;
+    str currencyCode;
+    List bucketDays;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    public void new()
+    {
+        bucketDays = new List(Types::Integer);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDataAreaId</Name>
+				<Source><![CDATA[
+    [DataMember('dataAreaId')]
+    public str parmDataAreaId(str _dataAreaId = dataAreaId)
+    {
+        dataAreaId = _dataAreaId;
+        return dataAreaId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAsOfDate</Name>
+				<Source><![CDATA[
+    [DataMember('asOfDate')]
+    public str parmAsOfDate(str _asOfDate = asOfDate)
+    {
+        asOfDate = _asOfDate;
+        return asOfDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCurrencyCode</Name>
+				<Source><![CDATA[
+    [DataMember('currencyCode')]
+    public str parmCurrencyCode(str _currencyCode = currencyCode)
+    {
+        currencyCode = _currencyCode;
+        return currencyCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmBucketDays</Name>
+				<Source><![CDATA[
+    [DataMember('bucketDays'),
+        AifCollectionType('_bucketDays', Types::Integer),
+        AifCollectionType('return', Types::Integer)]
+    public List parmBucketDays(List _bucketDays = bucketDays)
+    {
+        bucketDays = _bucketDays;
+        return bucketDays;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

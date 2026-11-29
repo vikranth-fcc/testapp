@@ -26,6 +26,7 @@ Each user needs a D365 account and the **Finance Agent reader** role for the com
 |---|---|---|
 | List overdue open invoices | *Find overdue vendor invoices above 1,000 USD for USMF as of today* | Company, as-of date, currency, minimum open amount; optionally one vendor |
 | Summarize overdue balance by vendor | *…and summarize by vendor* | Same as above |
+| Age open invoices (**not yet in the connector or agent**) | *Age open USD invoices for USMF in 30, 60 and 90 days* | Company, date, currency, bucket limits |
 | Rank vendors by open balance | *Show the top 5 vendors by balance for USMF in USD* | Company, date, currency, number of vendors (default 10) |
 | Ask for missing details | *Show overdue invoices* | The agent asks before showing figures |
 
@@ -39,6 +40,7 @@ It does not post journals, approve or create payments, settle invoices, change m
 |---|---|
 | Overdue | Open now, with a due date earlier than the as-of date. Lines without a due date are not overdue |
 | Outstanding amount | The amount open now, in the invoice currency, shown as a positive number |
+| Not net payables | Balances and aging are current open invoice amounts only |
 | Threshold | Inclusive ("at least"), applied to each open line |
 | Vendor balance | All open invoice lines, **including those not yet due** |
 | Credit notes and payments | Excluded and not netted, so a figure is not the net amount owed |
@@ -127,6 +129,8 @@ Both responses include `errorCode`, `errorMessage`, `dataAreaId`, `retrievedAtUt
 | `INVALID_PARAMETER` | A value failed validation |
 | `AUTHORIZATION_DENIED` | The user may not read that company, or it does not exist |
 
+`summarizeVendorAging` takes `dataAreaId`, `asOfDate`, `currencyCode`, and `bucketDays`, and returns buckets, totals, and the calculation basis. Expense trends and unusual-transaction detection are not implemented; see [capability status](finance-agent-capabilities.md).
+
 ### 2.5 Data sources
 
 `VendTransOpen` joined to `VendTrans` (invoice number present, negative open amount), with vendor names from `VendTable`. Overdue results are paged on `VendTransOpen.RecId`. No tables or data are created or changed. Field mapping is in the [data model](../data-model.md#3-contract-mapping).
@@ -137,7 +141,7 @@ Both responses include `errorCode`, `errorMessage`, `dataAreaId`, `retrievedAtUt
 |---|---|
 | Sign-in | Entra ID, delegated: calls run as the signed-in user |
 | Connector credential | Managed identity federated credential; no client secret |
-| Permission | `FCC_FinanceAgentReader` role → duty → privilege for the two operations only |
+| Permission | `FCC_FinanceAgentReader` role → duty → privilege for the three operations only |
 | Company access | The service checks the role assignment and its company restriction |
 | Input | Fixed queries; no caller-supplied tables, fields, filters, or wildcards |
 | Data returned | Only the listed fields; no bank or payment details |
@@ -159,7 +163,7 @@ Deployment needs a model build **and** a database synchronization before the rol
 
 ## 5. Test status
 
-Development environment, test company `USMF`, 2026-11-29. The bounded-ranking service was built into the environment afterwards; the connector and agent tests above were run **before** that build and have not been repeated.
+Development environment, test company `USMF`, 2026-11-29. Later service changes, including aging, were built into the environment afterwards; the connector and agent tests above were run **before** those builds and have not been repeated.
 
 | Test | Result |
 |---|---|
@@ -171,16 +175,15 @@ Development environment, test company `USMF`, 2026-11-29. The bounded-ranking se
 | Another company is refused | Passed |
 | Write request is refused | Passed |
 | Off-topic question is not answered | Passed |
-| API unit tests | Passed (128) |
+| API unit tests | Passed (176) |
 | Paging beyond one page, timeouts, failures | Not run |
 | Second user, credit notes, part-paid invoices | Not run |
-| X++ security and ranking tests | 25 compile; **not run** since the input fixes (the earlier 19 passed) |
+| X++ security, ranking, and aging tests | Passed (29) |
 
 ## 6. Limitations and next steps
 
 - The tested setup runs in a development environment and the default Power Platform environment.
 - It has no audit log of its own.
-- The development environment does not yet include the fixes for blank, padded, and over-long vendor and company values.
 - The agent calculates vendor subtotals for overdue lists; check totals on large results.
 - **Author review:** confirm the agent's Copilot Studio harness, billing, and credit limit.
 - **Author review:** finance approval of the invoice definition and totals; security approval of access control and audit.
@@ -193,3 +196,4 @@ Development environment, test company `USMF`, 2026-11-29. The bounded-ranking se
 | 2026-11-29 | First version. |
 | 2026-11-29 | Updated ranking, paging, and test status. |
 | 2026-11-26 | Updated test status and the pending deployment. |
+| 2026-11-26 | Added aging, capability status, and test status. |

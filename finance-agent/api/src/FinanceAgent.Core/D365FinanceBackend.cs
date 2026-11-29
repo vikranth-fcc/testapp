@@ -24,13 +24,20 @@ public sealed class D365FinanceBackend(HttpClient http, D365Options options, IDo
 
     // A field D365 leaves out must fail the call instead of becoming zero or empty.
     private static readonly JsonSerializerOptions ResponseOptions =
-        new(JsonSerializerDefaults.Web) { RespectRequiredConstructorParameters = true };
+        new(JsonSerializerDefaults.Web)
+        {
+            RespectRequiredConstructorParameters = true,
+            AllowDuplicateProperties = false,
+        };
 
     private sealed class ServiceResponse<T>
     {
         public string? ErrorCode { get; set; }
         public List<T>? Items { get; set; }
         public long? NextRecId { get; set; }
+        public bool? IsComplete { get; set; }
+        public decimal? TotalOutstandingAmount { get; set; }
+        public int? TotalInvoiceLineCount { get; set; }
     }
 
     public async Task<BackendInvoicePage> GetOverdueInvoicesAsync(
@@ -51,9 +58,10 @@ public sealed class D365FinanceBackend(HttpClient http, D365Options options, IDo
         };
 
         var response = await CallAsync<BackendInvoice>("getOverdueVendorInvoices", body, userToken, correlationId, cancellationToken);
-        // Without it, a partial result would look complete.
-        return new BackendInvoicePage(
-            response.Items!, response.NextRecId ?? throw FinanceAgentException.D365ValidationFailed());
+        // Without a position, or when D365 contradicts itself, a partial result would look complete.
+        return response.NextRecId is { } next && response.IsComplete == (next == 0)
+            ? new BackendInvoicePage(response.Items!, next)
+            : throw FinanceAgentException.D365ValidationFailed();
     }
 
     public async Task<IReadOnlyList<BackendBalance>> GetVendorBalancesAsync(
@@ -72,7 +80,28 @@ public sealed class D365FinanceBackend(HttpClient http, D365Options options, IDo
         };
 
         var response = await CallAsync<BackendBalance>("summarizeVendorBalances", body, userToken, correlationId, cancellationToken);
-        return response.Items!;
+        return response.IsComplete == true ? response.Items! : throw FinanceAgentException.D365ValidationFailed();
+    }
+
+    public async Task<BackendAging> GetVendorAgingAsync(
+        VendorAgingRequest request, string userToken, string correlationId, CancellationToken cancellationToken)
+    {
+        var body = new
+        {
+            _request = new
+            {
+                dataAreaId = request.DataAreaId,
+                asOfDate = request.AsOfDate,
+                currencyCode = request.CurrencyCode,
+                bucketDays = request.BucketDays,
+            },
+        };
+
+        var response = await CallAsync<BackendAgingBucket>("summarizeVendorAging", body, userToken, correlationId, cancellationToken);
+
+        return response is { IsComplete: true, TotalOutstandingAmount: { } amount, TotalInvoiceLineCount: { } lines }
+            ? new BackendAging(response.Items!, amount, lines)
+            : throw FinanceAgentException.D365ValidationFailed();
     }
 
     private async Task<ServiceResponse<T>> CallAsync<T>(

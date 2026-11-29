@@ -14,6 +14,7 @@ public static partial class RequestParser
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
         PropertyNameCaseInsensitive = false,
+        AllowDuplicateProperties = false,
         UnmappedMemberHandling = JsonUnmappedMemberHandling.Disallow,
     };
 
@@ -99,10 +100,43 @@ public static partial class RequestParser
     }
 
     /// <summary>
-    /// D365 ignores trailing spaces when comparing, and a blank value could widen a query.
+    /// The database treats some different strings as equal: trailing spaces, and invisible
+    /// characters such as zero-width joiners. A value made only of those equals a blank one.
     /// </summary>
     private static bool IsVendorAccount(string value) =>
-        value.Length <= MaxVendorAccountLength && value.Trim().Length == value.Length;
+        value.Length <= MaxVendorAccountLength && VendorAccountPattern().IsMatch(value);
+
+    // The same expression is used by FCC_FinanceAgentGuard::isVendorAccountInput.
+    [GeneratedRegex(@"^(?!\s)(?![\s\S]*\s\z)[^\p{C}\p{Zl}\p{Zp}]*\z")]
+    private static partial Regex VendorAccountPattern();
+
+    private sealed class AgingBody
+    {
+        public string? DataAreaId { get; set; }
+        public string? AsOfDate { get; set; }
+        public string? CurrencyCode { get; set; }
+        public List<int?>? BucketDays { get; set; }
+    }
+
+    /// <summary>The bucket limits are a business choice, so there is deliberately no default.</summary>
+    public static VendorAgingRequest ParseVendorAging(string json)
+    {
+        var body = Deserialize<AgingBody>(json);
+        var company = Company(body.DataAreaId);
+        var asOfDate = Date(body.AsOfDate);
+        var currency = Currency(body.CurrencyCode);
+        var days = body.BucketDays;
+
+        if (days is not { Count: >= 1 and <= 6 }
+            || days.Any(d => d is not (>= 1 and <= 3650))
+            || days.Zip(days.Skip(1)).Any(pair => pair.Second <= pair.First))
+        {
+            throw FinanceAgentException.InvalidParameter(
+                "bucketDays must hold 1 to 6 increasing whole numbers of days from 1 to 3650.");
+        }
+
+        return new VendorAgingRequest(company, asOfDate, currency, days.Select(d => d!.Value).ToArray());
+    }
 
     private static T Deserialize<T>(string json) where T : class
     {

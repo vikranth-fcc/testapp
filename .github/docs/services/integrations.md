@@ -23,6 +23,7 @@ Every interface needs an entry here before it goes to UAT.
 |---|---|---|---|---|---|---|---|
 | INT-001 | Finance Agent: overdue vendor invoices | D365 → Agent | Custom connector → Azure Function → custom service | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Built, not deployed |
 | INT-002 | Finance Agent: vendor balance summary | D365 → Agent | Custom connector → Azure Function → custom service | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Built, not deployed |
+| INT-004 | Finance Agent: open vendor invoice aging | D365 → Agent | Both connector paths → custom service | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Service deployed in DEV; connector not updated |
 | INT-003 | Finance Agent test setup: both inquiries | D365 → Agent | Custom connector → custom service (no API) | On demand, test users | Entra ID OAuth 2.0, delegated | **Author review** | Tested in DEV |
 
 No other interfaces have been confirmed. The candidate external systems listed in [architecture.md](../architecture.md#external-systems) need discovery.
