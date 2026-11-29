@@ -63,6 +63,7 @@ public sealed class D365FinanceBackend(HttpClient http, D365Options options, IDo
                 asOfDate = request.AsOfDate,
                 currencyCode = request.CurrencyCode,
                 vendorAccounts = request.VendorAccounts,
+                top = request.Top,
             },
         };
 

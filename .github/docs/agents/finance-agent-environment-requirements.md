@@ -20,7 +20,7 @@
 | Subscription | One **paid** subscription in the tenant above: Pay-As-You-Go, or one under an Enterprise Agreement, Microsoft Customer Agreement, or CSP Azure plan |
 | Not suitable | Azure free account or student subscriptions: Functions free grants apply to paid consumption subscriptions only, credit subscriptions have a spending limit that disables services, and the Flex quota is 15 cores. Subscriptions based on monthly credits (such as Visual Studio) also have the spending limit and are not recommended for a shared pilot |
 | Resource tiers | No premium Azure tier, reservation, or paid support plan is required by this design |
-| Resource providers to register | `Microsoft.Web`, `Microsoft.Storage`, `Microsoft.ManagedIdentity`, `Microsoft.Insights`, `Microsoft.OperationalInsights`, `Microsoft.PowerPlatform` (for pay-as-you-go billing), and `Microsoft.KeyVault` if Key Vault is used |
+| Resource providers to register | `Microsoft.Web`, `Microsoft.Storage`, `Microsoft.ManagedIdentity`, `Microsoft.Insights`, `Microsoft.OperationalInsights`, `Microsoft.PowerPlatform` (for pay-as-you-go billing), and `Microsoft.KeyVault` |
 | Resource group | One for the pilot, for example `rg-financeagent-nonprod` |
 | Deployer access | **Contributor** on the resource group, plus **Role Based Access Control Administrator** (or Owner) to assign the roles in 2.3 |
 | Cost control | A monthly budget with alerts on the resource group and on the Power Platform billing resource |
@@ -34,7 +34,7 @@
 | User-assigned managed identity | Attached to the Function App. Used for storage access and as the API app's federated credential | Yes |
 | Log Analytics workspace | 30 days retention or the audit policy, whichever is longer (**Author review**) | Yes |
 | Application Insights | Workspace-based, linked to the workspace above | Yes |
-| Key Vault | Standard, RBAC authorization, soft delete and purge protection | Only if a client secret is used instead of the federated credential |
+| Key Vault | Standard, RBAC authorization, soft delete and purge protection. Holds the paging signing key, and the client secret if one is used | Yes |
 | API Management | Rate limiting in front of the API | Not for the pilot unless Security requires it (**Author review**) |
 
 Networking: a public HTTPS endpoint is enough for the pilot, because every call needs a valid Entra ID user token. Private networking is a separate design if policy requires it.
@@ -45,7 +45,7 @@ Networking: a public HTTPS endpoint is enough for the pilot, because every call 
 |---|---|
 | Storage Blob Data Owner | Storage account |
 | Monitoring Metrics Publisher | Application Insights, if it is configured for Entra ID authentication |
-| Key Vault Secrets User | Key Vault, only if used |
+| Key Vault Secrets User | Key Vault |
 
 ### 2.4 Application settings
 
@@ -188,3 +188,4 @@ Share these through a secure channel. Do **not** commit them to this repository.
 |---|---|
 | 2026-11-26 | First draft. |
 | 2026-11-26 | Stated which subscription types are suitable. |
+| 2026-11-29 | Key Vault is now required for the paging signing key. |

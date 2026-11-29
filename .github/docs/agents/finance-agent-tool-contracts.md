@@ -60,7 +60,7 @@ Find open vendor invoice lines whose due date is before `asOfDate` and whose ope
 
 ## `summarizeVendorBalances`
 
-Aggregate open vendor invoice amounts by vendor in one currency and return the `top` vendors. Includes invoices that are not yet due. `asOfDate` is required for context but does not filter. `invoiceCount` counts open invoice lines. `vendorAccounts` is optional (at most 100 non-empty values).
+Aggregate open vendor invoice amounts by vendor in one currency and return the `top` vendors. Includes invoices that are not yet due. `asOfDate` is required for context but does not filter. `invoiceCount` counts open invoice lines. `vendorAccounts` is optional (at most 100 non-empty values). `top` is applied in D365, so a small request does not depend on how many vendors match. Ties are ordered by vendor account, ignoring case.
 
 ### Input
 
@@ -149,7 +149,7 @@ Supported error categories include:
 4. Select exactly the approved tool matching the business intent.
 5. Validate tool inputs before invocation.
 6. Use only returned records for calculations and rankings.
-7. Treat `isComplete: false` or a continuation token as incomplete evidence and retrieve or disclose the limitation.
+7. Treat `isComplete: false` or a continuation token as incomplete evidence and retrieve or disclose the limitation. Pass a continuation token back unchanged with the same filters; it is signed, and an altered token is rejected.
 8. Present source context, filters, facts, calculations, and recommendations separately.
 9. Never call write operations; no write tools are defined in this initial release.
 10. Record the request, tool, correlation ID, outcome, and escalation state in the audit system.
@@ -157,6 +157,7 @@ Supported error categories include:
 ## Implementation status
 
 - `getOverdueVendorInvoices` and `summarizeVendorBalances`: implemented by the X++ service `FCC_FinanceAgentServiceGroup` and the API in `finance-agent/api/`. Not deployed, and not yet tested against D365.
+- `RESULT_LIMIT_EXCEEDED` remains reserved; neither implemented tool returns it.
 - Other tools on this page: no schema or implementation.
 - Each response output closes its properties with `unevaluatedProperties: false`, so the common metadata and tool fields validate together.
 
@@ -165,3 +166,4 @@ Supported error categories include:
 | Date | Change |
 |---|---|
 | 2026-11-26 | Described implemented behavior for the two tools and fixed output schema composition. |
+| 2026-11-29 | Described signed continuation tokens and the D365-side vendor limit. |

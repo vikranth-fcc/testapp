@@ -40,6 +40,11 @@
     <Folder Include="Services\" />
   </ItemGroup>
   <ItemGroup>
+    <Content Include="AxClass\FCC_FinanceAgentSecurityTest">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAgentSecurityTest</Name>
+      <Link>Classes\FCC_FinanceAgentSecurityTest</Link>
+    </Content>
     <Content Include="AxClass\FCC_FinanceAgentOverdueInvoicesRequest">
       <SubType>Content</SubType>
       <Name>FCC_FinanceAgentOverdueInvoicesRequest</Name>

@@ -55,29 +55,4 @@ public class RequestTests
     public void Invalid_balance_values_are_rejected(string replace) =>
         Assert.Equal("INVALID_PARAMETER",
             Code(() => RequestParser.ParseVendorBalances(Sample.BalancesBody.Replace("\"top\":2", replace))));
-
-    [Fact]
-    public void Continuation_token_round_trips()
-    {
-        var request = Sample.OverdueRequest;
-        var next = request with { ContinuationToken = ContinuationToken.Create(request, 5637144576) };
-
-        Assert.Equal(5637144576, ContinuationToken.Read(next));
-    }
-
-    [Fact]
-    public void Continuation_token_is_bound_to_its_filters()
-    {
-        var request = Sample.OverdueRequest;
-        var other = request with { DataAreaId = "DEMF", ContinuationToken = ContinuationToken.Create(request, 10) };
-
-        Assert.Equal("INVALID_PARAMETER", Code(() => ContinuationToken.Read(other)));
-    }
-
-    [Theory]
-    [InlineData("garbage")]
-    [InlineData("MXw1fHh4")]
-    public void Forged_continuation_token_is_rejected(string token) =>
-        Assert.Equal("INVALID_PARAMETER",
-            Code(() => ContinuationToken.Read(Sample.OverdueRequest with { ContinuationToken = token })));
 }

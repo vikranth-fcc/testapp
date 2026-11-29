@@ -1,0 +1,426 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinanceAgentSecurityTest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Company authorization and vendor ranking of the Finance Agent service.
+/// </summary>
+/// <remarks>
+/// Each test runs in a transaction that is always rolled back.
+/// </remarks>
+internal final class FCC_FinanceAgentSecurityTest extends SysTestCase
+{
+    private const str TestUser  = 'FAGuardTest';
+    private const str OtherUser = 'FAGuardOther';
+    private const str ElsewhereCompany = 'zzzz';
+
+    private utcdatetime now;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>setUp</Name>
+				<Source><![CDATA[
+    public void setUp()
+    {
+        super();
+        ttsbegin;
+        now = DateTimeUtil::utcNow();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tearDown</Name>
+				<Source><![CDATA[
+    public void tearDown()
+    {
+        ttsabort;
+        super();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>assign</Name>
+				<Source><![CDATA[
+    private SecurityUserRole assign(
+        str                     _roleAotName,
+        UserId                  _userId    = TestUser,
+        RoleAssignmentStatus    _status    = RoleAssignmentStatus::Enabled,
+        utcdatetime             _validFrom = DateTimeUtil::addDays(now, -1),
+        utcdatetime             _validTo   = DateTimeUtil::minValue())
+    {
+        SecurityRole        securityRole;
+        SecurityUserRole    securityUserRole;
+
+        select firstonly RecId from securityRole
+            where securityRole.AotName == _roleAotName;
+
+        this.assertTrue(securityRole.RecId != 0, strFmt('Role %1 must exist. Synchronize the database.', _roleAotName));
+
+        securityUserRole.User             = _userId;
+        securityUserRole.SecurityRole     = securityRole.RecId;
+        securityUserRole.AssignmentStatus = _status;
+        securityUserRole.ValidFrom        = _validFrom;
+        securityUserRole.ValidTo          = _validTo;
+        securityUserRole.doInsert();
+
+        return securityUserRole;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>restrict</Name>
+				<Source><![CDATA[
+    private void restrict(SecurityUserRole _assignment, str _dataAreaId)
+    {
+        SecurityUserRoleCondition condition;
+
+        condition.SecurityUserRole = _assignment.RecId;
+        condition.DataArea         = _dataAreaId;
+        condition.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>canRead</Name>
+				<Source><![CDATA[
+    private boolean canRead(str _dataAreaId = curext())
+    {
+        return FCC_FinanceAgentGuard::canReadCompany(_dataAreaId, TestUser, now);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testNoRoleIsDenied</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testNoRoleIsDenied()
+    {
+        this.assertFalse(this.canRead());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testUnrestrictedReaderIsAllowed</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testUnrestrictedReaderIsAllowed()
+    {
+        this.assign(roleStr(FCC_FinanceAgentReader));
+
+        this.assertTrue(this.canRead());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testUnknownCompanyIsDeniedEvenWithTheRole</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testUnknownCompanyIsDeniedEvenWithTheRole()
+    {
+        this.assign(roleStr(FCC_FinanceAgentReader));
+
+        this.assertFalse(this.canRead('q9q9'));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testRoleRestrictedToTheCompanyIsAllowed</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testRoleRestrictedToTheCompanyIsAllowed()
+    {
+        this.restrict(this.assign(roleStr(FCC_FinanceAgentReader)), curext());
+
+        this.assertTrue(this.canRead());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testRoleRestrictedElsewhereIsDenied</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testRoleRestrictedElsewhereIsDenied()
+    {
+        this.restrict(this.assign(roleStr(FCC_FinanceAgentReader)), ElsewhereCompany);
+
+        this.assertFalse(this.canRead());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testOneOfSeveralConditionsIsEnough</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testOneOfSeveralConditionsIsEnough()
+    {
+        SecurityUserRole assignment = this.assign(roleStr(FCC_FinanceAgentReader));
+
+        this.restrict(assignment, ElsewhereCompany);
+        this.restrict(assignment, curext());
+
+        this.assertTrue(this.canRead());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testDisabledAssignmentIsDenied</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testDisabledAssignmentIsDenied()
+    {
+        this.assign(roleStr(FCC_FinanceAgentReader), TestUser, RoleAssignmentStatus::Disabled);
+
+        this.assertFalse(this.canRead());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testFutureAssignmentIsDenied</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testFutureAssignmentIsDenied()
+    {
+        this.assign(roleStr(FCC_FinanceAgentReader), TestUser, RoleAssignmentStatus::Enabled, DateTimeUtil::addDays(now, 1));
+
+        this.assertFalse(this.canRead());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testExpiredAssignmentIsDenied</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testExpiredAssignmentIsDenied()
+    {
+        this.assign(roleStr(FCC_FinanceAgentReader), TestUser, RoleAssignmentStatus::Enabled,
+            DateTimeUtil::addDays(now, -2), DateTimeUtil::addDays(now, -1));
+
+        this.assertFalse(this.canRead());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testAssignmentWithFutureEndIsAllowed</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testAssignmentWithFutureEndIsAllowed()
+    {
+        this.assign(roleStr(FCC_FinanceAgentReader), TestUser, RoleAssignmentStatus::Enabled,
+            DateTimeUtil::addDays(now, -1), DateTimeUtil::addDays(now, 1));
+
+        this.assertTrue(this.canRead());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testAnotherUsersRoleDoesNotCount</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testAnotherUsersRoleDoesNotCount()
+    {
+        this.assign(roleStr(FCC_FinanceAgentReader), OtherUser);
+
+        this.assertFalse(this.canRead());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testUnrelatedRoleDoesNotCount</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testUnrelatedRoleDoesNotCount()
+    {
+        this.assign('SystemUser');
+
+        this.assertFalse(this.canRead());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testSystemAdministratorIsAllowed</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testSystemAdministratorIsAllowed()
+    {
+        this.assign('-SYSADMIN-');
+
+        this.assertTrue(this.canRead());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testUnrestrictedUnrelatedRoleDoesNotWidenARestrictedReader</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testUnrestrictedUnrelatedRoleDoesNotWidenARestrictedReader()
+    {
+        this.assign('SystemUser');
+        this.restrict(this.assign(roleStr(FCC_FinanceAgentReader)), ElsewhereCompany);
+
+        this.assertFalse(this.canRead());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testServiceDeniesAnUnknownCompanyWithoutData</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testServiceDeniesAnUnknownCompanyWithoutData()
+    {
+        FCC_FinanceAgentVendorBalancesRequest request = new FCC_FinanceAgentVendorBalancesRequest();
+
+        request.parmDataAreaId('q9q9');
+        request.parmAsOfDate('2026-01-31');
+        request.parmCurrencyCode('USD');
+        request.parmTop(5);
+
+        FCC_FinanceAgentVendorBalancesResponse response = new FCC_FinanceAgentService().summarizeVendorBalances(request);
+
+        this.assertEquals('AUTHORIZATION_DENIED', response.parmErrorCode());
+        this.assertEquals(0, response.parmItems().elements());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testServiceRejectsAnUnboundedTop</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testServiceRejectsAnUnboundedTop()
+    {
+        FCC_FinanceAgentVendorBalancesRequest request = new FCC_FinanceAgentVendorBalancesRequest();
+
+        request.parmDataAreaId(curext());
+        request.parmAsOfDate('2026-01-31');
+        request.parmCurrencyCode('USD');
+
+        for (int i = 1; i <= 2; i++)
+        {
+            request.parmTop(i == 1 ? 0 : 101);
+
+            this.assertEquals('INVALID_PARAMETER',
+                new FCC_FinanceAgentService().summarizeVendorBalances(request).parmErrorCode());
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>balance</Name>
+				<Source><![CDATA[
+    private FCC_FinanceAgentVendorBalance balance(str _vendorAccount, real _amount)
+    {
+        FCC_FinanceAgentVendorBalance item = new FCC_FinanceAgentVendorBalance();
+
+        item.parmVendorAccount(_vendorAccount);
+        item.parmOutstandingAmount(_amount);
+
+        return item;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>accountAt</Name>
+				<Source><![CDATA[
+    private str accountAt(Array _ranked, int _position)
+    {
+        FCC_FinanceAgentVendorBalance item = _ranked.value(_position);
+
+        return item.parmVendorAccount();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testRankingBreaksTiesByAccountOrdinallyIgnoringCase</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testRankingBreaksTiesByAccountOrdinallyIgnoringCase()
+    {
+        Array ranked = new Array(Types::Class);
+        int   rankedCount;
+
+        // Ordinal order ignoring case: '-' (45) sorts before '0' (48), which sorts before '_' (95).
+        for (int i = 1; i <= 4; i++)
+        {
+            rankedCount = FCC_FinanceAgentService::insertRanked(
+                ranked, rankedCount, 4, this.balance(conPeek(['US_1', 'us-1', 'US01', 'A9'], i), 10));
+        }
+
+        this.assertEquals('A9', this.accountAt(ranked, 1));
+        this.assertEquals('us-1', this.accountAt(ranked, 2));
+        this.assertEquals('US01', this.accountAt(ranked, 3));
+        this.assertEquals('US_1', this.accountAt(ranked, 4));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testRankingStaysBoundedBeyondTheOldVendorCap</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testRankingStaysBoundedBeyondTheOldVendorCap()
+    {
+        Array ranked = new Array(Types::Class);
+        int   rankedCount;
+
+        // More vendors than the former 10,000 limit; the largest arrive last.
+        for (int i = 1; i <= 10500; i++)
+        {
+            rankedCount = FCC_FinanceAgentService::insertRanked(
+                ranked, rankedCount, 3, this.balance(strFmt('V%1', 100000 + i), i));
+        }
+
+        this.assertEquals(3, rankedCount);
+        this.assertEquals(3, ranked.lastIndex());
+        this.assertEquals('V110500', this.accountAt(ranked, 1));
+        this.assertEquals('V110499', this.accountAt(ranked, 2));
+        this.assertEquals('V110498', this.accountAt(ranked, 3));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testRankingKeepsTheTieWinnerAtTheCutOff</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testRankingKeepsTheTieWinnerAtTheCutOff()
+    {
+        Array ranked = new Array(Types::Class);
+        int   rankedCount  = FCC_FinanceAgentService::insertRanked(ranked, 0, 1, this.balance('B', 5));
+
+        rankedCount = FCC_FinanceAgentService::insertRanked(ranked, rankedCount, 1, this.balance('C', 5));
+        this.assertEquals('B', this.accountAt(ranked, 1));
+
+        rankedCount = FCC_FinanceAgentService::insertRanked(ranked, rankedCount, 1, this.balance('A', 5));
+        this.assertEquals('A', this.accountAt(ranked, 1));
+        this.assertEquals(1, rankedCount);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

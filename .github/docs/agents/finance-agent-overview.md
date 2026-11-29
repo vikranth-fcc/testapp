@@ -75,7 +75,7 @@ flowchart LR
 | Validation and company check | X++ | API and X++ |
 | Audit log and correlation ID | None from this solution | API |
 | Errors | `errorCode` inside a 200 response | HTTP status and error contract |
-| Paging | `nextRecId` / `afterRecId` | Continuation token |
+| Paging | `nextRecId` / `afterRecId` (unsigned) | Signed continuation token |
 
 ### 2.2 Request flow (direct)
 
@@ -117,7 +117,7 @@ Path: `POST /api/services/FCC_FinanceAgentServiceGroup/FCC_FinanceAgentService/<
 | Operation | Inputs | Returns |
 |---|---|---|
 | `getOverdueVendorInvoices` | `dataAreaId`, `asOfDate`, `minimumOutstandingAmount` (> 0), `currencyCode`, `pageSize` (1–100), `vendorAccount` (optional), `afterRecId` | Invoice lines: vendor, name, invoice, invoice date, due date, currency, open amount; `nextRecId` |
-| `summarizeVendorBalances` | `dataAreaId`, `asOfDate`, `currencyCode`, `top` (1–100; 0 returns all, used by the API), `vendorAccounts` (optional, up to 100) | Vendors: rank, account, name, currency, open amount, open line count |
+| `summarizeVendorBalances` | `dataAreaId`, `asOfDate`, `currencyCode`, `top` (1–100), `vendorAccounts` (optional, up to 100) | Vendors: rank, account, name, currency, open amount, open line count |
 
 Both responses include `errorCode`, `errorMessage`, `dataAreaId`, `retrievedAtUtc`, and `isComplete`.
 
@@ -126,7 +126,6 @@ Both responses include `errorCode`, `errorMessage`, `dataAreaId`, `retrievedAtUt
 | `COMPANY_CONTEXT_REQUIRED` | No company supplied |
 | `INVALID_PARAMETER` | A value failed validation |
 | `AUTHORIZATION_DENIED` | The user may not read that company, or it does not exist |
-| `RESULT_LIMIT_EXCEEDED` | More than 10,000 vendors match an unranked balance request |
 
 ### 2.5 Data sources
 
@@ -160,7 +159,7 @@ Deployment needs a model build **and** a database synchronization before the rol
 
 ## 5. Test status
 
-Development environment, test company `USMF`, 2026-11-29.
+Development environment, test company `USMF`, 2026-11-29. The bounded-ranking service was built into the environment afterwards; the connector and agent tests above were run **before** that build and have not been repeated.
 
 | Test | Result |
 |---|---|
@@ -172,10 +171,10 @@ Development environment, test company `USMF`, 2026-11-29.
 | Another company is refused | Passed |
 | Write request is refused | Passed |
 | Off-topic question is not answered | Passed |
-| API unit tests | Passed (59) |
+| API unit tests | Passed (96) |
 | Paging beyond one page, timeouts, failures | Not run |
 | Second user, credit notes, part-paid invoices | Not run |
-| X++ unit tests | None exist |
+| X++ security and ranking tests | Passed (19) |
 
 ## 6. Limitations and next steps
 
@@ -191,3 +190,4 @@ Development environment, test company `USMF`, 2026-11-29.
 | Date | Change |
 |---|---|
 | 2026-11-29 | First version. |
+| 2026-11-29 | Updated ranking, paging, and test status. |

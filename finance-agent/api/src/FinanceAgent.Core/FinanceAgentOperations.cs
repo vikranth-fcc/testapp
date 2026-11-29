@@ -3,14 +3,14 @@ using System.Globalization;
 namespace FinanceAgent.Core;
 
 /// <summary>Maps D365 results to the tool contracts, pages and ranks them.</summary>
-public sealed class FinanceAgentOperations(IFinanceBackend backend, TimeProvider clock)
+public sealed class FinanceAgentOperations(IFinanceBackend backend, ContinuationToken tokens, TimeProvider clock)
 {
     private const string SourceSystem = "D365 Finance";
 
     public async Task<OverdueInvoicesResponse> GetOverdueVendorInvoicesAsync(
         OverdueInvoicesRequest request, string userToken, string correlationId, CancellationToken cancellationToken)
     {
-        var afterRecId = ContinuationToken.Read(request);
+        var afterRecId = tokens.Read(request);
         var page = await backend.GetOverdueInvoicesAsync(request, afterRecId, userToken, correlationId, cancellationToken);
 
         // Fail closed when D365 returns something the contract does not allow. Rows are never dropped silently.
@@ -27,7 +27,7 @@ public sealed class FinanceAgentOperations(IFinanceBackend backend, TimeProvider
                 i.CurrencyCode, i.OutstandingAmount, "Open"))
             .ToArray();
 
-        var next = page.NextRecId == 0 ? null : ContinuationToken.Create(request, page.NextRecId);
+        var next = page.NextRecId == 0 ? null : tokens.Create(request, page.NextRecId);
 
         return new OverdueInvoicesResponse(
             correlationId, SourceSystem, request.DataAreaId, Now(), next is null, items, next);
@@ -38,7 +38,9 @@ public sealed class FinanceAgentOperations(IFinanceBackend backend, TimeProvider
     {
         var balances = await backend.GetVendorBalancesAsync(request, userToken, correlationId, cancellationToken);
 
-        if (balances.Any(b => string.IsNullOrEmpty(b.VendorAccount)
+        // D365 applies the limit. More rows than requested means it was ignored.
+        if (balances.Count > request.Top
+            || balances.Any(b => string.IsNullOrEmpty(b.VendorAccount)
                 || b.VendorName is null
                 || b.CurrencyCode != request.CurrencyCode
                 || b.OutstandingAmount < 0
@@ -50,7 +52,6 @@ public sealed class FinanceAgentOperations(IFinanceBackend backend, TimeProvider
         var items = balances
             .OrderByDescending(b => b.OutstandingAmount)
             .ThenBy(b => b.VendorAccount, StringComparer.OrdinalIgnoreCase)
-            .Take(request.Top)
             .Select((b, index) => new VendorBalance(
                 b.VendorAccount, b.VendorName, b.CurrencyCode, b.OutstandingAmount, b.InvoiceCount, index + 1))
             .ToArray();

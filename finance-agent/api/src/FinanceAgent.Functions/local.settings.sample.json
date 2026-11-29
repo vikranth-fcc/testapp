@@ -10,6 +10,8 @@
     "Auth__RequiredScope": "Finance.Read",
     "Auth__ClientSecret": "<local-only; use Key Vault or a managed identity when deployed>",
     "Auth__ManagedIdentityClientId": "",
-    "Http__TimeoutSeconds": "30"
+    "Http__TimeoutSeconds": "30",
+    "Paging__SigningKey": "<base64 of 32 random bytes; use a Key Vault reference when deployed>",
+    "Paging__PreviousSigningKey": ""
   }
 }

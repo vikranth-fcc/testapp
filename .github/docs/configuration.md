@@ -39,6 +39,8 @@
 | `Auth__ManagedIdentityClientId` | One of these two | User-assigned managed identity used as a federated credential (used if both are set) | App settings |
 | `Auth__ClientSecret` | One of these two | Client secret | **Key Vault** reference |
 | `Http__TimeoutSeconds` | No (default 30) | Timeout per D365 attempt | App settings |
+| `Paging__SigningKey` | Yes | Base64 of at least 32 random bytes; signs continuation tokens | **Key Vault** reference |
+| `Paging__PreviousSigningKey` | No | Earlier key, accepted for reading during rotation | **Key Vault** reference |
 | `APPLICATIONINSIGHTS_CONNECTION_STRING` | For telemetry | Logs and audit entries | Key Vault reference |
 | `FUNCTIONS_WORKER_RUNTIME=dotnet-isolated` | Local only; Flex Consumption sets the runtime in the app's configuration | Functions runtime | App settings |
 | `AzureWebJobsStorage__accountName`, `__credential`, `__clientId` | Yes in Azure | Identity-based host storage | App settings |
@@ -82,3 +84,4 @@ Any change to a value in this document must be recorded in [release-notes.md](re
 | 2026-11-26 | Replaced proposed API settings with the implemented ones and added the new role. |
 | 2026-11-26 | Added identity-based storage settings and corrected the D365 permission. |
 | 2026-11-26 | Added the direct connector settings reference. |
+| 2026-11-29 | Added the continuation token signing keys. |

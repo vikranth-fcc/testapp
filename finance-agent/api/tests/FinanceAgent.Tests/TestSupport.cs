@@ -20,7 +20,7 @@ internal static class Tokens
         RequiredScope = "Finance.Read",
     };
 
-    private static readonly RsaSecurityKey Key = new(RSA.Create(2048)) { KeyId = "test" };
+    public static readonly RsaSecurityKey Key = new(RSA.Create(2048)) { KeyId = "test" };
 
     public static EntraTokenValidator Validator()
     {
@@ -124,6 +124,10 @@ internal sealed class FixedTokenProvider : IDownstreamTokenProvider
 
 internal static class Sample
 {
+    public static string NewKey() => Convert.ToBase64String(RandomNumberGenerator.GetBytes(32));
+
+    public static readonly ContinuationToken Paging = new(PagingOptions.FromBase64(NewKey()));
+
     public const string OverdueBody =
         """{"dataAreaId":"USMF","asOfDate":"2025-01-31","minimumOutstandingAmount":100000,"currencyCode":"INR","pageSize":100}""";
 

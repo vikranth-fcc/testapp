@@ -49,7 +49,12 @@ var host = new HostBuilder()
             ManagedIdentityClientId = configuration["Auth:ManagedIdentityClientId"],
         };
 
+        var paging = PagingOptions.FromBase64(
+            Required("Paging:SigningKey"), configuration["Paging:PreviousSigningKey"]);
+
         services.AddSingleton(auth);
+        services.AddSingleton(paging);
+        services.AddSingleton<ContinuationToken>();
         services.AddSingleton(d365);
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<IConfigurationManager<OpenIdConnectConfiguration>>(

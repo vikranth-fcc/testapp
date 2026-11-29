@@ -31,7 +31,7 @@ public class ContractTests
     private static string Serialize(object value) =>
         JsonSerializer.Serialize(value, value.GetType(), new JsonSerializerOptions(JsonSerializerDefaults.Web));
 
-    private static FinanceAgentOperations Operations(FakeBackend backend) => new(backend, TimeProvider.System);
+    private static FinanceAgentOperations Operations(FakeBackend backend) => new(backend, Sample.Paging, TimeProvider.System);
 
     [Fact]
     public async Task Overdue_response_matches_the_contract()

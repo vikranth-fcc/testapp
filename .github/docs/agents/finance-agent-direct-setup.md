@@ -9,8 +9,8 @@
 | Validation and company access | Enforced by the X++ service only |
 | Audit and correlation ID | None from this solution. Use Copilot Studio activity and D365 telemetry |
 | Errors | Returned as `errorCode` inside a successful (200) response |
-| Paging | `nextRecId` / `afterRecId` instead of a continuation token |
-| Ranking | Done by D365 (`top` 1–100) |
+| Paging | `nextRecId` / `afterRecId`, unsigned: a changed position is not detected, so it must be passed back unchanged | 
+| Ranking | Done by D365 (`top` 1–100, required) |
 | Contract | [`finance-agent-d365-direct.swagger.json`](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json), not `tool-contracts.json` |
 
 ## 1. Deploy the service to D365
@@ -123,3 +123,4 @@ Run the valid, clarification, authorization, write-refusal, and failure tests in
 | 2026-11-26 | First draft. |
 | 2026-11-29 | Added the managed identity option for tenants that block client secrets. |
 | 2026-11-29 | Recorded test results; added default ranking size, scope, and threshold wording to the instructions. |
+| 2026-11-29 | Noted the unsigned paging position and the required `top`. |
