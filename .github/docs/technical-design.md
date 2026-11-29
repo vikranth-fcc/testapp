@@ -102,6 +102,10 @@ A missing delegated scope returns 403. D365 HTTP 500 and unusable D365 responses
 | Availability | Matches the D365 non-production SLA during the pilot |
 | Throughput | Pilot group of ≤ 10 users |
 
+### 3.6 Direct connector variant (test only)
+
+`finance-agent/connector/finance-agent-d365-direct.swagger.json` calls the D365 service without the API. X++ then provides validation, authorization, ranking (`top`), and the `dataAreaId`, `retrievedAtUtc`, and `isComplete` fields. There is no correlation ID or API audit entry, errors arrive as `errorCode` with HTTP 200, and paging uses `nextRecId`. See [the direct setup](agents/finance-agent-direct-setup.md).
+
 ## 4. X++ project design
 
 - The model `FCC_KFASCustomization` is in the USR layer. It uses extensions only, never overlayering.
@@ -130,3 +134,4 @@ A missing delegated scope returns 403. D365 HTTP 500 and unusable D365 responses
 | 2026-11-26 | First draft. |
 | 2026-11-26 | Documented the implemented X++ service, API, connector, authorization, and error behavior. |
 | 2026-11-26 | Moved the API to .NET 10. |
+| 2026-11-26 | Added the direct connector variant. |

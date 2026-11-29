@@ -25,6 +25,8 @@ public final class FCC_FinanceAgentService
     public FCC_FinanceAgentOverdueInvoicesResponse getOverdueVendorInvoices(FCC_FinanceAgentOverdueInvoicesRequest _request)
     {
         FCC_FinanceAgentOverdueInvoicesResponse response = new FCC_FinanceAgentOverdueInvoicesResponse();
+        response.parmDataAreaId(_request.parmDataAreaId());
+        response.parmRetrievedAtUtc(DateTimeUtil::toStr(DateTimeUtil::utcNow()) + 'Z');
         str             companyId     = _request.parmDataAreaId();
         str             currencyCode  = _request.parmCurrencyCode();
         VendAccount     vendorFilter  = _request.parmVendorAccount();
@@ -104,6 +106,7 @@ public final class FCC_FinanceAgentService
         }
 
         response.parmItems(items);
+        response.parmIsComplete(response.parmNextRecId() == 0);
 
         return response;
     }
@@ -116,9 +119,14 @@ public final class FCC_FinanceAgentService
     public FCC_FinanceAgentVendorBalancesResponse summarizeVendorBalances(FCC_FinanceAgentVendorBalancesRequest _request)
     {
         FCC_FinanceAgentVendorBalancesResponse response = new FCC_FinanceAgentVendorBalancesResponse();
+        response.parmDataAreaId(_request.parmDataAreaId());
+        response.parmRetrievedAtUtc(DateTimeUtil::toStr(DateTimeUtil::utcNow()) + 'Z');
         str             companyId     = _request.parmDataAreaId();
         str             currencyCode  = _request.parmCurrencyCode();
         List            requested     = _request.parmVendorAccounts();
+        int             top           = _request.parmTop();
+        Array           ranked        = new Array(Types::Class);
+        int             rankedCount;
         List            filters       = new List(Types::String);
         Set             seen          = new Set(Types::String);
         Map             vendorNames   = new Map(Types::String, Types::String);
@@ -136,7 +144,8 @@ public final class FCC_FinanceAgentService
         if (!FCC_FinanceAgentGuard::isCompanyId(companyId)
             || !FCC_FinanceAgentGuard::isCurrencyCode(currencyCode)
             || FCC_FinanceAgentGuard::parseIsoDate(_request.parmAsOfDate()) == dateNull()
-            || (requested && requested.elements() > MaxVendorFilter))
+            || (requested && requested.elements() > MaxVendorFilter)
+            || top < 0 || top > MaxPageSize)
         {
             response.parmErrorCode('INVALID_PARAMETER');
             response.parmErrorMessage('One or more request values are invalid.');
@@ -196,7 +205,7 @@ public final class FCC_FinanceAgentService
                            && vendTrans.CurrencyCode == currencyCode
                            && vendTrans.Invoice      != ''
                 {
-                    if (items.elements() == MaxVendorGroups)
+                    if (!top && items.elements() == MaxVendorGroups)
                     {
                         response.parmErrorCode('RESULT_LIMIT_EXCEEDED');
                         response.parmErrorMessage('Too many vendors match. Restrict the request to specific vendors.');
@@ -206,19 +215,80 @@ public final class FCC_FinanceAgentService
                     FCC_FinanceAgentVendorBalance item = new FCC_FinanceAgentVendorBalance();
 
                     item.parmVendorAccount(vendTransOpen.AccountNum);
-                    item.parmVendorName(this.vendorName(vendTransOpen.AccountNum, vendorNames));
                     item.parmCurrencyCode(currencyCode);
                     item.parmOutstandingAmount(-vendTransOpen.AmountCur);
                     item.parmInvoiceCount(int642int(vendTransOpen.RecId));
 
-                    items.addEnd(item);
+                    if (top)
+                    {
+                        rankedCount = this.insertRanked(ranked, rankedCount, top, item);
+                    }
+                    else
+                    {
+                        item.parmVendorName(this.vendorName(item.parmVendorAccount(), vendorNames));
+                        items.addEnd(item);
+                    }
                 }
+            }
+
+            // Names are read only for the vendors that are returned.
+            for (int rank = 1; rank <= rankedCount; rank++)
+            {
+                FCC_FinanceAgentVendorBalance rankedItem = ranked.value(rank);
+
+                rankedItem.parmRank(rank);
+                rankedItem.parmVendorName(this.vendorName(rankedItem.parmVendorAccount(), vendorNames));
+                items.addEnd(rankedItem);
             }
         }
 
         response.parmItems(items);
+        response.parmIsComplete(true);
 
         return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>insertRanked</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Keeps the largest balances in order, ties by vendor account. Returns the new element count.
+    /// </summary>
+    private int insertRanked(Array _ranked, int _count, int _top, FCC_FinanceAgentVendorBalance _item)
+    {
+        int position = _count + 1;
+
+        while (position > 1)
+        {
+            FCC_FinanceAgentVendorBalance previous = _ranked.value(position - 1);
+
+            boolean ranksBefore = _item.parmOutstandingAmount() > previous.parmOutstandingAmount()
+                || (_item.parmOutstandingAmount() == previous.parmOutstandingAmount()
+                    && strUpr(_item.parmVendorAccount()) < strUpr(previous.parmVendorAccount()));
+
+            if (!ranksBefore)
+            {
+                break;
+            }
+
+            if (position <= _top)
+            {
+                _ranked.value(position, previous);
+            }
+
+            position--;
+        }
+
+        if (position > _top)
+        {
+            return _count;
+        }
+
+        _ranked.value(position, _item);
+
+        return _count < _top ? _count + 1 : _count;
     }
 
 ]]></Source>

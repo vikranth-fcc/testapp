@@ -59,6 +59,8 @@ Page size (100) is fixed in code. `finance-agent/api/src/FinanceAgent.Functions/
 | DLP policy | Custom connector in the **Business** group. Block unapproved connectors |
 | Publish channel | Teams or authenticated web, pilot group only |
 
+For the test setup without an API, the connector is `Finance Agent D365 Direct`, with the D365 URL as the resource and one app registration; see [the direct setup](agents/finance-agent-direct-setup.md).
+
 ## 5. Entra ID app registrations
 
 | Registration | Type | Exposes / requests |
@@ -79,3 +81,4 @@ Any change to a value in this document must be recorded in [release-notes.md](re
 | 2026-11-26 | First draft. |
 | 2026-11-26 | Replaced proposed API settings with the implemented ones and added the new role. |
 | 2026-11-26 | Added identity-based storage settings and corrected the D365 permission. |
+| 2026-11-26 | Added the direct connector settings reference. |

@@ -13,6 +13,9 @@ public final class FCC_FinanceAgentOverdueInvoicesResponse
     str errorMessage;
     List items;
     int64 nextRecId;
+    str dataAreaId;
+    str retrievedAtUtc;
+    boolean isComplete;
 }
 ]]></Declaration>
 		<Methods>
@@ -72,6 +75,42 @@ public final class FCC_FinanceAgentOverdueInvoicesResponse
     {
         nextRecId = _nextRecId;
         return nextRecId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDataAreaId</Name>
+				<Source><![CDATA[
+    [DataMember('dataAreaId')]
+    public str parmDataAreaId(str _dataAreaId = dataAreaId)
+    {
+        dataAreaId = _dataAreaId;
+        return dataAreaId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRetrievedAtUtc</Name>
+				<Source><![CDATA[
+    [DataMember('retrievedAtUtc')]
+    public str parmRetrievedAtUtc(str _retrievedAtUtc = retrievedAtUtc)
+    {
+        retrievedAtUtc = _retrievedAtUtc;
+        return retrievedAtUtc;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmIsComplete</Name>
+				<Source><![CDATA[
+    [DataMember('isComplete')]
+    public boolean parmIsComplete(boolean _isComplete = isComplete)
+    {
+        isComplete = _isComplete;
+        return isComplete;
     }
 
 ]]></Source>

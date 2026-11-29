@@ -17,7 +17,9 @@
 
 | Item | Specification |
 |---|---|
-| Subscription | One pay-as-you-go or enterprise subscription in the tenant above |
+| Subscription | One **paid** subscription in the tenant above: Pay-As-You-Go, or one under an Enterprise Agreement, Microsoft Customer Agreement, or CSP Azure plan |
+| Not suitable | Azure free account or student subscriptions: Functions free grants apply to paid consumption subscriptions only, credit subscriptions have a spending limit that disables services, and the Flex quota is 15 cores. Subscriptions based on monthly credits (such as Visual Studio) also have the spending limit and are not recommended for a shared pilot |
+| Resource tiers | No premium Azure tier, reservation, or paid support plan is required by this design |
 | Resource providers to register | `Microsoft.Web`, `Microsoft.Storage`, `Microsoft.ManagedIdentity`, `Microsoft.Insights`, `Microsoft.OperationalInsights`, `Microsoft.PowerPlatform` (for pay-as-you-go billing), and `Microsoft.KeyVault` if Key Vault is used |
 | Resource group | One for the pilot, for example `rg-financeagent-nonprod` |
 | Deployer access | **Contributor** on the resource group, plus **Role Based Access Control Administrator** (or Owner) to assign the roles in 2.3 |
@@ -185,3 +187,4 @@ Share these through a secure channel. Do **not** commit them to this repository.
 | Date | Change |
 |---|---|
 | 2026-11-26 | First draft. |
+| 2026-11-26 | Stated which subscription types are suitable. |

@@ -38,6 +38,8 @@ The service reads vendor tables on the user's behalf after its own role check; t
 
 **Author review:** security-owner approval of this authorization design, including negative tests for a second legal entity.
 
+In the [direct test setup](../agents/finance-agent-direct-setup.md) there is no API: token validation is D365's, the X++ service is the only input and company check, and this solution writes no audit record. Use it with test data and test users.
+
 ### Threats and mitigations
 
 | Threat | Mitigation |
@@ -83,3 +85,4 @@ For each feature, document roles, duties, privileges, data restrictions, SoD con
 |---|---|
 | 2026-11-26 | Documented the Finance Agent role chain and authorization check. |
 | 2026-11-26 | Recorded security findings in earlier model objects. |
+| 2026-11-26 | Noted the controls missing from the direct test setup. |

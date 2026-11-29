@@ -29,7 +29,7 @@ Do not place secrets, tokens, connection strings, environment URLs, or financial
 
 ## 1. Deploy the D365 service and API
 
-1. Build `testapp.sln` in Visual Studio and deploy the model (see [deployment-guide.md](../deployment-guide.md#3-x-model-fcc_kfascustomization)). No database sync is needed for these objects.
+1. Build `testapp.sln` in Visual Studio and deploy the model (see [deployment-guide.md](../deployment-guide.md#3-x-model-fcc_kfascustomization)). Then synchronize the database so that the new role can be assigned.
 2. In D365, assign the **Finance Agent reader** role to the test user and restrict it to the approved legal entity. Assign it directly, not through another role.
 3. Run `dotnet test` and publish the Functions app (see the [README](../README.md#building-and-testing-the-api)).
 4. Create a Flex Consumption Function App (.NET 10 isolated worker, Functions v4), deploy the publish output, require HTTPS, and connect Application Insights.

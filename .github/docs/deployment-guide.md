@@ -27,7 +27,7 @@ flowchart LR
 2. **Dynamics 365 → Model Management → Update model parameters**: confirm the model is `FCC_KFASCustomization`.
 3. Set `RunAppCheckerRules=True` for release builds.
 4. **Build → Rebuild Solution** (Debug | Any CPU). The build must finish with no errors and no new best-practice warnings.
-5. If tables, entities, or enums changed: **Dynamics 365 → Synchronize database**. Build does not sync it (`DBSyncInBuild=False`).
+5. If tables, entities, enums, or security objects changed: **Dynamics 365 → Synchronize database**. Build does not sync it (`DBSyncInBuild=False`).
 6. Run the SysTest unit tests for the model.
 
 Before building, run `scripts/sync-model.ps1 Check` and resolve differences (`Import` to apply Git changes; `Export` to capture local ones). The package contains the whole model, including earlier objects that are not in this project; review their [security findings](services/security.md#findings-in-earlier-model-objects) before deploying.

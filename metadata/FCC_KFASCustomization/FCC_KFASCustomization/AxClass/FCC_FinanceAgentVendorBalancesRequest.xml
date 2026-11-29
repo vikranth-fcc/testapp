@@ -13,6 +13,7 @@ public final class FCC_FinanceAgentVendorBalancesRequest
     str asOfDate;
     str currencyCode;
     List vendorAccounts;
+    int top;
 }
 ]]></Declaration>
 		<Methods>
@@ -72,6 +73,18 @@ public final class FCC_FinanceAgentVendorBalancesRequest
     {
         vendorAccounts = _vendorAccounts;
         return vendorAccounts;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmTop</Name>
+				<Source><![CDATA[
+    [DataMember('top')]
+    public int parmTop(int _top = top)
+    {
+        top = _top;
+        return top;
     }
 
 ]]></Source>

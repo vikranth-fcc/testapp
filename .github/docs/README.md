@@ -158,6 +158,7 @@ Each module file covers processes, key tables, data entities, forms, batch jobs,
 | [tool-contracts.json](../../finance-agent/tool-contracts.json) | JSON Schema (draft 2020-12) for the tools |
 | [finance-agent-copilot-studio-setup.md](agents/finance-agent-copilot-studio-setup.md) | Setup path for the current cloud environment: custom connector → API → D365 |
 | [finance-agent-environment-requirements.md](agents/finance-agent-environment-requirements.md) | Azure, Entra ID, Power Platform, and D365 specifications to request |
+| [finance-agent-direct-setup.md](agents/finance-agent-direct-setup.md) | Test setup without the Azure API: connector straight to D365 |
 | [finance-agent-implementation-guide.md](agents/finance-agent-implementation-guide.md) | Step-by-step build, test plan, governance, pilot, and completion criteria |
 | [finance-agent-implementation-artifacts.md](agents/finance-agent-implementation-artifacts.md) | Artifact list, configuration order, and current limitations |
 

@@ -14,6 +14,7 @@ public final class FCC_FinanceAgentVendorBalance
     str currencyCode;
     real outstandingAmount;
     int invoiceCount;
+    int rank;
 }
 ]]></Declaration>
 		<Methods>
@@ -73,6 +74,18 @@ public final class FCC_FinanceAgentVendorBalance
     {
         invoiceCount = _invoiceCount;
         return invoiceCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRank</Name>
+				<Source><![CDATA[
+    [DataMember('rank')]
+    public int parmRank(int _rank = rank)
+    {
+        rank = _rank;
+        return rank;
     }
 
 ]]></Source>

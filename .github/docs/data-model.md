@@ -17,6 +17,8 @@
 | `FCC_FinanceAgentInquireDuty` | Security duty | Holds the privilege |
 | `FCC_FinanceAgentReader` | Security role | Assigned to agent users per legal entity |
 
+The balance request has `top` (0 returns every vendor unranked, used by the API; 1–100 ranks in X++, used by the direct connector) and each balance has `rank`. Both responses carry `dataAreaId`, `retrievedAtUtc`, and `isComplete`.
+
 No object owns data, so `SaveDataPerCompany` does not apply. The service switches company with `changecompany` after authorization.
 
 ### 1.2 Earlier objects in the same model
@@ -69,7 +71,7 @@ D365 stores vendor invoices as **negative** amounts, because they are credits to
 | `vendorAccount`, `vendorName`, `currencyCode` | Group keys |
 | `outstandingAmount` | Σ outstanding amount of the vendor's open invoice lines in `currencyCode`, due or not yet due, as open now. `asOfDate` does not filter |
 | `invoiceCount` | Count of open invoice lines |
-| `rank` | Assigned by the API: 1 = highest `outstandingAmount`, ties ordered by `vendorAccount`. The service returns at most 10,000 vendors, otherwise `RESULT_LIMIT_EXCEEDED` |
+| `rank` | Assigned by the API (or by X++ for the direct connector): 1 = highest `outstandingAmount`, ties ordered by `vendorAccount`. The service returns at most 10,000 vendors, otherwise `RESULT_LIMIT_EXCEEDED` |
 
 ## 4. Gaps and decisions
 
@@ -99,3 +101,4 @@ Decided 2026-11-26 by the solution owner:
 |---|---|
 | 2026-11-26 | First draft. |
 | 2026-11-26 | Added Finance Agent objects, noted earlier model objects, and recorded decisions D-1 to D-5. |
+| 2026-11-26 | Added ranking and source context fields to the service contracts. |
