@@ -105,7 +105,7 @@
               "invoiceDate": { "type": "string" },
               "dueDate": { "type": "string" },
               "currencyCode": { "type": "string" },
-              "outstandingAmount": { "type": "number" }
+              "outstandingAmount": { "type": "number", "format": "float" }
             }
           }
         }
@@ -128,7 +128,7 @@
               "vendorAccount": { "type": "string" },
               "vendorName": { "type": "string" },
               "currencyCode": { "type": "string" },
-              "outstandingAmount": { "type": "number" },
+              "outstandingAmount": { "type": "number", "format": "float" },
               "invoiceCount": { "type": "integer", "format": "int32", "description": "Number of open invoice lines." }
             }
           }

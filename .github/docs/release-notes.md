@@ -23,6 +23,7 @@ First implementation of the read-only Finance Agent tools: overdue vendor invoic
 - Direct test setup without Azure: `finance-agent-d365-direct.swagger.json` and `agents/finance-agent-direct-setup.md`.
 - Service fields for the direct setup: `top`, `rank`, `dataAreaId`, `retrievedAtUtc`, `isComplete`.
 - Source of the whole `FCC_KFASCustomization` model under `metadata/`, with `scripts/sync-model.ps1`.
+- `agents/finance-agent-overview.md`: functional and technical overview.
 - `agents/finance-agent-environment-requirements.md`: Azure, Entra ID, Power Platform, and D365 specifications.
 
 **Changed**
@@ -43,7 +44,12 @@ First implementation of the read-only Finance Agent tools: overdue vendor invoic
 ### Deployment checklist
 - [ ] Fix or accept the findings in earlier model objects.
 - [x] Build the model in DEV (2026-11-29).
-- [ ] Synchronize the database in DEV; run negative company-access tests.
+- [x] Synchronize the database in DEV (2026-11-29).
+- [x] Direct connector tests in DEV: balances and overdue invoices reconciled; second company denied.
+- [x] Copilot Studio agent: overdue invoice summary matched D365 (2026-11-29).
+- [x] Copilot Studio agent: ranking, clarification, authorization, write-refusal, and off-topic tests.
+- [ ] Paging, timeout, and failure tests.
+- [ ] Finance and security approval; publish to a pilot group.
 - [ ] Assign **Finance Agent reader** to the test user for `USMF`.
 - [ ] Create app registrations, Function App, Key Vault, and settings.
 - [ ] Import the connector, create the agent, and run the implementation guide tests.

@@ -53,6 +53,7 @@ Give authorized D365 Finance users a natural-language assistant that answers que
 | BR-09 | Credit notes and payments are excluded and not netted. Partly settled invoices show the remaining amount. Each query and its totals cover one transaction currency. |
 | BR-10 | A **vendor balance** covers all open invoice lines, due or not yet due. Overdue totals come from the overdue invoice list, not from the balance summary. |
 | BR-11 | Using the agent requires the `Finance Agent reader` role (or System administrator) for the legal entity. |
+| BR-12 | A vendor ranking without a requested number returns the top 10 and says so. |
 
 ## 6. Response requirements
 
@@ -90,3 +91,4 @@ Each successful answer contains:
 |---|---|
 | 2026-11-26 | First draft, built from the existing Finance Agent design documents. |
 | 2026-11-26 | Recorded as-of, threshold, credit note, currency, balance, and role rules (BR-01 to BR-11). |
+| 2026-11-29 | Added the default ranking size (BR-12). |

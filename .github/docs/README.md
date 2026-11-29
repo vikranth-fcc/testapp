@@ -152,6 +152,7 @@ Each module file covers processes, key tables, data entities, forms, batch jobs,
 
 | Document | Purpose |
 |---|---|
+| [finance-agent-overview.md](agents/finance-agent-overview.md) | **Start here:** functional and technical overview, test status, and limitations |
 | [finance-agent.md](agents/finance-agent.md) | Mission, scope, data rules, guardrails, response format, acceptance tests |
 | [finance-agent-instructions.md](agents/finance-agent-instructions.md) | System instructions to paste into Copilot Studio |
 | [finance-agent-tool-contracts.md](agents/finance-agent-tool-contracts.md) | Readable tool contracts, error contract, orchestration rules |
@@ -207,7 +208,7 @@ Every response includes `correlationId`, `sourceSystem` (`"D365 Finance"`), `dat
 
 **Guardrails:** the agent never posts journals, approves payments, or changes master data or periods. It uses the caller's D365 roles and legal-entity access. It reconciles totals to the records it retrieved and never invents data.
 
-**Status:** the X++ service, API, and connector definition are written. The X++ compiles and the API unit tests pass. **Nothing is deployed**, and nothing has run against a live D365 environment. The Function App, Entra app registrations, custom connector, and Copilot Studio agent still have to be created (see the [setup guide](agents/finance-agent-copilot-studio-setup.md)).
+**Status:** tested in development through the [direct connector](agents/finance-agent-direct-setup.md): the X++ service is deployed there and the Copilot Studio agent passed its core tests. The Azure API is written and unit tested but **not deployed**. Nothing is approved for production. See the [overview](agents/finance-agent-overview.md).
 
 ## Known issues and gaps
 
