@@ -25,7 +25,7 @@ Needs an administrator who can register applications and grant consent. No Azure
 
 1. New registration `Finance Agent Connector`, accounts in this organization only.
 2. **API permissions → Add → Microsoft Dynamics ERP → Delegated → `CustomService.FullAccess`**, then **Grant admin consent**.
-3. **Certificates & secrets**: create a client secret. Keep it out of this repository.
+3. Credential: if client secrets are allowed, create one and keep it out of this repository. If a tenant policy blocks secrets, use the connector's **managed identity** option in step 3 instead.
 
 ## 3. Create the custom connector
 
@@ -37,11 +37,14 @@ Needs an administrator who can register applications and grant consent. No Azure
    |---|---|
    | Authentication type | OAuth 2.0 |
    | Identity provider | Microsoft Entra ID (shown as Azure Active Directory in some screens) |
-   | Client ID / secret | From step 2 |
+   | Client ID | From step 2 |
+   | Secret | The client secret, or select **managed identity** |
    | Tenant ID | Your tenant ID |
    | Resource URL | The D365 URL: `https://<d365-host>` with no trailing slash and no query string |
 
 4. **Create connector**. Copy the **Redirect URL** it shows into the app registration under **Authentication → Add a platform → Web**.
+   With managed identity, copy the **issuer** and **subject identifier** that the saved connector shows. In the app registration, add them under **Certificates & secrets → Federated credentials → Add credential → Other issuer**. Importing the connector into another environment creates a new identity ([Microsoft guidance](https://learn.microsoft.com/connectors/custom-connectors/azure-active-directory-authentication#managed-identity-authentication)).
+
 5. **Test** tab: create a connection by signing in, then call `summarizeVendorBalances` with company `USMF`, today's date, currency `USD`, and top `5`.
 
 ## 4. Configure the agent
@@ -96,6 +99,7 @@ Run the valid, clarification, authorization, write-refusal, and failure tests in
 
 | Symptom | Check |
 |---|---|
+| **New client secret** is unavailable | A tenant policy blocks secrets; use the managed identity option in step 3 |
 | 404 from the connector | Model not built or web server not restarted; host or base path wrong |
 | 401 | Resource URL must exactly match the D365 URL; admin consent granted |
 | 403 | User lacks **Finance Agent reader**, or the user's default company is outside the role's companies |
@@ -107,3 +111,4 @@ Run the valid, clarification, authorization, write-refusal, and failure tests in
 | Date | Change |
 |---|---|
 | 2026-11-26 | First draft. |
+| 2026-11-29 | Added the managed identity option for tenants that block client secrets. |
