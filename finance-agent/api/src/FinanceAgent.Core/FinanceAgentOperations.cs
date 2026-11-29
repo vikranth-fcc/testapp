@@ -38,8 +38,13 @@ public sealed class FinanceAgentOperations(IFinanceBackend backend, Continuation
     {
         var balances = await backend.GetVendorBalancesAsync(request, userToken, correlationId, cancellationToken);
 
-        // D365 applies the limit. More rows than requested means it was ignored.
+        var requested = request.VendorAccounts.ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        // D365 applies the limit and the vendor filter. A reply that breaks either, or repeats a
+        // vendor, is rejected.
         if (balances.Count > request.Top
+            || balances.Select(b => b.VendorAccount).Distinct(StringComparer.OrdinalIgnoreCase).Count() != balances.Count
+            || (requested.Count > 0 && balances.Any(b => !requested.Contains(b.VendorAccount)))
             || balances.Any(b => string.IsNullOrEmpty(b.VendorAccount)
                 || b.VendorName is null
                 || b.CurrencyCode != request.CurrencyCode
@@ -62,6 +67,8 @@ public sealed class FinanceAgentOperations(IFinanceBackend backend, Continuation
     private static bool IsValid(BackendInvoice i, OverdueInvoicesRequest request) =>
         !string.IsNullOrEmpty(i.VendorAccount)
         && i.VendorName is not null
+        && (request.VendorAccount is null
+            || string.Equals(i.VendorAccount, request.VendorAccount, StringComparison.OrdinalIgnoreCase))
         && !string.IsNullOrEmpty(i.InvoiceNumber)
         && IsDate(i.InvoiceDate)
         && IsDate(i.DueDate)

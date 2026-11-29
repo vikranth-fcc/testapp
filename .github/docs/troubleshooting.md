@@ -43,7 +43,9 @@ Every Finance Agent response carries a `correlationId`. Use it to trace the requ
 | Connector test works, agent call fails | Copilot Studio activity / connection | The agent uses a different connection, or the DLP policy blocks the connector in this environment |
 | `D365_VALIDATION_FAILED` | D365 service call and event logs | Service not deployed (HTTP 404), an X++ exception (HTTP 500), or a response that breaks the requested filters |
 | Function App does not start | Application logs | A required setting is missing, or `D365__BaseUrl` is not HTTPS |
-| Balance summary returns `D365_VALIDATION_FAILED` | API logs, D365 build version | D365 returned more vendors than `top`: the deployed model is older than the API |
+| Balance summary returns `D365_VALIDATION_FAILED` | API logs, D365 build version | The reply has more vendors than `top`, a repeated or unrequested vendor, or a missing field: usually the deployed model is older than the API |
+| `INVALID_PARAMETER` for a vendor account | The value sent | It is blank or has leading or trailing spaces |
+| No rows for a vendor account that looks right | Account length | It is longer than the D365 vendor account field |
 | Continuation tokens fail after a deployment or key change | App settings | `Paging__SigningKey` differs between instances or was replaced without `Paging__PreviousSigningKey`; start the query again |
 | First call after an Entra key rotation returns 401 | API logs | Signing keys are refreshing in the background; retry |
 | Schema validation fails in Copilot Studio | Connector definition | The OpenAPI response schema differs from `tool-contracts.json`. Update both together |
@@ -66,3 +68,4 @@ Every Finance Agent response carries a `correlationId`. Use it to trace the requ
 | 2026-11-26 | First draft. |
 | 2026-11-26 | Added failure modes for the implemented API and service. |
 | 2026-11-29 | Updated paging and ranking failure modes. |
+| 2026-11-26 | Added reply validation and vendor account failure modes. |

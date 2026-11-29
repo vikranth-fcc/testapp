@@ -154,6 +154,21 @@ public class EntraTokenValidatorTests
     public async Task Denies_a_token_without_the_exact_delegated_scope(string? scope) =>
         Assert.Equal("AUTHORIZATION_DENIED", await Code(Tokens.Bearer(scope: scope)));
 
+    [Fact]
+    public async Task Rejects_a_token_without_a_tenant_claim()
+    {
+        var token = new JsonWebTokenHandler().CreateToken(new SecurityTokenDescriptor
+        {
+            Audience = Tokens.Options.ApiClientId,
+            Issuer = Tokens.Options.Issuer,
+            Claims = new Dictionary<string, object> { ["oid"] = "user-object-id", ["scp"] = "Finance.Read" },
+            Expires = DateTime.UtcNow.AddMinutes(5),
+            SigningCredentials = new SigningCredentials(Tokens.Key, SecurityAlgorithms.RsaSha256),
+        });
+
+        Assert.Equal("AUTHENTICATION_REQUIRED", await Code("Bearer " + token));
+    }
+
     // --- Key rotation, through the same ConfigurationManager the Functions app registers -----------
 
     private sealed class RotatingKeys(params SecurityKey[] initial)
@@ -236,6 +251,22 @@ public class EntraTokenValidatorTests
         await Task.Delay(200);
         // The initial load plus at most one forced refresh, however many bad tokens arrive.
         Assert.InRange(keys.Fetches, 1, 2);
+    }
+
+    [Fact]
+    public async Task A_failed_refresh_keeps_the_keys_already_loaded()
+    {
+        var key = Key("old");
+        var keys = new RotatingKeys(key);
+        var validator = keys.Validator();
+        await Accept(Tokens.Bearer(key: key), validator);
+
+        keys.Unavailable = true;
+
+        // An unknown key forces a refresh, which now fails.
+        Assert.Equal("AUTHENTICATION_REQUIRED", await Code(Tokens.Bearer(key: Key("new")), validator));
+        await Task.Delay(200);
+        await Accept(Tokens.Bearer(key: key), validator);
     }
 
     [Fact]

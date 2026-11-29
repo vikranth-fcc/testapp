@@ -14,6 +14,8 @@ internal final class FCC_FinanceAgentSecurityTest extends SysTestCase
     private const str TestUser  = 'FAGuardTest';
     private const str OtherUser = 'FAGuardOther';
     private const str ElsewhereCompany = 'zzzz';
+    private const str TestCurrency = 'XTS';
+    private const str LongestAccount = 'FAGUARD0000000000001';
 
     private utcdatetime now;
 }
@@ -417,6 +419,211 @@ internal final class FCC_FinanceAgentSecurityTest extends SysTestCase
         rankedCount = FCC_FinanceAgentService::insertRanked(ranked, rankedCount, 1, this.balance('A', 5));
         this.assertEquals('A', this.accountAt(ranked, 1));
         this.assertEquals(1, rankedCount);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>openInvoice</Name>
+				<Source><![CDATA[
+    private void openInvoice(str _vendorAccount, real _amount)
+    {
+        VendTrans       vendTrans;
+        VendTransOpen   vendTransOpen;
+
+        vendTrans.AccountNum   = _vendorAccount;
+        vendTrans.Invoice      = _vendorAccount;
+        vendTrans.CurrencyCode = TestCurrency;
+        vendTrans.TransDate    = mkDate(1, 1, 2025);
+        vendTrans.doInsert();
+
+        vendTransOpen.AccountNum = _vendorAccount;
+        vendTransOpen.RefRecId   = vendTrans.RecId;
+        vendTransOpen.AmountCur  = -_amount;
+        vendTransOpen.TransDate  = mkDate(1, 1, 2025);
+        vendTransOpen.DueDate    = mkDate(31, 1, 2025);
+        vendTransOpen.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>balances</Name>
+				<Source><![CDATA[
+    private FCC_FinanceAgentVendorBalancesResponse balances(int _top, container _accounts = conNull())
+    {
+        FCC_FinanceAgentVendorBalancesRequest request = new FCC_FinanceAgentVendorBalancesRequest();
+        List accounts = new List(Types::String);
+
+        for (int i = 1; i <= conLen(_accounts); i++)
+        {
+            accounts.addEnd(conPeek(_accounts, i));
+        }
+
+        request.parmDataAreaId(curext());
+        request.parmAsOfDate('2025-03-01');
+        request.parmCurrencyCode(TestCurrency);
+        request.parmTop(_top);
+        request.parmVendorAccounts(accounts);
+
+        return new FCC_FinanceAgentService().summarizeVendorBalances(request);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>overdue</Name>
+				<Source><![CDATA[
+    private FCC_FinanceAgentOverdueInvoicesResponse overdue(str _vendorAccount)
+    {
+        FCC_FinanceAgentOverdueInvoicesRequest request = new FCC_FinanceAgentOverdueInvoicesRequest();
+
+        request.parmDataAreaId(curext());
+        request.parmAsOfDate('2025-03-01');
+        request.parmCurrencyCode(TestCurrency);
+        request.parmMinimumOutstandingAmount(1);
+        request.parmPageSize(100);
+        request.parmVendorAccount(_vendorAccount);
+
+        return new FCC_FinanceAgentService().getOverdueVendorInvoices(request);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>balanceAccountAt</Name>
+				<Source><![CDATA[
+    private str balanceAccountAt(FCC_FinanceAgentVendorBalancesResponse _response, int _position)
+    {
+        ListEnumerator enumerator = _response.parmItems().getEnumerator();
+
+        for (int i = 1; i <= _position; i++)
+        {
+            enumerator.moveNext();
+        }
+
+        FCC_FinanceAgentVendorBalance item = enumerator.current();
+
+        return item.parmVendorAccount();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testServiceReturnsOnlyTheTopVendorsWithTiesByAccount</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testServiceReturnsOnlyTheTopVendorsWithTiesByAccount()
+    {
+        this.openInvoice('FAB', 10);
+        this.openInvoice('FAA', 10);
+        this.openInvoice('FAC', 30);
+        this.openInvoice('FAD', 5);
+
+        FCC_FinanceAgentVendorBalancesResponse response = this.balances(2);
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals(2, response.parmItems().elements());
+        this.assertEquals('FAC', this.balanceAccountAt(response, 1));
+        this.assertEquals('FAA', this.balanceAccountAt(response, 2));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testOverLongVendorAccountMatchesNothing</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testOverLongVendorAccountMatchesNothing()
+    {
+        this.openInvoice(LongestAccount, 10);
+
+        this.assertEquals(1, this.balances(5, [LongestAccount]).parmItems().elements());
+        this.assertEquals(0, this.balances(5, [LongestAccount + 'X']).parmItems().elements());
+        this.assertEquals(1, this.overdue(LongestAccount).parmItems().elements());
+
+        FCC_FinanceAgentOverdueInvoicesResponse response = this.overdue(LongestAccount + 'X');
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals(0, response.parmItems().elements());
+        this.assertTrue(response.parmIsComplete());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testRepeatedVendorFiltersReturnTheVendorOnce</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testRepeatedVendorFiltersReturnTheVendorOnce()
+    {
+        this.openInvoice('FAA', 10);
+        this.openInvoice('FAB', 20);
+
+        FCC_FinanceAgentVendorBalancesResponse response = this.balances(5, ['FAA', 'faa', 'FAA']);
+
+        this.assertEquals(1, response.parmItems().elements());
+        this.assertEquals('FAA', this.balanceAccountAt(response, 1));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testBlankOrPaddedVendorAccountsAreRejected</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testBlankOrPaddedVendorAccountsAreRejected()
+    {
+        this.openInvoice('FAA', 10);
+
+        container values = [' ', '   ', 'FAA ', ' FAA'];
+
+        for (int i = 1; i <= conLen(values); i++)
+        {
+            this.assertEquals('INVALID_PARAMETER', this.balances(5, [conPeek(values, i)]).parmErrorCode());
+            this.assertEquals('INVALID_PARAMETER', this.overdue(conPeek(values, i)).parmErrorCode());
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testServiceChecksTheSignedInUsersRoles</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testServiceChecksTheSignedInUsersRoles()
+    {
+        SecurityUserRole securityUserRole;
+
+        this.openInvoice('FAA', 10);
+
+        while select forupdate securityUserRole
+            where securityUserRole.User == curUserId()
+        {
+            securityUserRole.doDelete();
+        }
+
+        this.assertEquals('AUTHORIZATION_DENIED', this.balances(5).parmErrorCode());
+        this.assertEquals('AUTHORIZATION_DENIED', this.overdue('').parmErrorCode());
+
+        this.assign(roleStr(FCC_FinanceAgentReader), curUserId());
+
+        this.assertEquals(1, this.balances(5).parmItems().elements());
+        this.assertEquals(1, this.overdue('').parmItems().elements());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testValuesLongerThanTheirFieldsAreDetected</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testValuesLongerThanTheirFieldsAreDetected()
+    {
+        this.assertTrue(FCC_FinanceAgentGuard::fitsCompanyId('abcd'));
+        this.assertFalse(FCC_FinanceAgentGuard::fitsCompanyId('abcde'));
+        this.assertTrue(FCC_FinanceAgentGuard::fitsVendorAccount(LongestAccount));
+        this.assertFalse(FCC_FinanceAgentGuard::fitsVendorAccount(LongestAccount + 'X'));
     }
 
 ]]></Source>

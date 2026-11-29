@@ -32,6 +32,52 @@ internal final class FCC_FinanceAgentGuard
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>isVendorAccountInput</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// At most 40 characters without leading or trailing spaces. The database ignores trailing
+    /// spaces when comparing, and a blank value could be read as "no vendor filter".
+    /// </summary>
+    public static boolean isVendorAccountInput(str _value)
+    {
+        return strLen(_value) <= 40 && strLen(strLTrim(strRTrim(_value))) == strLen(_value);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>fitsVendorAccount</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// False when the value is longer than the vendor account field. Assigning it to a
+    /// <c>VendAccount</c> would cut it short and could match a different vendor.
+    /// </summary>
+    public static boolean fitsVendorAccount(str _value)
+    {
+        VendAccount typed = _value;
+
+        return strLen(typed) == strLen(_value);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>fitsCompanyId</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// False when the value is longer than the company ID field. The contract allows five
+    /// characters; a longer value must not be shortened into another company's ID.
+    /// </summary>
+    public static boolean fitsCompanyId(str _value)
+    {
+        DataAreaId typed = _value;
+
+        return strLen(typed) == strLen(_value);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>parseIsoDate</Name>
 				<Source><![CDATA[
     /// <summary>
@@ -86,6 +132,11 @@ internal final class FCC_FinanceAgentGuard
         utcdatetime _utcNow = DateTimeUtil::utcNow())
     {
         CompanyInfo companyInfo;
+
+        if (!FCC_FinanceAgentGuard::fitsCompanyId(_dataAreaId))
+        {
+            return false;
+        }
 
         select firstonly RecId from companyInfo
             where companyInfo.DataArea == _dataAreaId;

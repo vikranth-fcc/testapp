@@ -35,13 +35,16 @@ First implementation of the read-only Finance Agent tools: overdue vendor invoic
 **Fixed**
 - `tool-contracts.json` output schemas rejected every response because `commonResponse` disallowed the other fields. Outputs now use `unevaluatedProperties: false`.
 - `vendorAccounts` entries must be non-empty.
+- Blank or padded vendor accounts are rejected; repeated filters no longer repeat a vendor.
+- Incomplete or inconsistent D365 replies are rejected instead of becoming zero amounts or complete results.
 - The API now passes `top` to D365, which returns only that many vendors; the 10,000-vendor failure is removed. The service requires `top` 1–100.
 
 **Removed**
 - None.
 
 **Security**
-- Continuation tokens are signed; unsigned or altered tokens are rejected.
+- Continuation tokens are signed; unsigned, altered, or re-encoded tokens are rejected.
+- Over-long vendor accounts and company IDs can no longer be shortened into another vendor or company.
 - Recorded unfixed security findings in earlier model objects (`services/security.md`).
 - New role `FCC_FinanceAgentReader`, duty, and privilege. Per-company authorization check in X++. Delegated on-behalf-of access only; audit log without financial values.
 
@@ -53,6 +56,7 @@ First implementation of the read-only Finance Agent tools: overdue vendor invoic
 - [x] Copilot Studio agent: overdue invoice summary matched D365 (2026-11-29).
 - [x] Copilot Studio agent: ranking, clarification, authorization, write-refusal, and off-topic tests.
 - [x] Model rebuilt in DEV; `FCC_FinanceAgentSecurityTest` passed, 19 of 19 (2026-11-29).
+- [ ] Rebuild the model and run the 25 X++ tests.
 - [ ] Repeat the connector and agent tests on the rebuilt service.
 - [ ] Paging, timeout, and failure tests.
 - [ ] Finance and security approval; publish to a pilot group.

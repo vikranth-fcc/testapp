@@ -72,7 +72,7 @@ D365 stores vendor invoices as **negative** amounts, because they are credits to
 | `vendorAccount`, `vendorName`, `currencyCode` | Group keys |
 | `outstandingAmount` | Σ outstanding amount of the vendor's open invoice lines in `currencyCode`, due or not yet due, as open now. `asOfDate` does not filter |
 | `invoiceCount` | Count of open invoice lines |
-| `rank` | 1 = highest `outstandingAmount`, ties ordered by `vendorAccount` (ordinal, ignoring case). X++ selects the top vendors; the API orders them by the same rule and numbers them |
+| `rank` | 1 = highest `outstandingAmount`, ties ordered by `vendorAccount` (ordinal, ignoring case). Each vendor appears once, even when filters repeat it. X++ selects the top vendors; the API orders them by the same rule and numbers them |
 
 ## 4. Gaps and decisions
 
@@ -104,3 +104,4 @@ Decided 2026-11-26 by the solution owner:
 | 2026-11-26 | Added Finance Agent objects, noted earlier model objects, and recorded decisions D-1 to D-5. |
 | 2026-11-26 | Added ranking and source context fields to the service contracts. |
 | 2026-11-29 | Made `top` required in the service, removed the vendor cap, and added the test class. |
+| 2026-11-26 | Noted that each vendor appears once. |

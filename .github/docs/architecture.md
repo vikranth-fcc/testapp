@@ -120,7 +120,7 @@ Customization inventory:
 
 | Customization | Justification | Alternatives considered | Test coverage | Retire when |
 |---|---|---|---|---|
-| Finance Agent read-only service (`FCC_FinanceAgent*`) | The agent needs bounded, company-authorized reads of open vendor invoices | The standard open-transaction entities checked (`VendPaymentBIVendTransOpen`, `VendPaymentBIInvoicesDue`) are not public | Compiles. `FCC_FinanceAgentSecurityTest`: 19 tests passed in DEV | A standard public service or entity covers the need |
+| Finance Agent read-only service (`FCC_FinanceAgent*`) | The agent needs bounded, company-authorized reads of open vendor invoices | The standard open-transaction entities checked (`VendPaymentBIVendTransOpen`, `VendPaymentBIInvoicesDue`) are not public | Compiles. `FCC_FinanceAgentSecurityTest`: 19 tests passed in DEV; since extended to 25, not yet run | A standard public service or entity covers the need |
 | Earlier model objects (vendor request workflow, RFQ and lookup services) | Not recorded (**Author review**) | Not recorded | Not recorded | Not recorded |
 
 ## Risks and technical debt
