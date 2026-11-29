@@ -9,6 +9,7 @@ public enum FinanceOperation
 {
     GetOverdueVendorInvoices,
     SummarizeVendorBalances,
+    SummarizeVendorAging,
 }
 
 public sealed record ApiResult(int Status, object Body, string CorrelationId);
@@ -56,12 +57,23 @@ public sealed partial class ApiPipeline(
                 var result = await operations.GetOverdueVendorInvoicesAsync(request, caller.Token, correlationId, cancellationToken);
                 (response, count) = (result, result.Items.Count);
             }
-            else
+            else if (operation == FinanceOperation.SummarizeVendorBalances)
             {
                 var request = RequestParser.ParseVendorBalances(body);
                 company = request.DataAreaId;
                 var result = await operations.SummarizeVendorBalancesAsync(request, caller.Token, correlationId, cancellationToken);
                 (response, count) = (result, result.Items.Count);
+            }
+            else if (operation == FinanceOperation.SummarizeVendorAging)
+            {
+                var request = RequestParser.ParseVendorAging(body);
+                company = request.DataAreaId;
+                var result = await operations.SummarizeVendorAgingAsync(request, caller.Token, correlationId, cancellationToken);
+                (response, count) = (result, result.Items.Count);
+            }
+            else
+            {
+                throw FinanceAgentException.InvalidParameter("Unknown operation.");
             }
 
             Audit(correlationId, user, operation, company, "OK", count, timer.ElapsedMilliseconds);

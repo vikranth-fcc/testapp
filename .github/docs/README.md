@@ -153,6 +153,7 @@ Each module file covers processes, key tables, data entities, forms, batch jobs,
 | Document | Purpose |
 |---|---|
 | [finance-agent-overview.md](agents/finance-agent-overview.md) | **Start here:** functional and technical overview, test status, and limitations |
+| [finance-agent-capabilities.md](agents/finance-agent-capabilities.md) | Which capabilities exist, what the figures mean, and open decisions |
 | [finance-agent.md](agents/finance-agent.md) | Mission, scope, data rules, guardrails, response format, acceptance tests |
 | [finance-agent-instructions.md](agents/finance-agent-instructions.md) | System instructions to paste into Copilot Studio |
 | [finance-agent-tool-contracts.md](agents/finance-agent-tool-contracts.md) | Readable tool contracts, error contract, orchestration rules |
@@ -202,7 +203,8 @@ flowchart LR
 | Tool | Required input | Returns |
 |---|---|---|
 | `getOverdueVendorInvoices` | `dataAreaId`, `asOfDate`, `minimumOutstandingAmount` (> 0), `currencyCode`, `pageSize` (1–100); optional `vendorAccount`, `continuationToken` | Paged overdue invoice lines plus common response metadata |
-| `summarizeVendorBalances` | `dataAreaId`, `asOfDate`, `currencyCode`, `top` (1–100); optional `vendorAccounts` | Top vendors by open invoice balance, including invoices not yet due |
+| `summarizeVendorBalances` | `dataAreaId`, `asOfDate`, `currencyCode`, `top` (1–100); optional `vendorAccounts` | Top vendors by current open invoice amount, including invoices not yet due |
+| `summarizeVendorAging` | `dataAreaId`, `asOfDate`, `currencyCode`, `bucketDays` (1–6 increasing limits) | Open invoice amounts by days past due, with totals and calculation basis |
 
 Every response includes `correlationId`, `sourceSystem` (`"D365 Finance"`), `dataAreaId`, `retrievedAtUtc`, and `isComplete`. Company IDs must be explicit (1–5 alphanumeric characters, no wildcards). The other planned tools (`getVendorTransactions`, `getLedgerTransactions`, `getExpenseSummary`, `getFinancialCloseStatus`, `getReconciliationExceptions`) are described in the contracts document only and have no schema yet.
 

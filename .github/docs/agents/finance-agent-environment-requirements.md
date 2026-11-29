@@ -95,7 +95,7 @@ The permission name says "Full Access", but what a user can do is still limited 
 
 ### 4.2 Licensing and capacity
 
-Create a **standard harness** agent: the tools are two bounded reads, so the more capable harnesses are not needed. Billing differs by harness.
+Create a **standard harness** agent: the tools are three bounded reads, so the more capable harnesses are not needed. Billing differs by harness.
 
 Choose one way to pay for Copilot Credits:
 

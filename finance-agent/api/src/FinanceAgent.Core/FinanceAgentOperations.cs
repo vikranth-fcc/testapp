@@ -64,6 +64,55 @@ public sealed class FinanceAgentOperations(IFinanceBackend backend, Continuation
         return new VendorBalancesResponse(correlationId, SourceSystem, request.DataAreaId, Now(), true, items);
     }
 
+    private const string AgingBasis =
+        "Open vendor invoice lines as open now, in one transaction currency. Days past due = as-of date minus "
+        + "due date. Credit notes and payments are excluded, so this is not net payables. Not a historical "
+        + "balance, not reconciled to the general ledger, and not a financial statement.";
+
+    public async Task<VendorAgingResponse> SummarizeVendorAgingAsync(
+        VendorAgingRequest request, string userToken, string correlationId, CancellationToken cancellationToken)
+    {
+        var aging = await backend.GetVendorAgingAsync(request, userToken, correlationId, cancellationToken);
+        var expected = ExpectedBuckets(request.BucketDays);
+
+        // Every bucket must be present, in order, and add up to the totals D365 reports.
+        if (aging.Items.Count != expected.Count
+            || aging.Items.Zip(expected).Any(pair =>
+                pair.First.Category != pair.Second.Category
+                || pair.First.FromDaysPastDue != (pair.Second.From ?? 0)
+                || pair.First.ToDaysPastDue != (pair.Second.To ?? 0)
+                || pair.First.OutstandingAmount < 0
+                || pair.First.InvoiceLineCount < 0
+                || (pair.First.InvoiceLineCount == 0) != (pair.First.OutstandingAmount == 0))
+            || aging.Items.Sum(b => b.OutstandingAmount) != aging.TotalOutstandingAmount
+            || aging.Items.Sum(b => (long)b.InvoiceLineCount) != aging.TotalInvoiceLineCount)
+        {
+            throw FinanceAgentException.D365ValidationFailed();
+        }
+
+        var items = aging.Items
+            .Zip(expected, (b, e) => new AgingBucket(e.Category, e.From, e.To, b.OutstandingAmount, b.InvoiceLineCount))
+            .ToArray();
+
+        return new VendorAgingResponse(
+            correlationId, SourceSystem, request.DataAreaId, Now(), true, "OpenVendorInvoiceAging",
+            request.AsOfDate, request.CurrencyCode, AgingBasis, items,
+            aging.TotalOutstandingAmount, aging.TotalInvoiceLineCount);
+    }
+
+    private static List<(string Category, int? From, int? To)> ExpectedBuckets(IReadOnlyList<int> days)
+    {
+        List<(string, int?, int?)> buckets = [("NoDueDate", null, null), ("NotDue", null, null)];
+
+        for (var i = 0; i < days.Count; i++)
+        {
+            buckets.Add(("PastDue", i == 0 ? 1 : days[i - 1] + 1, days[i]));
+        }
+
+        buckets.Add(("PastDueOpenEnded", days[^1] + 1, null));
+        return buckets;
+    }
+
     private static bool IsValid(BackendInvoice i, OverdueInvoicesRequest request) =>
         !string.IsNullOrEmpty(i.VendorAccount)
         && i.VendorName is not null

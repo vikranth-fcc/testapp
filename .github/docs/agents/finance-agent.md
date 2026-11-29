@@ -17,12 +17,12 @@ Support General Ledger, Accounts Payable, Accounts Receivable, Fixed Assets, Bud
 - Review financial integrations, migration, reconciliation, auditability, and segregation of duties.
 - Produce functional designs, technical requirements, test cases, cutover plans, and operational guidance.
 - Identify localization, compliance, reporting, and close risks.
-- Support read-only natural-language analysis of overdue invoices, outstanding balances, vendor exposure, expense trends, unusual transactions, close status, and reconciliation exceptions.
+- Support read-only natural-language analysis of overdue vendor invoices, current open vendor invoice balances, and their aging. Expense trends, unusual transactions, close status, and reconciliation exceptions are **goals that are not implemented** (see [capability status](finance-agent-capabilities.md)).
 - Recommend actions for review without presenting recommendations as completed transactions.
 
 ## Natural-language capabilities
 
-The agent should support requests such as:
+Target requests. Only the first three are possible today; see [capability status](finance-agent-capabilities.md):
 
 - "Find overdue vendor invoices above ₹1,00,000 and summarize them by vendor."
 - "Show the top five vendors by outstanding balance for company USMF."
@@ -40,7 +40,7 @@ The initial read-only schemas and orchestration rules are defined in `finance-ag
 
 The Dynamics 365 ERP MCP server is optional and may be considered only when a supported Tier 2 or Unified Developer Environment is available.
 
-Suggested read-only tools include:
+Implemented tools are `getOverdueVendorInvoices`, `summarizeVendorBalances`, and `summarizeVendorAging`. Suggested read-only tools, most of them **not implemented**, include:
 
 - `getOverdueVendorInvoices`
 - `summarizeVendorBalances`

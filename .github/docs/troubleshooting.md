@@ -44,7 +44,9 @@ Every Finance Agent response carries a `correlationId`. Use it to trace the requ
 | `D365_VALIDATION_FAILED` | D365 service call and event logs | Service not deployed (HTTP 404), an X++ exception (HTTP 500), or a response that breaks the requested filters |
 | Function App does not start | Application logs | A required setting is missing, or `D365__BaseUrl` is not HTTPS |
 | Balance summary returns `D365_VALIDATION_FAILED` | API logs, D365 build version | The reply has more vendors than `top`, a repeated or unrequested vendor, or a missing field: usually the deployed model is older than the API |
-| `INVALID_PARAMETER` for a vendor account | The value sent | It is blank or has leading or trailing spaces |
+| `INVALID_PARAMETER` for a vendor account | The value sent | It is blank, padded, or contains control or invisible characters (often pasted text) |
+| Aging returns `INVALID_PARAMETER` | `bucketDays` | Missing, not increasing, more than six, or outside 1–3650 |
+| Aging returns 404 or 403 after an update | D365 build and database | The new operation is not built, or its privilege is not synchronized |
 | No rows for a vendor account that looks right | Account length | It is longer than the D365 vendor account field |
 | Continuation tokens fail after a deployment or key change | App settings | `Paging__SigningKey` differs between instances or was replaced without `Paging__PreviousSigningKey`; start the query again |
 | First call after an Entra key rotation returns 401 | API logs | Signing keys are refreshing in the background; retry |

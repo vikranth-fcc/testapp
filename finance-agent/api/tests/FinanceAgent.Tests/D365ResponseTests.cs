@@ -35,7 +35,7 @@ public class D365ResponseTests
         accounts is null
             ? Sample.BalancesBody
             : Sample.BalancesBody.Replace("\"top\":2", $"\"top\":2,\"vendorAccounts\":{accounts}"),
-        $$"""{"errorCode":"","items":[{{items}}]}""");
+        $$"""{"errorCode":"","isComplete":true,"items":[{{items}}]}""");
 
     private static Task<ApiResult> Overdue(string reply, string? account = null) => Run(
         FinanceOperation.GetOverdueVendorInvoices,
@@ -43,6 +43,9 @@ public class D365ResponseTests
             ? Sample.OverdueBody
             : Sample.OverdueBody.Replace("\"pageSize\":100", $"\"pageSize\":100,\"vendorAccount\":\"{account}\""),
         reply);
+
+    private static string Page(string items, string next = "0", string complete = "true") =>
+        $$"""{"errorCode":"","nextRecId":{{next}},"isComplete":{{complete}},"items":[{{items}}]}""";
 
     private static void FailedClosed(ApiResult result)
     {
@@ -55,7 +58,7 @@ public class D365ResponseTests
     public async Task A_complete_reply_is_accepted()
     {
         Assert.Equal(200, (await Balances(Balance)).Status);
-        Assert.Equal(200, (await Overdue($$"""{"errorCode":"","nextRecId":0,"items":[{{Invoice}}]}""")).Status);
+        Assert.Equal(200, (await Overdue(Page(Invoice))).Status);
     }
 
     [Theory]
@@ -71,16 +74,16 @@ public class D365ResponseTests
     public async Task A_null_row_is_a_bad_reply_not_an_outage()
     {
         FailedClosed(await Balances("null"));
-        FailedClosed(await Overdue("""{"errorCode":"","nextRecId":0,"items":[null]}"""));
+        FailedClosed(await Overdue(Page("null")));
     }
 
     [Fact]
     public async Task A_page_without_a_next_position_is_not_reported_complete() =>
-        FailedClosed(await Overdue($$"""{"errorCode":"","items":[{{Invoice}}]}"""));
+        FailedClosed(await Overdue($$"""{"errorCode":"","isComplete":true,"items":[{{Invoice}}]}"""));
 
     [Fact]
     public async Task A_reply_without_an_error_code_is_not_success() =>
-        FailedClosed(await Run(FinanceOperation.SummarizeVendorBalances, Sample.BalancesBody, """{"items":[]}"""));
+        FailedClosed(await Run(FinanceOperation.SummarizeVendorBalances, Sample.BalancesBody, """{"isComplete":true,"items":[]}"""));
 
     [Theory]
     [InlineData("V-1")]
@@ -92,7 +95,7 @@ public class D365ResponseTests
     public async Task A_vendor_that_was_not_requested_is_rejected()
     {
         FailedClosed(await Balances(Balance, accounts: """["V-2"]"""));
-        FailedClosed(await Overdue($$"""{"errorCode":"","nextRecId":0,"items":[{{Invoice}}]}""", account: "V-2"));
+        FailedClosed(await Overdue(Page(Invoice), account: "V-2"));
     }
 
     [Fact]
@@ -104,6 +107,11 @@ public class D365ResponseTests
     [InlineData("   ")]
     [InlineData("V-1 ")]
     [InlineData(" V-1")]
+    [InlineData("V-1\\u200d")] // equal to V-1 in the database
+    [InlineData("V-1\\u0000")]
+    [InlineData("\\ufeff")] // equal to blank in the database
+    [InlineData("V-1\\u3000")]
+    [InlineData("V\\t1")]
     public void Blank_or_padded_vendor_accounts_are_rejected(string account)
     {
         var overdue = Sample.OverdueBody.Replace("\"pageSize\":100", $"\"pageSize\":100,\"vendorAccount\":\"{account}\"");
@@ -114,6 +122,29 @@ public class D365ResponseTests
         Assert.Equal("INVALID_PARAMETER",
             Assert.Throws<FinanceAgentException>(() => RequestParser.ParseVendorBalances(balances)).Code);
     }
+
+    [Theory]
+    [InlineData("0", "false")]
+    [InlineData("7", "true")]
+    [InlineData("0", "null")]
+    public async Task An_invoice_page_that_contradicts_itself_is_rejected(string next, string complete) =>
+        FailedClosed(await Overdue(Page(Invoice, next, complete)));
+
+    [Theory]
+    [InlineData("""{"errorCode":"","isComplete":false,"items":[]}""")]
+    [InlineData("""{"errorCode":"","items":[]}""")]
+    public async Task Balances_that_are_not_marked_complete_are_rejected(string reply) =>
+        FailedClosed(await Run(FinanceOperation.SummarizeVendorBalances, Sample.BalancesBody, reply));
+
+    [Fact]
+    public async Task A_reply_with_a_repeated_property_is_rejected() =>
+        FailedClosed(await Balances(Balance.Replace(
+            "\"outstandingAmount\":10.5", "\"outstandingAmount\":10.5,\"outstandingAmount\":0")));
+
+    [Fact]
+    public void A_request_with_a_repeated_property_is_rejected() =>
+        Assert.Throws<FinanceAgentException>(() => RequestParser.ParseVendorBalances(
+            Sample.BalancesBody.Replace("\"top\":2", "\"top\":2,\"top\":100")));
 
     [Fact]
     public void A_re_encoded_continuation_token_is_rejected()

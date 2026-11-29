@@ -52,7 +52,7 @@ Do not place secrets, tokens, connection strings, environment URLs, or financial
 5. Import `finance-agent/connector/finance-agent.swagger.json`.
 6. Replace `REPLACE-WITH-API-HOST`, `REPLACE-WITH-TENANT-ID`, and `REPLACE-WITH-API-CLIENT-ID` in the connector settings. Do not commit the real values.
 7. On **Security**, choose OAuth 2.0 with Microsoft Entra ID, using a separate client app registration that is permitted to request `Finance.Read`. Set the resource to the API application, turn on on-behalf-of login, and register the redirect URL the connector shows (see [the connector registration](finance-agent-environment-requirements.md#32-connector-app-registration-finance-agent-connector)).
-8. Save, create a per-user connection, and test both actions against non-production.
+8. Save, create a per-user connection, and test all three actions against non-production.
 
 The connector must not expose arbitrary URL paths, query strings, OData filters, table names, field names, or unrestricted company parameters.
 
@@ -73,7 +73,7 @@ The connector must not expose arbitrary URL paths, query strings, OData filters,
 3. Select **New tool** → **Custom connector**.
 4. Select `Finance Agent Read Only`.
 5. Create or select the approved connection.
-6. Add the two read-only actions.
+6. Add the three read-only actions.
 7. Review the action inputs and outputs.
 8. Save the tool configuration.
 

@@ -8,7 +8,7 @@ using Microsoft.Azure.Functions.Worker.Http;
 namespace FinanceAgent.Functions;
 
 /// <summary>
-/// The only two HTTP operations. The authorization level is anonymous because the Entra ID token
+/// The only three HTTP operations, all read-only. The authorization level is anonymous because the Entra ID token
 /// is validated by <see cref="ApiPipeline"/>; there is no function key to leak.
 /// </summary>
 public sealed class FinanceFunctions(ApiPipeline pipeline)
@@ -26,6 +26,12 @@ public sealed class FinanceFunctions(ApiPipeline pipeline)
         [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "finance/vendor-balances/summary")] HttpRequestData request,
         CancellationToken cancellationToken) =>
         HandleAsync(FinanceOperation.SummarizeVendorBalances, request, cancellationToken);
+
+    [Function("summarizeVendorAging")]
+    public Task<HttpResponseData> SummarizeVendorAging(
+        [HttpTrigger(AuthorizationLevel.Anonymous, "post", Route = "finance/vendor-aging/summary")] HttpRequestData request,
+        CancellationToken cancellationToken) =>
+        HandleAsync(FinanceOperation.SummarizeVendorAging, request, cancellationToken);
 
     private async Task<HttpResponseData> HandleAsync(
         FinanceOperation operation, HttpRequestData request, CancellationToken cancellationToken)

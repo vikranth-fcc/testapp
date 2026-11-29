@@ -97,6 +97,14 @@ Aggregate open vendor invoice amounts by vendor in one currency and return the `
 }
 ```
 
+## `summarizeVendorAging`
+
+Totals of open vendor invoice lines in one currency by days past due (as-of date minus due date). Input: `dataAreaId`, `asOfDate`, `currencyCode`, and `bucketDays`, 1 to 6 strictly increasing limits from 1 to 3650, with **no default**. Output buckets, in order: `NoDueDate`, `NotDue`, one `PastDue` per limit, `PastDueOpenEnded`; each with its amount and line count, plus totals, `reportType`, `asOfDate`, `currencyCode`, and `calculationBasis`.
+
+The figures are open now. They exclude credit notes and payments, so they are not net payables, not historical balances, and not a financial statement.
+
+The tools below have **no schema and no implementation** (see [capability status](finance-agent-capabilities.md)).
+
 ## `getVendorTransactions`
 
 Retrieve authorized vendor transaction details for investigation and reconciliation.
@@ -157,7 +165,7 @@ Supported error categories include:
 
 ## Implementation status
 
-- `getOverdueVendorInvoices` and `summarizeVendorBalances`: implemented by the X++ service `FCC_FinanceAgentServiceGroup` and the API in `finance-agent/api/`. Not deployed, and not yet tested against D365.
+- `getOverdueVendorInvoices`, `summarizeVendorBalances`, and `summarizeVendorAging`: implemented by the X++ service `FCC_FinanceAgentServiceGroup` and the API in `finance-agent/api/`. The API is not deployed. The aging operation is deployed in DEV and covered by X++ tests, but has not been called through a connector.
 - `RESULT_LIMIT_EXCEEDED` remains reserved; neither implemented tool returns it.
 - Other tools on this page: no schema or implementation.
 - Each response output closes its properties with `unevaluatedProperties: false`, so the common metadata and tool fields validate together.
@@ -169,3 +177,4 @@ Supported error categories include:
 | 2026-11-26 | Described implemented behavior for the two tools and fixed output schema composition. |
 | 2026-11-29 | Described signed continuation tokens and the D365-side vendor limit. |
 | 2026-11-26 | Added vendor account input rules. |
+| 2026-11-26 | Added the aging tool and marked unimplemented tools. |

@@ -14,7 +14,7 @@ public class ContractTests
     private static readonly JsonNode Swagger = JsonNode.Parse(
         File.ReadAllText(Sample.RepositoryFile("finance-agent", "connector", "finance-agent.swagger.json")))!;
 
-    private static bool Matches(string tool, string part, string json)
+    internal static bool Matches(string tool, string part, string json)
     {
         var schema = new JsonObject
         {
@@ -110,6 +110,7 @@ public class ContractTests
     [Theory]
     [InlineData("getOverdueVendorInvoices", "/finance/vendor-invoices/overdue", "OverdueInvoicesRequest")]
     [InlineData("summarizeVendorBalances", "/finance/vendor-balances/summary", "VendorBalancesRequest")]
+    [InlineData("summarizeVendorAging", "/finance/vendor-aging/summary", "VendorAgingRequest")]
     public void Connector_matches_the_contract(string tool, string path, string definition)
     {
         var operation = Swagger["paths"]![path]!["post"]!;
@@ -122,8 +123,27 @@ public class ContractTests
     }
 
     [Fact]
-    public void Connector_exposes_only_the_two_read_operations() =>
-        Assert.Equal(2, Swagger["paths"]!.AsObject().Count);
+    public void Connector_exposes_only_the_three_read_operations() =>
+        Assert.Equal(3, Swagger["paths"]!.AsObject().Count);
+
+    [Theory]
+    [InlineData("getOverdueVendorInvoices", "OverdueBody")]
+    [InlineData("summarizeVendorBalances", "BalancesBody")]
+    [InlineData("summarizeVendorAging", "AgingBody")]
+    public void Direct_connector_matches_the_service_request(string tool, string definition)
+    {
+        var direct = JsonNode.Parse(File.ReadAllText(
+            Sample.RepositoryFile("finance-agent", "connector", "finance-agent-d365-direct.swagger.json")))!;
+        var request = direct["definitions"]![definition]!["properties"]!["_request"]!;
+
+        Assert.NotNull(direct["paths"]![$"/{tool}"]!["post"]);
+        Assert.Equal(3, direct["paths"]!.AsObject().Count);
+
+        // The direct path pages by position instead of a token, and its service ranks.
+        var expected = Names(Contracts["definitions"]![tool]!["properties"]!["input"]!["properties"]!)
+            .Select(n => n == "continuationToken" ? "afterRecId" : n).Order();
+        Assert.Equal(expected, Names(request["properties"]!));
+    }
 
     private static string[] Names(JsonNode node) => node.AsObject().Select(p => p.Key).Order().ToArray();
 

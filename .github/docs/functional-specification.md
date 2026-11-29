@@ -28,6 +28,8 @@ Give authorized D365 Finance users a natural-language assistant that answers que
 | FA-05 | Rank top *N* vendors by outstanding balance (N ≤ 100) | "Show the top five vendors by outstanding balance in INR." |
 | FA-06 | Ask for missing company, date, currency, or threshold | "Show overdue invoices." → agent asks for the company and date |
 | FA-07 | Refuse write operations and explain the approval path | "Approve payment for these invoices." → refusal |
+| FA-08 | Age open vendor invoices by days past due using limits the user gives | "Age open USD invoices for USMF in 30, 60 and 90 days." |
+| FA-09 | State that expense trends, other reports, and unusual-transaction detection are unavailable | "Show unusual transactions." → says it cannot |
 
 ## 4. Out of scope (release 1)
 
@@ -35,6 +37,7 @@ Give authorized D365 Finance users a natural-language assistant that answers que
 - Changing vendor, customer, or bank master data; changing accounting periods.
 - Creating or approving purchase orders; inventory adjustments.
 - Cross-company queries or wildcard company access.
+- Expense trends, financial statements, and unusual-transaction detection: decisions are open (see [capability status](agents/finance-agent-capabilities.md)).
 - Planned tools without a schema yet: `getVendorTransactions`, `getLedgerTransactions`, `getExpenseSummary`, `getFinancialCloseStatus`, `getReconciliationExceptions`.
 - Inventory, procurement, and sales scenarios listed in `agents/ai-agent-requirements.md`. These are planned for later phases.
 
@@ -54,6 +57,9 @@ Give authorized D365 Finance users a natural-language assistant that answers que
 | BR-10 | A **vendor balance** covers all open invoice lines, due or not yet due. Overdue totals come from the overdue invoice list, not from the balance summary. |
 | BR-11 | Using the agent requires the `Finance Agent reader` role (or System administrator) for the legal entity. |
 | BR-12 | A vendor ranking without a requested number returns the top 10 and says so. |
+| BR-13 | Balances are open vendor invoice amounts as open now. They are never presented as net payables or historical balances. |
+| BR-14 | Aging uses the open line due date and the user's bucket limits; no default limits exist. Buckets reconcile to the totals. Lines without a due date are shown separately. |
+| BR-15 | The agent does not estimate unavailable capabilities from other data and does not label transactions unusual, duplicate, or fraudulent. |
 
 ## 6. Response requirements
 
@@ -77,6 +83,8 @@ Each successful answer contains:
 | AC-06 | Empty results, timeouts, and connector failures produce safe, actionable messages | Step 7, accuracy and failure tests |
 | AC-07 | Every request is audited with user, tool, company, correlation ID, and outcome | Step 9 |
 | AC-08 | Finance owner and security owner sign off the pilot | Step 10 |
+| AC-09 | Aging totals equal the open invoice lines for the company and currency, and missing limits are asked for | `VendorAgingTests`, `FCC_FinanceAgentSecurityTest`, live reconciliation (open) |
+| AC-10 | Requests for expense trends or unusual transactions are declined without figures | Agent test (open) |
 
 ## 8. Related documents
 
@@ -92,3 +100,4 @@ Each successful answer contains:
 | 2026-11-26 | First draft, built from the existing Finance Agent design documents. |
 | 2026-11-26 | Recorded as-of, threshold, credit note, currency, balance, and role rules (BR-01 to BR-11). |
 | 2026-11-29 | Added the default ranking size (BR-12). |
+| 2026-11-26 | Added aging (FA-08, BR-13 to BR-15, AC-09, AC-10) and unavailable capabilities. |

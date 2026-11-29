@@ -25,12 +25,12 @@ D365 security uses roles, duties, privileges, entry points, permissions, organiz
 | Control | Implementation | Status |
 |---|---|---|
 | User authentication | Entra ID with MFA, required in Copilot Studio (no anonymous access) | Test user verified |
-| D365 authorization | `FCC_FinanceAgentReader` role → `FCC_FinanceAgentInquireDuty` → `FCC_FinanceAgentInquire` (the two service operations only). The service also checks the role's company restriction | Implemented; not yet assigned or tested |
+| D365 authorization | `FCC_FinanceAgentReader` role → `FCC_FinanceAgentInquireDuty` → `FCC_FinanceAgentInquire` (the three service operations only). The service also checks the role's company restriction | Implemented; not yet assigned or tested |
 | Identity flow | Delegated OAuth 2.0 on-behalf-of. No app-only fallback; app-only tokens are rejected | Implemented |
-| Tool surface | Two read-only actions only. No write tools exist | Designed |
-| Input restriction | Validated in the API and again in X++. No arbitrary filters, entities, endpoints, or companies. Blank, padded, and over-long vendor or company values cannot widen or redirect a query | Implemented; the X++ part is not yet deployed |
+| Tool surface | Three read-only actions only. No write tools exist. Expense and ledger data are not exposed | Designed |
+| Input restriction | Validated in the API and again in X++. No arbitrary filters, entities, endpoints, or companies. Blank, padded, and over-long vendor or company values cannot widen or redirect a query | Implemented; deployed to DEV |
 | Paging integrity | Continuation tokens signed with HMAC-SHA256; key from Key Vault, never logged | Implemented in the API; the direct connector's position is unsigned |
-| Automated authorization tests | API: real token validation, signature, lifetime, tenant, audience, scope, key rotation. X++: `FCC_FinanceAgentSecurityTest` for role assignments and company denial | API tests (128) pass. The 19 X++ tests passed on 2026-11-29 **before** the later input fixes; the current 25 compile but have **not been run** |
+| Automated authorization tests | API: real token validation, signature, lifetime, tenant, audience, scope, key rotation. X++: `FCC_FinanceAgentSecurityTest` for role assignments and company denial | API tests pass. All 29 X++ tests passed in DEV on 2026-11-29 |
 | Data minimization | Only contract fields returned. Vendor bank and payment data never read | Implemented |
 | Data loss prevention | Power Platform DLP policy restricts connectors to approved environments | To configure |
 | Audit | User object ID, operation, company, correlation ID, count, duration, and outcome logged per request | Implemented in the API; retention to configure |
@@ -92,3 +92,4 @@ For each feature, document roles, duties, privileges, data restrictions, SoD con
 | 2026-11-26 | Noted the controls missing from the direct test setup. |
 | 2026-11-29 | Added paging integrity and authorization test coverage. |
 | 2026-11-26 | Updated input protections and test status. |
+| 2026-11-26 | Added the aging operation to the privilege and noted data not exposed. |

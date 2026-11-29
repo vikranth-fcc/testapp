@@ -52,6 +52,18 @@
           "default": { "description": "Error", "schema": { "$ref": "#/definitions/Error" } }
         }
       }
+    },
+    "/finance/vendor-aging/summary": {
+      "post": {
+        "operationId": "summarizeVendorAging",
+        "summary": "Age open vendor invoices by days past due",
+        "description": "Totals of one company's open vendor invoice lines in one currency, in days-past-due buckets chosen by the user. Always ask the user for the bucket limits; never choose them. Amounts are what is open now. Credit notes and payments are excluded, so this is not net payables, not a historical balance and not a financial statement.",
+        "parameters": [{"name": "body", "in": "body", "required": true, "schema": {"$ref": "#/definitions/VendorAgingRequest"}}],
+        "responses": {
+          "200": { "description": "Aging buckets", "schema": { "$ref": "#/definitions/AgingResponse" } },
+          "default": { "description": "Error", "schema": { "$ref": "#/definitions/Error" } }
+        }
+      }
     }
   },
   "definitions": {
@@ -133,6 +145,52 @@
         "code": { "type": "string" },
         "message": { "type": "string" },
         "retryable": { "type": "boolean" }
+      }
+    },
+    "VendorAgingRequest": {
+      "type": "object",
+      "required": ["dataAreaId", "asOfDate", "currencyCode", "bucketDays"],
+      "properties": {
+        "dataAreaId": { "type": "string", "maxLength": 5, "x-ms-summary": "Company", "description": "Legal entity ID, for example USMF. One company only." },
+        "asOfDate": { "type": "string", "x-ms-summary": "As-of date", "description": "Date used to count days past due, yyyy-MM-dd." },
+        "currencyCode": { "type": "string", "maxLength": 3, "x-ms-summary": "Currency", "description": "Three-letter upper-case transaction currency." },
+        "bucketDays": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 6,
+          "x-ms-summary": "Bucket limits (days)",
+          "items": { "type": "integer", "format": "int32", "minimum": 1, "maximum": 3650 },
+          "description": "Upper limits of the past-due buckets in days, increasing, for example 30, 60, 90 when the user asks for those."
+        }
+      }
+    },
+    "AgingResponse": {
+      "type": "object",
+      "properties": {
+        "correlationId": { "type": "string" },
+        "sourceSystem": { "type": "string" },
+        "dataAreaId": { "type": "string" },
+        "retrievedAtUtc": { "type": "string" },
+        "isComplete": { "type": "boolean" },
+        "reportType": { "type": "string" },
+        "asOfDate": { "type": "string" },
+        "currencyCode": { "type": "string" },
+        "calculationBasis": { "type": "string" },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "category": { "type": "string", "description": "NoDueDate, NotDue, PastDue or PastDueOpenEnded." },
+              "fromDaysPastDue": { "type": "integer", "format": "int32", "description": "Empty when not applicable." },
+              "toDaysPastDue": { "type": "integer", "format": "int32", "description": "Empty when there is no upper limit." },
+              "outstandingAmount": { "type": "number", "format": "float" },
+              "invoiceLineCount": { "type": "integer", "format": "int32" }
+            }
+          }
+        },
+        "totalOutstandingAmount": { "type": "number", "format": "float" },
+        "totalInvoiceLineCount": { "type": "integer", "format": "int32" }
       }
     }
   }

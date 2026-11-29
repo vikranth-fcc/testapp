@@ -35,12 +35,15 @@ internal final class FCC_FinanceAgentGuard
 				<Name>isVendorAccountInput</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// At most 40 characters without leading or trailing spaces. The database ignores trailing
-    /// spaces when comparing, and a blank value could be read as "no vendor filter".
+    /// At most 40 characters, no leading or trailing white space, and no control or invisible
+    /// characters. The database treats some of those as equal to a shorter or blank value.
+    /// The API uses the same expression.
     /// </summary>
     public static boolean isVendorAccountInput(str _value)
     {
-        return strLen(_value) <= 40 && strLen(strLTrim(strRTrim(_value))) == strLen(_value);
+        return strLen(_value) <= 40
+            && System.Text.RegularExpressions.Regex::IsMatch(_value,
+                '^(?!\\s)(?![\\s\\S]*\\s\\z)[^\\p{C}\\p{Zl}\\p{Zp}]*\\z');
     }
 
 ]]></Source>

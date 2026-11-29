@@ -16,7 +16,7 @@
 | Finance Agent | Microsoft Copilot Studio custom agent | Power Platform environment | Created; core tests passed; not published |
 | System of record | D365 Finance custom service | Cloud-hosted environment | Available (test user set up) |
 
-A separate CrewAI orchestration service is not part of release 1: Copilot Studio orchestrates the two tools.
+A separate CrewAI orchestration service is not part of release 1: Copilot Studio orchestrates the three tools.
 
 ## 2. Runtime flow
 
@@ -54,8 +54,9 @@ sequenceDiagram
 |---|---|---|---|
 | `getOverdueVendorInvoices` | `POST /finance/vendor-invoices/overdue` | `getOverdueVendorInvoices` | `#/definitions/getOverdueVendorInvoices` |
 | `summarizeVendorBalances` | `POST /finance/vendor-balances/summary` | `summarizeVendorBalances` | `#/definitions/summarizeVendorBalances` |
+| `summarizeVendorAging` | `POST /finance/vendor-aging/summary` | `summarizeVendorAging` | `#/definitions/summarizeVendorAging` |
 
-D365 calls go to `POST /api/services/FCC_FinanceAgentServiceGroup/FCC_FinanceAgentService/<operation>` with the body `{"_request": {...}}`. POST with a JSON body prevents callers from building query strings. Both operations are read-only and safe to retry.
+D365 calls go to `POST /api/services/FCC_FinanceAgentServiceGroup/FCC_FinanceAgentService/<operation>` with the body `{"_request": {...}}`. POST with a JSON body prevents callers from building query strings. All operations are read-only and safe to retry.
 
 ### 3.2 Request processing
 
@@ -64,7 +65,7 @@ D365 calls go to `POST /api/services/FCC_FinanceAgentServiceGroup/FCC_FinanceAge
 3. **Exchange the token** (`OnBehalfOfTokenProvider`) for a D365 token for the same user.
 4. **Authorize the company** (X++ `FCC_FinanceAgentGuard`): the user needs the `FCC_FinanceAgentReader` or System administrator role, assigned directly, with no company restriction or one that includes `dataAreaId`. Otherwise `AUTHORIZATION_DENIED`, also when the company does not exist.
 5. **Query** (X++ `FCC_FinanceAgentService`): fixed queries on `VendTransOpen` and `VendTrans`. The service repeats input validation because it can be called directly.
-6. **Check and map** (`FinanceAgentOperations`): the request fails with `D365_VALIDATION_FAILED`, and nothing is dropped or defaulted, when a reply lacks `errorCode`, a row field, or (for invoices) `nextRecId`; contains an empty row; breaks the requested filters, including the vendor filter; repeats a vendor; or returns more vendors than `top`. The API sends `top` to D365 and numbers the returned vendors.
+6. **Check and map** (`FinanceAgentOperations`): the request fails with `D365_VALIDATION_FAILED`, and nothing is dropped or defaulted, when a reply lacks `errorCode`, a row field, or (for invoices) `nextRecId`; contains an empty row; breaks the requested filters, including the vendor filter; repeats a vendor; or returns more vendors than `top`; marks a page or balance result inconsistently with `isComplete`; repeats a JSON property; or, for aging, returns buckets that do not match the requested limits or the totals. Vendor accounts may not contain leading or trailing white space or control or invisible characters; the API and X++ use the same expression. The API sends `top` to D365 and numbers the returned vendors.
 7. **Page:** `continuationToken` holds the last record position and a fingerprint of the filters, signed with HMAC-SHA256 (see below). `isComplete=false` when more rows exist.
 8. **Respond** with `correlationId`, `sourceSystem`, `dataAreaId`, and `retrievedAtUtc`. A safe `x-correlation-id` header from the caller is reused.
 9. **Audit:** one `FinanceAgentAudit` log entry with correlation ID, user object ID, operation, company, outcome, result count, and duration. Tokens, amounts, vendor data, and bodies are not logged.
@@ -156,3 +157,4 @@ A missing delegated scope returns 403. D365 HTTP 500 and unusable D365 responses
 | 2026-11-29 | Updated component status after development testing. |
 | 2026-11-29 | Documented signed continuation tokens and bounded vendor ranking. |
 | 2026-11-26 | Documented strict reply validation and over-long value handling. |
+| 2026-11-26 | Added the aging operation and stricter input and reply checks. |

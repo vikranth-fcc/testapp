@@ -80,6 +80,15 @@ internal sealed class FakeBackend : IFinanceBackend
         return Failure is null ? Task.FromResult(Page) : Task.FromException<BackendInvoicePage>(Failure);
     }
 
+    public BackendAging Aging { get; set; } = new([], 0, 0);
+
+    public Task<BackendAging> GetVendorAgingAsync(
+        VendorAgingRequest request, string userToken, string correlationId, CancellationToken cancellationToken)
+    {
+        Calls++;
+        return Failure is null ? Task.FromResult(Aging) : Task.FromException<BackendAging>(Failure);
+    }
+
     public Task<IReadOnlyList<BackendBalance>> GetVendorBalancesAsync(
         VendorBalancesRequest request, string userToken, string correlationId, CancellationToken cancellationToken)
     {

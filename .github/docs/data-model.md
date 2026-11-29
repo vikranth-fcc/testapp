@@ -8,13 +8,14 @@
 
 | Object | Type | Purpose |
 |---|---|---|
-| `FCC_FinanceAgentService` | Class and service | The two read-only operations |
+| `FCC_FinanceAgentService` | Class and service | The three read-only operations |
 | `FCC_FinanceAgentServiceGroup` | Service group | Publishes the service |
 | `FCC_FinanceAgentGuard` | Class | Input validation and legal-entity authorization |
 | `FCC_FinanceAgentSecurityTest` | SysTest class | Role-assignment, company-denial, and ranking tests; every test is rolled back |
 | `FCC_FinanceAgentOverdueInvoicesRequest` / `Response`, `FCC_FinanceAgentOverdueInvoice` | Data contracts | Overdue invoice input, output, and line |
 | `FCC_FinanceAgentVendorBalancesRequest` / `Response`, `FCC_FinanceAgentVendorBalance` | Data contracts | Balance input, output, and line |
-| `FCC_FinanceAgentInquire` | Security privilege | Invoke the two service operations |
+| `FCC_FinanceAgentVendorAgingRequest` / `Response`, `FCC_FinanceAgentAgingBucket` | Data contracts | Aging input, output, and bucket |
+| `FCC_FinanceAgentInquire` | Security privilege | Invoke the three service operations |
 | `FCC_FinanceAgentInquireDuty` | Security duty | Holds the privilege |
 | `FCC_FinanceAgentReader` | Security role | Assigned to agent users per legal entity |
 
@@ -74,6 +75,10 @@ D365 stores vendor invoices as **negative** amounts, because they are credits to
 | `invoiceCount` | Count of open invoice lines |
 | `rank` | 1 = highest `outstandingAmount`, ties ordered by `vendorAccount` (ordinal, ignoring case). Each vendor appears once, even when filters repeat it. X++ selects the top vendors; the API orders them by the same rule and numbers them |
 
+### 3.3 `summarizeVendorAging`
+
+Open invoice lines (same filters as balances) grouped by `VendTransOpen.DueDate` in one statement, then placed in buckets by `asOfDate - DueDate`. Output definition: [capability status](agents/finance-agent-capabilities.md#open-vendor-invoice-aging).
+
 ## 4. Gaps and decisions
 
 Decided 2026-11-26 by the solution owner:
@@ -105,3 +110,4 @@ Decided 2026-11-26 by the solution owner:
 | 2026-11-26 | Added ranking and source context fields to the service contracts. |
 | 2026-11-29 | Made `top` required in the service, removed the vendor cap, and added the test class. |
 | 2026-11-26 | Noted that each vendor appears once. |
+| 2026-11-26 | Added the aging objects and mapping, and input rules. |
