@@ -66,7 +66,9 @@ public sealed class ContinuationToken(PagingOptions options)
 
         var buffer = new byte[MaxLength];
 
-        if (Convert.TryFromBase64String(request.ContinuationToken, buffer, out var length))
+        // Only the exact text that was issued: no added white space or alternative padding bits.
+        if (Convert.TryFromBase64String(request.ContinuationToken, buffer, out var length)
+            && Convert.ToBase64String(buffer, 0, length) == request.ContinuationToken)
         {
             var parts = Encoding.UTF8.GetString(buffer, 0, length).Split('|');
 

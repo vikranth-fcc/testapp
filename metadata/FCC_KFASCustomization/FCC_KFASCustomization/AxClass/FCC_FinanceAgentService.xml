@@ -29,7 +29,8 @@ public final class FCC_FinanceAgentService
         response.parmRetrievedAtUtc(DateTimeUtil::toStr(DateTimeUtil::utcNow()) + 'Z');
         str             companyId     = _request.parmDataAreaId();
         str             currencyCode  = _request.parmCurrencyCode();
-        VendAccount     vendorFilter  = _request.parmVendorAccount();
+        str             vendorInput   = _request.parmVendorAccount();
+        VendAccount     vendorFilter  = vendorInput;
         real            minimumAmount = _request.parmMinimumOutstandingAmount();
         int             pageSize      = _request.parmPageSize();
         RecId           afterRecId    = _request.parmAfterRecId();
@@ -53,7 +54,7 @@ public final class FCC_FinanceAgentService
             || asOfDate == dateNull()
             || minimumAmount <= 0
             || pageSize < 1 || pageSize > MaxPageSize
-            || strLen(_request.parmVendorAccount()) > 40
+            || !FCC_FinanceAgentGuard::isVendorAccountInput(vendorInput)
             || afterRecId < 0)
         {
             response.parmErrorCode('INVALID_PARAMETER');
@@ -65,6 +66,14 @@ public final class FCC_FinanceAgentService
         {
             response.parmErrorCode('AUTHORIZATION_DENIED');
             response.parmErrorMessage('The requested company or data is not available to this user.');
+            return response;
+        }
+
+        // No vendor can have a longer account, and the shortened filter must not be queried.
+        if (!FCC_FinanceAgentGuard::fitsVendorAccount(vendorInput))
+        {
+            response.parmItems(items);
+            response.parmIsComplete(true);
             return response;
         }
 
@@ -128,7 +137,8 @@ public final class FCC_FinanceAgentService
         Array           ranked        = new Array(Types::Class);
         int             rankedCount;
         List            filters       = new List(Types::String);
-        Set             seen          = new Set(Types::String);
+        Set             returned      = new Set(Types::String);
+        boolean         restricted    = requested && requested.elements() > 0;
         Map             vendorNames   = new Map(Types::String, Types::String);
         List            items         = new List(Types::Class);
         VendTransOpen   vendTransOpen;
@@ -161,22 +171,23 @@ public final class FCC_FinanceAgentService
                 str account = requestedEnumerator.current();
 
                 // An empty value would otherwise widen the query to every vendor.
-                if (!account || strLen(account) > 40)
+                if (!account || !FCC_FinanceAgentGuard::isVendorAccountInput(account))
                 {
                     response.parmErrorCode('INVALID_PARAMETER');
                     response.parmErrorMessage('One or more request values are invalid.');
                     return response;
                 }
 
-                if (!seen.in(strUpr(account)))
+                // A longer value matches no vendor. Querying it shortened would match another one.
+                if (FCC_FinanceAgentGuard::fitsVendorAccount(account))
                 {
-                    seen.add(strUpr(account));
                     filters.addEnd(account);
                 }
             }
         }
 
-        if (!filters.elements())
+        // Only an unrestricted request queries every vendor.
+        if (!restricted)
         {
             filters.addEnd('');
         }
@@ -205,6 +216,17 @@ public final class FCC_FinanceAgentService
                            && vendTrans.CurrencyCode == currencyCode
                            && vendTrans.Invoice      != ''
                 {
+                    // Repeated filters, or spellings the database treats as equal, count once.
+                    if (restricted)
+                    {
+                        if (returned.in(vendTransOpen.AccountNum))
+                        {
+                            continue;
+                        }
+
+                        returned.add(vendTransOpen.AccountNum);
+                    }
+
                     FCC_FinanceAgentVendorBalance item = new FCC_FinanceAgentVendorBalance();
 
                     item.parmVendorAccount(vendTransOpen.AccountNum);

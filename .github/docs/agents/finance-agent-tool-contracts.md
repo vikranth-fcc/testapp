@@ -13,6 +13,7 @@ All tools must:
 - Return a `correlationId`, `sourceSystem`, `dataAreaId`, `retrievedAtUtc`, and `isComplete` value.
 - Return only fields required by the tool contract.
 - Never accept arbitrary SQL, OData filters, table names, endpoints, or field names from the model.
+- Reject vendor account values that are blank or have leading or trailing spaces. A value longer than the D365 vendor account field matches no vendor; it is never shortened.
 - Return structured errors without credentials, tokens, payment details, or unnecessary personal data.
 
 ## `getOverdueVendorInvoices`
@@ -167,3 +168,4 @@ Supported error categories include:
 |---|---|
 | 2026-11-26 | Described implemented behavior for the two tools and fixed output schema composition. |
 | 2026-11-29 | Described signed continuation tokens and the D365-side vendor limit. |
+| 2026-11-26 | Added vendor account input rules. |

@@ -66,6 +66,48 @@ public class ContractTests
     }
 
     [Theory]
+    [InlineData("\"V-1\"", true)]
+    [InlineData("\"V 1\"", true)]
+    [InlineData("\"\"", false)]
+    [InlineData("\" \"", false)]
+    [InlineData("\"V-1 \"", false)]
+    [InlineData("\" V-1\"", false)]
+    public void Contract_and_parser_agree_on_vendor_account_lists(string account, bool valid)
+    {
+        var body = Sample.BalancesBody.Replace("\"top\":2", $"\"top\":2,\"vendorAccounts\":[{account}]");
+
+        Assert.Equal(valid, Matches("summarizeVendorBalances", "input", body));
+        Assert.Equal(valid, Parses(() => RequestParser.ParseVendorBalances(body)));
+    }
+
+    [Theory]
+    [InlineData("\"V-1\"", true)]
+    [InlineData("\"\"", true)] // treated as "no vendor filter"
+    [InlineData("null", true)]
+    [InlineData("\" \"", false)]
+    [InlineData("\"V-1 \"", false)]
+    public void Contract_and_parser_agree_on_the_single_vendor_filter(string account, bool valid)
+    {
+        var body = Sample.OverdueBody.Replace("\"pageSize\":100", $"\"pageSize\":100,\"vendorAccount\":{account}");
+
+        Assert.Equal(valid, Matches("getOverdueVendorInvoices", "input", body));
+        Assert.Equal(valid, Parses(() => RequestParser.ParseOverdueInvoices(body)));
+    }
+
+    private static bool Parses(Action parse)
+    {
+        try
+        {
+            parse();
+            return true;
+        }
+        catch (FinanceAgentException)
+        {
+            return false;
+        }
+    }
+
+    [Theory]
     [InlineData("getOverdueVendorInvoices", "/finance/vendor-invoices/overdue", "OverdueInvoicesRequest")]
     [InlineData("summarizeVendorBalances", "/finance/vendor-balances/summary", "VendorBalancesRequest")]
     public void Connector_matches_the_contract(string tool, string path, string definition)

@@ -49,7 +49,7 @@
             "asOfDate": { "$ref": "#/definitions/date" },
             "minimumOutstandingAmount": { "type": "number", "exclusiveMinimum": 0 },
             "currencyCode": { "$ref": "#/definitions/currency" },
-            "vendorAccount": { "type": ["string", "null"], "maxLength": 40 },
+            "vendorAccount": { "type": ["string", "null"], "maxLength": 40, "pattern": "^$|^\\S(.*\\S)?$" },
             "pageSize": { "type": "integer", "minimum": 1, "maximum": 100 },
             "continuationToken": { "type": ["string", "null"], "maxLength": 2048 }
           },
@@ -101,7 +101,7 @@
             "dataAreaId": { "$ref": "#/definitions/company" },
             "asOfDate": { "$ref": "#/definitions/date" },
             "currencyCode": { "$ref": "#/definitions/currency" },
-            "vendorAccounts": { "type": "array", "maxItems": 100, "items": { "type": "string", "minLength": 1, "maxLength": 40 } },
+            "vendorAccounts": { "type": "array", "maxItems": 100, "items": { "type": "string", "minLength": 1, "maxLength": 40, "pattern": "^\\S(.*\\S)?$" } },
             "top": { "type": "integer", "minimum": 1, "maximum": 100 }
           },
           "additionalProperties": false

@@ -80,7 +80,7 @@
             "asOfDate": { "type": "string", "x-ms-summary": "As-of date", "description": "Date context of the question, format yyyy-MM-dd. It does not filter balances." },
             "currencyCode": { "type": "string", "maxLength": 3, "x-ms-summary": "Currency", "description": "Three-letter upper-case transaction currency." },
             "top": { "type": "integer", "format": "int32", "minimum": 1, "maximum": 100, "default": 10, "x-ms-summary": "Number of vendors", "description": "How many vendors to return, 1 to 100." },
-            "vendorAccounts": { "type": "array", "maxItems": 100, "items": { "type": "string", "maxLength": 40 }, "x-ms-summary": "Vendor accounts", "description": "Optional list of vendor accounts." }
+            "vendorAccounts": { "type": "array", "maxItems": 100, "items": { "type": "string", "minLength": 1, "maxLength": 40 }, "x-ms-summary": "Vendor accounts", "description": "Optional list of vendor accounts." }
           }
         }
       }

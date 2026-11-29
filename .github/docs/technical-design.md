@@ -64,7 +64,7 @@ D365 calls go to `POST /api/services/FCC_FinanceAgentServiceGroup/FCC_FinanceAge
 3. **Exchange the token** (`OnBehalfOfTokenProvider`) for a D365 token for the same user.
 4. **Authorize the company** (X++ `FCC_FinanceAgentGuard`): the user needs the `FCC_FinanceAgentReader` or System administrator role, assigned directly, with no company restriction or one that includes `dataAreaId`. Otherwise `AUTHORIZATION_DENIED`, also when the company does not exist.
 5. **Query** (X++ `FCC_FinanceAgentService`): fixed queries on `VendTransOpen` and `VendTrans`. The service repeats input validation because it can be called directly.
-6. **Check and map** (`FinanceAgentOperations`): rows that break the requested filters, or more vendors than `top`, fail the request instead of being dropped. The API sends `top` to D365 and numbers the returned vendors.
+6. **Check and map** (`FinanceAgentOperations`): the request fails with `D365_VALIDATION_FAILED`, and nothing is dropped or defaulted, when a reply lacks `errorCode`, a row field, or (for invoices) `nextRecId`; contains an empty row; breaks the requested filters, including the vendor filter; repeats a vendor; or returns more vendors than `top`. The API sends `top` to D365 and numbers the returned vendors.
 7. **Page:** `continuationToken` holds the last record position and a fingerprint of the filters, signed with HMAC-SHA256 (see below). `isComplete=false` when more rows exist.
 8. **Respond** with `correlationId`, `sourceSystem`, `dataAreaId`, and `retrievedAtUtc`. A safe `x-correlation-id` header from the caller is reused.
 9. **Audit:** one `FinanceAgentAudit` log entry with correlation ID, user object ID, operation, company, outcome, result count, and duration. Tokens, amounts, vendor data, and bodies are not logged.
@@ -73,11 +73,15 @@ D365 calls go to `POST /api/services/FCC_FinanceAgentServiceGroup/FCC_FinanceAge
 
 Tokens **are meant to be tamper-proof**. Every page is authenticated and authorized again, so a token grants no access, but a changed position would silently skip invoices while the last page still reports `isComplete=true`, giving wrong totals.
 
-- Format (opaque to callers): base64 of `2|position|filter fingerprint|HMAC`.
+- Format (opaque to callers): base64 of `2|position|filter fingerprint|HMAC`. Only the exact issued text is accepted.
 - Rejected with `INVALID_PARAMETER`: a wrong or missing signature, another key, other filters, or the earlier unsigned format.
 - Key: `Paging__SigningKey`, at least 32 random bytes, shared by all instances, from Key Vault. The app does not start without it.
 - Rotation: move the old value to `Paging__PreviousSigningKey` (read only), set the new key, and remove the old one once open conversations have finished.
 - Not covered: tokens have no expiry and are not bound to a user. The direct connector has no token; its `afterRecId` is unsigned.
+
+#### Values longer than D365 fields
+
+X++ cuts a string short when it is assigned to a typed field. The contract allows 40-character vendor accounts and 5-character company IDs, both longer than the standard fields. `FCC_FinanceAgentGuard` detects this: an over-long vendor account returns no rows, and an over-long company is denied. Without the check, another vendor's or company's data could be returned.
 
 #### Vendor ranking cost
 
@@ -151,3 +155,4 @@ A missing delegated scope returns 403. D365 HTTP 500 and unusable D365 responses
 | 2026-11-26 | Added the direct connector variant. |
 | 2026-11-29 | Updated component status after development testing. |
 | 2026-11-29 | Documented signed continuation tokens and bounded vendor ranking. |
+| 2026-11-26 | Documented strict reply validation and over-long value handling. |

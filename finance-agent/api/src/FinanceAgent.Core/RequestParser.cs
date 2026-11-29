@@ -54,9 +54,10 @@ public static partial class RequestParser
             throw FinanceAgentException.InvalidParameter("pageSize must be between 1 and 100.");
         }
 
-        if (body.VendorAccount?.Length > MaxVendorAccountLength)
+        if (!string.IsNullOrEmpty(body.VendorAccount) && !IsVendorAccount(body.VendorAccount))
         {
-            throw FinanceAgentException.InvalidParameter("vendorAccount is too long.");
+            throw FinanceAgentException.InvalidParameter(
+                "vendorAccount must be at most 40 characters without leading or trailing spaces.");
         }
 
         if (body.ContinuationToken?.Length > ContinuationToken.MaxLength)
@@ -89,14 +90,19 @@ public static partial class RequestParser
 
         var accounts = body.VendorAccounts ?? [];
 
-        if (accounts.Count > 100
-            || accounts.Any(a => string.IsNullOrEmpty(a) || a.Length > MaxVendorAccountLength))
+        if (accounts.Count > 100 || accounts.Any(a => string.IsNullOrEmpty(a) || !IsVendorAccount(a)))
         {
             throw FinanceAgentException.InvalidParameter("vendorAccounts must hold at most 100 non-empty account numbers.");
         }
 
         return new VendorBalancesRequest(company, asOfDate, currency, accounts.Select(a => a!).ToArray(), body.Top.Value);
     }
+
+    /// <summary>
+    /// D365 ignores trailing spaces when comparing, and a blank value could widen a query.
+    /// </summary>
+    private static bool IsVendorAccount(string value) =>
+        value.Length <= MaxVendorAccountLength && value.Trim().Length == value.Length;
 
     private static T Deserialize<T>(string json) where T : class
     {

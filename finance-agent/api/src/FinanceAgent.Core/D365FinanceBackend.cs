@@ -22,13 +22,15 @@ public sealed class D365FinanceBackend(HttpClient http, D365Options options, IDo
     private const string ServicePath = "api/services/FCC_FinanceAgentServiceGroup/FCC_FinanceAgentService/";
     private const int MaxAttempts = 2;
 
-    private static readonly JsonSerializerOptions ResponseOptions = new(JsonSerializerDefaults.Web);
+    // A field D365 leaves out must fail the call instead of becoming zero or empty.
+    private static readonly JsonSerializerOptions ResponseOptions =
+        new(JsonSerializerDefaults.Web) { RespectRequiredConstructorParameters = true };
 
     private sealed class ServiceResponse<T>
     {
         public string? ErrorCode { get; set; }
         public List<T>? Items { get; set; }
-        public long NextRecId { get; set; }
+        public long? NextRecId { get; set; }
     }
 
     public async Task<BackendInvoicePage> GetOverdueInvoicesAsync(
@@ -49,7 +51,9 @@ public sealed class D365FinanceBackend(HttpClient http, D365Options options, IDo
         };
 
         var response = await CallAsync<BackendInvoice>("getOverdueVendorInvoices", body, userToken, correlationId, cancellationToken);
-        return new BackendInvoicePage(response.Items!, response.NextRecId);
+        // Without it, a partial result would look complete.
+        return new BackendInvoicePage(
+            response.Items!, response.NextRecId ?? throw FinanceAgentException.D365ValidationFailed());
     }
 
     public async Task<IReadOnlyList<BackendBalance>> GetVendorBalancesAsync(
@@ -119,8 +123,10 @@ public sealed class D365FinanceBackend(HttpClient http, D365Options options, IDo
                 throw FromServiceCode(result.ErrorCode);
             }
 
-            // A missing list is never treated as "no results".
-            return result.Items is null ? throw FinanceAgentException.D365ValidationFailed() : result;
+            // A missing error code or list, or an empty row, is never treated as "no results".
+            return result.ErrorCode is null || result.Items is null || result.Items.Any(i => i is null)
+                ? throw FinanceAgentException.D365ValidationFailed()
+                : result;
         }
         catch (OperationCanceledException e) when (!cancellationToken.IsCancellationRequested)
         {
