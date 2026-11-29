@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxWorkflowTemplate xmlns:i="http://www.w3.org/2001/XMLSchema-instance" xmlns="Microsoft.Dynamics.AX.Metadata.V2">
+	<Name>FCC_VendReqWFType</Name>
+	<CancelMenuItem>FCC_VendReqWFTypeCancelMenuItem</CancelMenuItem>
+	<CanceledEventHandler>FCC_VendReqWFTypeEventHandler</CanceledEventHandler>
+	<Category>FCC_VendReqWFCategory</Category>
+	<CompletedEventHandler>FCC_VendReqWFTypeEventHandler</CompletedEventHandler>
+	<Document>FCC_VendReqWFTypeDocument</Document>
+	<DocumentMenuItem>FCC_VendRequest</DocumentMenuItem>
+	<HelpText>Vendor request workflow type element'</HelpText>
+	<Label>Vendor request workflow type</Label>
+	<StartedEventHandler>FCC_VendReqWFTypeEventHandler</StartedEventHandler>
+	<SubmitToWorkflowMenuItem>FCC_VendReqWFTypeSubmitMenuItem</SubmitToWorkflowMenuItem>
+	<LineItemWorkflows />
+	<SupportedElements>
+		<AxWorkflowElementReference xmlns="">
+			<Name>FCC_VendReqWFApproval</Name>
+			<ElementName>FCC_VendReqWFApproval</ElementName>
+		</AxWorkflowElementReference>
+	</SupportedElements>
+</AxWorkflowTemplate>

@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_VendRequestDetailsService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_VendRequestDetailsService
+{
+    FCC_VendRequestDetailsResponse  response;
+    FCC_VendRequest     vendRequest;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>getVendRequestDetails</Name>
+				<Source><![CDATA[
+    public FCC_VendRequestDetailsResponse getVendRequestDetails(FCC_VendRequestDetailsContract contract)
+    {
+        changecompany(contract.parmCompanyId())
+        {
+            select vendRequest
+                where vendRequest.EmailId == contract.parmEmailId();
+            if (vendRequest.RecId)
+            {
+                response = new FCC_VendRequestDetailsResponse();
+
+                response.parmCompanyName(vendRequest.CompanyName);
+                response.parmCurrency(vendRequest.Currency);
+                response.parmContactName(vendRequest.ContactName);
+                response.parmVendReqId(vendRequest.VendReqId);
+                response.parmBankIban(vendRequest.BankIBAN);
+                response.parmBankAcName(vendRequest.BankACName);
+                response.parmBankAccount(vendRequest.BankAccount);
+                response.parmBankAccountID(vendRequest.BankAccountID);
+                response.parmMainContactWorker(vendRequest.MainContactWorker);
+                response.parmContactPersonName(vendRequest.ContactPersonName);
+                response.parmSelectYourPrimaryServiceCategory(vendRequest.SelectYourPrimaryServiceCategory);
+                response.parmCompanyRegistrationId(vendRequest.CompanyRegistrationId);
+                response.parmCountryOfRegistration(vendRequest.countryOfRegistration);
+                response.parmEmailId(vendRequest.EmailId);
+                response.parmMobileNumber(vendRequest.MobileNumber);
+                response.parmTaxNumber(vendRequest.TaxNumber);
+                response.parmSwiftNo(vendRequest.SWIFTNo);
+                response.parmPassword(vendRequest.Password);
+                response.parmUserComment(vendRequest.UserComment);
+                response.parmManagerComment(vendRequest.ManagerComment);
+                response.parmStatus(enum2Str(vendRequest.Status));
+                response.parmVendId(vendRequest.VendId);
+            }
+        }
+        return response;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

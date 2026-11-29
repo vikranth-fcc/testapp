@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_PurchaseRequisitionService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_PurchaseRequisitionService
+{    
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>readPurchaseRequisition</Name>
+				<Source><![CDATA[
+    public FCC_PurchaseRequisitionResult readPurchaseRequisition(FCC_PurchaseRequisitionRequestContract   contract)
+    {
+        FCC_PurchaseRequisitionResponse    purchaseRequisitionResponse;
+        FCC_PurchaseRequisitionResult      purchaseRequisitionResult;
+        List                               purchaseRequisitionList = new List(Types::Class);   
+        PurchRFQTable                      purchRFQTable;
+        Query                              query;
+        QueryBuildDataSource               qbdspurchRFQTable;
+        QueryRun                           queryRun;
+ 
+        changeCompany(contract.parmCompanyId())
+        {
+            purchaseRequisitionResult = new FCC_PurchaseRequisitionResult();
+            query = new Query();
+            qbdspurchRFQTable = query.addDataSource(tableNum(purchRFQTable));
+            queryRun = new QueryRun(query);
+ 
+            while(queryRun.next())
+            {
+                purchRFQTable        = queryRun.get(tableNum(purchRFQTable));
+                purchaseRequisitionResponse = new FCC_PurchaseRequisitionResponse();
+                
+                purchaseRequisitionResponse.parmPurchaseRequisitionId(purchRFQTable.RFQId);
+                purchaseRequisitionResponse.parmName(purchRFQTable.Name);
+                purchaseRequisitionList.addEnd(purchaseRequisitionResponse);               
+            }
+            purchaseRequisitionResult.parmPurchaseRequisitionList(purchaseRequisitionList);
+        }
+        return purchaseRequisitionResult;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

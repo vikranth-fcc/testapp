@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_PurchRFQVendQuestionAnswerManager_Eventhandler</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_PurchRFQVendQuestionAnswerManager_Eventhandler
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>SendAnswers_OnClicked</Name>
+				<Source><![CDATA[
+    /// <summary>
+    ///
+    /// </summary>
+    /// <param name="sender"></param>
+    /// <param name="e"></param>
+    [FormControlEventHandler(formControlStr(PurchRFQVendQuestionAnswer, SendAnswers), FormControlEventType::Clicked)]
+    public static void SendAnswers_OnClicked(FormControl sender, FormControlEventArgs e)
+    {
+        PurchRFQTable  purchRFQTable;        
+       
+        FormRun formRun = sender.formRun();
+        FormDataSource formDataSource =  formRun.dataSource(formDataSourceStr(PurchRFQVendQuestionAnswer,PurchRFQVendPostedQuestionAnswer ));
+        PurchRFQVendPostedQuestionAnswer questionAnswer = formDataSource.cursor();
+
+        select purchRFQTable
+            where purchRFQTable.RFQId == questionAnswer.RFQId;
+
+        if(questionAnswer.CustomerAnswer != "")
+        {
+            FCC_PurchRFQVendQuestionAnswerManager_Eventhandler::sendVendorAnswerEmail(purchRFQTable);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sendVendorAnswerEmail</Name>
+				<Source><![CDATA[
+    public static void sendVendorAnswerEmail(PurchRFQTable _rfqTable)
+    {
+        SysMailerMessageBuilder       messageBuilder;
+        VendTable                     vendTable;
+        LogisticsElectronicAddress    electronicAddress;
+        str                           subject;
+        str                           body;
+        str                           toEmail;
+
+        vendTable = VendTable::find(_rfqTable.VendAccount);
+
+        if (!vendTable.RecId)
+        {
+            warning(strFmt("Vendor %1 was not found.", _rfqTable.VendAccount));
+            return;
+        }
+
+        electronicAddress = DirParty::primaryElectronicAddress(vendTable.Party, LogisticsElectronicAddressMethodType::Email);
+
+        if (!electronicAddress.RecId)
+        {
+            warning(strFmt("No primary email address is configured for vendor %1.",  vendTable.AccountNum));
+            return;
+        }
+
+        toEmail = electronicAddress.Locator;
+
+        subject = strFmt("Answer received from Procurement Team - RFQ %1", _rfqTable.RFQId);
+      
+        body = strFmt(
+                    "Dear Vendor,<br><br>" +
+                    "An answer has been sent by the Procurement Team " +
+                    "for the following RFQ.<br><br>" +
+                    "<b>RFQ Number:</b> %1<br><br>" +
+                    "Please log in to the Vendor Portal to view the answer.<br><br>" ,
+                    _rfqTable.RFQId);
+       
+        messageBuilder = new SysMailerMessageBuilder();
+
+        messageBuilder.setSubject(subject);
+        messageBuilder.setBody(body);
+        messageBuilder.addTo(toEmail);
+       
+        SysMailerFactory::sendNonInteractive(messageBuilder.getMessage());
+       
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

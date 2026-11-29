@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RfqOverviewService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_RfqOverviewService
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>getRfqOverview</Name>
+				<Source><![CDATA[
+    public FCC_RfqOverviewResponseContract getRfqOverview(FCC_RfqOverviewRequestContract _request)
+    {
+        FCC_RfqOverviewResponseContract response;
+        PurchRFQTable                   purchRFQTable;
+        PurchRFQLine                    purchRFQLine;
+        PurchRFQCaseLine                purchRFQCaseLine;
+        PurchRFQCaseTable               purchRFQCaseTable;
+        EcoResCategory                  ecoResCategory;
+        HcmWorker                       hcmWorker;
+        AmountCur                       estimatedBudget;
+
+        response = new FCC_RfqOverviewResponseContract();
+
+        changeCompany(_request.parmCompanyId())
+        {       
+            select firstOnly purchRFQTable
+                 where purchRFQTable.RFQId == _request.parmRFQId();
+
+            response.parmRFQId(purchRFQTable.RFQId);
+
+            select firstOnly purchRFQLine
+                where purchRFQLine.RFQId == purchRFQTable.RFQId;
+
+            if (purchRFQLine.CategoryId)
+            {
+                select firstOnly ecoResCategory
+                    where ecoResCategory.RecId == purchRFQLine.CategoryId;
+
+                if (ecoResCategory.RecId)
+                {
+                    response.parmCategory(ecoResCategory.Name);
+                }
+            }
+
+            response.parmIssueDate(DateTimeUtil::date(purchRFQTable.CreatedDateTime));
+            response.parmSubmissionDeadline(purchRFQTable.ExpiryDateTime);
+            response.parmTitle(purchRFQTable.Name);
+
+            select sum(LineAmount) from purchRFQCaseLine
+            where purchRFQCaseLine.RFQCaseId ==  purchRFQTable.RFQCaseId;
+
+            estimatedBudget = purchRFQCaseLine.LineAmount;
+
+            response.parmEstimatedBudget(num2str(estimatedBudget, 0, 2, 1, 0));
+            response.parmIssuingDepartment("Procurement");
+
+            select firstOnly purchRFQCaseTable
+                where purchRFQCaseTable.RFQCaseId ==  purchRFQTable.RFQCaseId;
+
+            if (purchRFQCaseTable.RecId)
+            {
+                response.parmDescription(purchRFQCaseTable.FCC_Description);
+                response.parmScope(purchRFQCaseTable.FCC_Scope);
+
+                if (purchRFQCaseTable.Requester)
+                {
+                    select firstOnly hcmWorker
+                        where hcmWorker.RecId == purchRFQCaseTable.Requester;
+
+                    if (hcmWorker.RecId)
+                    {
+                        response.parmContactPerson(hcmWorker.name());
+                    }
+                }
+            }
+        }
+        return response;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

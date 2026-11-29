@@ -1,0 +1,228 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RfqDetailsService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_RfqDetailsService
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>getRfqDetails</Name>
+				<Source><![CDATA[
+    public FCC_RfqDetailsResponseContract getRfqDetails( FCC_RfqDetailsRequestContract _request)
+    {
+        FCC_RfqDetailsResponseContract       response;
+        FCC_RfqDetailsLineResponseContract   lineResponse;
+        PurchRFQTable                        purchRFQTable;
+        PurchRFQLine                         purchRFQLine;
+        PurchRFQCaseLine                     purchRFQCaseLine;
+        InventDim                            inventDim;
+        EcoResProductTranslation             productTranslation;
+        EcoResCategory                       ecoResCategory;
+        PurchRFQReplyLine                    purchRFQReplyLine;       
+        date                                 expirationDate;
+        int                                  remainingDays;
+        List                                 lines;
+
+        changecompany(_request.parmCompanyId())
+        {
+            response = new FCC_RfqDetailsResponseContract();
+            lines    = new List(Types::Class);
+
+            select firstOnly purchRFQTable where purchRFQTable.RFQId == _request.parmRFQId();
+            if (!purchRFQTable.RecId)
+                throw error(strFmt( "RFQ %1 was not found.", _request.parmRFQId()));
+
+            while select purchRFQLine
+                where purchRFQLine.RFQId == purchRFQTable.RFQId
+            {
+                lineResponse = new FCC_RfqDetailsLineResponseContract();
+                lineResponse.parmLineRecId(purchRFQLine.RecId);
+                lineResponse.parmLineType(enum2Str(purchRFQLine.LineType));
+                lineResponse.parmLineNumber(purchRFQLine.LineNum);
+                lineResponse.parmItemNumber(purchRFQLine.ItemId);
+                lineResponse.parmProductName(purchRFQLine.ItemName);
+                purchRFQReplyLine = purchRFQReplyLine::findRFQLine(purchRFQLine.RecId);
+                lineResponse.parmRequestedReceiptDate(purchRFQLine.DeliveryDate);
+                select firstonly ecoResCategory where ecoResCategory.RecId == purchRFQLine.CategoryId;
+                if (ecoResCategory.RecId)
+                    lineResponse.parmProcurementCategory(ecoResCategory.Name);
+                lineResponse.parmExpirationDate(DateTimeUtil::date(purchRFQLine.ExpiryDateTime));
+                expirationDate = DateTimeUtil::date(purchRFQLine.ExpiryDateTime);
+
+                if (expirationDate)
+                {
+                    remainingDays = expirationDate - today();
+                    if (remainingDays < 0)
+                        remainingDays = 0;
+                }
+                else
+                    remainingDays = 0;
+
+                lineResponse.parmRemainingDays(remainingDays);
+                select purchRFQCaseLine where purchRFQCaseLine.RecId == purchRFQLine.RFQCaseLineRefRecId;
+
+                //if (purchRFQReplyLine.PurchPrice)
+                    lineResponse.parmUnitPrice(purchRFQReplyLine.PurchPrice);
+                //else
+                //    lineResponse.parmUnitPrice(purchRFQCaseLine.PurchPrice);
+                //if (purchRFQReplyLine.LineAmount)
+                    lineResponse.parmNetAmount(purchRFQReplyLine.LineAmount);
+                //else
+                //    lineResponse.parmNetAmount(purchRFQCaseLine.LineAmount);
+              
+                lineResponse.parmQuantity(purchRFQCaseLine.PurchQty);
+                lineResponse.parmOldUnitPrice(purchRFQCaseLine.PurchPrice);
+                lineResponse.parmOldNetAmount(purchRFQCaseLine.LineAmount);
+                
+                lineResponse.parmIssuingDepartment("Procurement");
+          
+                lines.addEnd(lineResponse);
+            }
+            response.parmRFQId(purchRFQTable.RFQId);
+            response.parmTitle(purchRFQTable.Name);
+            response.parmLines(lines);
+        }
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>updateRfqDetails</Name>
+				<Source><![CDATA[
+    [
+        SysEntryPointAttribute(true), AifCollectionTypeAttribute('_request', Types::Class, classStr(FCC_RfqDetailsUpdateLineContract))
+    ]
+    public FCC_RfqDetailsUpdateResponseContract updateRfqDetails(str  rfqId,List _request, FCC_RfqAttachmentContract  fileContract)
+    {
+        FCC_RfqDetailsUpdateResponseContract response;
+        PurchRFQTable                        purchRFQTable, rfqTable;
+        PurchRFQLine                         purchRFQLine;
+        PurchRFQReplyTable                   purchRFQReplyTable;
+        PurchRFQReplyLine                    purchRFQReplyLine;
+        ListIterator                         iterator;
+        FCC_RfqDetailsUpdateLineContract     lineContract;
+
+        Newtonsoft.Json.Linq.JObject objectJSON;
+
+        changecompany(fileContract.parmCompanyId())
+        {
+            try
+            {
+                ttsbegin;
+                purchRFQTable = PurchRFQTable::find(rfqId);
+                if (purchRFQTable.IsBidInProgress == NoYes::No)
+                {
+                    select forupdate rfqTable 
+                        where rfqTable.RFQId == purchRFQTable.RFQId;
+                    rfqTable.IsBidInProgress = NoYes::Yes;
+                    ttsbegin;
+                    rfqTable.update();
+                    ttscommit;
+                }
+                iterator = new ListIterator(_request);
+                while (iterator.more())
+                {
+                    lineContract = iterator.value();
+                    if (lineContract.parmUnitPrice() < 0)
+                        throw error( strFmt( "Unit price cannot be negative for line %1.", lineContract.parmLineRecId()));
+                    select firstOnly purchRFQLine
+                        where purchRFQLine.RecId == lineContract.parmLineRecId()
+                        && purchRFQLine.RFQId ==purchRFQTable.RFQId;
+                    if (!purchRFQLine.RecId)
+                        throw error( strFmt( "RFQ line %1 was not found for RFQ %2.",  lineContract.parmLineRecId(),  rfqId));
+                    select firstOnly forUpdate purchRFQReplyLine
+                        where purchRFQReplyLine.RFQLineRecId == purchRFQLine.RecId;
+                    if (!purchRFQReplyLine.RecId)
+                        throw error( strFmt( "RFQ reply line was not found for RFQ line %1.", lineContract.parmLineRecId()));
+                    purchRFQReplyLine.PurchQty =lineContract.parmPurchQty();
+                    purchRFQReplyLine.PurchPrice =lineContract.parmUnitPrice();
+                    purchRFQReplyLine.modifiedField(fieldNum(purchRFQReplyLine, PurchPrice));
+                    if (lineContract.parmComment())
+                        purchRFQReplyLine.Comment = lineContract.parmComment();
+
+                    purchRFQReplyLine.update();
+                    iterator.next();
+                }
+                purchRFQReplyTable = purchRFQReplyTable::find(purchRFQTable.RFQId);
+                if(fileContract.parmAttachFileList() != null )
+                    this.attachfile(fileContract , purchRFQReplyTable , fileContract.parmCompanyId());
+                if (purchRFQTable)
+                    PurchRFQReplyEdit::sendRFQ(purchRFQTable.RFQId);
+                
+                 response = new FCC_RfqDetailsUpdateResponseContract();
+                 response.parmRFQId(purchRFQTable.RFQId);
+                 response.parmSuccess(true);
+                 response.parmMessage(strFmt("%1 RFQ line(s) updated successfully.",_request.elements()));
+                ttscommit;
+            }
+            catch(Exception::Error)
+            {
+                response = new FCC_RfqDetailsUpdateResponseContract();
+ 
+                response.parmMessage(infolog.text());
+                response.parmSuccess(false);
+                ttsabort;
+            }
+            catch(Exception::CLRError)
+            {
+                response = new FCC_RfqDetailsUpdateResponseContract();
+ 
+                response .parmMessage(infolog.text());
+                response .parmSuccess(false);
+                ttsabort;
+            }
+        }
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>attachfile</Name>
+				<Source><![CDATA[
+    public boolean attachfile(FCC_RfqAttachmentContract attachRefList,PurchRFQReplyTable _purchRFQReplyTable ,str   companyId)
+    {
+        FCC_AttachmentContract           attachContract;
+        str                              docuRefernce,filename,msg;
+        System.Byte[]                    data;
+        System.IO.Stream                 fileStream;
+        DocuRef                          docuRef;
+        boolean                          msgboolean = true;
+        Newtonsoft.Json.Linq.JObject     jObject;
+        ListIterator                     listItr = new ListIterator(attachRefList.parmAttachFileList());
+ 
+        while(listItr.more())
+        {
+            jObject = listItr.value();
+            try
+            {
+                attachContract= FormJsonSerializer::deserializeObject(classIdGet(attachContract),jObject.ToString());
+                filename     = attachContract.parmFileName();
+                docuRefernce = attachContract.parmAttachName();
+                data         =  System.Convert::FromBase64String(docuRefernce);
+                fileStream   = new System.IO.MemoryStream(data);
+
+                docuRef = DocumentManagement::attachFile(_purchRFQReplyTable.TableId,_purchRFQReplyTable.RecId,companyId,'File',fileStream,
+                                                         attachContract.parmFileName(),System.Web.MimeMapping::GetMimeMapping(filename),
+                                                         System.IO.Path::GetFileNameWithoutExtension(filename));
+            }
+            catch
+            {
+                msg = infolog.text(infologLine());
+                msgboolean = false;
+            }
+            listItr.next();
+        }
+        return msgboolean;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_VedorDetailsContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[DataContract]
+class FCC_VedorDetailsContract
+{
+    str companyId, vendId;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmCompanyId</Name>
+				<Source><![CDATA[
+    [DataMember('CompanyId')]
+    public str parmCompanyId(str _companyId = companyId)
+    {
+        companyId = _companyId;
+        return companyId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmVendAccount</Name>
+				<Source><![CDATA[
+    [DataMember('VendAccount')]
+    public str parmVendAccount(str _vendId = vendId)
+    {
+        vendId = _vendId;
+        return vendId;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

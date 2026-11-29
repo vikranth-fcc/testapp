@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RFQActivityResponse</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[DataContractAttribute]
+class FCC_RFQActivityResponse
+{
+    str     activity,rfqId;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmActivity</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('activity')]
+    public str parmActivity(str _activity = activity)
+    {
+        activity = _activity;
+        return activity;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRFQId</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('RFQId')]
+    public str parmRFQId(str _rfqId = rfqId)
+    {
+        rfqId = _rfqId;
+        return rfqId;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

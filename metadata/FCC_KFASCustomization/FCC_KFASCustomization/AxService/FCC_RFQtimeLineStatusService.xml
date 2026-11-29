@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxService xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RFQtimeLineStatusService</Name>
+	<Class>FCC_RFQtimeLineStatusService</Class>
+	<Description>RFQ timeLine status service</Description>
+	<ExternalName>FCC_RFQtimeLineStatusService</ExternalName>
+	<ServiceOperations>
+		<AxServiceOperation>
+			<Name>getStatus</Name>
+			<EnableIdempotence>Yes</EnableIdempotence>
+			<Method>getStatus</Method>
+		</AxServiceOperation>
+	</ServiceOperations>
+</AxService>

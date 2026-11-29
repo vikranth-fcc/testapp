@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RFQtimeLineStatusResponse</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[DataContract]
+class FCC_RFQtimeLineStatusResponse
+{
+    str     status;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmStatus</Name>
+				<Source><![CDATA[
+    [DataMember("status")]
+    public str parmStatus(str _status = status)
+    {
+        status = _status;
+        return status;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

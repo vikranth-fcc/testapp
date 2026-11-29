@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RfqDetailsResponseContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[DataContract]
+class FCC_RfqDetailsResponseContract
+{
+    str         rfqId,title;
+    List        lines;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmRFQId</Name>
+				<Source><![CDATA[
+    [DataMember("RFQId")]
+    public str parmRFQId(str _value = rfqId)
+    {
+        rfqId = _value;
+        return rfqId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmTitle</Name>
+				<Source><![CDATA[
+    [DataMember("Title")]
+    public str parmTitle(str _title = title)
+    {
+        title = _title;
+        return title;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmLines</Name>
+				<Source><![CDATA[
+    [DataMember("Lines"), AifCollectionTypeAttribute( "Lines", Types::Class,classStr(FCC_RfqDetailsLineResponseContract))]
+    public List parmLines(List _value = lines)
+    {
+        if (_value)
+        {
+            lines = _value;
+        }
+        return lines;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

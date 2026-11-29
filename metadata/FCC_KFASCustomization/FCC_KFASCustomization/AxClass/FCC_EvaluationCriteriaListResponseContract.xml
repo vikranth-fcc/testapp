@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_EvaluationCriteriaListResponseContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[DataContract]
+class FCC_EvaluationCriteriaListResponseContract
+{
+    List evaluationCriteria;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmEvaluationCriteria</Name>
+				<Source><![CDATA[
+    [
+        DataMember("EvaluationCriteria"), DataCollectionAttribute( Types::Class, classStr(FCC_EvaluationCriteriaResponseContract))
+    ]
+    public List parmEvaluationCriteria(List _evaluationCriteria = evaluationCriteria)
+    {
+        evaluationCriteria = _evaluationCriteria;
+        return evaluationCriteria;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

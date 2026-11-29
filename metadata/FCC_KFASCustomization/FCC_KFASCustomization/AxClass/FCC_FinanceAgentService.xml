@@ -1,0 +1,313 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinanceAgentService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Read-only vendor invoice inquiries for the Finance Agent. Nothing in this class writes data.
+/// </summary>
+/// <remarks>
+/// Amounts reflect what is open now (VendTransOpen). The as-of date only decides what is overdue.
+/// An open invoice is a posted vendor transaction with an invoice number and a negative (credit)
+/// open amount, so credit notes and payments are excluded.
+/// </remarks>
+public final class FCC_FinanceAgentService
+{
+    private const int MaxPageSize = 100;
+    private const int MaxVendorFilter = 100;
+    private const int MaxVendorGroups = 10000;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>getOverdueVendorInvoices</Name>
+				<Source><![CDATA[
+    public FCC_FinanceAgentOverdueInvoicesResponse getOverdueVendorInvoices(FCC_FinanceAgentOverdueInvoicesRequest _request)
+    {
+        FCC_FinanceAgentOverdueInvoicesResponse response = new FCC_FinanceAgentOverdueInvoicesResponse();
+        response.parmDataAreaId(_request.parmDataAreaId());
+        response.parmRetrievedAtUtc(DateTimeUtil::toStr(DateTimeUtil::utcNow()) + 'Z');
+        str             companyId     = _request.parmDataAreaId();
+        str             currencyCode  = _request.parmCurrencyCode();
+        VendAccount     vendorFilter  = _request.parmVendorAccount();
+        real            minimumAmount = _request.parmMinimumOutstandingAmount();
+        int             pageSize      = _request.parmPageSize();
+        RecId           afterRecId    = _request.parmAfterRecId();
+        TransDate       asOfDate      = FCC_FinanceAgentGuard::parseIsoDate(_request.parmAsOfDate());
+        VendTransOpen   vendTransOpen;
+        VendTrans       vendTrans;
+        Map             vendorNames   = new Map(Types::String, Types::String);
+        List            items         = new List(Types::Class);
+        int             itemCount;
+        RecId           lastRecId;
+
+        if (!companyId)
+        {
+            response.parmErrorCode('COMPANY_CONTEXT_REQUIRED');
+            response.parmErrorMessage('A legal entity is required.');
+            return response;
+        }
+
+        if (!FCC_FinanceAgentGuard::isCompanyId(companyId)
+            || !FCC_FinanceAgentGuard::isCurrencyCode(currencyCode)
+            || asOfDate == dateNull()
+            || minimumAmount <= 0
+            || pageSize < 1 || pageSize > MaxPageSize
+            || strLen(_request.parmVendorAccount()) > 40
+            || afterRecId < 0)
+        {
+            response.parmErrorCode('INVALID_PARAMETER');
+            response.parmErrorMessage('One or more request values are invalid.');
+            return response;
+        }
+
+        if (!FCC_FinanceAgentGuard::canReadCompany(companyId))
+        {
+            response.parmErrorCode('AUTHORIZATION_DENIED');
+            response.parmErrorMessage('The requested company or data is not available to this user.');
+            return response;
+        }
+
+        changecompany (companyId)
+        {
+            // Keyset paging on VendTransOpen.RecId; one extra row shows whether another page exists.
+            while select RecId, AmountCur, DueDate from vendTransOpen
+                order by RecId asc
+                where vendTransOpen.RecId     >  afterRecId
+                   && vendTransOpen.AmountCur <= -minimumAmount
+                   && vendTransOpen.DueDate   <  asOfDate
+                   && vendTransOpen.DueDate   != dateNull()
+                   && (!vendorFilter || vendTransOpen.AccountNum == vendorFilter)
+                join AccountNum, Invoice, TransDate, CurrencyCode from vendTrans
+                    where vendTrans.RecId        == vendTransOpen.RefRecId
+                       && vendTrans.CurrencyCode == currencyCode
+                       && vendTrans.Invoice      != ''
+            {
+                if (itemCount == pageSize)
+                {
+                    response.parmNextRecId(lastRecId);
+                    break;
+                }
+
+                FCC_FinanceAgentOverdueInvoice item = new FCC_FinanceAgentOverdueInvoice();
+
+                item.parmVendorAccount(vendTrans.AccountNum);
+                item.parmVendorName(this.vendorName(vendTrans.AccountNum, vendorNames));
+                item.parmInvoiceNumber(vendTrans.Invoice);
+                item.parmInvoiceDate(FCC_FinanceAgentGuard::toIsoDate(vendTrans.TransDate));
+                item.parmDueDate(FCC_FinanceAgentGuard::toIsoDate(vendTransOpen.DueDate));
+                item.parmCurrencyCode(vendTrans.CurrencyCode);
+                item.parmOutstandingAmount(-vendTransOpen.AmountCur);
+
+                items.addEnd(item);
+                itemCount++;
+                lastRecId = vendTransOpen.RecId;
+            }
+        }
+
+        response.parmItems(items);
+        response.parmIsComplete(response.parmNextRecId() == 0);
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>summarizeVendorBalances</Name>
+				<Source><![CDATA[
+    public FCC_FinanceAgentVendorBalancesResponse summarizeVendorBalances(FCC_FinanceAgentVendorBalancesRequest _request)
+    {
+        FCC_FinanceAgentVendorBalancesResponse response = new FCC_FinanceAgentVendorBalancesResponse();
+        response.parmDataAreaId(_request.parmDataAreaId());
+        response.parmRetrievedAtUtc(DateTimeUtil::toStr(DateTimeUtil::utcNow()) + 'Z');
+        str             companyId     = _request.parmDataAreaId();
+        str             currencyCode  = _request.parmCurrencyCode();
+        List            requested     = _request.parmVendorAccounts();
+        int             top           = _request.parmTop();
+        Array           ranked        = new Array(Types::Class);
+        int             rankedCount;
+        List            filters       = new List(Types::String);
+        Set             seen          = new Set(Types::String);
+        Map             vendorNames   = new Map(Types::String, Types::String);
+        List            items         = new List(Types::Class);
+        VendTransOpen   vendTransOpen;
+        VendTrans       vendTrans;
+
+        if (!companyId)
+        {
+            response.parmErrorCode('COMPANY_CONTEXT_REQUIRED');
+            response.parmErrorMessage('A legal entity is required.');
+            return response;
+        }
+
+        if (!FCC_FinanceAgentGuard::isCompanyId(companyId)
+            || !FCC_FinanceAgentGuard::isCurrencyCode(currencyCode)
+            || FCC_FinanceAgentGuard::parseIsoDate(_request.parmAsOfDate()) == dateNull()
+            || (requested && requested.elements() > MaxVendorFilter)
+            || top < 0 || top > MaxPageSize)
+        {
+            response.parmErrorCode('INVALID_PARAMETER');
+            response.parmErrorMessage('One or more request values are invalid.');
+            return response;
+        }
+
+        if (requested)
+        {
+            ListEnumerator requestedEnumerator = requested.getEnumerator();
+
+            while (requestedEnumerator.moveNext())
+            {
+                str account = requestedEnumerator.current();
+
+                // An empty value would otherwise widen the query to every vendor.
+                if (!account || strLen(account) > 40)
+                {
+                    response.parmErrorCode('INVALID_PARAMETER');
+                    response.parmErrorMessage('One or more request values are invalid.');
+                    return response;
+                }
+
+                if (!seen.in(strUpr(account)))
+                {
+                    seen.add(strUpr(account));
+                    filters.addEnd(account);
+                }
+            }
+        }
+
+        if (!filters.elements())
+        {
+            filters.addEnd('');
+        }
+
+        if (!FCC_FinanceAgentGuard::canReadCompany(companyId))
+        {
+            response.parmErrorCode('AUTHORIZATION_DENIED');
+            response.parmErrorMessage('The requested company or data is not available to this user.');
+            return response;
+        }
+
+        changecompany (companyId)
+        {
+            ListEnumerator filterEnumerator = filters.getEnumerator();
+
+            while (filterEnumerator.moveNext())
+            {
+                VendAccount vendorFilter = filterEnumerator.current();
+
+                while select sum(AmountCur), count(RecId) from vendTransOpen
+                    group by AccountNum
+                    where vendTransOpen.AmountCur < 0
+                       && (!vendorFilter || vendTransOpen.AccountNum == vendorFilter)
+                    exists join vendTrans
+                        where vendTrans.RecId        == vendTransOpen.RefRecId
+                           && vendTrans.CurrencyCode == currencyCode
+                           && vendTrans.Invoice      != ''
+                {
+                    if (!top && items.elements() == MaxVendorGroups)
+                    {
+                        response.parmErrorCode('RESULT_LIMIT_EXCEEDED');
+                        response.parmErrorMessage('Too many vendors match. Restrict the request to specific vendors.');
+                        return response;
+                    }
+
+                    FCC_FinanceAgentVendorBalance item = new FCC_FinanceAgentVendorBalance();
+
+                    item.parmVendorAccount(vendTransOpen.AccountNum);
+                    item.parmCurrencyCode(currencyCode);
+                    item.parmOutstandingAmount(-vendTransOpen.AmountCur);
+                    item.parmInvoiceCount(int642int(vendTransOpen.RecId));
+
+                    if (top)
+                    {
+                        rankedCount = this.insertRanked(ranked, rankedCount, top, item);
+                    }
+                    else
+                    {
+                        item.parmVendorName(this.vendorName(item.parmVendorAccount(), vendorNames));
+                        items.addEnd(item);
+                    }
+                }
+            }
+
+            // Names are read only for the vendors that are returned.
+            for (int rank = 1; rank <= rankedCount; rank++)
+            {
+                FCC_FinanceAgentVendorBalance rankedItem = ranked.value(rank);
+
+                rankedItem.parmRank(rank);
+                rankedItem.parmVendorName(this.vendorName(rankedItem.parmVendorAccount(), vendorNames));
+                items.addEnd(rankedItem);
+            }
+        }
+
+        response.parmItems(items);
+        response.parmIsComplete(true);
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>insertRanked</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Keeps the largest balances in order, ties by vendor account. Returns the new element count.
+    /// </summary>
+    private int insertRanked(Array _ranked, int _count, int _top, FCC_FinanceAgentVendorBalance _item)
+    {
+        int position = _count + 1;
+
+        while (position > 1)
+        {
+            FCC_FinanceAgentVendorBalance previous = _ranked.value(position - 1);
+
+            boolean ranksBefore = _item.parmOutstandingAmount() > previous.parmOutstandingAmount()
+                || (_item.parmOutstandingAmount() == previous.parmOutstandingAmount()
+                    && strUpr(_item.parmVendorAccount()) < strUpr(previous.parmVendorAccount()));
+
+            if (!ranksBefore)
+            {
+                break;
+            }
+
+            if (position <= _top)
+            {
+                _ranked.value(position, previous);
+            }
+
+            position--;
+        }
+
+        if (position > _top)
+        {
+            return _count;
+        }
+
+        _ranked.value(position, _item);
+
+        return _count < _top ? _count + 1 : _count;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>vendorName</Name>
+				<Source><![CDATA[
+    private str vendorName(VendAccount _vendAccount, Map _cache)
+    {
+        if (!_cache.exists(_vendAccount))
+        {
+            _cache.insert(_vendAccount, VendTable::find(_vendAccount).name());
+        }
+
+        return _cache.lookup(_vendAccount);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RfqBidSubmitResponseContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[DataContract]
+class FCC_RfqBidSubmitResponseContract
+{
+    str         fileName,filetype,file;
+    RecId       docRecid;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmFileName</Name>
+				<Source><![CDATA[
+    [DataMember("fileName")]
+    public str parmFileName(str _fileName = fileName)
+    {
+        fileName = _fileName;
+        return fileName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmFiletype</Name>
+				<Source><![CDATA[
+    [DataMember("filetype")]
+    public str parmFiletype(str _filetype = filetype)
+    {
+        filetype = _filetype;
+        return filetype;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmFile</Name>
+				<Source><![CDATA[
+    [DataMember("file")]
+    public str parmFile(str _file = file)
+    {
+        file = _file;
+        return file;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDocRecid</Name>
+				<Source><![CDATA[
+    [DataMember("docRecid")]
+    public recid parmDocRecid(recid _docRecid = docRecid)
+    {
+        docRecid = _docRecid;
+        return docRecid;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

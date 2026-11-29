@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_VendReqWFTypeDocument</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The FCC_VendReqWFTypeDocument workflow document class.
+/// </summary>
+class FCC_VendReqWFTypeDocument extends WorkflowDocument
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>getQueryName</Name>
+				<Source><![CDATA[
+    /// <summary>
+	/// Returns query name for the workflow document.
+	/// </summary>
+	/// <returns>
+	/// Name of the query <c>FCC_VendReqQuery</c>.
+	/// </returns>
+	public queryName getQueryName()
+	{
+		return querystr(FCC_VendReqQuery);
+	}
+
+    //Display str auditType(FCC_VendRequest _table)
+    //{
+    //    return _table.Manager;
+    //}
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

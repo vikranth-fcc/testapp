@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RfqSubmitQuotationService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_RfqSubmitQuotationService
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>submitQuotation</Name>
+				<Source><![CDATA[
+    public FCC_RfqSubmitQuotationResponseContract submitQuotation(FCC_RfqSubmitQuotationRequestContract _request)
+    {
+        FCC_RfqSubmitQuotationResponseContract response;
+
+        PurchRFQTable       purchRFQTable;
+        PurchRFQLine        purchRFQLine;
+        PurchRFQReplyTable  purchRFQReplyTable;
+        PurchRFQReplyLine   purchRFQReplyLine;
+        VendTable           vendTable;
+        AmountCur           quotedAmount;
+        int                 deliveryTimeline;
+
+        response = new FCC_RfqSubmitQuotationResponseContract();
+
+        changeCompany(_request.parmCompanyId())
+        {
+
+            if (_request.parmQuotedAmount() <= 0)
+            {
+                throw error("Quoted amount must be greater than zero.");
+            }
+
+            if (_request.parmDeliveryTimeline() < 0)
+            {
+                throw error("Delivery timeline cannot be negative.");
+            }
+
+            select firstOnly purchRFQTable
+                where purchRFQTable.RFQId ==_request.parmRFQId();
+       
+            select firstOnly vendTable
+                where vendTable.AccountNum == _request.parmVendorAccount();
+
+            select firstOnly purchRFQReplyTable
+                where purchRFQReplyTable.RFQId == purchRFQTable.RFQId;
+
+            if (!purchRFQReplyTable.RecId)
+            {
+                throw error(strFmt( "Vendor %1 is not associated with RFQ %2.", vendTable.AccountNum, purchRFQTable.RFQId));
+            }
+            quotedAmount      = _request.parmQuotedAmount();
+            deliveryTimeline  = _request.parmDeliveryTimeline();
+
+            ttsbegin;
+
+            while select forUpdate purchRFQLine
+            where purchRFQLine.RFQId == purchRFQTable.RFQId
+            {
+                select firstOnly forUpdate purchRFQReplyLine
+                where purchRFQReplyLine.RFQId == purchRFQTable.RFQId
+                   && purchRFQReplyLine.RFQLineRecId == purchRFQLine.RecId;
+                     
+                if (!purchRFQReplyLine.RecId)
+                {
+                    purchRFQReplyLine.clear();
+
+                    purchRFQReplyLine.RFQId = purchRFQTable.RFQId;
+                    purchRFQReplyLine.RFQLineRecId =purchRFQLine.RecId;
+                    purchRFQReplyLine.LineNum = purchRFQLine.LineNum;
+
+                    purchRFQReplyLine.insert();
+                }
+                purchRFQReplyLine.LeadTime = deliveryTimeline;
+                purchRFQReplyLine.update();
+            }
+            ttscommit;
+
+            response.parmSuccess(true);
+
+            response.parmMessage(strFmt( "Quotation for RFQ %1 submitted successfully.",purchRFQTable.RFQId));
+            response.parmRFQId(purchRFQTable.RFQId);
+            response.parmVendorAccount(vendTable.AccountNum);
+            response.parmStatus("Submitted");
+        }
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

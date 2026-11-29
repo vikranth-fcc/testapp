@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxService xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_VendRequestDetailsService</Name>
+	<Class>FCC_VendRequestDetailsService</Class>
+	<Description>Vend request details service</Description>
+	<ExternalName>VendRequestDetailsService</ExternalName>
+	<ServiceOperations>
+		<AxServiceOperation>
+			<Name>getVendRequestDetails</Name>
+			<EnableIdempotence>Yes</EnableIdempotence>
+			<Method>getVendRequestDetails</Method>
+		</AxServiceOperation>
+	</ServiceOperations>
+</AxService>

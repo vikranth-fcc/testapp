@@ -17,7 +17,7 @@ All tools must:
 
 ## `getOverdueVendorInvoices`
 
-Find open vendor invoices whose due date is before the requested effective date.
+Find open vendor invoice lines whose due date is before `asOfDate` and whose open amount is at least `minimumOutstandingAmount`. Amounts are what is open now. Credit notes and payments are excluded.
 
 ### Input
 
@@ -60,7 +60,7 @@ Find open vendor invoices whose due date is before the requested effective date.
 
 ## `summarizeVendorBalances`
 
-Aggregate open vendor balances by vendor for a permitted company and date context.
+Aggregate open vendor invoice amounts by vendor in one currency and return the `top` vendors. Includes invoices that are not yet due. `asOfDate` is required for context but does not filter. `invoiceCount` counts open invoice lines. `vendorAccounts` is optional (at most 100 non-empty values).
 
 ### Input
 
@@ -156,6 +156,12 @@ Supported error categories include:
 
 ## Implementation status
 
-- Contract status: defined for read-only phase.
-- Backend status: not connected in this repository.
-- Required next step: map each contract to confirmed D365 Finance entities or services and implement the integration layer with security, monitoring, and test evidence.
+- `getOverdueVendorInvoices` and `summarizeVendorBalances`: implemented by the X++ service `FCC_FinanceAgentServiceGroup` and the API in `finance-agent/api/`. Not deployed, and not yet tested against D365.
+- Other tools on this page: no schema or implementation.
+- Each response output closes its properties with `unevaluatedProperties: false`, so the common metadata and tool fields validate together.
+
+## Revision history
+
+| Date | Change |
+|---|---|
+| 2026-11-26 | Described implemented behavior for the two tools and fixed output schema composition. |

@@ -1,0 +1,108 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinanceAgentOverdueInvoice</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// One overdue open vendor invoice line.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_FinanceAgentOverdueInvoice
+{
+    str vendorAccount;
+    str vendorName;
+    str invoiceNumber;
+    str invoiceDate;
+    str dueDate;
+    str currencyCode;
+    real outstandingAmount;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmVendorAccount</Name>
+				<Source><![CDATA[
+    [DataMember('vendorAccount')]
+    public str parmVendorAccount(str _vendorAccount = vendorAccount)
+    {
+        vendorAccount = _vendorAccount;
+        return vendorAccount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmVendorName</Name>
+				<Source><![CDATA[
+    [DataMember('vendorName')]
+    public str parmVendorName(str _vendorName = vendorName)
+    {
+        vendorName = _vendorName;
+        return vendorName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmInvoiceNumber</Name>
+				<Source><![CDATA[
+    [DataMember('invoiceNumber')]
+    public str parmInvoiceNumber(str _invoiceNumber = invoiceNumber)
+    {
+        invoiceNumber = _invoiceNumber;
+        return invoiceNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmInvoiceDate</Name>
+				<Source><![CDATA[
+    [DataMember('invoiceDate')]
+    public str parmInvoiceDate(str _invoiceDate = invoiceDate)
+    {
+        invoiceDate = _invoiceDate;
+        return invoiceDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDueDate</Name>
+				<Source><![CDATA[
+    [DataMember('dueDate')]
+    public str parmDueDate(str _dueDate = dueDate)
+    {
+        dueDate = _dueDate;
+        return dueDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCurrencyCode</Name>
+				<Source><![CDATA[
+    [DataMember('currencyCode')]
+    public str parmCurrencyCode(str _currencyCode = currencyCode)
+    {
+        currencyCode = _currencyCode;
+        return currencyCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmOutstandingAmount</Name>
+				<Source><![CDATA[
+    [DataMember('outstandingAmount')]
+    public real parmOutstandingAmount(real _outstandingAmount = outstandingAmount)
+    {
+        outstandingAmount = _outstandingAmount;
+        return outstandingAmount;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

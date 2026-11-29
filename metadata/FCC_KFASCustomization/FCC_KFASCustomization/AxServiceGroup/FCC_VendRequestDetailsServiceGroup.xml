@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxServiceGroup xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_VendRequestDetailsServiceGroup</Name>
+	<Description>Vend request details service group</Description>
+	<Services>
+		<AxServiceGroupService>
+			<Name>VendRequestDetailsService</Name>
+			<Service>FCC_VendRequestDetailsService</Service>
+		</AxServiceGroupService>
+	</Services>
+</AxServiceGroup>

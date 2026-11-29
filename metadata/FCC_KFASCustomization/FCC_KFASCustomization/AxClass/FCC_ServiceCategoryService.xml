@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_ServiceCategoryService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_ServiceCategoryService
+{
+    FCC_ServiceCategoryResponse  response;
+    RetailServiceCategory lineOfBusiness;
+  
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>getServiceCategory</Name>
+				<Source><![CDATA[
+    [
+        SysEntryPointAttribute(true),
+        AifCollectionTypeAttribute('return', Types::Class, classStr(FCC_ServiceCategoryResponse))
+    ]
+    public list getServiceCategory(FCC_ServiceCategoryContract contract)
+    {
+        List lineOfBusinessList = new List(Types::Class);
+        changecompany(contract.parmCompanyId())
+        {
+            while select ServiceCategory, Description from lineOfBusiness
+            {
+                response = new FCC_ServiceCategoryResponse();
+                response.parmLineOfBusiness(lineOfBusiness.ServiceCategory);
+                response.parmDescription(lineOfBusiness.Description);
+                lineOfBusinessList.addEnd(response);
+            }
+        }
+        return lineOfBusinessList;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

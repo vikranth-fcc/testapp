@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RfqQuestionAnswerRequestContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[DataContract]
+class FCC_RfqQuestionAnswerRequestContract
+{
+    str     companyId;
+    str     rfqId;
+    int64   questionNumber;
+    str     answer;
+    str     vendorEmail;
+
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmCompanyId</Name>
+				<Source><![CDATA[
+    [DataMember("CompanyId")]
+    public str parmCompanyId(str _companyId = companyId)
+    {
+        companyId = _companyId;
+
+        return companyId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRFQId</Name>
+				<Source><![CDATA[
+    [DataMember("RFQId")]
+    public str parmRFQId(str _rfqId = rfqId)
+    {
+        rfqId = _rfqId;
+
+        return rfqId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmQuestionNumber</Name>
+				<Source><![CDATA[
+    [DataMember("QuestionNumber")]
+    public int64 parmQuestionNumber(
+        int64 _questionNumber = questionNumber)
+    {
+        questionNumber = _questionNumber;
+
+        return questionNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAnswer</Name>
+				<Source><![CDATA[
+    [DataMember("Answer")]
+    public str parmAnswer(str _answer = answer)
+    {
+        answer = _answer;
+
+        return answer;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmVendorEmail</Name>
+				<Source><![CDATA[
+    [DataMember("VendorEmail")]
+    public str parmVendorEmail(
+        str _vendorEmail = vendorEmail)
+    {
+        vendorEmail = _vendorEmail;
+
+        return vendorEmail;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

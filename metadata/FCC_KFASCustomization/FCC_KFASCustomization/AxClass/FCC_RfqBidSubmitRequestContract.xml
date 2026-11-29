@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RfqBidSubmitRequestContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[DataContract]
+class FCC_RfqBidSubmitRequestContract
+{
+    str         rfqId, fileName,companyid;
+    RecId       docRecid;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmRFQId</Name>
+				<Source><![CDATA[
+    [DataMember("RFQId")]
+    public str parmRFQId(str _value = rfqId)
+    {
+        rfqId = _value;
+        return rfqId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCompanyId</Name>
+				<Source><![CDATA[
+    [DataMember('CompanyId')]
+    public str parmCompanyId(str _companyId = companyId)
+    {
+        companyId = _companyId;
+        return companyId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmFileName</Name>
+				<Source><![CDATA[
+    [DataMember("fileName")]
+    public str parmFileName(str _fileName = fileName)
+    {
+        fileName = _fileName;
+        return fileName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDocRecid</Name>
+				<Source><![CDATA[
+    [DataMember("docRecid")]
+    public recid parmDocRecid(recid _docRecid = docRecid)
+    {
+        docRecid = _docRecid;
+        return docRecid;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

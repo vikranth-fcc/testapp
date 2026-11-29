@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RFQAttachedDocService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_RFQAttachedDocService
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>getAttachment</Name>
+				<Source><![CDATA[
+    public FCC_RfqBidSubmitResponseContract getAttachment(FCC_RfqBidSubmitRequestContract _request)
+    {
+        DocuRef                 docuRef;
+        container               fileContainer;
+        BinData                 binData;
+        DocuValue               docuValue;
+        str                     base64String = "";
+        purchRFQCaseTable       purchRFQCaseTable;
+        FCC_RfqBidSubmitResponseContract response;
+
+        changecompany(_request.parmCompanyId())
+        {
+            response = new FCC_RfqBidSubmitResponseContract();
+            purchRFQCaseTable = purchRFQCaseTable::find(PurchRFQTable::find(_request.parmRFQId()).RFQCaseID);
+            select firstonly docuRef
+                where docuRef.RefTableId == purchRFQCaseTable.TableId
+                && docuRef.RefRecId == purchRFQCaseTable.RecId
+                && docuRef.RecId == _request.parmDocRecid();
+            if (docuRef.RecId)
+            {
+                fileContainer = DocumentManagement::getAttachmentAsContainer(docuRef);
+
+                if (fileContainer && conLen(fileContainer) > 0)
+                {
+                    binData = new BinData();
+                    binData.setData(fileContainer);
+                    base64String = binData.base64Encode();
+                    if (base64String)
+                    {
+                        response.parmFileName(DocuValue::find(docuRef.ValueRecId).FileName);
+                        response.parmFile(base64String);
+                    }
+                }
+            }
+        }
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>getFileName</Name>
+				<Source><![CDATA[
+    [
+        SysEntryPointAttribute(true),AifCollectionTypeAttribute('return', Types::Class, classStr(FCC_RfqBidSubmitResponseContract))
+    ]
+    public list getFileName(FCC_RfqBidSubmitRequestContract _request)
+    {
+        purchRFQCaseTable   purchRFQCaseTable;
+        DocuRef             docuRef;
+        DocuValue           docuValue;
+        str                 fileName, fileType;
+        List                fileList = new List(Types::Class);
+
+        FCC_RfqBidSubmitResponseContract response;
+
+        changecompany(_request.parmCompanyId())
+        {
+            purchRFQCaseTable = purchRFQCaseTable::find(PurchRFQTable::find(_request.parmRFQId()).RFQCaseID);
+            while select docuRef
+                where docuRef.RefTableId == tableNum(purchRFQCaseTable)
+               && docuRef.RefRecId   == purchRFQCaseTable.RecId
+            {
+                response = new FCC_RfqBidSubmitResponseContract();
+                docuValue = DocuValue::find(docuRef.ValueRecId);
+
+                if (docuValue.RecId)
+                {
+                    fileName = docuValue.FileName;
+                    fileType = docuValue.FileType;
+                }
+                response.parmFileName(fileName);
+                response.parmFiletype(fileType);
+                response.parmDocRecid(docuRef.RecId);
+                fileList.addEnd(response);
+            }
+        }
+        return fileList;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_VendReqWFApprovalEventHandler</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The FCC_VendReqWFApprovalEventHandler workflow outcome event handler.
+/// </summary>
+public final class FCC_VendReqWFApprovalEventHandler implements WorkflowElementCanceledEventHandler,
+	WorkflowElemChangeRequestedEventHandler,
+	WorkflowElementCompletedEventHandler,
+	WorkflowElementReturnedEventHandler,
+	WorkflowElementStartedEventHandler,
+	WorkflowElementDeniedEventHandler,
+	WorkflowWorkItemsCreatedEventHandler
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>started</Name>
+				<Source><![CDATA[
+    public void started(WorkflowElementEventArgs _workflowElementEventArgs)
+	{
+        FCC_VendRequest::updateWorkflowStatus(_workflowElementEventArgs.parmWorkflowContext().parmRecId(), FCC_VendReqStatus::UnderEvaluation);
+	}
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>canceled</Name>
+				<Source><![CDATA[
+    public void canceled(WorkflowElementEventArgs _workflowElementEventArgs)
+	{
+        FCC_VendRequest::updateWorkflowStatus(_workflowElementEventArgs.parmWorkflowContext().parmRecId(),FCC_VendReqStatus::Draft);
+	}
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>completed</Name>
+				<Source><![CDATA[
+    public void completed(WorkflowElementEventArgs _workflowElementEventArgs)
+	{
+        FCC_VendRequest::updateWorkflowStatus(_workflowElementEventArgs.parmWorkflowContext().parmRecId(), FCC_VendReqStatus::Approved);
+	}
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>denied</Name>
+				<Source><![CDATA[
+    public void denied(WorkflowElementEventArgs _workflowElementEventArgs)
+	{
+        FCC_VendRequest::updateWorkflowStatus(_workflowElementEventArgs.parmWorkflowContext().parmRecId(), FCC_VendReqStatus::Rejected);
+	}
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>changeRequested</Name>
+				<Source><![CDATA[
+    public void changeRequested(WorkflowElementEventArgs _workflowElementEventArgs)
+	{
+        FCC_VendRequest::updateWorkflowStatus(_workflowElementEventArgs.parmWorkflowContext().parmRecId(), FCC_VendReqStatus::RequestForDocument);
+	}
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>returned</Name>
+				<Source><![CDATA[
+    public void returned(WorkflowElementEventArgs _workflowElementEventArgs)
+	{
+        FCC_VendRequest::updateWorkflowStatus(_workflowElementEventArgs.parmWorkflowContext().parmRecId(), FCC_VendReqStatus::Rejected);
+	}
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>created</Name>
+				<Source><![CDATA[
+    public void created(WorkflowWorkItemsEventArgs _workflowWorkItemsEventArgs)
+	{
+        FCC_VendRequest::sendEmailBasedOnStatus(_workflowWorkItemsEventArgs.parmWorkflowElementEventArgs().parmWorkflowContext());
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -11,6 +11,8 @@ Every Finance Agent response carries a `correlationId`. Use it to trace the requ
 | Symptom | Likely cause | Fix |
 |---|---|---|
 | "Model FCC_KFASCustomization not found" | The model is not in the local package store | Create the model, or sync it from source control (**Dynamics 365 → Model Management**) |
+| Visual Studio changes are missing from Git, or pulled changes are not in the build | The package store and `metadata/` differ | Run `scripts/sync-model.ps1 Check`, then `Export` or `Import` |
+| **Finance Agent reader** role is not listed in D365 after a build | New security objects are not in the database yet | Run **Dynamics 365 → Synchronize database** |
 | Build cannot find `Microsoft.Dynamics.Framework.Tools.BuildTasks.17.0.targets` | D365 development tools are missing or a different version | Open the solution on a D365 dev VM / UDE with matching tools. Plain Visual Studio cannot build `.rnrproj` |
 | Table changes are not visible at runtime | `DBSyncInBuild=False` | **Dynamics 365 → Synchronize database** |
 | New best-practice warnings in the pipeline but not locally | App Checker is off locally | Set `RunAppCheckerRules=True` and rebuild |
@@ -32,11 +34,14 @@ Every Finance Agent response carries a `correlationId`. Use it to trace the requ
 
 | Error code / symptom | Where to look | Common causes |
 |---|---|---|
-| `INVALID_PARAMETER` | API logs | Page size > 100, a bad company pattern, a lowercase currency code, or an extra property the connector added |
-| `UPSTREAM_UNAVAILABLE` / `TIMEOUT` | API logs, D365 environment health | D365 servicing window, throttling (HTTP 429), or a slow unfiltered query. Check the filters reach OData |
-| 401 from D365 inside the API | API logs | On-behalf-of exchange failing: missing D365 `user_impersonation` consent, or an expired secret in Key Vault |
-| User is in D365 but every call returns 403 | D365 **Users** form | The user is not linked to the right Entra identity, has no role, or the company is not permitted |
+| `INVALID_PARAMETER` | API logs | Page size > 100, a bad company pattern, a lowercase currency code, a reused `continuationToken` with changed filters, or an extra property the connector added |
+| `UPSTREAM_UNAVAILABLE` / `TIMEOUT` | API logs (`FinanceAgentFailure`), D365 environment health | D365 servicing window, throttling, a broad query, or the on-behalf-of token request failing (expired secret, wrong identity) |
+| `AUTHENTICATION_REQUIRED` although the user signed in | API logs | Wrong audience or v1.0 token (set `requestedAccessTokenVersion` to 2), missing Dynamics ERP `CustomService.FullAccess` consent, or a conditional access challenge |
+| User is in D365 but every call returns 403 | D365 **Users** form, token scopes | Missing `Finance.Read` scope; **Finance Agent reader** not assigned directly or not for that company; user not linked to the right Entra identity |
 | Connector test works, agent call fails | Copilot Studio activity / connection | The agent uses a different connection, or the DLP policy blocks the connector in this environment |
+| `D365_VALIDATION_FAILED` | D365 service call and event logs | Service not deployed (HTTP 404), an X++ exception (HTTP 500), or a response that breaks the requested filters |
+| Function App does not start | Application logs | A required setting is missing, or `D365__BaseUrl` is not HTTPS |
+| `RESULT_LIMIT_EXCEEDED` | Request filters | More than 10,000 vendors match a balance summary. Pass `vendorAccounts` |
 | Schema validation fails in Copilot Studio | Connector definition | The OpenAPI response schema differs from `tool-contracts.json`. Update both together |
 
 ## 4. Escalation
@@ -55,3 +60,4 @@ Every Finance Agent response carries a `correlationId`. Use it to trace the requ
 | Date | Change |
 |---|---|
 | 2026-11-26 | First draft. |
+| 2026-11-26 | Added failure modes for the implemented API and service. |

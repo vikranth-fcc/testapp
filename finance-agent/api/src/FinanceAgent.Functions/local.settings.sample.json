@@ -1,0 +1,15 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
+    "D365__BaseUrl": "https://<d365-environment-host>",
+    "D365__Resource": "https://<d365-environment-host>",
+    "Auth__TenantId": "<tenant-id>",
+    "Auth__ApiClientId": "<api-app-client-id>",
+    "Auth__RequiredScope": "Finance.Read",
+    "Auth__ClientSecret": "<local-only; use Key Vault or a managed identity when deployed>",
+    "Auth__ManagedIdentityClientId": "",
+    "Http__TimeoutSeconds": "30"
+  }
+}

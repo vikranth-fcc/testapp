@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_QuestionAnswerSupportListService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_QuestionAnswerSupportListService
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>getQuestionsAnswers</Name>
+				<Source><![CDATA[
+    public FCC_QuestionAnswerSupportListContract getQuestionsAnswers(FCC_QuestionAnswerSupportListRequestContract _request)
+    {
+        FCC_QuestionAnswerSupportListContract       response;
+        List                                    questionList;
+        FCC_QuestionAnswerSupportResponseContract   questionResponse;
+        FCC_VendorGeneralQuestionsAndAnswers        questionAnswer;
+        str                                     companyId;
+        int                                     askedDaysValue;
+        int                                     answerDaysValue;
+
+        response     = new FCC_QuestionAnswerSupportListContract();
+        questionList = new List(Types::Class);
+       
+        companyId = _request.parmCompanyId();
+
+        changecompany(companyId)
+        {
+            while select questionAnswer
+                order by questionAnswer.CreatedDateTime desc
+            {
+                questionResponse = new FCC_QuestionAnswerSupportResponseContract();
+
+                questionResponse.parmVendorName(questionAnswer.VendorName);
+                questionResponse.parmQuestion(questionAnswer.Questions);
+                questionResponse.parmAnswer( questionAnswer.Answers);
+                questionResponse.parmDepartment(questionAnswer.KFASProcurementUser);
+
+                askedDaysValue = DateTimeUtil::date(DateTimeUtil::utcNow())  - DateTimeUtil::date(questionAnswer.CreatedDateTime);
+                questionResponse.parmAskedDays( strFmt("Asked %1 days ago", askedDaysValue));
+
+                if (questionAnswer.Answers)
+                {
+                    answerDaysValue =  DateTimeUtil::date(DateTimeUtil::utcNow()) - DateTimeUtil::date(questionAnswer.ModifiedDateTime);
+                    questionResponse.parmAnswerDays( strFmt("Answered %1 days ago", answerDaysValue));
+                }
+                else
+                    questionResponse.parmAnswerDays("");
+
+                questionList.addEnd( questionResponse);
+            }
+        }
+        response.parmQuestions(questionList);
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

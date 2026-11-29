@@ -15,6 +15,9 @@ The agent must run against a non-production Dynamics 365 Finance environment and
 - `finance-agent-instructions.md` — instructions to configure in Copilot Studio.
 - `finance-agent-copilot-studio-setup.md` — setup steps for the current cloud environment using a custom connector and Azure Function or approved REST API.
 - [`finance-agent/tool-contracts.json`](../../../finance-agent/tool-contracts.json) — typed, bounded contracts for the initial read-only tools.
+- [`finance-agent/connector/finance-agent.swagger.json`](../../../finance-agent/connector/finance-agent.swagger.json) — custom connector definition.
+- `finance-agent/api/` — Azure Functions API, core library, and tests.
+- `FCC_FinanceAgent*` X++ objects under `metadata/`, referenced by `testapp/testapp.rnrproj` (see [data-model.md](../data-model.md#1-custom-objects)).
 
 ## Configuration sequence
 
@@ -31,4 +34,4 @@ No credentials, tokens, environment URLs, or financial data belong in repository
 
 ## Current limitations
 
-The repository does not contain a D365 Finance endpoint, Azure Function, custom connector, or Copilot Studio export. Those components must be provisioned and configured in the approved environments before the tools can retrieve live data. The Dynamics 365 ERP MCP path is intentionally not used for the current cloud environment.
+The code is not deployed. The repository holds no Copilot Studio export. The Function App, app registrations, connector, and agent must be created in the approved environments before the tools can return live data. The Dynamics 365 ERP MCP path is intentionally not used for the current cloud environment.

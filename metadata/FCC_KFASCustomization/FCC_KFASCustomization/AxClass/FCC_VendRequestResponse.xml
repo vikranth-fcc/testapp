@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_VendRequestResponse</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_VendRequestResponse
+{
+    str msg, msgFlag, vendReqId;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmMsgFlag</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute("msgFlag")]
+    public str parmMsgFlag(str _msgFlag = msgFlag)
+    {
+        msgFlag = _msgFlag;
+        return msgFlag;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmMsg</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute("msg")]
+    public str parmMsg(str _msg = msg)
+    {
+        msg = _msg;
+        return msg;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmVendReqId</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute("vendReqId")]
+    public str parmVendReqId(str _vendReqId = vendReqId)
+    {
+        vendReqId = _vendReqId;
+        return vendReqId;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

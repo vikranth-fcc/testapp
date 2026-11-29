@@ -1,0 +1,95 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinanceAgentVendorBalance</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Open invoice balance of one vendor in one transaction currency.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_FinanceAgentVendorBalance
+{
+    str vendorAccount;
+    str vendorName;
+    str currencyCode;
+    real outstandingAmount;
+    int invoiceCount;
+    int rank;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmVendorAccount</Name>
+				<Source><![CDATA[
+    [DataMember('vendorAccount')]
+    public str parmVendorAccount(str _vendorAccount = vendorAccount)
+    {
+        vendorAccount = _vendorAccount;
+        return vendorAccount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmVendorName</Name>
+				<Source><![CDATA[
+    [DataMember('vendorName')]
+    public str parmVendorName(str _vendorName = vendorName)
+    {
+        vendorName = _vendorName;
+        return vendorName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCurrencyCode</Name>
+				<Source><![CDATA[
+    [DataMember('currencyCode')]
+    public str parmCurrencyCode(str _currencyCode = currencyCode)
+    {
+        currencyCode = _currencyCode;
+        return currencyCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmOutstandingAmount</Name>
+				<Source><![CDATA[
+    [DataMember('outstandingAmount')]
+    public real parmOutstandingAmount(real _outstandingAmount = outstandingAmount)
+    {
+        outstandingAmount = _outstandingAmount;
+        return outstandingAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmInvoiceCount</Name>
+				<Source><![CDATA[
+    [DataMember('invoiceCount')]
+    public int parmInvoiceCount(int _invoiceCount = invoiceCount)
+    {
+        invoiceCount = _invoiceCount;
+        return invoiceCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRank</Name>
+				<Source><![CDATA[
+    [DataMember('rank')]
+    public int parmRank(int _rank = rank)
+    {
+        rank = _rank;
+        return rank;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

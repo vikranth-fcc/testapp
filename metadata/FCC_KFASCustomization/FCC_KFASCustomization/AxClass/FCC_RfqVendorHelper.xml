@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RfqVendorHelper</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_RfqVendorHelper
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>main</Name>
+				<Source><![CDATA[
+    public static void main(Args _args)
+    {
+        FormRun             callerForm;
+        FormDataSource      rfqCaseDS,reqcallerds;
+        PurchRFQCaseTable   purchRFQCaseTable;
+
+        callerForm = _args.caller() as FormRun;
+
+        if (!callerForm)
+        {
+            throw error("Unable to get calling form.");
+        }
+        
+        rfqCaseDS = callerForm.dataSource( formDataSourceStr(PurchRFQCaseTable, PurchRFQCaseTable));          
+
+        reqcallerds =callerForm.dataSource(formDataSourceStr(PurchRFQCaseTable, PurchRFQVendLink));
+
+        if (!rfqCaseDS)
+        {
+            throw error("RFQ Case datasource was not found.");
+        }
+
+        purchRFQCaseTable = rfqCaseDS.cursor() as PurchRFQCaseTable;
+
+        if (!purchRFQCaseTable || !purchRFQCaseTable.RecId)
+        {
+            throw error("Please select an RFQ case.");
+        }
+
+        FCC_RfqVendorHelper::addVendors(purchRFQCaseTable);
+
+        info("All RFQ-enabled vendors have been added.");
+
+        rfqCaseDS.refresh();
+        reqcallerds.refresh();
+        reqcallerds.research();
+        reqcallerds.executeQuery();
+        
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addVendors</Name>
+				<Source><![CDATA[
+    private static void addVendors( PurchRFQCaseTable _purchRFQCaseTable)       
+    {
+        VendTable                       vendTable;
+        PurchRFQVendLink                purchRFQVendLink;
+        DirPartyTable                   dirpartyTable;
+        LogisticsElectronicAddress      address,addressloc;
+
+        while select vendTable
+            where vendTable.FCC_RFQ == NoYes::Yes
+        {
+            select  purchRFQVendLink
+                where purchRFQVendLink.RFQCaseId   == _purchRFQCaseTable.RFQCaseId
+                   && purchRFQVendLink.VendAccount == vendTable.AccountNum;
+
+            dirpartyTable = DirPartyTable::findRec(vendTable.Party);          
+
+            select  address
+                where address.RecId == dirpartyTable.PrimaryContactEmail;
+
+            select  addressloc
+                where addressloc.RecId == dirpartyTable.PrimaryContactPhone;
+
+            if (!purchRFQVendLink)
+            {
+                purchRFQVendLink.clear();
+
+                purchRFQVendLink.RFQCaseId = _purchRFQCaseTable.RFQCaseId;                   
+
+                purchRFQVendLink.VendAccount = vendTable.AccountNum;
+                   
+                purchRFQVendLink.modifiedField(fieldNum(PurchRFQVendLink, VendAccount));
+
+                purchRFQVendLink.Email = address.Locator;
+                purchRFQVendLink.Phone = addressloc.Locator;
+                purchRFQVendLink.insert();
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RfqQuestionAnswerListService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_RfqQuestionAnswerListService
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>getQuestionsAnswers</Name>
+				<Source><![CDATA[
+    public FCC_RfqQuestionAnswerListContract getQuestionsAnswers( FCC_RfqQuestionListRequestContract _request)
+    {
+        FCC_RfqQuestionAnswerListContract       response;
+        List                                    questionList;
+        FCC_RfqQuestionAnswerResponseContract   questionResponse;
+        PurchRFQVendPostedQuestionAnswer        questionAnswer;
+        PurchRFQTable                           purchRFQTable;
+        VendTable                               vendTable;
+        PurchRFQId                              rfqId;
+        str                                     companyId;
+        int                                     askedDaysValue;
+        int                                     answerDaysValue;
+
+        response     = new FCC_RfqQuestionAnswerListContract();
+        questionList = new List(Types::Class);
+
+        rfqId     = _request.parmRFQId();
+        companyId = _request.parmCompanyId();
+
+        changecompany(companyId)
+        {
+            select firstOnly purchRFQTable
+                where purchRFQTable.RFQId == rfqId;
+
+            select firstOnly vendTable
+                where vendTable.AccountNum == purchRFQTable.VendAccount;
+
+            while select questionAnswer
+                order by questionAnswer.QuestionSubmittedOn desc
+                where questionAnswer.RFQId == rfqId
+            {
+                questionResponse = new FCC_RfqQuestionAnswerResponseContract();
+
+                questionResponse.parmVendorId(purchRFQTable.VendAccount);
+                questionResponse.parmVendorName(vendTable.name());
+                questionResponse.parmQuestion(questionAnswer.VendQuestion);
+                questionResponse.parmAnswer( questionAnswer.CustomerAnswer);
+                questionResponse.parmDepartment("KFAS Procurement");
+
+                askedDaysValue = DateTimeUtil::date(DateTimeUtil::utcNow())  - DateTimeUtil::date(questionAnswer.QuestionSubmittedOn);
+                questionResponse.parmAskedDays( strFmt("Asked %1 days ago", askedDaysValue));
+
+                if (questionAnswer.CustomerAnswer)
+                {
+                    answerDaysValue =  DateTimeUtil::date(DateTimeUtil::utcNow()) - DateTimeUtil::date(questionAnswer.AnswerPublishedOn);
+                    questionResponse.parmAnswerDays( strFmt("Answered %1 days ago", answerDaysValue));
+                }
+                else
+                {
+                    questionResponse.parmAnswerDays("");
+                }
+
+                questionList.addEnd( questionResponse);
+            }
+        }
+        response.parmQuestions(questionList);
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

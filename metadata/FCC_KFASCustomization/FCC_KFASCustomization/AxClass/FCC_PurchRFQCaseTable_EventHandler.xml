@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_PurchRFQCaseTable_EventHandler</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_PurchRFQCaseTable_EventHandler
+{   
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>FCC_ClosedBid_OnModified</Name>
+				<Source><![CDATA[
+    /// <summary>
+    ///
+    /// </summary>
+    /// <param name="sender"></param>
+    /// <param name="e"></param>
+    [FormDataFieldEventHandler(formDataFieldStr(PurchRFQCaseTable, PurchRFQCaseTable, FCC_ClosedBid), FormDataFieldEventType::Modified)]
+    public static void FCC_ClosedBid_OnModified(FormDataObject sender, FormDataFieldEventArgs e)
+    {
+        FormRun             formRun;
+        FormControl         selectAllVendorsControl;
+        PurchRFQCaseTable   purchRFQCaseTable;
+
+        formRun = sender.datasource().formRun();
+        purchRFQCaseTable = sender.datasource().cursor();
+        selectAllVendorsControl = formRun.design().controlName('SelectAllVendors');
+
+        if (selectAllVendorsControl)
+        {
+            selectAllVendorsControl.enabled( purchRFQCaseTable.FCC_ClosedBid == NoYes::Yes);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>PurchRFQCaseTable_OnActivated</Name>
+				<Source><![CDATA[
+    /// <summary>
+    ///
+    /// </summary>
+    /// <param name="sender"></param>
+    /// <param name="e"></param>
+    [FormDataSourceEventHandler(formDataSourceStr(PurchRFQCaseTable, PurchRFQCaseTable), FormDataSourceEventType::Activated)]
+    public static void PurchRFQCaseTable_OnActivated(FormDataSource sender, FormDataSourceEventArgs e)
+    {
+        FormRun             formRun;
+        FormControl         selectAllVendorsControl;
+        PurchRFQCaseTable   purchRFQCaseTable;
+
+        formRun = sender.formRun();
+        purchRFQCaseTable = sender.cursor();
+        selectAllVendorsControl =formRun.design().controlName('SelectAllVendors');
+
+        if (selectAllVendorsControl)
+        {
+            selectAllVendorsControl.enabled( purchRFQCaseTable.FCC_ClosedBid == NoYes::Yes);               
+        }
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

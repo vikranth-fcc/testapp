@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RFQActivityService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_RFQActivityService
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>getRFQActivities</Name>
+				<Source><![CDATA[
+    [
+        SysEntryPointAttribute(true),  AifCollectionTypeAttribute('return', Types::Class, classStr(FCC_RFQActivityResponse))
+    ]
+    public List getRFQActivities(FCC_RFQActivityContract contract)
+    {
+        List responseList;
+        FCC_RFQActivityResponse response;
+        PurchRFQTable            purchRFQTable;
+        PurchRFQVendPostedQuestionAnswer    questionAnswer;
+        changecompany(contract.parmCompanyId())
+        {
+            responseList = new List(Types::Class);
+
+            select purchRFQTable order by RecId desc
+                where purchRFQTable.VendAccount == contract.parmVendAccount();
+            if (purchRFQTable.RecId)
+            {
+                response = new FCC_RFQActivityResponse();
+                response.parmRFQId(purchRFQTable.RFQId);
+                response.parmActivity(strFmt(" - %1 Upgrade is now open for submissions.",purchRFQTable.Name));
+                responseList.addEnd(response);
+            }
+            select questionAnswer order by ModifiedDateTime desc
+                join purchRFQTable
+                where questionAnswer.RFQCaseID == purchRFQTable.RFQCaseID
+                && questionAnswer.RFQId == purchRFQTable.RFQId
+                && questionAnswer.RFQId == purchRFQTable.RFQId
+                && questionAnswer.RFQCaseId == purchRFQTable.RFQCaseID
+                && purchRFQTable.VendAccount == contract.parmVendAccount();
+            if (questionAnswer.RecId && questionAnswer.CustomerAnswer != strMin())
+            {
+                response = new FCC_RFQActivityResponse();
+                response.parmRFQId(purchRFQTable.RFQId);
+                response.parmActivity(strFmt(" - Your quotation for Cloud Hosting Services was replied by KFAS procurement."));
+                responseList.addEnd(response);
+            }
+            select questionAnswer order by CreatedDateTime desc
+                join purchRFQTable
+                where questionAnswer.RFQCaseID == purchRFQTable.RFQCaseID
+                && questionAnswer.RFQId == purchRFQTable.RFQId
+                && questionAnswer.RFQId == purchRFQTable.RFQId
+                && questionAnswer.RFQCaseId == purchRFQTable.RFQCaseID
+                && purchRFQTable.VendAccount == contract.parmVendAccount();
+            if (questionAnswer.RecId)
+            {
+                response = new FCC_RFQActivityResponse();
+                response.parmRFQId(purchRFQTable.RFQId);
+                response.parmActivity(strFmt(" - Your quotation for Cloud Hosting Services was received by KFAS procurement."));
+                responseList.addEnd(response);
+            }
+        }
+        return responseList;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

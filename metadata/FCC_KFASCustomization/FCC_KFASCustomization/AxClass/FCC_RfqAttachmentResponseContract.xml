@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RfqAttachmentResponseContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[DataContractAttribute]
+class FCC_RfqAttachmentResponseContract
+{
+    str attachmentId;
+    str fileName;
+    str fileType;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmAttachmentId</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('AttachmentId')]
+    public str parmAttachmentId(str _attachmentId = attachmentId)
+    {
+        attachmentId = _attachmentId;
+        return attachmentId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmFileName</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('FileName')]
+    public str parmFileName(str _fileName = fileName)
+    {
+        fileName = _fileName;
+        return fileName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmFileType</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('FileType')]
+    public str parmFileType(str _fileType = fileType)
+    {
+        fileType = _fileType;
+        return fileType;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

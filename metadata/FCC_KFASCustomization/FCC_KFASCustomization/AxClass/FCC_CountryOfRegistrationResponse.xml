@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_CountryOfRegistrationResponse</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_CountryOfRegistrationResponse
+{
+    Str             country;
+    str             countryName;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmCountry</Name>
+				<Source><![CDATA[
+    [DataMember('Country')]
+    public Str parmCountry(Str _country = country)
+    {
+        country = _country;
+        return country;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCountryName</Name>
+				<Source><![CDATA[
+    [DataMember('countryName')]
+    public str parmCountryName(str _countryName = countryName)
+    {
+        countryName = _countryName;
+        return countryName;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

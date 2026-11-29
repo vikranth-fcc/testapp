@@ -1,0 +1,139 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Finance Agent Read Only",
+    "description": "Read-only Dynamics 365 Finance vendor invoice inquiries for the signed-in user.",
+    "version": "1.0"
+  },
+  "host": "REPLACE-WITH-API-HOST",
+  "basePath": "/",
+  "schemes": ["https"],
+  "consumes": ["application/json"],
+  "produces": ["application/json"],
+  "securityDefinitions": {
+    "oauth2": {
+      "type": "oauth2",
+      "flow": "accessCode",
+      "authorizationUrl": "https://login.microsoftonline.com/REPLACE-WITH-TENANT-ID/oauth2/v2.0/authorize",
+      "tokenUrl": "https://login.microsoftonline.com/REPLACE-WITH-TENANT-ID/oauth2/v2.0/token",
+      "scopes": {
+        "api://REPLACE-WITH-API-CLIENT-ID/Finance.Read": "Read vendor invoice data as the signed-in user"
+      }
+    }
+  },
+  "security": [
+    { "oauth2": ["api://REPLACE-WITH-API-CLIENT-ID/Finance.Read"] }
+  ],
+  "paths": {
+    "/finance/vendor-invoices/overdue": {
+      "post": {
+        "operationId": "getOverdueVendorInvoices",
+        "summary": "List overdue open vendor invoices",
+        "description": "Lists open vendor invoice lines of one company that are due before the as-of date and are at least the minimum outstanding amount, in one currency. Amounts are what is open now. Credit notes and payments are excluded. If isComplete is false, call again with the same inputs and the returned continuationToken.",
+        "parameters": [
+          { "name": "body", "in": "body", "required": true, "schema": { "$ref": "#/definitions/OverdueInvoicesRequest" } }
+        ],
+        "responses": {
+          "200": { "description": "A page of overdue invoices", "schema": { "$ref": "#/definitions/OverdueInvoicesResponse" } },
+          "default": { "description": "Error", "schema": { "$ref": "#/definitions/Error" } }
+        }
+      }
+    },
+    "/finance/vendor-balances/summary": {
+      "post": {
+        "operationId": "summarizeVendorBalances",
+        "summary": "Rank vendors by open invoice balance",
+        "description": "Returns the top vendors of one company by open invoice amount in one currency, including invoices that are not yet due. Amounts are what is open now; the as-of date does not filter them. Credit notes and payments are excluded. Do not use this for an overdue-only total.",
+        "parameters": [
+          { "name": "body", "in": "body", "required": true, "schema": { "$ref": "#/definitions/VendorBalancesRequest" } }
+        ],
+        "responses": {
+          "200": { "description": "Ranked vendor balances", "schema": { "$ref": "#/definitions/VendorBalancesResponse" } },
+          "default": { "description": "Error", "schema": { "$ref": "#/definitions/Error" } }
+        }
+      }
+    }
+  },
+  "definitions": {
+    "OverdueInvoicesRequest": {
+      "type": "object",
+      "required": ["dataAreaId", "asOfDate", "minimumOutstandingAmount", "currencyCode", "pageSize"],
+      "properties": {
+        "dataAreaId": { "type": "string", "maxLength": 5, "x-ms-summary": "Company", "description": "Legal entity ID, for example USMF. One company only; wildcards are not allowed." },
+        "asOfDate": { "type": "string", "format": "date", "x-ms-summary": "As-of date", "description": "Invoices due before this date are overdue (yyyy-MM-dd)." },
+        "minimumOutstandingAmount": { "type": "number", "x-ms-summary": "Minimum open amount", "description": "Greater than zero. Include lines with at least this open amount. Indian format 1,00,000 means 100000." },
+        "currencyCode": { "type": "string", "maxLength": 3, "x-ms-summary": "Currency", "description": "Three-letter upper-case transaction currency, for example INR." },
+        "vendorAccount": { "type": "string", "maxLength": 40, "x-ms-summary": "Vendor account", "description": "Optional single vendor account." },
+        "pageSize": { "type": "integer", "format": "int32", "minimum": 1, "maximum": 100, "default": 100, "x-ms-summary": "Page size", "description": "1 to 100 lines per page." },
+        "continuationToken": { "type": "string", "maxLength": 2048, "x-ms-summary": "Continuation token", "description": "Token from the previous page. Leave empty for the first page." }
+      }
+    },
+    "VendorBalancesRequest": {
+      "type": "object",
+      "required": ["dataAreaId", "asOfDate", "currencyCode", "top"],
+      "properties": {
+        "dataAreaId": { "type": "string", "maxLength": 5, "x-ms-summary": "Company", "description": "Legal entity ID, for example USMF. One company only; wildcards are not allowed." },
+        "asOfDate": { "type": "string", "format": "date", "x-ms-summary": "As-of date", "description": "Date context of the question (yyyy-MM-dd). It does not filter balances." },
+        "currencyCode": { "type": "string", "maxLength": 3, "x-ms-summary": "Currency", "description": "Three-letter upper-case transaction currency, for example INR." },
+        "vendorAccounts": { "type": "array", "maxItems": 100, "items": { "type": "string", "maxLength": 40 }, "x-ms-summary": "Vendor accounts", "description": "Optional list of vendor accounts." },
+        "top": { "type": "integer", "format": "int32", "minimum": 1, "maximum": 100, "default": 10, "x-ms-summary": "Number of vendors", "description": "How many vendors to return, 1 to 100." }
+      }
+    },
+    "OverdueInvoicesResponse": {
+      "type": "object",
+      "properties": {
+        "correlationId": { "type": "string" },
+        "sourceSystem": { "type": "string" },
+        "dataAreaId": { "type": "string" },
+        "retrievedAtUtc": { "type": "string", "format": "date-time" },
+        "isComplete": { "type": "boolean", "description": "False means more pages exist." },
+        "items": { "type": "array", "items": { "$ref": "#/definitions/OverdueInvoice" } },
+        "continuationToken": { "type": "string", "x-nullable": true }
+      }
+    },
+    "OverdueInvoice": {
+      "type": "object",
+      "properties": {
+        "vendorAccount": { "type": "string" },
+        "vendorName": { "type": "string" },
+        "invoiceNumber": { "type": "string" },
+        "invoiceDate": { "type": "string", "format": "date" },
+        "dueDate": { "type": "string", "format": "date" },
+        "currencyCode": { "type": "string" },
+        "outstandingAmount": { "type": "number" },
+        "status": { "type": "string" }
+      }
+    },
+    "VendorBalancesResponse": {
+      "type": "object",
+      "properties": {
+        "correlationId": { "type": "string" },
+        "sourceSystem": { "type": "string" },
+        "dataAreaId": { "type": "string" },
+        "retrievedAtUtc": { "type": "string", "format": "date-time" },
+        "isComplete": { "type": "boolean" },
+        "items": { "type": "array", "items": { "$ref": "#/definitions/VendorBalance" } }
+      }
+    },
+    "VendorBalance": {
+      "type": "object",
+      "properties": {
+        "vendorAccount": { "type": "string" },
+        "vendorName": { "type": "string" },
+        "currencyCode": { "type": "string" },
+        "outstandingAmount": { "type": "number" },
+        "invoiceCount": { "type": "integer", "format": "int32", "description": "Number of open invoice lines." },
+        "rank": { "type": "integer", "format": "int32" }
+      }
+    },
+    "Error": {
+      "type": "object",
+      "properties": {
+        "correlationId": { "type": "string" },
+        "code": { "type": "string" },
+        "message": { "type": "string" },
+        "retryable": { "type": "boolean" }
+      }
+    }
+  }
+}

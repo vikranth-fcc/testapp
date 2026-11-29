@@ -1,0 +1,106 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RFQResponseContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[DataContractAttribute]
+class FCC_RFQResponseContract
+{
+    str     rfqId;
+    str     title;
+    str     category;
+    date    issueDate;
+    date    expirationDate;
+    str     status;
+    str     bidType;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmRFQId</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('RFQId')]
+    public str parmRFQId(str _rfqId = rfqId)
+    {
+        rfqId = _rfqId;
+        return rfqId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmBidType</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('BidType')]
+    public str parmBidType(str _bidType = bidType)
+    {
+        bidType = _bidType;
+        return bidType;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmTitle</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('Title')]
+    public str parmTitle(str _title = title)
+    {
+        title = _title;
+        return title;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCategory</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('Category')]
+    public str parmCategory(str _category = category)
+    {
+        category = _category;
+        return category;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmIssueDate</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('IssueDate')]
+    public date parmIssueDate(date _issueDate = issueDate)
+    {
+        issueDate = _issueDate;
+        return issueDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmExpirationDate</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('ExpirationDate')]
+    public date parmExpirationDate(date _expirationDate = expirationDate)
+    {
+        expirationDate = _expirationDate;
+        return expirationDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmStatus</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('Status')]
+    public str parmStatus(str _status = status)
+    {
+        status = _status;
+        return status;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

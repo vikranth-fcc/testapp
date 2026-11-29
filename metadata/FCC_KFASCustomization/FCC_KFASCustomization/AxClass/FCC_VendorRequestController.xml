@@ -1,0 +1,238 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_VendorRequestController</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_VendorRequestController extends SysOperationServiceController
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    public void new()
+    {
+        super(classStr(FCC_VendorRequestController),
+              methodStr(FCC_VendorRequestController, process),
+            SysOperationExecutionMode::Asynchronous);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>process</Name>
+				<Source><![CDATA[
+    public void process()
+    {
+        FCC_VendRequest            header;
+        VendTable                  vendTable;
+        DirPartyTable              dirPartyTable;
+        TaxRegistration            taxRegistration;
+        LogisticsElectronicAddress logisticsElectronicAddress;
+        VendBankAccount            vendBankAccount;
+        DirParty                   dirParty;
+        DirPartyContactInfoView    contactInfoView;
+        RetailVendTable            retailVendTable;
+        DirPartyLocation           dirPartyLocation;
+        DirPartyPostalAddressView  dirPartyPostalAddressView;
+        NumberSequenceReference    numberSeqRef;
+
+        while select forupdate header where header.Status == FCC_VendReqStatus::Approved && header.VendId == strMin()
+        {
+            try
+            {
+                ttsBegin;
+                numberSeqRef = NumberSeqReference::findReference(extendedTypeNum(FCC_VendReqId));
+
+                if (!numberSeqRef)
+                {
+                    throw error("Number sequence reference not found.");
+                }
+                vendTable.clear();
+                vendTable.initValue();
+                VendTable.AccountNum = NumberSeq::newGetNum(numberSeqRef).num();
+                VendTable.MainContactWorker = header.MainContactWorker; 
+                VendTable.Currency  = header.Currency;
+                VendTable.VendGroup = header.VendGroup;
+                VendTable.insert();
+
+                dirPartyTable.clear();
+                dirPartyTable       = DirPartyTable::findRec(vendTable.Party, true);
+                dirPartyTable.Name  = header.CompanyName;
+                dirPartyTable.update();
+
+                dirParty = DirParty::constructFromCommon(vendTable);
+                if (header.CountryOfRegistration)
+                {
+                    dirPartyPostalAddressView.clear();
+                    dirPartyPostalAddressView.CountryRegionId = header.CountryOfRegistration;
+                    dirPartyPostalAddressView.IsPrimary = NoYes::Yes;
+                    dirParty.createOrUpdatePostalAddress(dirPartyPostalAddressView);
+                }
+                select RecId from dirPartyLocation where dirPartyLocation.party == VendTable.Party && dirPartyLocation.IsPrimary == NoYes::Yes;
+                if (header.CompanyRegistrationId && dirPartyLocation.RecId)
+                {
+                    taxRegistration.clear();
+                    taxRegistration.DirPartyLocation   = dirPartyLocation.RecId;
+                    taxRegistration.TaxRegistrationTypeApplicabilityRule   = taxRegistrationType::findByType("Company Registration").RecId;
+                    taxRegistration.ValidFrom          = DateTimeUtil::getToday(DateTimeUtil::getUserPreferredTimeZone());
+                    taxRegistration.ValidTo            = maxDate();
+                    taxRegistration.RegistrationNumber = header.CompanyRegistrationId;
+                    taxRegistration.insert();
+                }
+                if (header.TaxNumber  && dirPartyLocation.RecId)
+                {
+                    taxRegistration.clear();
+                    taxRegistration.DirPartyLocation   = dirPartyLocation.RecId;
+                    taxRegistration.TaxRegistrationTypeApplicabilityRule   = taxRegistrationType::findByType("Tax Registration").RecId;
+                    taxRegistration.ValidFrom          = DateTimeUtil::getToday(DateTimeUtil::getUserPreferredTimeZone());
+                    taxRegistration.ValidTo            = maxDate();
+                    taxRegistration.RegistrationNumber = header.TaxNumber;
+                    taxRegistration.insert();
+                }
+                
+                if (header.EmailId)
+                {
+                    contactInfoView.Locator         = header.EmailId; 
+                    contactInfoView.LocationName    = header.ContactName;
+                    contactInfoView.IsPrimary       = NoYes::Yes;
+                    contactInfoView.Type            = LogisticsElectronicAddressMethodType::Email;
+
+                    dirParty.createOrUpdateContactInfo(contactInfoView);
+                }
+                if (header.MobileNumber)
+                {
+                    contactInfoView.Locator         = header.MobileNumber;
+                    contactInfoView.LocationName    = header.ContactName;
+                    contactInfoView.IsPrimary       = NoYes::Yes;
+                    contactInfoView.Type            = LogisticsElectronicAddressMethodType::Phone;
+
+                    dirParty.createOrUpdateContactInfo(contactInfoView);
+                }
+                
+                if (header.BankAccount)
+                {
+                    vendBankAccount.clear();
+                    vendBankAccount.initValue();
+                    vendBankAccount.VendAccount = vendTable.AccountNum;
+                    vendBankAccount.AccountID   = header.BankAccountID;
+                    vendBankAccount.AccountNum  = header.BankAccount;
+                    vendBankAccount.Name        = header.BankACName;
+                    vendBankAccount.SWIFTNo     = header.SWIFTNo;
+                    vendBankAccount.BankIBAN    = header.BankIBAN;
+                    vendBankAccount.insert();
+                }
+                if (VendTable.recid)
+                {
+                    retailVendTable.serviceCategory = header.SelectYourPrimaryServiceCategory;
+                    retailVendTable.AccountNum = VendTable.AccountNum;
+                    retailVendTable.insert();
+                }
+
+               
+                if (VendTable.RecId)
+                {
+                    VendTable.selectForUpdate(true);
+                    VendTable.BankAccount = vendBankAccount.AccountID;
+                    ttsbegin;
+                    VendTable.doUpdate();
+                    ttscommit;
+                }
+                this.copyAttachments(tableNum(FCC_VendRequest), header.RecId, tableNum(VendTable), vendTable.RecId);
+
+                ttscommit;
+
+
+                header.VendId = VendTable.AccountNum;
+                header.Status = FCC_VendReqStatus::Active;
+                ttsbegin;
+                header.doUpdate();
+                ttscommit;
+                FCC_VendorRequestController::sendVendorActivationEmail(header);
+            }
+            catch(Exception::Error)
+            {
+                error("Error while creating vendor.");
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>copyAttachments</Name>
+				<Source><![CDATA[
+    //doc
+    private void copyAttachments(RefTableId _fromTableId, RefRecId   _fromRecId, RefTableId _toTableId, RefRecId   _toRecId)
+    {
+        DocuRef fromDocuRef;
+        while select fromDocuRef
+            where fromDocuRef.RefTableId == _fromTableId
+               && fromDocuRef.RefRecId  == _fromRecId
+        {
+            DocuRef::createFromDocuRef(fromDocuRef, _toRecId, _toTableId);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>defaultCaption</Name>
+				<Source><![CDATA[
+    public ClassDescription defaultCaption()
+    {
+        return "Vendor request batch";
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>main</Name>
+				<Source><![CDATA[
+    public static void main(Args _args)
+    {
+        FCC_VendorRequestController controller = new FCC_VendorRequestController();
+        controller.parmArgs(_args);
+        controller.startOperation();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sendVendorActivationEmail</Name>
+				<Source><![CDATA[
+    public static void sendVendorActivationEmail(FCC_VendRequest _header)
+    {
+        SysMailerMessageBuilder messageBuilder;
+        str subject;
+        str body;
+
+        subject = strFmt("Vendor %1 Successfully Activated",_header.VendId);
+
+        body = strFmt(
+        "Dear %1,<br/><br/>" +
+        "We are pleased to inform you that your vendor account" +
+        "<b> %2 </b>has been successfully activated.<br/><br/>" +
+        "You can now proceed with the applicable business activities" +
+        "associated with your vendor account.<br/><br/>" +
+        "Thank you for your cooperation.<br/><br/>" +
+        "Regards,<br/>" +
+        "Accounts Payable Team",
+        _header.CompanyName,
+        _header.VendId);
+
+        messageBuilder = new SysMailerMessageBuilder();
+
+        messageBuilder.setSubject(subject);
+        messageBuilder.setBody(body, true);
+        messageBuilder.addTo(_header.EmailId);
+
+        SysMailerFactory::sendNonInteractive(messageBuilder.getMessage());
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

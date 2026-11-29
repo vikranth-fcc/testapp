@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_VendRequestInquiryContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[DataContract]
+class FCC_VendRequestInquiryContract
+{
+    str compantId, emailId;
+  
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmCompanyId</Name>
+				<Source><![CDATA[
+     [DataMemberAttribute("compantId")]
+    public str parmCompanyId(str _compantId = compantId)
+    {
+        compantId = _compantId;
+        return compantId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmEmailId</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute("emailId")]
+    public str parmEmailId(str _emailId = emailId)
+    {
+        emailId = _emailId;
+        return emailId;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

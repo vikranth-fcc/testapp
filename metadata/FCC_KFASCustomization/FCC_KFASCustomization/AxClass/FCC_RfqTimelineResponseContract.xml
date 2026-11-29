@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RfqTimelineResponseContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[DataContract]
+class FCC_RfqTimelineResponseContract
+{
+    str     rfqId;
+    str     currentStage;
+    List    stages;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmRFQId</Name>
+				<Source><![CDATA[
+    [DataMember("RFQId")]
+    public str parmRFQId(str _value = rfqId)
+    {
+        rfqId = _value;
+        return rfqId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCurrentStage</Name>
+				<Source><![CDATA[
+    [DataMember("CurrentStage")]
+    public str parmCurrentStage(str _value = currentStage)
+    {
+        currentStage = _value;
+        return currentStage;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmStages</Name>
+				<Source><![CDATA[
+    [
+        DataMember("Stages"),DataCollectionAttribute(Types::Class,classStr(FCC_RfqTimelineLineResponseContract))
+    ]
+    public List parmStages(List _value = stages)
+    {
+        stages = _value;
+        return stages;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

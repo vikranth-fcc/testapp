@@ -6,10 +6,8 @@ This is the entry point for the repository's documentation. It explains what the
 
 `testapp` is a Microsoft Dynamics 365 Finance & Operations (D365 F&O) workspace with two parts:
 
-1. **An X++ extension project.** `testapp.sln` / `testapp/testapp.rnrproj` targets the model **`FCC_KFASCustomization`** (USR layer, .NET Framework 4.6, Dynamics build tasks 17.0). The project has **no X++ objects yet**. It holds no classes, tables, forms, or extensions.
-2. **A knowledge base and design set** under `.github/docs/`. It covers engineering standards, the solution architecture, per-module guidance, AI-assistant agent roles, reusable prompts, and the design of a read-only **Finance Agent**. That agent answers natural-language questions about D365 Finance data through Copilot Studio.
-
-The only machine-readable implementation artifact is `finance-agent/tool-contracts.json`, the JSON Schema for the Finance Agent's tools.
+1. **An X++ extension project.** `testapp.sln` / `testapp/testapp.rnrproj` targets the model **`FCC_KFASCustomization`** (USR layer, .NET Framework 4.6, Dynamics build tasks 17.0). The project references the **Finance Agent service objects** (`FCC_FinanceAgent*`). The source of the whole model, including earlier customizations, is under `metadata/` (see [data-model.md](data-model.md#1-custom-objects)).
+2. **The read-only Finance Agent and its knowledge base.** The agent answers natural-language questions about D365 Finance vendor invoices through Copilot Studio. The repository holds its .NET API, connector definition, and tool contracts, plus engineering standards, architecture, module guidance, and prompts under `.github/docs/`.
 
 ## Repository layout
 
@@ -19,7 +17,12 @@ testapp/
 ├── testapp/
 │   └── testapp.rnrproj             D365 F&O project → model FCC_KFASCustomization
 ├── finance-agent/
-│   └── tool-contracts.json         JSON Schema for the Finance Agent's read-only tools
+│   ├── tool-contracts.json         JSON Schema for the Finance Agent's read-only tools
+│   ├── connector/                  OpenAPI 2.0 definition for the Power Platform custom connector
+│   └── api/                        .NET 10 solution parts: Core library, Azure Functions app, tests
+├── metadata/                       X++ source of the FCC_KFASCustomization model
+├── scripts/
+│   └── sync-model.ps1              Copies model source between the package store and Git
 ├── CONTRIBUTING.md                 Contribution standards summary
 └── .github/docs/                   All documentation (this folder)
     ├── README.md                   This index
@@ -49,6 +52,30 @@ Prerequisites: a D365 F&O development VM, or a Unified Developer Environment, wi
 3. Build the solution (Debug | Any CPU). Database sync during build is turned off (`DBSyncInBuild=False`), so run it separately when tables change.
 
 Current project settings: cross-references are generated, App Checker rules are off, and online deployment is off. Before release, consider turning on `RunAppCheckerRules` to match the quality gates in [instructions.md](instructions.md).
+
+## Model source control
+
+D365 builds from the package store; Git holds a copy under `metadata/`.
+
+```powershell
+.\scripts\sync-model.ps1 Export   # after changes in Visual Studio, before committing
+.\scripts\sync-model.ps1 Check    # list differences
+.\scripts\sync-model.ps1 Import   # after pulling changes; add -WhatIf to preview. Never deletes
+```
+
+Import overwrites files that differ, so export and commit local work before pulling.
+
+## Building and testing the API
+
+Requires the .NET 10 SDK and access to nuget.org.
+
+```powershell
+cd finance-agent/api
+dotnet test tests/FinanceAgent.Tests
+dotnet publish src/FinanceAgent.Functions -c Release -o publish
+```
+
+To run the host locally, install Azure Functions Core Tools v4, make `local.settings.json` from `local.settings.sample.json` (ignored by Git), and run `func start` in `src/FinanceAgent.Functions`.
 
 ## Core standards (summary)
 
@@ -130,6 +157,8 @@ Each module file covers processes, key tables, data entities, forms, batch jobs,
 | [finance-agent-tool-contracts.md](agents/finance-agent-tool-contracts.md) | Readable tool contracts, error contract, orchestration rules |
 | [tool-contracts.json](../../finance-agent/tool-contracts.json) | JSON Schema (draft 2020-12) for the tools |
 | [finance-agent-copilot-studio-setup.md](agents/finance-agent-copilot-studio-setup.md) | Setup path for the current cloud environment: custom connector → API → D365 |
+| [finance-agent-environment-requirements.md](agents/finance-agent-environment-requirements.md) | Azure, Entra ID, Power Platform, and D365 specifications to request |
+| [finance-agent-direct-setup.md](agents/finance-agent-direct-setup.md) | Test setup without the Azure API: connector straight to D365 |
 | [finance-agent-implementation-guide.md](agents/finance-agent-implementation-guide.md) | Step-by-step build, test plan, governance, pilot, and completion criteria |
 | [finance-agent-implementation-artifacts.md](agents/finance-agent-implementation-artifacts.md) | Artifact list, configuration order, and current limitations |
 
@@ -163,22 +192,22 @@ The Finance Agent is a **read-only** assistant for authorized D365 Finance users
 flowchart LR
     U[Finance user<br/>Entra ID] --> CS[Copilot Studio<br/>Finance Agent]
     CS --> CC[Power Platform<br/>custom connector]
-    CC --> API[CrewAI service /<br/>Azure Function / REST API]
-    API --> D365[D365 Finance<br/>OData / custom service]
+    CC --> API[Azure Function<br/>finance-agent/api]
+    API --> D365[D365 Finance<br/>custom service]
 ```
 
 **Tools in `tool-contracts.json`:**
 
 | Tool | Required input | Returns |
 |---|---|---|
-| `getOverdueVendorInvoices` | `dataAreaId`, `asOfDate`, `minimumOutstandingAmount` (> 0), `currencyCode`, `pageSize` (1–100); optional `vendorAccount`, `continuationToken` | Paged overdue invoices plus common response metadata |
-| `summarizeVendorBalances` | See the schema | Outstanding balances per vendor |
+| `getOverdueVendorInvoices` | `dataAreaId`, `asOfDate`, `minimumOutstandingAmount` (> 0), `currencyCode`, `pageSize` (1–100); optional `vendorAccount`, `continuationToken` | Paged overdue invoice lines plus common response metadata |
+| `summarizeVendorBalances` | `dataAreaId`, `asOfDate`, `currencyCode`, `top` (1–100); optional `vendorAccounts` | Top vendors by open invoice balance, including invoices not yet due |
 
 Every response includes `correlationId`, `sourceSystem` (`"D365 Finance"`), `dataAreaId`, `retrievedAtUtc`, and `isComplete`. Company IDs must be explicit (1–5 alphanumeric characters, no wildcards). The other planned tools (`getVendorTransactions`, `getLedgerTransactions`, `getExpenseSummary`, `getFinancialCloseStatus`, `getReconciliationExceptions`) are described in the contracts document only and have no schema yet.
 
 **Guardrails:** the agent never posts journals, approves payments, or changes master data or periods. It uses the caller's D365 roles and legal-entity access. It reconciles totals to the records it retrieved and never invents data.
 
-**Status:** test user, read-only role, and legal-entity restriction are done (see the implementation guide). The repository does **not** yet contain the API, custom connector, Azure Function, or Copilot Studio export.
+**Status:** the X++ service, API, and connector definition are written. The X++ compiles and the API unit tests pass. **Nothing is deployed**, and nothing has run against a live D365 environment. The Function App, Entra app registrations, custom connector, and Copilot Studio agent still have to be created (see the [setup guide](agents/finance-agent-copilot-studio-setup.md)).
 
 ## Known issues and gaps
 
@@ -192,8 +221,8 @@ Issues found in the repository review were resolved on 2026-11-26:
 
 Still open (these are real work, not documentation errors):
 
-- The X++ project has no objects yet. Update `architecture.md` as customizations are added.
-- Environment topology, versions, and the data entity the Finance Agent will use are still **TBD**.
+- The earlier objects in the model are in Git but not documented, and have [security findings](services/security.md#findings-in-earlier-model-objects).
+- Environment topology and versions are still **TBD**.
 
 ## Keeping documentation current (automated)
 

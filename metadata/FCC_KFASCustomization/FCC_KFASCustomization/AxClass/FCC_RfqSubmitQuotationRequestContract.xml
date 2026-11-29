@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RfqSubmitQuotationRequestContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[DataContractAttribute]
+class FCC_RfqSubmitQuotationRequestContract
+{
+    str         rfqId;
+    str         vendorAccount;
+    AmountCur   quotedAmount;
+    int         deliveryTimeline;
+    str         notes;
+    str         companyId;
+    str         fileName;
+    str         fileContent;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmCompanyId</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute("companyId")]
+    public str parmCompanyId(str _companyId = companyId)
+    {
+        companyId = _companyId;
+ 
+        return companyId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRFQId</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('RFQId')]
+    public str parmRFQId(str _rfqId = rfqId)
+    {
+        rfqId = _rfqId;
+        return rfqId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmVendorAccount</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('VendorAccount')]
+    public str parmVendorAccount(str _vendorAccount = vendorAccount)
+    {
+        vendorAccount = _vendorAccount;
+        return vendorAccount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmQuotedAmount</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('QuotedAmount')]
+    public AmountCur parmQuotedAmount( AmountCur _quotedAmount = quotedAmount)
+    {
+        quotedAmount = _quotedAmount;
+        return quotedAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDeliveryTimeline</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('DeliveryTimeline')]
+    public int parmDeliveryTimeline( int _deliveryTimeline = deliveryTimeline)
+    {
+        deliveryTimeline = _deliveryTimeline;
+        return deliveryTimeline;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmNotes</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('Notes')]
+    public str parmNotes(str _notes = notes)
+    {
+        notes = _notes;
+        return notes;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmFileName</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('FileName')]
+    public str parmFileName(str _fileName = fileName)
+    {
+        fileName = _fileName;
+        return fileName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmFileContent</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('FileContent')]
+    public str parmFileContent(str _fileContent = fileContent)
+    {
+        fileContent = _fileContent;
+        return fileContent;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

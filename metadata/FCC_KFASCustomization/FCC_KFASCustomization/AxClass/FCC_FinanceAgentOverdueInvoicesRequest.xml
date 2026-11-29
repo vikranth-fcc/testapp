@@ -1,0 +1,108 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinanceAgentOverdueInvoicesRequest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Input of the Finance Agent overdue vendor invoice inquiry.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_FinanceAgentOverdueInvoicesRequest
+{
+    str dataAreaId;
+    str asOfDate;
+    real minimumOutstandingAmount;
+    str currencyCode;
+    str vendorAccount;
+    int pageSize;
+    int64 afterRecId;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmDataAreaId</Name>
+				<Source><![CDATA[
+    [DataMember('dataAreaId')]
+    public str parmDataAreaId(str _dataAreaId = dataAreaId)
+    {
+        dataAreaId = _dataAreaId;
+        return dataAreaId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAsOfDate</Name>
+				<Source><![CDATA[
+    [DataMember('asOfDate')]
+    public str parmAsOfDate(str _asOfDate = asOfDate)
+    {
+        asOfDate = _asOfDate;
+        return asOfDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmMinimumOutstandingAmount</Name>
+				<Source><![CDATA[
+    [DataMember('minimumOutstandingAmount')]
+    public real parmMinimumOutstandingAmount(real _minimumOutstandingAmount = minimumOutstandingAmount)
+    {
+        minimumOutstandingAmount = _minimumOutstandingAmount;
+        return minimumOutstandingAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCurrencyCode</Name>
+				<Source><![CDATA[
+    [DataMember('currencyCode')]
+    public str parmCurrencyCode(str _currencyCode = currencyCode)
+    {
+        currencyCode = _currencyCode;
+        return currencyCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmVendorAccount</Name>
+				<Source><![CDATA[
+    [DataMember('vendorAccount')]
+    public str parmVendorAccount(str _vendorAccount = vendorAccount)
+    {
+        vendorAccount = _vendorAccount;
+        return vendorAccount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPageSize</Name>
+				<Source><![CDATA[
+    [DataMember('pageSize')]
+    public int parmPageSize(int _pageSize = pageSize)
+    {
+        pageSize = _pageSize;
+        return pageSize;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAfterRecId</Name>
+				<Source><![CDATA[
+    [DataMember('afterRecId')]
+    public int64 parmAfterRecId(int64 _afterRecId = afterRecId)
+    {
+        afterRecId = _afterRecId;
+        return afterRecId;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

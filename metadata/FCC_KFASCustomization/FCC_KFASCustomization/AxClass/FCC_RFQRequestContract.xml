@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RFQRequestContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[DataContractAttribute]
+class FCC_RFQRequestContract
+{
+    DataAreaId      companyId;
+    VendAccount     vendAccount;
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmCompanyId</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('CompanyId')]
+    public DataAreaId parmCompanyId(DataAreaId _companyId = companyId)
+    {
+        companyId = _companyId;
+        return companyId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmVendAccount</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('VendorAccount')]
+    public VendAccount parmVendAccount(VendAccount _vendAccount = vendAccount)
+    {
+        vendAccount = _vendAccount;
+        return vendAccount;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

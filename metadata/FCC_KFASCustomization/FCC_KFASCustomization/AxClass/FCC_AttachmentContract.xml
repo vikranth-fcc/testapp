@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_AttachmentContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+[DataContractAttribute]
+class FCC_AttachmentContract
+{
+    str          fileName,attachRef,attachedBy;
+    utcdatetime     attachedDate;
+    RecId         attachRecID;
+ 
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmFileName</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('fileName')]
+    public str parmFileName(str _fileName = fileName)
+    {
+        fileName = _fileName;
+        return fileName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAttachName</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('attachRef')]
+    public str parmAttachName(str _attachRef = attachRef)
+    {
+        attachRef = _attachRef;
+        return attachRef;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAttachRecID</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('attachRecID')]
+    public RecId parmAttachRecID(RecId _attachRecID = attachRecID)
+    {
+        attachRecID = _attachRecID;
+        return attachRecID;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAttachedBy</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('attachedBy')]
+    public str parmAttachedBy(str _attachedBy = attachedBy)
+    {
+        attachedBy = _attachedBy;
+        return attachedBy;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAttachedDate</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('attachedDate')]
+    public utcdatetime parmAttachedDate(utcdatetime _attachedDate = attachedDate)
+    {
+        attachedDate = _attachedDate;
+        return attachedDate;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

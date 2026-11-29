@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_EvaluationCriteriaService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_EvaluationCriteriaService
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>getEvaluationCriteria</Name>
+				<Source><![CDATA[
+    [SysEntryPointAttribute(true)]
+    public FCC_EvaluationCriteriaListResponseContract getEvaluationCriteria(FCC_EvaluationCriteriaRequestContract _request)
+    {
+        FCC_EvaluationCriteriaListResponseContract  response;
+        FCC_EvaluationCriteriaResponseContract      criteriaContract;
+        FCC_EvaluationCriteria                      evaluationCriteria;
+        PurchRFQTable                               purchRFQTable;
+        List                                        criteriaList;
+        PurchRFQCaseTable                           purchRFQCaseTable;
+
+        response     = new FCC_EvaluationCriteriaListResponseContract();
+        criteriaList = new List(Types::Class);
+
+        changeCompany(_request.parmCompanyId())
+        {
+            while select evaluationCriteria
+                join purchRFQTable
+            where evaluationCriteria.RFQCaseId == purchRFQTable.RFQCaseId
+               && purchRFQTable.RFQId == _request.parmRFQId()
+            {
+                criteriaContract = new FCC_EvaluationCriteriaResponseContract();
+
+                criteriaContract.parmEvaluationType(evaluationCriteria.EvaluationType);
+                criteriaContract.parmEvaluationPercentage(evaluationCriteria.EvaluationPercentage);
+
+                criteriaList.addEnd(criteriaContract);
+            }
+        }
+        response.parmEvaluationCriteria(criteriaList);
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

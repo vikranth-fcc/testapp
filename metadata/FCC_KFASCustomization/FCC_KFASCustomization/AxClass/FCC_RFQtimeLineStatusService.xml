@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RFQtimeLineStatusService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_RFQtimeLineStatusService
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>getStatus</Name>
+				<Source><![CDATA[
+    public FCC_RFQtimeLineStatusResponse getStatus(FCC_RfqBidSubmitRequestContract contract)
+    {
+        PurchRFQTable                   purchRFQTable;
+        FCC_RFQtimeLineStatusResponse   response;
+
+        changecompany(contract.parmCompanyId())
+        {
+            response = new FCC_RFQtimeLineStatusResponse();
+
+            select purchRFQTable where purchRFQTable.RFQId == contract.parmRFQId();
+            switch(purchRFQTable.StatusHigh)
+            {
+                case PurchRFQStatus::Sent:
+                    response.parmStatus("Open");
+                    break;
+                case PurchRFQStatus::Accepted:
+                    response.parmStatus("Awarded");
+                    break;
+                case PurchRFQStatus::Rejected:
+                    response.parmStatus("Rejected");
+                    break;
+                case PurchRFQStatus::Removed:
+                    response.parmStatus("closed");
+                    break;
+                case PurchRFQStatus::Created:
+                    response.parmStatus("Created");
+                    break;
+                case PurchRFQStatus::Received:
+                    response.parmStatus("Evaluation");
+                    break;
+                case PurchRFQStatus::Declined:
+                    response.parmStatus("Rejected");
+                    break;
+            }
+        }
+        return response;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

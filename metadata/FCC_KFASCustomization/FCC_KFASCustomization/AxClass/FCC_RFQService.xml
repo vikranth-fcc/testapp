@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_RFQService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_RFQService
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>getVendorRFQs</Name>
+				<Source><![CDATA[
+    [
+        SysEntryPointAttribute(true),  AifCollectionTypeAttribute('return', Types::Class, classStr(FCC_RFQResponseContract))
+    ]
+    public List getVendorRFQs(FCC_RFQRequestContract contract)
+    {
+        List                     responseList;
+        FCC_RFQResponseContract  response;
+        PurchRFQTable            purchRFQTable;
+        PurchRFQLine             purchRFQLine;
+        PurchRFQCaseLine         purchRFQCaseLine;
+        EcoResCategory           ecoResCategory;
+        PurchRFQCaseTable        purchRFQCaseTable;
+        VendAccount              vendorAccount;
+
+        responseList = new List(Types::Class);       
+       
+        vendorAccount = contract.parmVendAccount();
+
+        while select purchRFQTable
+            where purchRFQTable.VendAccount == vendorAccount
+        {
+            response = new FCC_RFQResponseContract();
+           
+            response.parmRFQId(purchRFQTable.RFQId);
+            response.parmTitle(purchRFQTable.Name);
+           
+            select firstOnly purchRFQCaseLine
+                where purchRFQCaseLine.RFQCaseId == purchRFQTable.RFQCaseId;
+
+            if (purchRFQCaseLine.RecId)
+            {
+                response.parmIssueDate(DateTimeUtil::date(purchRFQCaseLine.CreatedDateTime));
+            }
+            
+            response.parmExpirationDate(DateTimeUtil::date(purchRFQTable.ExpiryDateTime));
+
+            if (purchRFQTable.BidType == PurchRFQBidType::Open)
+            {
+                if (purchRFQCaseTable::find(purchRFQTable.RFQCaseID).FCC_ClosedBid)
+                    response.parmBidType("Closed");
+                else
+                    response.parmBidType("Open");
+            }
+            else
+                response.parmBidType("Sealed");
+
+
+            switch(purchRFQTable.StatusHigh)
+            {
+                case PurchRFQStatus::Sent:
+                    response.parmStatus("Open");
+                    break;
+                case PurchRFQStatus::Accepted:
+                    response.parmStatus("Awarded");
+                    break;
+                case PurchRFQStatus::Rejected:
+                    response.parmStatus("Rejected");
+                    break;
+                case PurchRFQStatus::Removed:
+                    response.parmStatus("Closed");
+                    break;
+                case PurchRFQStatus::Created:
+                    response.parmStatus("Created");
+                    break;
+                case PurchRFQStatus::Received:
+                    response.parmStatus("Evaluation");
+                    break;
+                case PurchRFQStatus::Declined:
+                    response.parmStatus("Rejected");
+                    break;
+            }
+           
+            select firstOnly purchRFQLine
+                where purchRFQLine.RFQId ==purchRFQTable.RFQId;
+
+            if (purchRFQLine.CategoryId)
+            {
+                select firstOnly ecoResCategory
+                    where ecoResCategory.RecId == purchRFQLine.CategoryId;
+
+                if (ecoResCategory.RecId)
+                {
+                    response.parmCategory(ecoResCategory.Name);
+                }
+            }
+
+            responseList.addEnd(response);
+        }
+
+        return responseList;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

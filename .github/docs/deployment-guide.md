@@ -27,8 +27,10 @@ flowchart LR
 2. **Dynamics 365 → Model Management → Update model parameters**: confirm the model is `FCC_KFASCustomization`.
 3. Set `RunAppCheckerRules=True` for release builds.
 4. **Build → Rebuild Solution** (Debug | Any CPU). The build must finish with no errors and no new best-practice warnings.
-5. If tables, entities, or enums changed: **Dynamics 365 → Synchronize database**. Build does not sync it (`DBSyncInBuild=False`).
+5. If tables, entities, enums, or security objects changed: **Dynamics 365 → Synchronize database**. Build does not sync it (`DBSyncInBuild=False`).
 6. Run the SysTest unit tests for the model.
+
+Before building, run `scripts/sync-model.ps1 Check` and resolve differences (`Import` to apply Git changes; `Export` to capture local ones). The package contains the whole model, including earlier objects that are not in this project; review their [security findings](services/security.md#findings-in-earlier-model-objects) before deploying.
 
 ### 3.2 Create the deployable package
 
@@ -50,12 +52,15 @@ Reapply the previous deployable package. If schema changed, restore the database
 
 Deploy in this order. Each layer depends on the one before it.
 
-### 4.1 API (Azure Function / CrewAI service)
+### 4.1 API (Azure Function)
 
-1. Provision the Function App with a managed identity. Store secrets in Key Vault (see [configuration.md](configuration.md#3-azure--api)).
-2. Deploy the API build artifact. **Author review:** CI/CD pipeline.
-3. Check the health endpoint, then call each operation with the test user's token for `USMF`.
-4. Confirm that a call for an unauthorized company returns `AUTHORIZATION_DENIED`.
+Deploy the X++ model and assign the **Finance Agent reader** role first.
+
+1. Run `dotnet test tests/FinanceAgent.Tests`, then `dotnet publish src/FinanceAgent.Functions -c Release -o publish` in `finance-agent/api`.
+2. Provision the resources in [the environment requirements](agents/finance-agent-environment-requirements.md) and apply the settings in [configuration.md](configuration.md#3-azure--api).
+3. Deploy the publish output. **Author review:** CI/CD pipeline.
+4. Call each operation with the test user's token for `USMF`. There is no health endpoint.
+5. Confirm that a call for an unauthorized company returns `AUTHORIZATION_DENIED`.
 
 ### 4.2 Custom connector
 
@@ -93,3 +98,4 @@ The agent is read-only, so rollback never needs data correction in D365.
 | Date | Change |
 |---|---|
 | 2026-11-26 | First draft. |
+| 2026-11-26 | Added API build and deployment steps and the X++ source control warning. |

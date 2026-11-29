@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_ServiceCategoryResponse</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+class FCC_ServiceCategoryResponse
+{
+    str lineOfBusiness, description;
+   
+
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmLineOfBusiness</Name>
+				<Source><![CDATA[
+    [DataMember('LineOfBusiness')]
+    public str parmLineOfBusiness(str _lineOfBusiness = lineOfBusiness)
+    {
+        lineOfBusiness = _lineOfBusiness;
+        return lineOfBusiness;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDescription</Name>
+				<Source><![CDATA[
+    [DataMember('Description')]
+    public str parmDescription(str _description = description)
+    {
+        description = _description;
+        return description;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>
