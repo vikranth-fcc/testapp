@@ -125,6 +125,10 @@ A missing delegated scope returns 403. D365 HTTP 500 and unusable D365 responses
 
 `finance-agent/connector/finance-agent-d365-direct.swagger.json` calls the D365 service without the API. X++ then provides validation, authorization, ranking (`top`), and the `dataAreaId`, `retrievedAtUtc`, and `isComplete` fields. There is no correlation ID or API audit entry, errors arrive as `errorCode` with HTTP 200, and paging uses `nextRecId`. See [the direct setup](agents/finance-agent-direct-setup.md).
 
+### 3.7 Finance Assistant inside D365
+
+A browser path beside the connector paths: the D365 home page adds the `FCC_FinanceAssistantControl` control, and the browser talks to the published agent as the signed-in user. It calls no new D365 operation; the agent still uses the same service through its tools. Design, flow, and limits: [the Finance Assistant](agents/finance-assistant.md).
+
 ## 4. X++ project design
 
 - The model `FCC_KFASCustomization` is in the USR layer. It uses extensions only, never overlayering.
@@ -158,3 +162,4 @@ A missing delegated scope returns 403. D365 HTTP 500 and unusable D365 responses
 | 2026-11-29 | Documented signed continuation tokens and bounded vendor ranking. |
 | 2026-11-26 | Documented strict reply validation and over-long value handling. |
 | 2026-11-26 | Added the aging operation and stricter input and reply checks. |
+| 2026-11-30 | Added the Finance Assistant inside D365. |

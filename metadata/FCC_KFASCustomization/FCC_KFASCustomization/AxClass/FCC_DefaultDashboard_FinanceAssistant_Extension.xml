@@ -1,0 +1,74 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_DefaultDashboard_FinanceAssistant_Extension</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Adds the Finance Assistant to the home page for users with finance access.
+/// </summary>
+[ExtensionOf(formStr(DefaultDashboard))]
+final class FCC_DefaultDashboard_FinanceAssistant_Extension
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>init</Name>
+				<Source><![CDATA[
+    public void init()
+    {
+        next init();
+
+        this.fccAddFinanceAssistant();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>fccAddFinanceAssistant</Name>
+				<Source><![CDATA[
+    private void fccAddFinanceAssistant()
+    {
+        FCC_FinanceAssistantParameters  parameters;
+        FCC_FinanceAssistantControl     assistant;
+        UserInfo                        userInfo;
+
+        // A problem in the assistant must never stop the home page from opening.
+        try
+        {
+            parameters = FCC_FinanceAssistantParameters::find();
+
+            if (!parameters.Enabled
+                || !FCC_FinanceAssistantAccess::isComplete(parameters)
+                || !FCC_FinanceAssistantAccess::hasFinanceAccess())
+            {
+                return;
+            }
+
+            select firstonly networkAlias from userInfo
+                where userInfo.id == curUserId();
+
+            assistant = this.design().addControlEx(classStr(FCC_FinanceAssistantControl), 'FCC_FinanceAssistant');
+            assistant.tenantId(parameters.TenantId);
+            assistant.clientId(parameters.ClientId);
+            assistant.agentUrl(parameters.AgentUrl);
+            assistant.signInName(userInfo.networkAlias);
+            assistant.allowDictation(parameters.AllowDictation == NoYes::Yes);
+            assistant.companyId(curExt());
+            assistant.currencyCode(Ledger::accountingCurrency(CompanyInfo::current()));
+        }
+        catch (Exception::CLRError)
+        {
+            warning('The Finance Assistant could not be loaded.');
+        }
+        catch (Exception::Error)
+        {
+            warning('The Finance Assistant could not be loaded.');
+        }
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

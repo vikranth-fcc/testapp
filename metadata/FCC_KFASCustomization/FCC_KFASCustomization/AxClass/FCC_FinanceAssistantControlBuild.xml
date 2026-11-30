@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinanceAssistantControlBuild</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Designer support for the Finance Assistant control. It has no design-time properties.
+/// </summary>
+[FormDesignControlAttribute('Finance Assistant')]
+class FCC_FinanceAssistantControlBuild extends FormBuildControl
+{
+}
+]]></Declaration>
+		<Methods />
+	</SourceCode>
+</AxClass>

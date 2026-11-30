@@ -95,6 +95,15 @@ When operations are added, update the existing connector from the new definition
 
 The agent is read-only, so rollback never needs data correction in D365.
 
+### 4.6 Finance Assistant in D365
+
+1. Build the model and synchronize the database (table `FCC_FinanceAssistantParameters`; synchronize it again when fields change, such as `AllowDictation`). In DEV, `SyncEngine.exe -syncmode=partiallist -synclist=FCC_FinanceAssistantParameters -skipInitialSchema=true` was enough (2026-11-30).
+2. Publish the resource files. A Visual Studio build of the project is expected to do this; a command-line compile with `xppc.exe` does **not** (observed in DEV on 2026-11-30). After a command-line build, copy the files from `<package store>\FCC_KFASCustomization\FCC_KFASCustomization\AxResource\ResourceContent\{Html,Scripts,Styles,Images}` to the folders of the same names under `<AosService>\WebRoot\Resources` (development environments only), and repeat this after every change to them. Users then reload with **Ctrl+F5**. Check that, for example, `https://<D365 address>/resources/scripts/FCC_FinanceAssistantControl.js` opens while signed in. **Author review:** confirm that the deployable package publishes them in higher environments.
+3. Run `FCC_FinanceAssistantTest`.
+4. Follow [the setup steps](agents/finance-assistant.md#4-setup) and the live tests.
+
+Rollback: clear **Show the assistant to finance users**. Nothing else changes in D365. Files copied by hand to `WebRoot` can be deleted by their `FCC_FinanceAssistant` prefix.
+
 ## Revision history
 
 | Date | Change |
@@ -103,3 +112,4 @@ The agent is read-only, so rollback never needs data correction in D365.
 | 2026-11-26 | Added API build and deployment steps and the X++ source control warning. |
 | 2026-11-29 | Added the X++ security tests, deployment order, and the paging key. |
 | 2026-11-26 | Added steps for the new operation. |
+| 2026-11-30 | Added the Finance Assistant deployment steps. |

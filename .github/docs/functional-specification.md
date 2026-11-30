@@ -30,6 +30,9 @@ Give authorized D365 Finance users a natural-language assistant that answers que
 | FA-07 | Refuse write operations and explain the approval path | "Approve payment for these invoices." → refusal |
 | FA-08 | Age open vendor invoices by days past due using limits the user gives | "Age open USD invoices for USMF in 30, 60 and 90 days." |
 | FA-09 | State that expense trends, other reports, and unusual-transaction detection are unavailable | "Show unusual transactions." → says it cannot |
+| FA-10 | Ask the agent inside D365 through a movable, animated assistant (deployed to DEV, not yet tried live) | A finance user selects the assistant on the D365 screen |
+| FA-11 | Dictate a question in Arabic (Kuwait, Saudi Arabia, UAE), Hindi, Telugu, or English (deployed to DEV, not yet tried with a microphone) | The user selects **Speak**, checks the text, and sends it |
+| FA-12 | Download a report file that the agent creates (deployed to DEV, not yet tried live) | The user selects **Download** in the reply |
 
 ## 4. Out of scope (release 1)
 
@@ -60,6 +63,9 @@ Give authorized D365 Finance users a natural-language assistant that answers que
 | BR-13 | Balances are open vendor invoice amounts as open now. They are never presented as net payables or historical balances. |
 | BR-14 | Aging uses the open line due date and the user's bucket limits; no default limits exist. Buckets reconcile to the totals. Lines without a due date are shown separately. |
 | BR-15 | The agent does not estimate unavailable capabilities from other data and does not label transactions unusual, duplicate, or fraudulent. |
+| BR-16 | The assistant is shown only when an administrator has turned it on and the user can open a core finance page ([list](agents/finance-assistant.md#2-who-sees-it)). Showing it grants no data access. |
+| BR-17 | The assistant uses only the account the user is signed in to D365 with. It sends a question only when the user sends it, and never repeats one by itself. |
+| BR-18 | Dictation is off unless the administrator allows it, starts only when the user selects it, and never sends a question. Arabic (Kuwait) is the default language unless the user or an Arabic browser setting says otherwise. |
 
 ## 6. Response requirements
 
@@ -85,6 +91,8 @@ Each successful answer contains:
 | AC-08 | Finance owner and security owner sign off the pilot | Step 10 |
 | AC-09 | Aging totals equal the open invoice lines for the company and currency, and missing limits are asked for | `VendorAgingTests`, `FCC_FinanceAgentSecurityTest`, live reconciliation (open) |
 | AC-10 | Requests for expense trends or unusual transactions are declined without figures | Agent test (open) |
+| AC-11 | A finance user sees, moves, and uses the assistant; a user without finance access does not see it | `test_widget.py` (movement and chat); live access test (open) |
+| AC-12 | Each offered language is dictated into the question box and answered correctly by the agent | `test_widget.py` (behavior only); live microphone and agent test (open) |
 
 ## 8. Related documents
 
@@ -101,3 +109,6 @@ Each successful answer contains:
 | 2026-11-26 | Recorded as-of, threshold, credit note, currency, balance, and role rules (BR-01 to BR-11). |
 | 2026-11-29 | Added the default ranking size (BR-12). |
 | 2026-11-26 | Added aging (FA-08, BR-13 to BR-15, AC-09, AC-10) and unavailable capabilities. |
+| 2026-11-30 | Added the assistant inside D365 (FA-10, BR-16, BR-17, AC-11). |
+| 2026-11-30 | Added voice dictation (FA-11, BR-18, AC-12). |
+| 2026-11-30 | Added file downloads (FA-12). |

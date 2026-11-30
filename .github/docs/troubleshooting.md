@@ -52,6 +52,27 @@ Every Finance Agent response carries a `correlationId`. Use it to trace the requ
 | First call after an Entra key rotation returns 401 | API logs | Signing keys are refreshing in the background; retry |
 | Schema validation fails in Copilot Studio | Connector definition | The OpenAPI response schema differs from `tool-contracts.json`. Update both together |
 
+### Finance Assistant in D365
+
+| Symptom | Likely cause | Fix |
+|---|---|---|
+| No button | Turned off, incomplete settings, no finance page access, empty network alias on the user, or the page not reloaded | Check [who sees it](agents/finance-assistant.md#2-who-sees-it) and the setup dialog; open the home page |
+| "The Finance Assistant could not be loaded" | X++ error while adding the control | Check the user's record and the event log |
+| Button without pictures, or the home page shows nothing new | Resource files not published (a command-line compile does not publish them) | Open a resource address; see [deployment step 2](deployment-guide.md#46-finance-assistant-in-d365) |
+| "The browser blocked the sign-in window" | Pop-up blocker | Allow pop-ups for the D365 site |
+| Sign-in window reports a redirect URI mismatch | App registration | Add the exact D365 address and page as a single-page application URI |
+| Sign-in window stays open on a D365 page | The return page was redirected before the result was read | Confirm the return page opens directly while signed in; check the browser console |
+| "That is a different account" | The chosen account differs from the D365 network alias | Choose the D365 account |
+| Every answer is `LatestPublishedVersionNotFound` | The agent has no published version | Publish the agent in Copilot Studio, then select **New chat** |
+| No **Speak** button | Dictation not allowed in the setup dialog, an unsupported browser, or old files in the cache | Allow it, use Edge or Chrome, press **Ctrl+F5** |
+| "The microphone is blocked" or "No microphone was found" | Browser permission, device settings, or a remote desktop session without audio recording | Allow the microphone; use the browser on the local computer or enable remote audio recording |
+| "The browser could not reach its speech service" or a language is refused | Network or browser policy, or the browser lacks that language | Check the policy; try Edge and Chrome |
+| "You don't have access to talk to this bot, contact the owner." | The user has no access to the agent | Check that **Share** has **Organization** set to **End user access**, publish, wait a few minutes, then select **New chat**; see [what each user needs](agents/finance-assistant.md#what-each-user-needs) |
+| The agent made a report but there is no download | A version without file support, an unsupported file kind, or a link into the agent's workspace | Note the item type shown in the window; get the file from Teams |
+| "Access was refused" | Agent not shared or not published, missing consent, or no billing capacity | Share and publish; grant consent; check Copilot Credits |
+| "Something went wrong" on every question | Connection string, blocked request (content security policy, firewall), or an unsupported agent harness | Check the browser's developer tools |
+| Reply says a connection or sign-in cannot be completed | The user has no tool connection yet | Use the agent once in Copilot Studio or Teams |
+
 ## 4. Escalation
 
 | Issue | Escalate to |
@@ -71,3 +92,7 @@ Every Finance Agent response carries a `correlationId`. Use it to trace the requ
 | 2026-11-26 | Added failure modes for the implemented API and service. |
 | 2026-11-29 | Updated paging and ranking failure modes. |
 | 2026-11-26 | Added reply validation and vendor account failure modes. |
+| 2026-11-30 | Added Finance Assistant failure modes. |
+| 2026-11-30 | Added dictation failure modes. |
+| 2026-11-30 | Added the agent sharing failure. |
+| 2026-11-30 | Added the missing download symptom. |

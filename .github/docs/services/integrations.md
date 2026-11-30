@@ -25,6 +25,8 @@ Every interface needs an entry here before it goes to UAT.
 | INT-002 | Finance Agent: vendor balance summary | D365 → Agent | Custom connector → Azure Function → custom service | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Built, not deployed |
 | INT-004 | Finance Agent: open vendor invoice aging | D365 → Agent | Both connector paths → custom service | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Service deployed in DEV; connector not updated |
 | INT-003 | Finance Agent test setup: both inquiries | D365 → Agent | Custom connector → custom service (no API) | On demand, test users | Entra ID OAuth 2.0, delegated | **Author review** | Tested in DEV |
+| INT-005 | Finance Assistant: chat from D365 | D365 browser ↔ Agent | Microsoft 365 Agents SDK client → published Copilot Studio agent | On demand | Entra ID OAuth 2.0, delegated (`CopilotStudio.Copilots.Invoke`) | **Author review** | Deployed to DEV; live connection not tested |
+| INT-006 | Finance Assistant: voice dictation | D365 browser → browser vendor speech service | Browser speech recognition | On demand, when allowed | Managed by the browser | **Author review** | Deployed to DEV; off until allowed |
 
 No other interfaces have been confirmed. The candidate external systems listed in [architecture.md](../architecture.md#external-systems) need discovery.
 
@@ -57,3 +59,10 @@ Each interface entry must state:
 ## General rules
 
 Use managed identity and Key Vault where supported. Never silently discard failed messages. Version contracts, and keep the previous version running until every consumer has migrated. Test each interface for duplicates, out-of-order delivery, partial failure, and replay.
+
+## Revision history
+
+| Date | Change |
+|---|---|
+| 2026-11-30 | Added INT-005. |
+| 2026-11-30 | Added INT-006. |

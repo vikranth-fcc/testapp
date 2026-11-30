@@ -1,0 +1,77 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinanceAssistantAccess</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Decides who sees the Finance Assistant and whether its settings are usable.
+/// Seeing the assistant grants no data access: the agent's tools check security again.
+/// </summary>
+internal final class FCC_FinanceAssistantAccess
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>hasFinanceAccess</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// True when the current user can open at least one core finance page: general ledger,
+    /// accounts payable invoicing or payments, customer payments, bank accounts, or fixed assets.
+    /// Vendor and customer master pages are left out because purchasing and sales users have them.
+    /// </summary>
+    public static boolean hasFinanceAccess()
+    {
+        return hasMenuItemAccess(menuItemDisplayStr(LedgerJournalTable3), MenuItemType::Display)
+            || hasMenuItemAccess(menuItemDisplayStr(LedgerTrialBalanceListPage), MenuItemType::Display)
+            || hasMenuItemAccess(menuItemDisplayStr(VendInvoiceJournal), MenuItemType::Display)
+            || hasMenuItemAccess(menuItemDisplayStr(LedgerJournalTable5), MenuItemType::Display)
+            || hasMenuItemAccess(menuItemDisplayStr(LedgerJournalTable_CustPaym), MenuItemType::Display)
+            || hasMenuItemAccess(menuItemDisplayStr(BankAccountTable), MenuItemType::Display)
+            || hasMenuItemAccess(menuItemDisplayStr(AssetTable), MenuItemType::Display);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isGuid</Name>
+				<Source><![CDATA[
+    public static boolean isGuid(str _value)
+    {
+        return System.Text.RegularExpressions.Regex::IsMatch(_value,
+            '^[0-9A-Fa-f]{8}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{4}-[0-9A-Fa-f]{12}\\z');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isAgentUrl</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The browser sends the user's access token to this address, so it must be an HTTPS
+    /// Copilot Studio address on the public Power Platform host, without user name or port.
+    /// The browser script applies the same rule.
+    /// </summary>
+    public static boolean isAgentUrl(str _value)
+    {
+        return System.Text.RegularExpressions.Regex::IsMatch(_value,
+            '^https://([A-Za-z0-9-]+\\.)+environment\\.api\\.powerplatform\\.com/copilotstudio/[A-Za-z0-9_./-]*(\\?api-version=[0-9A-Za-z.-]+)?\\z');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isComplete</Name>
+				<Source><![CDATA[
+    public static boolean isComplete(FCC_FinanceAssistantParameters _parameters)
+    {
+        return FCC_FinanceAssistantAccess::isGuid(_parameters.TenantId)
+            && FCC_FinanceAssistantAccess::isGuid(_parameters.ClientId)
+            && FCC_FinanceAssistantAccess::isAgentUrl(_parameters.AgentUrl);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

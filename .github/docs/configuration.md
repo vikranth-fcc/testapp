@@ -27,6 +27,18 @@
 | Test user | Entra ID user with a Finance license, created manually in **System administration → Users**. The UPN is not stored in the repo |
 | Security role | The existing read-only finance role plus **Finance Agent reader** (`FCC_FinanceAgentReader`), both restricted to `USMF`. **Author review:** record the existing role name and assign the new role |
 
+### 2.1 Finance Assistant
+
+Entered in **System administration → Finance Assistant setup** and stored in `FCC_FinanceAssistantParameters`. Do not record the values in the repo.
+
+| Setting | Purpose |
+|---|---|
+| Show the assistant to finance users | Off by default |
+| Allow voice dictation | Off by default. Audio goes to the browser vendor's speech service |
+| Directory (tenant) ID | Sign-in tenant |
+| Application (client) ID | `Finance Assistant` app registration |
+| Agent connection string | From the agent's app channel; must be on `*.environment.api.powerplatform.com` |
+
 ## 3. Azure / API
 
 | Setting | Required | Purpose | Store |
@@ -69,6 +81,7 @@ For the test setup without an API, the connector is `Finance Agent D365 Direct`,
 |---|---|---|
 | Finance Agent API | Single-tenant | Exposes the delegated read scope. Requests D365 `CustomService.FullAccess` (for on-behalf-of) |
 | Custom connector client | Single-tenant | Requests the API's delegated scope; exposes `access_as_user` to Azure API Connections |
+| Finance Assistant | Single-tenant, single-page application | Requests Power Platform API `CopilotStudio.Copilots.Invoke`. Redirect URI `https://<D365 address>/resources/html/FCC_FinanceAssistantAuth.htm`. No secret |
 
 Full settings: [the environment requirements](agents/finance-agent-environment-requirements.md#3-microsoft-entra-id).
 
@@ -85,3 +98,5 @@ Any change to a value in this document must be recorded in [release-notes.md](re
 | 2026-11-26 | Added identity-based storage settings and corrected the D365 permission. |
 | 2026-11-26 | Added the direct connector settings reference. |
 | 2026-11-29 | Added the continuation token signing keys. |
+| 2026-11-30 | Added the Finance Assistant settings and app registration. |
+| 2026-11-30 | Added the voice dictation setting. |

@@ -19,10 +19,13 @@ testapp/
 ├── finance-agent/
 │   ├── tool-contracts.json         JSON Schema for the Finance Agent's read-only tools
 │   ├── connector/                  OpenAPI 2.0 definition for the Power Platform custom connector
-│   └── api/                        .NET 10 solution parts: Core library, Azure Functions app, tests
+│   ├── api/                        .NET 10 solution parts: Core library, Azure Functions app, tests
+│   ├── assets/                     Source artwork of the Finance Assistant
+│   └── assistant-tests/            Browser tests of the Finance Assistant
 ├── metadata/                       X++ source of the FCC_KFASCustomization model
 ├── scripts/
-│   └── sync-model.ps1              Copies model source between the package store and Git
+│   ├── sync-model.ps1              Copies model source between the package store and Git
+│   └── build-assistant-images.ps1  Makes the Finance Assistant images used by D365
 ├── CONTRIBUTING.md                 Contribution standards summary
 └── .github/docs/                   All documentation (this folder)
     ├── README.md                   This index
@@ -126,6 +129,7 @@ Each module file covers processes, key tables, data entities, forms, batch jobs,
 | [data-management.md](services/data-management.md) | DMF, Data Entities, data quality, and reconciliation |
 | [integrations.md](services/integrations.md) | Integration principles and when to use each pattern |
 | [security.md](services/security.md) | Roles, duties, privileges, SoD, and secrets handling |
+| [third-party-notices.md](services/third-party-notices.md) | Libraries copied into the model |
 
 ### Agent roles — `agents/`
 
@@ -153,6 +157,7 @@ Each module file covers processes, key tables, data entities, forms, batch jobs,
 | Document | Purpose |
 |---|---|
 | [finance-agent-overview.md](agents/finance-agent-overview.md) | **Start here:** functional and technical overview, test status, and limitations |
+| [finance-assistant.md](agents/finance-assistant.md) | The agent inside D365: access, setup, security, and tests |
 | [finance-agent-capabilities.md](agents/finance-agent-capabilities.md) | Which capabilities exist, what the figures mean, and open decisions |
 | [finance-agent.md](agents/finance-agent.md) | Mission, scope, data rules, guardrails, response format, acceptance tests |
 | [finance-agent-instructions.md](agents/finance-agent-instructions.md) | System instructions to paste into Copilot Studio |
@@ -210,7 +215,7 @@ Every response includes `correlationId`, `sourceSystem` (`"D365 Finance"`), `dat
 
 **Guardrails:** the agent never posts journals, approves payments, or changes master data or periods. It uses the caller's D365 roles and legal-entity access. It reconciles totals to the records it retrieved and never invents data.
 
-**Status:** tested in development through the [direct connector](agents/finance-agent-direct-setup.md): the X++ service is deployed there and the Copilot Studio agent passed its core tests. The Azure API is written and unit tested but **not deployed**. Nothing is approved for production. See the [overview](agents/finance-agent-overview.md).
+**Status:** tested in development through the [direct connector](agents/finance-agent-direct-setup.md): the X++ service is deployed there and the Copilot Studio agent passed its core tests. The Azure API is written and unit tested but **not deployed**. The [Finance Assistant](agents/finance-assistant.md) inside D365 is deployed to development and **not yet tried live**. Nothing is approved for production. See the [overview](agents/finance-agent-overview.md).
 
 ## Known issues and gaps
 

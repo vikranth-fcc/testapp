@@ -4,6 +4,65 @@ Maintained according to [agents/release-management-agent.md](agents/release-mana
 
 ---
 
+## Unreleased: Finance Assistant inside D365
+
+**Release Version:** n/a
+**Release Date:** not released (written 2026-11-30)
+**Environment Targets:** DEV only; deployed and turned on 2026-11-30, live test in progress
+
+### Business summary
+
+Finance users can reach the Finance Agent from the D365 screen through a movable, animated assistant, without opening Copilot Studio.
+
+### Technical summary
+
+**Added**
+- Extensible control `FCC_FinanceAssistantControl` with its scripts, style, pages, and nine images; added to the home page by Chain of Command.
+- Table `FCC_FinanceAssistantParameters`, setup dialog, menu item, and **System administration** menu extension.
+- `FCC_FinanceAssistantAccess` (finance access and settings rules) and `FCC_FinanceAssistantTest`.
+- Microsoft sign-in and Copilot Studio client libraries as model resources.
+- Browser tests `finance-agent/assistant-tests/test_widget.py`; image script `scripts/build-assistant-images.ps1`; source artwork in `finance-agent/assets/finance-assistant/`.
+- Docs `agents/finance-assistant.md` and `services/third-party-notices.md`.
+- Voice dictation in Arabic (Kuwait, the default; Saudi Arabia; UAE), Hindi, Telugu, and English, with right-to-left display and the `AllowDictation` setting (deployed to DEV 2026-11-30).
+- Download of files that the agent creates (deployed to DEV 2026-11-30).
+
+**Changed**
+- None to the agent, its tools, or the service.
+
+**Fixed**
+- None.
+
+**Removed**
+- None.
+
+**Security**
+- Shown only to users with finance page access, checked on the server. Off until an administrator turns it on.
+- Sign-in must match the D365 user; the token goes only to the Power Platform host. No client secret.
+- Agent replies are rendered as text.
+- Voice dictation is off by default because the browser vendor's service processes the audio.
+- Decided: organization-wide end user access to the agent; D365 data access is unchanged.
+
+### Deployment checklist
+- [x] `Finance Assistant` app registration created (author, 2026-11-30). Confirm the redirect URI and consent by signing in.
+- [x] Agent published and connection string obtained (author, 2026-11-30).
+- [x] Model deployed to DEV, settings table synchronized, 34 of 34 X++ tests passed (2026-11-30).
+- [x] Resource files copied to the DEV web root.
+- [x] Assistant turned on and shown in D365; it reaches the Copilot Studio service (author's chat transcript, 2026-11-30).
+- [ ] Enter the settings and run the live tests in `agents/finance-assistant.md`.
+- [ ] Set organization-wide end user access, confirm end-user credentials on every tool, and test with a second user.
+- [x] Dictation deployed to DEV, settings column added, 34 of 34 X++ tests passed (2026-11-30).
+- [ ] Turn dictation on after approval and test each language with a microphone.
+- [x] File downloads deployed to DEV (script and style only, no build).
+- [ ] Check downloads with a real report from the agent.
+- [ ] Approve voice dictation (privacy, data residency).
+- [ ] Approve the access list, the name, the artwork logos, and third-party notices.
+
+### Rollback checklist
+- [ ] Clear **Show the assistant to finance users** in the setup dialog (takes effect on reload).
+- [ ] If needed, redeploy the previous package.
+
+---
+
 ## Unreleased: Finance Agent read-only service and API
 
 **Release Version:** n/a
@@ -61,8 +120,7 @@ First implementation of the read-only Finance Agent tools: overdue vendor invoic
 - [x] Copilot Studio agent: ranking, clarification, authorization, write-refusal, and off-topic tests.
 - [x] Model rebuilt in DEV; `FCC_FinanceAgentSecurityTest` passed, 19 of 19 (2026-11-29).
 - [x] Model rebuilt in DEV, Finance Agent security objects synchronized, 29 of 29 X++ tests passed (2026-11-29).
-- [ ] Reconcile the aging report with D365, update the connector and agent instructions, and test.
-- [ ] Repeat the connector and agent tests on the rebuilt service.
+- [x] Aging and the rebuilt service verified live in DEV (author confirmation, 2026-11-30; results not captured).
 - [ ] Paging, timeout, and failure tests.
 - [ ] Finance and security approval; publish to a pilot group.
 - [ ] Assign **Finance Agent reader** to the test user for `USMF`.
