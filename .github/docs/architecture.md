@@ -9,7 +9,7 @@
 | Solution | `testapp.sln` (Visual Studio 17.14) |
 | X++ project | `testapp/testapp.rnrproj`: model `FCC_KFASCustomization`, USR layer, .NET Framework 4.6, Dynamics build tasks 17.0 |
 | Build settings | Cross-references on; App Checker rules off; DB sync in build off; online deploy off |
-| X++ objects in the project | 17 Finance Agent objects (12 classes including one test class, 1 service, 1 service group, 1 privilege, 1 duty, 1 role). Source of the whole model is under `metadata/` |
+| X++ objects in the project | 17 Finance Agent objects (12 classes including one test class, 1 service, 1 service group, 1 privilege, 1 duty, 1 role) and 24 Finance Assistant objects (6 classes including one test class, 1 table, 1 action menu item, 1 menu extension, 15 resources). Source of the whole model is under `metadata/` |
 | Integration artifacts | `finance-agent/tool-contracts.json`, `finance-agent/connector/finance-agent.swagger.json`, `finance-agent/api/` (.NET 10 Azure Functions app and tests) |
 | Not in repository | Deployed Function App, Entra app registrations, custom connector instance, Copilot Studio export |
 
@@ -90,6 +90,8 @@ Use Data Entities and OData for supported synchronous or near-real-time business
 
 Use role-based security with duties and privileges, segregation of duties, least privilege, legal-entity and organization scoping, and periodic access reviews. Protect secrets in Azure Key Vault or an approved managed secret store. Do not place credentials in X++, configuration files, logs, or source control. Record security changes in the release evidence and test them with representative personas.
 
+The [Finance Assistant](agents/finance-assistant.md) adds one outbound connection from the **user's browser** to Microsoft Entra ID and the Power Platform API.
+
 ## Data entities
 
 Expected entity categories include customers, vendors, products, released products, on-hand inventory, purchase orders, sales orders, journals, workers, and financial dimensions. The model has an earlier custom entity (`FCC_VendRequestEntity`). The Finance Agent uses no data entity: it reads vendor invoice data through the custom service `FCC_FinanceAgentServiceGroup`. The full list of entities in use, staging mappings, and data-area behavior are **TBD** and must come from the Data Management configuration.
@@ -121,6 +123,7 @@ Customization inventory:
 | Customization | Justification | Alternatives considered | Test coverage | Retire when |
 |---|---|---|---|---|
 | Finance Agent read-only service (`FCC_FinanceAgent*`) | The agent needs bounded, company-authorized reads of open vendor invoices | The standard open-transaction entities checked (`VendPaymentBIVendTransOpen`, `VendPaymentBIInvoicesDue`) are not public | Compiles. `FCC_FinanceAgentSecurityTest`: 29 tests passed in DEV | A standard public service or entity covers the need |
+| Finance Assistant (`FCC_FinanceAssistant*`, `DefaultDashboard` extension) | Users reach the agent inside D365 | The standard Copilot sidecar is bound to Microsoft's own agent and is not supported in this type of development environment | 34 X++ tests in DEV (with the service tests); 54 browser tests. Not yet tried live | D365 offers a supported way to show a custom agent in the client |
 | Earlier model objects (vendor request workflow, RFQ and lookup services) | Not recorded (**Author review**) | Not recorded | Not recorded | Not recorded |
 
 ## Risks and technical debt

@@ -33,6 +33,10 @@
   </PropertyGroup>
   <ItemGroup>
     <Folder Include="Classes\" />
+    <Folder Include="Tables\" />
+    <Folder Include="Resources\" />
+    <Folder Include="Menu Extensions\" />
+    <Folder Include="Action Menu Items\" />
     <Folder Include="Security Duties\" />
     <Folder Include="Security Privileges\" />
     <Folder Include="Security Roles\" />
@@ -124,6 +128,126 @@
       <SubType>Content</SubType>
       <Name>FCC_FinanceAgentReader</Name>
       <Link>Security Roles\FCC_FinanceAgentReader</Link>
+    </Content>
+    <Content Include="AxClass\FCC_DefaultDashboard_FinanceAssistant_Extension">
+      <SubType>Content</SubType>
+      <Name>FCC_DefaultDashboard_FinanceAssistant_Extension</Name>
+      <Link>Classes\FCC_DefaultDashboard_FinanceAssistant_Extension</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinanceAssistantAccess">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAssistantAccess</Name>
+      <Link>Classes\FCC_FinanceAssistantAccess</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinanceAssistantControl">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAssistantControl</Name>
+      <Link>Classes\FCC_FinanceAssistantControl</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinanceAssistantControlBuild">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAssistantControlBuild</Name>
+      <Link>Classes\FCC_FinanceAssistantControlBuild</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinanceAssistantSetup">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAssistantSetup</Name>
+      <Link>Classes\FCC_FinanceAssistantSetup</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinanceAssistantTest">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAssistantTest</Name>
+      <Link>Classes\FCC_FinanceAssistantTest</Link>
+    </Content>
+    <Content Include="AxTable\FCC_FinanceAssistantParameters">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAssistantParameters</Name>
+      <Link>Tables\FCC_FinanceAssistantParameters</Link>
+    </Content>
+    <Content Include="AxMenuItemAction\FCC_FinanceAssistantSetup">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAssistantSetup</Name>
+      <Link>Action Menu Items\FCC_FinanceAssistantSetup</Link>
+    </Content>
+    <Content Include="AxMenuExtension\SystemAdministration.FCC_KFASCustomization">
+      <SubType>Content</SubType>
+      <Name>SystemAdministration.FCC_KFASCustomization</Name>
+      <Link>Menu Extensions\SystemAdministration.FCC_KFASCustomization</Link>
+    </Content>
+    <Content Include="AxResource\FCC_FinanceAssistantAgentSdkJs">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAssistantAgentSdkJs</Name>
+      <Link>Resources\FCC_FinanceAssistantAgentSdkJs</Link>
+    </Content>
+    <Content Include="AxResource\FCC_FinanceAssistantAuthHtm">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAssistantAuthHtm</Name>
+      <Link>Resources\FCC_FinanceAssistantAuthHtm</Link>
+    </Content>
+    <Content Include="AxResource\FCC_FinanceAssistantControlHtm">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAssistantControlHtm</Name>
+      <Link>Resources\FCC_FinanceAssistantControlHtm</Link>
+    </Content>
+    <Content Include="AxResource\FCC_FinanceAssistantControlJs">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAssistantControlJs</Name>
+      <Link>Resources\FCC_FinanceAssistantControlJs</Link>
+    </Content>
+    <Content Include="AxResource\FCC_FinanceAssistantCss">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAssistantCss</Name>
+      <Link>Resources\FCC_FinanceAssistantCss</Link>
+    </Content>
+    <Content Include="AxResource\FCC_FinanceAssistantEyesOpen">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAssistantEyesOpen</Name>
+      <Link>Resources\FCC_FinanceAssistantEyesOpen</Link>
+    </Content>
+    <Content Include="AxResource\FCC_FinanceAssistantFullBlink">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAssistantFullBlink</Name>
+      <Link>Resources\FCC_FinanceAssistantFullBlink</Link>
+    </Content>
+    <Content Include="AxResource\FCC_FinanceAssistantHalfBlink">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAssistantHalfBlink</Name>
+      <Link>Resources\FCC_FinanceAssistantHalfBlink</Link>
+    </Content>
+    <Content Include="AxResource\FCC_FinanceAssistantHeadLeft">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAssistantHeadLeft</Name>
+      <Link>Resources\FCC_FinanceAssistantHeadLeft</Link>
+    </Content>
+    <Content Include="AxResource\FCC_FinanceAssistantHeadRight">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAssistantHeadRight</Name>
+      <Link>Resources\FCC_FinanceAssistantHeadRight</Link>
+    </Content>
+    <Content Include="AxResource\FCC_FinanceAssistantLaugh">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAssistantLaugh</Name>
+      <Link>Resources\FCC_FinanceAssistantLaugh</Link>
+    </Content>
+    <Content Include="AxResource\FCC_FinanceAssistantLauncher">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAssistantLauncher</Name>
+      <Link>Resources\FCC_FinanceAssistantLauncher</Link>
+    </Content>
+    <Content Include="AxResource\FCC_FinanceAssistantMsalJs">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAssistantMsalJs</Name>
+      <Link>Resources\FCC_FinanceAssistantMsalJs</Link>
+    </Content>
+    <Content Include="AxResource\FCC_FinanceAssistantNeutral">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAssistantNeutral</Name>
+      <Link>Resources\FCC_FinanceAssistantNeutral</Link>
+    </Content>
+    <Content Include="AxResource\FCC_FinanceAssistantThinking">
+      <SubType>Content</SubType>
+      <Name>FCC_FinanceAssistantThinking</Name>
+      <Link>Resources\FCC_FinanceAssistantThinking</Link>
     </Content>
   </ItemGroup>
   <Import Project="$(MSBuildBinPath)\Microsoft.Common.targets" />

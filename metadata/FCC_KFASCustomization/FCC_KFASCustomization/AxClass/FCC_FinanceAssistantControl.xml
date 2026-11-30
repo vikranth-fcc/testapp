@@ -1,0 +1,157 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinanceAssistantControl</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The movable Finance Assistant chat window. The behavior is in FCC_FinanceAssistantControl.js.
+/// </summary>
+[FormControlAttribute('FCC_FinanceAssistantControl', '/resources/html/FCC_FinanceAssistantControl', classStr(FCC_FinanceAssistantControlBuild))]
+class FCC_FinanceAssistantControl extends FormTemplateControl
+{
+    FormProperty tenantIdProperty;
+    FormProperty clientIdProperty;
+    FormProperty agentUrlProperty;
+    FormProperty signInNameProperty;
+    FormProperty companyIdProperty;
+    FormProperty currencyCodeProperty;
+    FormProperty allowDictationProperty;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    protected void new(FormBuildControl _build, FormRun _formRun)
+    {
+        super(_build, _formRun);
+
+        tenantIdProperty = properties.addProperty(methodStr(FCC_FinanceAssistantControl, tenantId), Types::String);
+        clientIdProperty = properties.addProperty(methodStr(FCC_FinanceAssistantControl, clientId), Types::String);
+        agentUrlProperty = properties.addProperty(methodStr(FCC_FinanceAssistantControl, agentUrl), Types::String);
+        signInNameProperty = properties.addProperty(methodStr(FCC_FinanceAssistantControl, signInName), Types::String);
+        companyIdProperty = properties.addProperty(methodStr(FCC_FinanceAssistantControl, companyId), Types::String);
+        currencyCodeProperty = properties.addProperty(methodStr(FCC_FinanceAssistantControl, currencyCode), Types::String);
+        allowDictationProperty = properties.addProperty(methodStr(FCC_FinanceAssistantControl, allowDictation), Types::Enum);
+
+        this.setTemplateId('FCC_FinanceAssistantControl');
+        this.setResourceBundleName('/resources/html/FCC_FinanceAssistantControl');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tenantId</Name>
+				<Source><![CDATA[
+    [FormPropertyAttribute(FormPropertyKind::Value, 'TenantId', false, false)]
+    public str tenantId(str _value = tenantIdProperty.parmValue())
+    {
+        if (!prmIsDefault(_value))
+        {
+            tenantIdProperty.setValueOrBinding(_value);
+        }
+
+        return _value;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>clientId</Name>
+				<Source><![CDATA[
+    [FormPropertyAttribute(FormPropertyKind::Value, 'ClientId', false, false)]
+    public str clientId(str _value = clientIdProperty.parmValue())
+    {
+        if (!prmIsDefault(_value))
+        {
+            clientIdProperty.setValueOrBinding(_value);
+        }
+
+        return _value;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>agentUrl</Name>
+				<Source><![CDATA[
+    [FormPropertyAttribute(FormPropertyKind::Value, 'AgentUrl', false, false)]
+    public str agentUrl(str _value = agentUrlProperty.parmValue())
+    {
+        if (!prmIsDefault(_value))
+        {
+            agentUrlProperty.setValueOrBinding(_value);
+        }
+
+        return _value;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>signInName</Name>
+				<Source><![CDATA[
+    [FormPropertyAttribute(FormPropertyKind::Value, 'SignInName', false, false)]
+    public str signInName(str _value = signInNameProperty.parmValue())
+    {
+        if (!prmIsDefault(_value))
+        {
+            signInNameProperty.setValueOrBinding(_value);
+        }
+
+        return _value;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>companyId</Name>
+				<Source><![CDATA[
+    [FormPropertyAttribute(FormPropertyKind::Value, 'CompanyId', false, false)]
+    public str companyId(str _value = companyIdProperty.parmValue())
+    {
+        if (!prmIsDefault(_value))
+        {
+            companyIdProperty.setValueOrBinding(_value);
+        }
+
+        return _value;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>currencyCode</Name>
+				<Source><![CDATA[
+    [FormPropertyAttribute(FormPropertyKind::Value, 'CurrencyCode', false, false)]
+    public str currencyCode(str _value = currencyCodeProperty.parmValue())
+    {
+        if (!prmIsDefault(_value))
+        {
+            currencyCodeProperty.setValueOrBinding(_value);
+        }
+
+        return _value;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>allowDictation</Name>
+				<Source><![CDATA[
+    [FormPropertyAttribute(FormPropertyKind::Value, 'AllowDictation', false, false)]
+    public boolean allowDictation(boolean _value = allowDictationProperty.parmValue())
+    {
+        if (!prmIsDefault(_value))
+        {
+            allowDictationProperty.setValueOrBinding(_value);
+        }
+
+        return _value;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

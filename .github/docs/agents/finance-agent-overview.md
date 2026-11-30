@@ -26,7 +26,7 @@ Each user needs a D365 account and the **Finance Agent reader** role for the com
 |---|---|---|
 | List overdue open invoices | *Find overdue vendor invoices above 1,000 USD for USMF as of today* | Company, as-of date, currency, minimum open amount; optionally one vendor |
 | Summarize overdue balance by vendor | *…and summarize by vendor* | Same as above |
-| Age open invoices (**not yet in the connector or agent**) | *Age open USD invoices for USMF in 30, 60 and 90 days* | Company, date, currency, bucket limits |
+| Age open invoices | *Age open USD invoices for USMF in 30, 60 and 90 days* | Company, date, currency, bucket limits |
 | Rank vendors by open balance | *Show the top 5 vendors by balance for USMF in USD* | Company, date, currency, number of vendors (default 10) |
 | Ask for missing details | *Show overdue invoices* | The agent asks before showing figures |
 
@@ -154,6 +154,7 @@ The role must be assigned directly, not through a parent role. System administra
 | Task | Guide |
 |---|---|
 | Direct setup, agent instructions | [finance-agent-direct-setup.md](finance-agent-direct-setup.md) |
+| Use the agent inside D365 | [finance-assistant.md](finance-assistant.md) (deployed to DEV, not yet tried live) |
 | API setup | [finance-agent-copilot-studio-setup.md](finance-agent-copilot-studio-setup.md) |
 | Azure and Power Platform requirements | [finance-agent-environment-requirements.md](finance-agent-environment-requirements.md) |
 | Build and deployment | [deployment-guide.md](../deployment-guide.md) |
@@ -163,7 +164,7 @@ Deployment needs a model build **and** a database synchronization before the rol
 
 ## 5. Test status
 
-Development environment, test company `USMF`, 2026-11-29. Later service changes, including aging, were built into the environment afterwards; the connector and agent tests above were run **before** those builds and have not been repeated.
+Development environment, test company `USMF`, 2026-11-29. Later service changes, including aging, were built into the environment afterwards. The author confirms that live verification was completed in DEV (2026-11-30); the results are not captured here.
 
 | Test | Result |
 |---|---|
@@ -197,3 +198,4 @@ Development environment, test company `USMF`, 2026-11-29. Later service changes,
 | 2026-11-29 | Updated ranking, paging, and test status. |
 | 2026-11-26 | Updated test status and the pending deployment. |
 | 2026-11-26 | Added aging, capability status, and test status. |
+| 2026-11-30 | Recorded the author's verification and added the in-D365 assistant. |

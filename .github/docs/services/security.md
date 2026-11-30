@@ -54,6 +54,16 @@ In the [direct test setup](../agents/finance-agent-direct-setup.md) there is no 
 | Excessive data extraction | Page size ≤ 100 and one company per call. Rate limiting is **not implemented** (**Author review**) |
 | Maker credentials used for every user | Connector uses per-user OAuth connections, not a shared maker connection |
 
+## Finance Assistant inside D365
+
+No new role, duty, or privilege. Visibility comes from the user's existing access to finance pages; data access still needs **Finance Agent reader**. The setup menu item has no privilege, so only system administrators reach it, and the class checks this again. The browser signs in through a separate public-client app registration with the delegated permission `CopilotStudio.Copilots.Invoke`. Controls are listed in [the Finance Assistant](../agents/finance-assistant.md#5-security).
+
+The author chose organization-wide **End user access** for the agent (2026-11-30). Anyone in the tenant can then open it and use Copilot Credits. D365 data still depends on the user's own connection, the **Finance Agent reader** role, and the company check, so every tool must keep **end-user credentials**: a maker or shared credential would expose data to everyone.
+
+Voice dictation, off by default, sends audio from the user's browser to the browser vendor's speech service.
+
+**Author review:** security-owner approval of organization-wide access, voice dictation, the browser sign-in, the access list, the lack of a question audit record, and a content security policy review.
+
 ## Findings in earlier model objects
 
 Found on 2026-11-26 while adding the model to source control. They are **not fixed** and are outside the Finance Agent. **Author review:** assign an owner and fix before any deployment that exposes these services.
@@ -93,3 +103,6 @@ For each feature, document roles, duties, privileges, data restrictions, SoD con
 | 2026-11-29 | Added paging integrity and authorization test coverage. |
 | 2026-11-26 | Updated input protections and test status. |
 | 2026-11-26 | Added the aging operation to the privilege and noted data not exposed. |
+| 2026-11-30 | Added the Finance Assistant controls. |
+| 2026-11-30 | Added the voice dictation data flow. |
+| 2026-11-30 | Recorded organization-wide access to the agent. |

@@ -6,10 +6,10 @@
 
 | # | Capability | Status | Evidence in code | Verification |
 |---|---|---|---|---|
-| 1 | Identify overdue vendor invoices | **Implemented**, current open items only | `getOverdueVendorInvoices` in `FCC_FinanceAgentService`, the API, both connectors | API and X++ tests pass; deployed to DEV 2026-11-29. Connector and agent not retested on this build |
+| 1 | Identify overdue vendor invoices | **Implemented**, current open items only | `getOverdueVendorInvoices` in `FCC_FinanceAgentService`, the API, both connectors | API and X++ tests pass; deployed to DEV. Author confirms live verification in DEV (2026-11-30); results not captured here |
 | 2 | Summarize outstanding balances | **Implemented** as *current open vendor invoice amounts* | `summarizeVendorBalances`, ranked in D365 | Same as above |
 | 3 | Analyze expense trends | **Not implemented** | No tool, query, security object, or approved source | Decisions E-1 to E-8 |
-| 4 | Assist with financial reporting | **Partially implemented**: one report, open vendor invoice aging | `summarizeVendorAging` in X++, the API, both connectors | API and X++ tests pass; deployed to DEV. **Not yet called through a connector or reconciled live** |
+| 4 | Assist with financial reporting | **Partially implemented**: one report, open vendor invoice aging | `summarizeVendorAging` in X++, the API, both connectors | API and X++ tests pass; deployed to DEV. Author confirms live verification in DEV (2026-11-30); results not captured here |
 | 5 | Highlight unusual transaction patterns | **Not implemented** | No rule, history query, or threshold | Decisions U-1 to U-7 |
 
 Items in [the tool contracts](finance-agent-tool-contracts.md) that have no schema, such as `getExpenseSummary`, are ideas, not features.
@@ -75,3 +75,4 @@ Trial balance, profit and loss, balance sheet, cash flow, and other statements a
 | Date | Change |
 |---|---|
 | 2026-11-29 | First version: capability assessment, aging report definition, and open decisions. |
+| 2026-11-30 | Recorded the author's confirmation of live verification. |

@@ -1,6 +1,6 @@
 # Data Model
 
-> Status: **Draft**, 2026-11-26. Covers the custom objects, the standard D365 data the Finance Agent reads, and how it maps to the tool contracts. The Finance Agent adds **no tables, fields, enums, or data entities**; earlier model objects do.
+> Status: **Draft**, 2026-11-26. Covers the custom objects, the standard D365 data the Finance Agent reads, and how it maps to the tool contracts. The Finance Agent service adds **no tables, fields, enums, or data entities**. The Finance Assistant adds one settings table.
 
 ## 1. Custom objects
 
@@ -23,7 +23,22 @@ The balance request has `top`, required, 1–100: X++ ranks and returns only tha
 
 No object owns data, so `SaveDataPerCompany` does not apply. The service switches company with `changecompany` after authorization.
 
-### 1.2 Earlier objects in the same model
+### 1.2 Finance Assistant objects (in `testapp.rnrproj`)
+
+| Object | Type | Purpose |
+|---|---|---|
+| `FCC_FinanceAssistantParameters` | Table | One settings record for all companies (`SaveDataPerCompany` = No) |
+| `FCC_FinanceAssistantAccess` | Class | Finance access and settings rules |
+| `FCC_FinanceAssistantControl`, `FCC_FinanceAssistantControlBuild` | Extensible control classes | Pass settings and user context to the browser |
+| `FCC_DefaultDashboard_FinanceAssistant_Extension` | Class extension | Adds the control to the home page |
+| `FCC_FinanceAssistantSetup` | Class and action menu item | Administrator settings dialog |
+| `SystemAdministration.FCC_KFASCustomization` | Menu extension | Shows the dialog in **System administration** |
+| `FCC_FinanceAssistantTest` | SysTest class | Rule tests |
+| `FCC_FinanceAssistant*` (15) | Resources | 3 scripts, 1 style, 2 pages, 9 images |
+
+`FCC_FinanceAssistantParameters` fields: `SingletonKey` (integer, always 0, unique index), `Enabled` (NoYes), `AllowDictation` (NoYes), `TenantId` (36), `ClientId` (36), `AgentUrl` (500). Identifiers only; no secrets or personal data.
+
+### 1.3 Earlier objects in the same model
 
 Source is under `metadata/FCC_KFASCustomization/`. These objects are not referenced by `testapp.rnrproj`.
 
@@ -111,3 +126,5 @@ Decided 2026-11-26 by the solution owner:
 | 2026-11-29 | Made `top` required in the service, removed the vendor cap, and added the test class. |
 | 2026-11-26 | Noted that each vendor appears once. |
 | 2026-11-26 | Added the aging objects and mapping, and input rules. |
+| 2026-11-30 | Added the Finance Assistant objects and settings table. |
+| 2026-11-30 | Added `AllowDictation` to the assistant settings. |

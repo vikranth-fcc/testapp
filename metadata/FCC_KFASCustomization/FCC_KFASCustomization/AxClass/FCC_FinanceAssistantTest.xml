@@ -1,0 +1,84 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinanceAssistantTest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Tests of the Finance Assistant rules. Run as a system administrator.
+/// </summary>
+class FCC_FinanceAssistantTest extends SysTestCase
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>acceptsAPowerPlatformAgentAddress</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void acceptsAPowerPlatformAgentAddress()
+    {
+        this.assertTrue(FCC_FinanceAssistantAccess::isAgentUrl(
+            'https://0123456789abcdef.01.environment.api.powerplatform.com/copilotstudio/dataverse-backed/authenticated/bots/new_agent/conversations?api-version=2022-03-01-preview'));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>rejectsOtherAgentAddresses</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void rejectsOtherAgentAddresses()
+    {
+        this.assertFalse(FCC_FinanceAssistantAccess::isAgentUrl(''));
+        this.assertFalse(FCC_FinanceAssistantAccess::isAgentUrl('http://a.environment.api.powerplatform.com/copilotstudio/x'));
+        this.assertFalse(FCC_FinanceAssistantAccess::isAgentUrl('https://example.com/copilotstudio/x'));
+        this.assertFalse(FCC_FinanceAssistantAccess::isAgentUrl('https://a.environment.api.powerplatform.com.example.com/copilotstudio/x'));
+        this.assertFalse(FCC_FinanceAssistantAccess::isAgentUrl('https://example.com/.environment.api.powerplatform.com/copilotstudio/x'));
+        this.assertFalse(FCC_FinanceAssistantAccess::isAgentUrl('https://user@a.environment.api.powerplatform.com/copilotstudio/x'));
+        this.assertFalse(FCC_FinanceAssistantAccess::isAgentUrl('https://a.environment.api.powerplatform.com:8443/copilotstudio/x'));
+        this.assertFalse(FCC_FinanceAssistantAccess::isAgentUrl('https://a.environment.api.powerplatform.com/other'));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>acceptsOnlyGuids</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void acceptsOnlyGuids()
+    {
+        this.assertTrue(FCC_FinanceAssistantAccess::isGuid('00000000-1111-2222-3333-444444444444'));
+        this.assertFalse(FCC_FinanceAssistantAccess::isGuid(''));
+        this.assertFalse(FCC_FinanceAssistantAccess::isGuid('{00000000-1111-2222-3333-444444444444}'));
+        this.assertFalse(FCC_FinanceAssistantAccess::isGuid('00000000-1111-2222-3333-444444444444/x'));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>emptySettingsAreIncomplete</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void emptySettingsAreIncomplete()
+    {
+        FCC_FinanceAssistantParameters parameters;
+
+        this.assertFalse(FCC_FinanceAssistantAccess::isComplete(parameters));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>systemAdministratorHasFinanceAccess</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void systemAdministratorHasFinanceAccess()
+    {
+        this.assertTrue(FCC_FinanceAssistantAccess::hasFinanceAccess());
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>
