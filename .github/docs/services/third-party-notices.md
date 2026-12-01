@@ -1,6 +1,6 @@
 # Third-party notices
 
-Libraries copied into the model so that the [Finance Assistant](../agents/finance-assistant.md) loads them from D365 itself. Each copy differs from the published file only by an added header comment and a removed source map reference.
+Libraries copied into the model so that the [Finance Assistant](../finance-agent/assistant.md) loads them from D365 itself. Each copy differs from the published file only by an added header comment and a removed source map reference.
 
 | Model resource | Package (npm) | File in the package | SHA-256 of the published file | License |
 |---|---|---|---|---|
@@ -28,9 +28,3 @@ The agent client bundle also contains:
 1. Download the new package version from npm and verify its published integrity value.
 2. Copy the file over the model resource, keeping the header comment, and update this table.
 3. Run `finance-agent/assistant-tests/test_widget.py` and repeat the live sign-in test.
-
-## Revision history
-
-| Date | Change |
-|---|---|
-| 2026-11-30 | First version. |

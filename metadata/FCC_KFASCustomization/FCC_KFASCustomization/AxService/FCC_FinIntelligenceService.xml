@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxService xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinIntelligenceService</Name>
+	<Class>FCC_FinIntelligenceService</Class>
+	<Description>Read-only catalogued financial queries</Description>
+	<ExternalName>FCC_FinIntelligenceService</ExternalName>
+	<ServiceOperations>
+		<AxServiceOperation>
+			<Name>runFinancialQuery</Name>
+			<Method>runFinancialQuery</Method>
+		</AxServiceOperation>
+	</ServiceOperations>
+</AxService>

@@ -1,6 +1,6 @@
 # Data Model
 
-> Status: **Draft**, 2026-11-26. Covers the custom objects, the standard D365 data the Finance Agent reads, and how it maps to the tool contracts. The Finance Agent service adds **no tables, fields, enums, or data entities**. The Finance Assistant adds one settings table.
+> Status: **Draft**, 2026-12-01. Covers the custom objects, the standard D365 data the Finance Agent reads, and how it maps to the tool contracts. The Finance Agent service adds **no tables, fields, enums, or data entities**. The Finance Assistant adds one settings table, and Finance Intelligence adds one request log table.
 
 ## 1. Custom objects
 
@@ -16,10 +16,10 @@
 | `FCC_FinanceAgentVendorBalancesRequest` / `Response`, `FCC_FinanceAgentVendorBalance` | Data contracts | Balance input, output, and line |
 | `FCC_FinanceAgentVendorAgingRequest` / `Response`, `FCC_FinanceAgentAgingBucket` | Data contracts | Aging input, output, and bucket |
 | `FCC_FinanceAgentInquire` | Security privilege | Invoke the three service operations |
-| `FCC_FinanceAgentInquireDuty` | Security duty | Holds the privilege |
+| `FCC_FinanceAgentInquireDuty` | Security duty | Holds this privilege and `FCC_FinPayablesInquire` |
 | `FCC_FinanceAgentReader` | Security role | Assigned to agent users per legal entity |
 
-The balance request has `top`, required, 1–100: X++ ranks and returns only that many vendors, and each balance has `rank`. Both responses carry `dataAreaId`, `retrievedAtUtc`, and `isComplete`.
+The balance request has `top`, required, 1–100: X++ ranks and returns only that many vendors, and each balance has `rank`. Responses carry `dataAreaId`, `retrievedAtUtc`, and `isComplete`.
 
 No object owns data, so `SaveDataPerCompany` does not apply. The service switches company with `changecompany` after authorization.
 
@@ -38,7 +38,23 @@ No object owns data, so `SaveDataPerCompany` does not apply. The service switche
 
 `FCC_FinanceAssistantParameters` fields: `SingletonKey` (integer, always 0, unique index), `Enabled` (NoYes), `AllowDictation` (NoYes), `TenantId` (36), `ClientId` (36), `AgentUrl` (500). Identifiers only; no secrets or personal data.
 
-### 1.3 Earlier objects in the same model
+**Known issue:** in this table, the table group, cache lookup, and clustered index properties are written out of order and ignored. The table works and is not stored per company.
+
+### 1.3 Finance Intelligence objects (in `testapp.rnrproj`)
+
+| Object | Type | Purpose |
+|---|---|---|
+| `FCC_FinIntelligenceService` | Class and service (in `FCC_FinanceAgentServiceGroup`) | `runFinancialQuery` |
+| `FCC_FinSemanticCatalog` | Generated class | Datasets and metrics |
+| `FCC_FinQueryValidator`, `FCC_FinSecurityGate`, `FCC_FinQueryEngine` | Classes | Rules, access, query |
+| `FCC_FinQueryRequest`, `FCC_FinQueryResponse`, `FCC_FinQueryRow`, `FCC_FinMetric` | Data contracts | Input and output |
+| `FCC_FinAuditLog` | Table | Request log (`SaveDataPerCompany` = No) |
+| `FCC_FinPayablesInquire` | Security privilege | Invoke the query |
+| `FCC_FinQueryEngineTest` | SysTest class | Query, security, and log tests |
+
+`FCC_FinAuditLog` fields: `RequestedBy`, `Operation`, `DatasetId`, `GroupBy`, `CompanyRequested`, `Outcome`, `ReturnedRows`, `MetricVersions`, `CorrelationId`, plus created date, time, and user. It holds user IDs and **no** amounts or vendor data. **Author review:** retention period and who may read it.
+
+### 1.4 Earlier objects in the same model
 
 Source is under `metadata/FCC_KFASCustomization/`. These objects are not referenced by `testapp.rnrproj`.
 
@@ -52,6 +68,26 @@ Source is under `metadata/FCC_KFASCustomization/`. These objects are not referen
 | Other | Vendor request workflow; RFQ, vendor, worker and lookup services; menu items and extensions |
 
 **Author review:** describe each table's purpose, key, and legal-entity behavior.
+
+### 1.5 HR Agent and shared agent objects (in `testapp.rnrproj`)
+
+| Object | Type | Purpose |
+|---|---|---|
+| `FCC_HrAgentService` | Class, service, and `FCC_HrAgentServiceGroup` | Six read-only operations |
+| `FCC_HrAgentData` | Class | HR reads |
+| `FCC_HrAgentCompanyRequest`, `…LeaveBalanceRequest`, `…SearchRequest` | Data contracts | Inputs |
+| `…ProfileResponse`, `…LeaveBalanceResponse`, `…QualificationResponse`, `…WorkerListResponse`, `…HeadcountResponse` | Data contracts | Outputs |
+| `…WorkerRow`, `…LeaveBalance`, `…Skill`, `…Certificate`, `…Headcount` | Data contracts | Rows |
+| `FCC_AgentGuard` | Class | Shared input and company role checks |
+| `FCC_AgentAuditLog` | Table | Shared request log (`SaveDataPerCompany` = No) |
+| `FCC_HrAgentSelfInquire`, `FCC_HrAgentDirectoryInquire` | Privileges | Self-service and HR reader operations |
+| `FCC_HrAgentSelfDuty`, `FCC_HrAgentDirectoryDuty` | Duties | One per privilege |
+| `FCC_HrAgentSelfService`, `FCC_HrAgentHrReader` | Roles | HR Agent employee; HR Agent HR reader |
+| `FCC_HrAgentServiceTest` | SysTest class | Not yet run |
+
+`FCC_AgentAuditLog` fields: `RequestedBy`, `Agent`, `Operation`, `CompanyRequested`, `Outcome`, `ReturnedRows`, `CorrelationId`, plus created date, time, and user. No names or HR values. **Author review:** retention and who may read it.
+
+**Standard sources:** `DirPersonUser` (user to person), `HcmWorker`, `DirPartyTable` (names), `HcmEmployment`, `HcmWorkerPrimaryPosition`, `HcmPositionWorkerAssignment`, `HcmPosition`, `HcmPositionDetail`, `HcmTitle`, `OMOperatingUnit`, `HcmPositionHierarchy` and `…Type` (line hierarchy), `LeaveBankTransaction`, `LeaveType`, `HRMParameters` (leave unit), `HcmPersonSkill`, `HcmSkill`, `HcmPersonCertificate`, `HcmCertificateType`. Field rules: [HR contracts](hr-agent/tool-contracts.md#calculation-rules).
 
 ## 2. Standard D365 sources for the Finance Agent
 
@@ -88,11 +124,11 @@ D365 stores vendor invoices as **negative** amounts, because they are credits to
 | `vendorAccount`, `vendorName`, `currencyCode` | Group keys |
 | `outstandingAmount` | Σ outstanding amount of the vendor's open invoice lines in `currencyCode`, due or not yet due, as open now. `asOfDate` does not filter |
 | `invoiceCount` | Count of open invoice lines |
-| `rank` | 1 = highest `outstandingAmount`, ties ordered by `vendorAccount` (ordinal, ignoring case). Each vendor appears once, even when filters repeat it. X++ selects the top vendors; the API orders them by the same rule and numbers them |
+| `rank` | 1 = highest `outstandingAmount`, ties ordered by `vendorAccount` (ordinal, ignoring case). Each vendor appears once, even when filters repeat it. X++ selects the top vendors and returns `rank`; the API path orders by the same rule and numbers them again |
 
 ### 3.3 `summarizeVendorAging`
 
-Open invoice lines (same filters as balances) grouped by `VendTransOpen.DueDate` in one statement, then placed in buckets by `asOfDate - DueDate`. Output definition: [capability status](agents/finance-agent-capabilities.md#open-vendor-invoice-aging).
+Open invoice lines (same filters as balances) grouped by `VendTransOpen.DueDate` in one statement, then placed in buckets by `asOfDate - DueDate`. Output definition: [capability status](finance-agent/capabilities.md#open-vendor-invoice-aging).
 
 ## 4. Gaps and decisions
 
@@ -114,17 +150,6 @@ Decided 2026-11-26 by the solution owner:
 |---|---|---|
 | Vendor account, name | Business confidential | Return only to authorized users |
 | Invoice amounts, due dates | Financial confidential | No logging of values. Use masked data outside production |
+| Worker names, numbers, positions, departments, reporting lines | Personal data | Role and company checked; no values logged |
+| Own leave balances, skills, certificates | Personal data, confidential | Returned only to the person; masked data outside production |
 | Vendor bank / payment details | Restricted | **Never** returned by any tool |
-
-## Revision history
-
-| Date | Change |
-|---|---|
-| 2026-11-26 | First draft. |
-| 2026-11-26 | Added Finance Agent objects, noted earlier model objects, and recorded decisions D-1 to D-5. |
-| 2026-11-26 | Added ranking and source context fields to the service contracts. |
-| 2026-11-29 | Made `top` required in the service, removed the vendor cap, and added the test class. |
-| 2026-11-26 | Noted that each vendor appears once. |
-| 2026-11-26 | Added the aging objects and mapping, and input rules. |
-| 2026-11-30 | Added the Finance Assistant objects and settings table. |
-| 2026-11-30 | Added `AllowDictation` to the assistant settings. |

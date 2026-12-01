@@ -4,10 +4,18 @@ This is the entry point for the repository's documentation. It explains what the
 
 ## What this repository is
 
-`testapp` is a Microsoft Dynamics 365 Finance & Operations (D365 F&O) workspace with two parts:
+`testapp` is a Microsoft Dynamics 365 Finance & Operations (D365 F&O) workspace.
 
-1. **An X++ extension project.** `testapp.sln` / `testapp/testapp.rnrproj` targets the model **`FCC_KFASCustomization`** (USR layer, .NET Framework 4.6, Dynamics build tasks 17.0). The project references the **Finance Agent service objects** (`FCC_FinanceAgent*`). The source of the whole model, including earlier customizations, is under `metadata/` (see [data-model.md](data-model.md#1-custom-objects)).
-2. **The read-only Finance Agent and its knowledge base.** The agent answers natural-language questions about D365 Finance vendor invoices through Copilot Studio. The repository holds its .NET API, connector definition, and tool contracts, plus engineering standards, architecture, module guidance, and prompts under `.github/docs/`.
+| Part | What it is | State |
+|---|---|---|
+| Finance Agent | Read-only Copilot Studio agent for vendor invoice questions, calling a D365 custom service | Running in development through the direct connector |
+| Finance Assistant | The same agent inside the D365 screen | Deployed to development; live test in progress |
+| Finance Intelligence | Wider program; first catalogued payables query | Deployed to development; not offered to the agent |
+| HR Agent | Second agent, same flow: read-only HR inquiries | Backend source compiled; not deployed |
+| Azure API | .NET API for the production option | Built and unit tested; not deployed |
+| Earlier customizations | Vendor request, RFQ, and lookup objects in the same model | Not documented; [security findings](services/security.md#findings-in-earlier-model-objects) |
+
+The X++ project `testapp/testapp.rnrproj` targets the model **`FCC_KFASCustomization`** (USR layer, .NET Framework 4.6, Dynamics build tasks 17.0) and references the objects of the Finance Agent, Finance Assistant, Finance Intelligence, and HR Agent. The source of the whole model is under `metadata/` (see [data model](data-model.md#1-custom-objects)).
 
 ## Repository layout
 
@@ -17,33 +25,32 @@ testapp/
 ├── testapp/
 │   └── testapp.rnrproj             D365 F&O project → model FCC_KFASCustomization
 ├── finance-agent/
-│   ├── tool-contracts.json         JSON Schema for the Finance Agent's read-only tools
-│   ├── connector/                  OpenAPI 2.0 definition for the Power Platform custom connector
-│   ├── api/                        .NET 10 solution parts: Core library, Azure Functions app, tests
+│   ├── tool-contracts.json         JSON Schema of the three tools (API path)
+│   ├── connector/                  Two connector definitions: D365 direct and API
+│   ├── api/                        .NET 10: core library, Azure Functions app, tests
+│   ├── contracts/                  Schema of the catalogued query
+│   ├── semantic-model/             Draft payables metric definitions
 │   ├── assets/                     Source artwork of the Finance Assistant
 │   └── assistant-tests/            Browser tests of the Finance Assistant
+├── hr-agent/
+│   └── connector/                  HR Agent direct connector definition
 ├── metadata/                       X++ source of the FCC_KFASCustomization model
 ├── scripts/
 │   ├── sync-model.ps1              Copies model source between the package store and Git
-│   └── build-assistant-images.ps1  Makes the Finance Assistant images used by D365
+│   ├── build-assistant-images.ps1  Makes the Finance Assistant images used by D365
+│   └── build-semantic-catalog.py   Generates the semantic catalog class
 ├── CONTRIBUTING.md                 Contribution standards summary
 └── .github/docs/                   All documentation (this folder)
     ├── README.md                   This index
-    ├── instructions.md             Engineering, testing, review, deployment, and PR rules
-    ├── architecture.md             Solution architecture baseline
-    ├── functional-specification.md Scope, business rules, acceptance criteria
-    ├── technical-design.md         Components, runtime flow, API design
-    ├── data-model.md               Custom objects and Finance Agent field mapping
-    ├── configuration.md            Settings and where each value is stored
-    ├── deployment-guide.md         Build, package, deploy, and rollback steps
-    ├── troubleshooting.md          Known symptoms, causes, and fixes
-    ├── release-notes.md            Change history
-    ├── skill.md                    Repository skill: domain and technical scope for AI assistants
-    ├── agents/                     Agent roles and the Finance Agent design
-    ├── modules/                    Per-module guidance (Finance, Procurement, Inventory, Sales, Production, HR)
-    ├── services/                   Batch, data management, integration, and security services
-    ├── prompts/                    Reusable prompts for design, review, testing, and investigation
-    └── skills/                     Working conventions (file management, documentation sync)
+    ├── (core documents)            Architecture, specification, design, data model, configuration,
+    │                               deployment, troubleshooting, release notes, handoff
+    ├── finance-agent/              Finance Agent and Finance Assistant: design, setup, testing, release
+    ├── finance-intelligence/       Charter, architecture, and capability map of the wider program
+    ├── hr-agent/                   HR Agent: requirements, design, contracts, instructions
+    ├── modules/                    Finance, Procurement, Inventory, Sales, Production, HR
+    ├── services/                   Batch, data management, integration, security, third-party notices
+    ├── standards/                  Engineering rules, documentation standard, agent roles
+    └── prompts/                    Reusable prompts for design, review, testing, and investigation
 ```
 
 ## Building the X++ project
@@ -54,7 +61,7 @@ Prerequisites: a D365 F&O development VM, or a Unified Developer Environment, wi
 2. Make sure the `FCC_KFASCustomization` model exists in the local package store.
 3. Build the solution (Debug | Any CPU). Database sync during build is turned off (`DBSyncInBuild=False`), so run it separately when tables change.
 
-Current project settings: cross-references are generated, App Checker rules are off, and online deployment is off. Before release, consider turning on `RunAppCheckerRules` to match the quality gates in [instructions.md](instructions.md).
+Current project settings: cross-references are generated, App Checker rules are off, and online deployment is off. Before release, consider turning on `RunAppCheckerRules` to match the quality gates in the [engineering rules](standards/engineering.md).
 
 ## Model source control
 
@@ -82,7 +89,7 @@ To run the host locally, install Azure Functions Core Tools v4, make `local.sett
 
 ## Core standards (summary)
 
-The full rules are in [instructions.md](instructions.md) and [CONTRIBUTING.md](../../CONTRIBUTING.md).
+The full rules are in the [engineering rules](standards/engineering.md) and [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 - **Extend, never overlayer.** Use extensions, Chain of Command, event handlers, and delegates.
 - Use the **SysOperation Framework** for long-running and batch work, and make it restartable and idempotent.
@@ -93,24 +100,54 @@ The full rules are in [instructions.md](instructions.md) and [CONTRIBUTING.md](.
 
 ## Documentation map
 
-### Repository-wide
+### Core
 
 | Document | Purpose |
 |---|---|
-| [instructions.md](instructions.md) | Documentation placement, engineering rules, testing, review checklist, deployment process, PR standards |
-| [architecture.md](architecture.md) | Solution overview, modules, environments, integration and security architecture, extension model, risks, roadmap |
-| [functional-specification.md](functional-specification.md) | Finance Agent scope, personas, business rules, acceptance criteria |
+| [architecture.md](architecture.md) | Solution overview, environments, integration and security architecture, extension model, risks, roadmap |
+| [functional-specification.md](functional-specification.md) | Scope, personas, business rules, acceptance criteria |
 | [technical-design.md](technical-design.md) | Components, sequence diagram, API processing, identity, errors, non-functional targets |
-| [data-model.md](data-model.md) | Custom objects (none yet), D365 source tables, contract field mapping, open data decisions |
-| [configuration.md](configuration.md) | Project, D365, Azure, Power Platform, and Entra settings (names and stores only, no secrets) |
-| [deployment-guide.md](deployment-guide.md) | DEV → UAT → PROD steps for the X++ model and the Finance Agent, with rollback |
-| [troubleshooting.md](troubleshooting.md) | Build and Finance Agent symptoms, causes, fixes, and escalation |
-| [release-notes.md](release-notes.md) | Release history and template |
-| [skill.md](skill.md) | Domain and technical knowledge, and the behavior expected of AI assistants working in this repository |
+| [data-model.md](data-model.md) | Custom objects, D365 source tables, contract field mapping, data decisions |
+| [configuration.md](configuration.md) | Project, D365, Azure, Power Platform, and Entra settings (names and stores only) |
+| [deployment-guide.md](deployment-guide.md) | DEV → UAT → PROD steps and rollback |
+| [troubleshooting.md](troubleshooting.md) | Symptoms, causes, fixes, and escalation |
+| [release-notes.md](release-notes.md) | Current release state, open checklist, and template |
+| [handoff.md](handoff.md) | **Taking over the work:** repository state, next steps, open requests, working rules |
+
+### Finance Agent — `finance-agent/`
+
+| Document | Purpose |
+|---|---|
+| [overview.md](finance-agent/overview.md) | **Start here:** functional and technical overview, test status, limitations |
+| [capabilities.md](finance-agent/capabilities.md) | Which capabilities exist, what the figures mean, open decisions |
+| [instructions.md](finance-agent/instructions.md) | Copilot Studio instructions: shared block plus one block per connector path |
+| [tool-contracts.md](finance-agent/tool-contracts.md) | Readable tool contracts, error contract, orchestration rules |
+| [tool-contracts.json](../../finance-agent/tool-contracts.json) | JSON Schema (draft 2020-12) for the tools |
+| [environment-requirements.md](finance-agent/environment-requirements.md) | Azure, Entra ID, Power Platform, and D365 specifications; test user preparation |
+| [direct-setup.md](finance-agent/direct-setup.md) | **Current setup:** connector straight to D365 |
+| [api-setup.md](finance-agent/api-setup.md) | Production option: connector → Azure Function → D365 |
+| [assistant.md](finance-agent/assistant.md) | The Finance Assistant inside D365: access, setup, security, tests |
+| [testing-and-release.md](finance-agent/testing-and-release.md) | Tests, governance, pilot, completion criteria |
+| [future-scope.md](finance-agent/future-scope.md) | Wider scenarios, rules for new tools and write operations |
+
+### Finance Intelligence program — `finance-intelligence/`
+
+| Document | Purpose |
+|---|---|
+| [charter.md](finance-intelligence/charter.md) | The program charter: intent and principles |
+| [architecture.md](finance-intelligence/architecture.md) | Proposed architecture, design decisions, delivery plan, open decisions |
+| [capability-map.md](finance-intelligence/capability-map.md) | What exists against the charter |
+
+### HR Agent — `hr-agent/`
+
+| Document | Purpose |
+|---|---|
+| [overview.md](hr-agent/overview.md) | **Start here:** design, status, requirement coverage, your next steps, open decisions |
+| [requirements.md](hr-agent/requirements.md) | Requirements as received |
+| [tool-contracts.md](hr-agent/tool-contracts.md) | Operations, errors, calculation rules |
+| [instructions.md](hr-agent/instructions.md) | Copilot Studio instructions |
 
 ### Modules — `modules/`
-
-Each module file covers processes, key tables, data entities, forms, batch jobs, integrations, security roles, and extension patterns.
 
 | Document | Module |
 |---|---|
@@ -126,48 +163,19 @@ Each module file covers processes, key tables, data entities, forms, batch jobs,
 | Document | Topic |
 |---|---|
 | [batch-jobs.md](services/batch-jobs.md) | SysOperation design checklist and batch operations |
-| [data-management.md](services/data-management.md) | DMF, Data Entities, data quality, and reconciliation |
-| [integrations.md](services/integrations.md) | Integration principles and when to use each pattern |
-| [security.md](services/security.md) | Roles, duties, privileges, SoD, and secrets handling |
+| [data-management.md](services/data-management.md) | DMF, Data Entities, data quality, reconciliation |
+| [integrations.md](services/integrations.md) | Integration principles, patterns, interface catalog |
+| [security.md](services/security.md) | Security model, Finance Agent controls, findings |
 | [third-party-notices.md](services/third-party-notices.md) | Libraries copied into the model |
 
-### Agent roles — `agents/`
+### Standards — `standards/`
 
-| Document | Role |
+| Document | Topic |
 |---|---|
-| [solution-architect.md](agents/solution-architect.md) | End-to-end design and architecture governance |
-| [solution-architecture-agent.md](agents/solution-architecture-agent.md) | Keeps architecture docs and diagrams in line with the implementation |
-| [functional-consultant.md](agents/functional-consultant.md) | Process analysis, fit-gap, and configuration |
-| [xpp-developer.md](agents/xpp-developer.md) | X++ development, review, and testing |
-| [integration-specialist.md](agents/integration-specialist.md) | OData, DMF, Dual-write, and Azure integration design |
-| [release-management-agent.md](agents/release-management-agent.md) | Release notes, deployment, and rollback documentation |
-| [documentation-synchronization-agent.md](agents/documentation-synchronization-agent.md) | Updates docs whenever code changes |
-
-### AI agent for D365 F&O — `agents/`
-
-| Document | Purpose |
-|---|---|
-| [ai-agent-requirements.md](agents/ai-agent-requirements.md) | Objectives, users, and scenarios for a natural-language ERP assistant |
-| [ai-agent-architecture.md](agents/ai-agent-architecture.md) | Context diagram: user → agent → approved tools → integration layer → D365 |
-| [ai-agent-integration-security.md](agents/ai-agent-integration-security.md) | Integration patterns and security controls for the agent |
-| [ai-agent-implementation-prompt.md](agents/ai-agent-implementation-prompt.md) | Master prompt for designing and implementing the agent |
-
-### Finance Agent — `agents/` and `finance-agent/`
-
-| Document | Purpose |
-|---|---|
-| [finance-agent-overview.md](agents/finance-agent-overview.md) | **Start here:** functional and technical overview, test status, and limitations |
-| [finance-assistant.md](agents/finance-assistant.md) | The agent inside D365: access, setup, security, and tests |
-| [finance-agent-capabilities.md](agents/finance-agent-capabilities.md) | Which capabilities exist, what the figures mean, and open decisions |
-| [finance-agent.md](agents/finance-agent.md) | Mission, scope, data rules, guardrails, response format, acceptance tests |
-| [finance-agent-instructions.md](agents/finance-agent-instructions.md) | System instructions to paste into Copilot Studio |
-| [finance-agent-tool-contracts.md](agents/finance-agent-tool-contracts.md) | Readable tool contracts, error contract, orchestration rules |
-| [tool-contracts.json](../../finance-agent/tool-contracts.json) | JSON Schema (draft 2020-12) for the tools |
-| [finance-agent-copilot-studio-setup.md](agents/finance-agent-copilot-studio-setup.md) | Setup path for the current cloud environment: custom connector → API → D365 |
-| [finance-agent-environment-requirements.md](agents/finance-agent-environment-requirements.md) | Azure, Entra ID, Power Platform, and D365 specifications to request |
-| [finance-agent-direct-setup.md](agents/finance-agent-direct-setup.md) | Test setup without the Azure API: connector straight to D365 |
-| [finance-agent-implementation-guide.md](agents/finance-agent-implementation-guide.md) | Step-by-step build, test plan, governance, pilot, and completion criteria |
-| [finance-agent-implementation-artifacts.md](agents/finance-agent-implementation-artifacts.md) | Artifact list, configuration order, and current limitations |
+| [engineering.md](standards/engineering.md) | Engineering rules, testing, code review, deployment process, PR standards |
+| [documentation.md](standards/documentation.md) | Where documentation goes and how it stays in sync |
+| [agent-blueprint.md](standards/agent-blueprint.md) | The common flow every agent follows |
+| [agent-roles.md](standards/agent-roles.md) | Solution architect, functional consultant, developer, integration, release roles |
 
 ### Prompts — `prompts/`
 
@@ -178,14 +186,6 @@ Each module file covers processes, key tables, data entities, forms, batch jobs,
 | [code-review.md](prompts/code-review.md) | Senior-level X++ code review |
 | [testing.md](prompts/testing.md) | Test strategy and test case generation |
 | [bug-investigation.md](prompts/bug-investigation.md) | Production incident root-cause analysis |
-| [enterprise-documentation-governance.md](prompts/enterprise-documentation-governance.md) | Keeping documentation current with every change |
-
-### Skills — `skills/`
-
-| Document | Purpose |
-|---|---|
-| [file-management.md](skills/file-management.md) | Where new documentation goes, naming, and validation |
-| [documentation-synchronization.md](skills/documentation-synchronization.md) | Keeping docs in sync with source code |
 
 ## Finance Agent at a glance
 
@@ -193,17 +193,18 @@ The Finance Agent is a **read-only** assistant for authorized D365 Finance users
 
 > Find overdue vendor invoices above ₹1,00,000 and summarize the outstanding balance by vendor.
 
-**Current flow (cloud-hosted environment):**
+**Current flow in development:**
 
 ```mermaid
 flowchart LR
     U[Finance user<br/>Entra ID] --> CS[Copilot Studio<br/>Finance Agent]
-    CS --> CC[Power Platform<br/>custom connector]
-    CC --> API[Azure Function<br/>finance-agent/api]
-    API --> D365[D365 Finance<br/>custom service]
+    CS --> CC[Custom connector<br/>D365 Direct]
+    CC --> D365[D365 Finance<br/>custom service]
 ```
 
-**Tools in `tool-contracts.json`:**
+The production option adds an Azure Function between the connector and D365; it is [not deployed](technical-design.md#6-api-path-built-not-deployed).
+
+**Tools** (inputs as in `tool-contracts.json`; the direct connector pages with `afterRecId`):
 
 | Tool | Required input | Returns |
 |---|---|---|
@@ -211,26 +212,20 @@ flowchart LR
 | `summarizeVendorBalances` | `dataAreaId`, `asOfDate`, `currencyCode`, `top` (1–100); optional `vendorAccounts` | Top vendors by current open invoice amount, including invoices not yet due |
 | `summarizeVendorAging` | `dataAreaId`, `asOfDate`, `currencyCode`, `bucketDays` (1–6 increasing limits) | Open invoice amounts by days past due, with totals and calculation basis |
 
-Every response includes `correlationId`, `sourceSystem` (`"D365 Finance"`), `dataAreaId`, `retrievedAtUtc`, and `isComplete`. Company IDs must be explicit (1–5 alphanumeric characters, no wildcards). The other planned tools (`getVendorTransactions`, `getLedgerTransactions`, `getExpenseSummary`, `getFinancialCloseStatus`, `getReconciliationExceptions`) are described in the contracts document only and have no schema yet.
+Every response includes `dataAreaId`, `retrievedAtUtc`, and `isComplete`; the API path adds `correlationId` and `sourceSystem`. Company IDs must be explicit (1–5 alphanumeric characters, no wildcards). The other planned tools (`getVendorTransactions`, `getLedgerTransactions`, `getExpenseSummary`, `getFinancialCloseStatus`, `getReconciliationExceptions`) are described in the contracts document only and have no schema yet.
 
 **Guardrails:** the agent never posts journals, approves payments, or changes master data or periods. It uses the caller's D365 roles and legal-entity access. It reconciles totals to the records it retrieved and never invents data.
 
-**Status:** tested in development through the [direct connector](agents/finance-agent-direct-setup.md): the X++ service is deployed there and the Copilot Studio agent passed its core tests. The Azure API is written and unit tested but **not deployed**. The [Finance Assistant](agents/finance-assistant.md) inside D365 is deployed to development and **not yet tried live**. Nothing is approved for production. See the [overview](agents/finance-agent-overview.md).
+**Status:** running in development through the [direct connector](finance-agent/direct-setup.md); the agent is published. Nothing is approved for production. See the [overview](finance-agent/overview.md).
 
-## Known issues and gaps
+## Open gaps
 
-Issues found in the repository review were resolved on 2026-11-26:
-
-1. **Removed `testapp/requirements.txt`.** It held an older, shorter copy of `agents/release-management-agent.md` and no real requirements.
-2. **The Finance Agent docs now agree on one integration path.** `finance-agent-implementation-guide.md` (Recommended approach, prerequisites, Step 4, and test cases) and `finance-agent.md` now use the **custom connector → API** path. MCP remains a future option under "When to add MCP".
-3. **Fixed the encoding.** Five agent files were re-saved from Windows-1252 as UTF-8, and the broken `?` characters were restored as ₹, →, ↓, and `├──`/`└──` tree lines.
-4. **Updated the inventory in `architecture.md`.** It now records the verified repository state, the known environment facts, and a customization inventory of "none".
-5. **Added the Production module document:** [modules/production.md](modules/production.md).
-
-Still open (these are real work, not documentation errors):
-
-- The earlier objects in the model are in Git but not documented, and have [security findings](services/security.md#findings-in-earlier-model-objects).
-- Environment topology and versions are still **TBD**.
+- The agent has not been retested with the [combined instructions](finance-agent/instructions.md).
+- The Finance Assistant has no verified live answer yet.
+- The direct connector path has no audit record; the API path is not deployed.
+- The earlier objects in the model are not documented and have [security findings](services/security.md#findings-in-earlier-model-objects).
+- The HR Agent is not deployed or tested, and its requirements text is [incomplete](hr-agent/requirements.md).
+- Environment topology, versions, and named owners are **TBD**.
 
 ## Keeping documentation current (automated)
 
@@ -246,9 +241,4 @@ Requires Python on `PATH`. To check links by hand: `python .claude/hooks/docs_sy
 
 ## Adding or changing documentation
 
-Follow [skills/file-management.md](skills/file-management.md):
-
-- Put new Markdown under `.github/docs/`, in the most specific folder, with a lowercase kebab-case filename.
-- Update the existing document on a topic instead of creating a duplicate.
-- Never commit credentials, tokens, environment URLs, or real financial data.
-- Add new documents to this index.
+Follow the [documentation standard](standards/documentation.md).

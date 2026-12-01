@@ -1,5 +1,7 @@
 # Human Resources Module
 
+> Custom work: the [HR Agent](../hr-agent/overview.md) adds read-only inquiries (compiled, not deployed).
+
 ## Processes
 
 Worker and position administration, organizations, employment, leave and absence, benefits, compensation, performance, recruiting dependencies, payroll integration, and compliance reporting.

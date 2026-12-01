@@ -1,10 +1,15 @@
 # Troubleshooting
 
-> Status: **Draft**, 2026-11-26. These are known and expected failure modes for the X++ build and the Finance Agent. Add a row whenever an incident teaches something new. For deep investigations, use [prompts/bug-investigation.md](prompts/bug-investigation.md).
+> Status: **Draft**, 2026-12-01. These are known and expected failure modes for the X++ build and the Finance Agent. Add a row whenever an incident teaches something new.
 
-## First step: get the correlation ID
+## First step: identify the path
 
-Every Finance Agent response carries a `correlationId`. Use it to trace the request across Copilot Studio activity, connector run history, API logs in Application Insights, and D365 calls. Never ask users for tokens or passwords.
+| Path | How to trace a request |
+|---|---|
+| Direct connector (**current**) | Check `errorCode` and `errorMessage` in the reply, then Copilot Studio activity, connector run history, and D365 telemetry. There is no correlation ID or solution audit record |
+| API (not deployed) | Use the `correlationId` across Copilot Studio, the connector, Application Insights, and D365 |
+
+Never ask users for tokens or passwords. For deep investigations, use the [bug investigation prompt](prompts/bug-investigation.md). Direct connector setup symptoms are in [direct setup](finance-agent/direct-setup.md#if-something-fails).
 
 ## 1. Visual Studio / X++ build
 
@@ -18,7 +23,9 @@ Every Finance Agent response carries a `correlationId`. Use it to trace the requ
 | Build cannot find `Microsoft.Dynamics.Framework.Tools.BuildTasks.17.0.targets` | D365 development tools are missing or a different version | Open the solution on a D365 dev VM / UDE with matching tools. Plain Visual Studio cannot build `.rnrproj` |
 | Table changes are not visible at runtime | `DBSyncInBuild=False` | **Dynamics 365 → Synchronize database** |
 | New best-practice warnings in the pipeline but not locally | App Checker is off locally | Set `RunAppCheckerRules=True` and rebuild |
+| Fields of a joined table come back empty in an X++ select | A join written after an `exists join` or `notExists join` is nested inside it and returns no fields | Put every join that returns fields before the first `exists join` |
 | Chain of Command method is never called | Wrong `[ExtensionOf]` target, method not `next`-called, or the method is not extensible | Check the class attribute and the method signature, and confirm the base method is not `final` or internal |
+| A property set in an object's XML file has no effect, for example a table has no created date column | Hand-written metadata with elements out of order: the reader ignores them without an error, and the build succeeds | Follow the order Visual Studio writes (for tables: label and group properties, then `CreatedBy`, `CreatedDateTime`, index and storage properties), or edit in Visual Studio; check the synchronized table |
 
 ## 2. Finance Agent: user-visible problems
 
@@ -27,12 +34,21 @@ Every Finance Agent response carries a `correlationId`. Use it to trace the requ
 | Agent keeps asking for the company or date | No default company in context | Expected (BR-04). The user names the company, e.g. "for USMF" |
 | "You don't have access to that company" | `AUTHORIZATION_DENIED`: the user lacks a role in that legal entity | Request access through the normal role process. The agent cannot grant access |
 | "Sign in required" | `AUTHENTICATION_REQUIRED`: expired or missing connector connection | Reconnect in the agent's connection prompt |
-| Results say "incomplete" | Paging (`continuationToken`) or `isComplete=false` | Narrow the filters (vendor, threshold), or ask the agent to continue |
-| Totals differ from the D365 inquiry | Different as-of date, currency, credit-note handling, or a past as-of date (see [data-model.md](data-model.md#4-gaps-and-decisions) D-4) | Compare with the same filters. Report the gap with the correlation ID if it remains |
+| Results say "incomplete" | More pages exist (`isComplete=false`; direct: `nextRecId`, API: `continuationToken`) | Narrow the filters (vendor, threshold), or ask the agent to continue |
+| Totals differ from the D365 inquiry | Different as-of date, currency, credit-note handling, or a past as-of date (see [data-model.md](data-model.md#4-gaps-and-decisions) D-4) | Compare with the same filters. Report the gap with the request time (and correlation ID on the API path) if it remains |
 | Agent refuses to approve or pay | Expected: read-only by design | Use the standard D365 payment workflow |
 | Answer appears without a tool call | Instructions not applied, or a generative-answers fallback | Check the agent instructions and turn off general-knowledge answers for finance topics |
 
+### HR Agent (not yet deployed)
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `EMPLOYMENT_NOT_FOUND` | The D365 user is not linked to a worker, or the worker has no current employment in that company | Link the user to the worker (**Users** → **Person**) and check the employment |
+| Empty department, title, or manager | No primary position, or no position above it in the line hierarchy | Maintain the position assignment and reporting relationship |
+
 ## 3. Finance Agent: technical problems
+
+Direct connector: `INVALID_PARAMETER`, `COMPANY_CONTEXT_REQUIRED`, and `AUTHORIZATION_DENIED` arrive in `errorCode`. The table below describes the **API path** unless the symptom also applies to D365.
 
 | Error code / symptom | Where to look | Common causes |
 |---|---|---|
@@ -56,7 +72,7 @@ Every Finance Agent response carries a `correlationId`. Use it to trace the requ
 
 | Symptom | Likely cause | Fix |
 |---|---|---|
-| No button | Turned off, incomplete settings, no finance page access, empty network alias on the user, or the page not reloaded | Check [who sees it](agents/finance-assistant.md#2-who-sees-it) and the setup dialog; open the home page |
+| No button | Turned off, incomplete settings, no finance page access, empty network alias on the user, or the page not reloaded | Check [who sees it](finance-agent/assistant.md#2-who-sees-it) and the setup dialog; open the home page |
 | "The Finance Assistant could not be loaded" | X++ error while adding the control | Check the user's record and the event log |
 | Button without pictures, or the home page shows nothing new | Resource files not published (a command-line compile does not publish them) | Open a resource address; see [deployment step 2](deployment-guide.md#46-finance-assistant-in-d365) |
 | "The browser blocked the sign-in window" | Pop-up blocker | Allow pop-ups for the D365 site |
@@ -67,7 +83,7 @@ Every Finance Agent response carries a `correlationId`. Use it to trace the requ
 | No **Speak** button | Dictation not allowed in the setup dialog, an unsupported browser, or old files in the cache | Allow it, use Edge or Chrome, press **Ctrl+F5** |
 | "The microphone is blocked" or "No microphone was found" | Browser permission, device settings, or a remote desktop session without audio recording | Allow the microphone; use the browser on the local computer or enable remote audio recording |
 | "The browser could not reach its speech service" or a language is refused | Network or browser policy, or the browser lacks that language | Check the policy; try Edge and Chrome |
-| "You don't have access to talk to this bot, contact the owner." | The user has no access to the agent | Check that **Share** has **Organization** set to **End user access**, publish, wait a few minutes, then select **New chat**; see [what each user needs](agents/finance-assistant.md#what-each-user-needs) |
+| "You don't have access to talk to this bot, contact the owner." | The user has no access to the agent | Check that **Share** has **Organization** set to **End user access**, publish, wait a few minutes, then select **New chat**; see [what each user needs](finance-agent/assistant.md#what-each-user-needs) |
 | The agent made a report but there is no download | A version without file support, an unsupported file kind, or a link into the agent's workspace | Note the item type shown in the window; get the file from Teams |
 | "Access was refused" | Agent not shared or not published, missing consent, or no billing capacity | Share and publish; grant consent; check Copilot Credits |
 | "Something went wrong" on every question | Connection string, blocked request (content security policy, firewall), or an unsupported agent harness | Check the browser's developer tools |
@@ -81,18 +97,6 @@ Every Finance Agent response carries a `correlationId`. Use it to trace the requ
 | Reconciliation differences in finance figures | Finance owner |
 | Infrastructure / API outage | Integration support owner |
 | D365 platform incident | D365 administrator, then a Microsoft support ticket |
+| Posting ambiguity, tax or statutory uncertainty, segregation-of-duties conflict, anything affecting financial close | Finance owner |
 
 **Author review:** add names and contact channels for each owner. Keep personal contact details out of the repo; name a team or distribution list instead.
-
-## Revision history
-
-| Date | Change |
-|---|---|
-| 2026-11-26 | First draft. |
-| 2026-11-26 | Added failure modes for the implemented API and service. |
-| 2026-11-29 | Updated paging and ranking failure modes. |
-| 2026-11-26 | Added reply validation and vendor account failure modes. |
-| 2026-11-30 | Added Finance Assistant failure modes. |
-| 2026-11-30 | Added dictation failure modes. |
-| 2026-11-30 | Added the agent sharing failure. |
-| 2026-11-30 | Added the missing download symptom. |

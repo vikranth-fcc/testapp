@@ -1,0 +1,251 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentProfileResponse</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The signed-in user's employment profile.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentProfileResponse
+{
+    str errorCode;
+    str errorMessage;
+    str correlationId;
+    str sourceSystem;
+    str retrievedAtUtc;
+    str dataAreaId;
+    boolean isComplete;
+    str personnelNumber;
+    str name;
+    str employmentType;
+    str employmentStartDate;
+    str departmentNumber;
+    str departmentName;
+    str positionId;
+    str positionDescription;
+    str title;
+    str managerPersonnelNumber;
+    str managerName;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmErrorCode</Name>
+				<Source><![CDATA[
+    [DataMember('errorCode')]
+    public str parmErrorCode(str _errorCode = errorCode)
+    {
+        errorCode = _errorCode;
+        return errorCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmErrorMessage</Name>
+				<Source><![CDATA[
+    [DataMember('errorMessage')]
+    public str parmErrorMessage(str _errorMessage = errorMessage)
+    {
+        errorMessage = _errorMessage;
+        return errorMessage;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCorrelationId</Name>
+				<Source><![CDATA[
+    [DataMember('correlationId')]
+    public str parmCorrelationId(str _correlationId = correlationId)
+    {
+        correlationId = _correlationId;
+        return correlationId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmSourceSystem</Name>
+				<Source><![CDATA[
+    [DataMember('sourceSystem')]
+    public str parmSourceSystem(str _sourceSystem = sourceSystem)
+    {
+        sourceSystem = _sourceSystem;
+        return sourceSystem;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRetrievedAtUtc</Name>
+				<Source><![CDATA[
+    [DataMember('retrievedAtUtc')]
+    public str parmRetrievedAtUtc(str _retrievedAtUtc = retrievedAtUtc)
+    {
+        retrievedAtUtc = _retrievedAtUtc;
+        return retrievedAtUtc;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDataAreaId</Name>
+				<Source><![CDATA[
+    [DataMember('dataAreaId')]
+    public str parmDataAreaId(str _dataAreaId = dataAreaId)
+    {
+        dataAreaId = _dataAreaId;
+        return dataAreaId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmIsComplete</Name>
+				<Source><![CDATA[
+    [DataMember('isComplete')]
+    public boolean parmIsComplete(boolean _isComplete = isComplete)
+    {
+        isComplete = _isComplete;
+        return isComplete;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPersonnelNumber</Name>
+				<Source><![CDATA[
+    [DataMember('personnelNumber')]
+    public str parmPersonnelNumber(str _personnelNumber = personnelNumber)
+    {
+        personnelNumber = _personnelNumber;
+        return personnelNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmName</Name>
+				<Source><![CDATA[
+    [DataMember('name')]
+    public str parmName(str _name = name)
+    {
+        name = _name;
+        return name;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmEmploymentType</Name>
+				<Source><![CDATA[
+    [DataMember('employmentType')]
+    public str parmEmploymentType(str _employmentType = employmentType)
+    {
+        employmentType = _employmentType;
+        return employmentType;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmEmploymentStartDate</Name>
+				<Source><![CDATA[
+    [DataMember('employmentStartDate')]
+    public str parmEmploymentStartDate(str _employmentStartDate = employmentStartDate)
+    {
+        employmentStartDate = _employmentStartDate;
+        return employmentStartDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDepartmentNumber</Name>
+				<Source><![CDATA[
+    [DataMember('departmentNumber')]
+    public str parmDepartmentNumber(str _departmentNumber = departmentNumber)
+    {
+        departmentNumber = _departmentNumber;
+        return departmentNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDepartmentName</Name>
+				<Source><![CDATA[
+    [DataMember('departmentName')]
+    public str parmDepartmentName(str _departmentName = departmentName)
+    {
+        departmentName = _departmentName;
+        return departmentName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPositionId</Name>
+				<Source><![CDATA[
+    [DataMember('positionId')]
+    public str parmPositionId(str _positionId = positionId)
+    {
+        positionId = _positionId;
+        return positionId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPositionDescription</Name>
+				<Source><![CDATA[
+    [DataMember('positionDescription')]
+    public str parmPositionDescription(str _positionDescription = positionDescription)
+    {
+        positionDescription = _positionDescription;
+        return positionDescription;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmTitle</Name>
+				<Source><![CDATA[
+    [DataMember('title')]
+    public str parmTitle(str _title = title)
+    {
+        title = _title;
+        return title;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmManagerPersonnelNumber</Name>
+				<Source><![CDATA[
+    [DataMember('managerPersonnelNumber')]
+    public str parmManagerPersonnelNumber(str _managerPersonnelNumber = managerPersonnelNumber)
+    {
+        managerPersonnelNumber = _managerPersonnelNumber;
+        return managerPersonnelNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmManagerName</Name>
+				<Source><![CDATA[
+    [DataMember('managerName')]
+    public str parmManagerName(str _managerName = managerName)
+    {
+        managerName = _managerName;
+        return managerName;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

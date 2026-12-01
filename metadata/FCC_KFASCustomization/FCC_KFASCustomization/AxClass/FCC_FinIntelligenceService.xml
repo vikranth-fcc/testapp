@@ -1,0 +1,81 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinIntelligenceService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The read-only entry point for catalogued financial queries. Every call is validated,
+/// authorized for the company, and logged.
+/// </summary>
+public final class FCC_FinIntelligenceService
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>runFinancialQuery</Name>
+				<Source><![CDATA[
+    public FCC_FinQueryResponse runFinancialQuery(FCC_FinQueryRequest _request)
+    {
+        FCC_FinQueryResponse response = new FCC_FinQueryResponse();
+
+        response.parmCorrelationId(guid2Str(newGuid()));
+        response.parmSourceSystem('D365 Finance');
+        response.parmRetrievedAtUtc(DateTimeUtil::toStr(DateTimeUtil::utcNow()) + 'Z');
+
+        // Only catalogued names are echoed or logged.
+        response.parmDatasetId(FCC_FinSemanticCatalog::dataset(_request.parmDatasetId()));
+        response.parmGroupBy(FCC_FinSemanticCatalog::grouping(_request.parmDatasetId(), _request.parmGroupBy()));
+
+        str errorCode = FCC_FinQueryValidator::validate(_request);
+
+        if (!errorCode && !FCC_FinSecurityGate::canQuery(response.parmDatasetId(), _request.parmDataAreaId()))
+        {
+            errorCode = 'AUTHORIZATION_DENIED';
+        }
+
+        if (errorCode)
+        {
+            response.parmErrorCode(errorCode);
+            response.parmErrorMessage(errorCode == 'AUTHORIZATION_DENIED'
+                ? 'The requested company or data is not available to this user.'
+                : errorCode == 'COMPANY_CONTEXT_REQUIRED'
+                    ? 'A legal entity is required.'
+                    : 'One or more request values are invalid.');
+        }
+        else
+        {
+            response.parmDataAreaId(_request.parmDataAreaId());
+            response.parmAsOfDate(_request.parmAsOfDate());
+            response.parmCurrencyCode(_request.parmCurrencyCode());
+            response.parmDefinitionStatus(FCC_FinSemanticCatalog::datasetStatus(response.parmDatasetId()));
+            response.parmCalculationBasis(FCC_FinSemanticCatalog::basis(response.parmDatasetId()));
+
+            try
+            {
+                FCC_FinQueryEngine::run(_request, response);
+            }
+            catch (Exception::CLRError)
+            {
+                FCC_FinAuditLog::record('runFinancialQuery', _request.parmDataAreaId(), response, 'FAILED');
+                throw error('The financial query failed.');
+            }
+            catch (Exception::Error)
+            {
+                FCC_FinAuditLog::record('runFinancialQuery', _request.parmDataAreaId(), response, 'FAILED');
+                throw error('The financial query failed.');
+            }
+        }
+
+        // When the log cannot be written, the call fails and no data is returned.
+        FCC_FinAuditLog::record('runFinancialQuery', _request.parmDataAreaId(), response,
+            errorCode ? errorCode : 'SUCCESS');
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

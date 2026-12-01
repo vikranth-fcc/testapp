@@ -35,3 +35,7 @@ Table and form extensions, posting validation, workflow events, dimension defaul
 ## Common customization patterns
 
 Prefer configuration, workflows, posting profiles, number sequences, financial dimensions, and standard inquiry/reporting before custom code. Avoid replacing posting logic or writing directly to transaction tables.
+
+## In this repository
+
+The [Finance Agent](../finance-agent/overview.md) reads open vendor invoices; the [catalogued query](../finance-intelligence/architecture.md#built-so-far) covers payables. Objects: [data model](../data-model.md#1-custom-objects).

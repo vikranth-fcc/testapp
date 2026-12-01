@@ -1,0 +1,211 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentData</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Reads HR records for the HR Agent service. Date-effective tables return their current records.
+/// Callers check authorization first.
+/// </summary>
+internal final class FCC_HrAgentData
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>workerOfUser</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The worker linked to the user. Zero when the user is not linked to a worker.
+    /// </summary>
+    public static HcmWorkerRecId workerOfUser(UserId _userId)
+    {
+        DirPersonUser   personUser;
+        HcmWorker       worker;
+
+        if (!_userId)
+        {
+            return 0;
+        }
+
+        select firstonly RecId from worker
+            exists join personUser
+                where personUser.PersonParty == worker.Person
+                   && personUser.User        == _userId;
+
+        return worker.RecId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>currentEmployment</Name>
+				<Source><![CDATA[
+    public static HcmEmployment currentEmployment(HcmWorkerRecId _worker, str _dataAreaId)
+    {
+        HcmEmployment   employment;
+        CompanyInfo     companyInfo;
+
+        select firstonly employment
+            where employment.Worker == _worker
+            exists join companyInfo
+                where companyInfo.RecId    == employment.LegalEntity
+                   && companyInfo.DataArea == _dataAreaId;
+
+        return employment;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>primaryPosition</Name>
+				<Source><![CDATA[
+    public static HcmPositionRecId primaryPosition(HcmWorkerRecId _worker)
+    {
+        HcmWorkerPrimaryPosition    primary;
+        HcmPositionWorkerAssignment assignment;
+
+        select firstonly Position from assignment
+            where assignment.Worker == _worker
+            exists join primary
+                where primary.PositionAssignment == assignment.RecId
+                   && primary.Worker             == _worker;
+
+        return assignment.Position;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>department</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Number and name of a department. Both are empty for zero.
+    /// </summary>
+    public static container department(RefRecId _department)
+    {
+        OMOperatingUnit unit;
+        DirPartyTable   party;
+
+        if (_department)
+        {
+            select firstonly OMOperatingUnitNumber from unit
+                where unit.RecId == _department
+                join Name from party
+                    where party.RecId == unit.RecId;
+        }
+
+        return [unit.OMOperatingUnitNumber, party.Name];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>workerRow</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Directory fields of a worker, with position values from the primary position.
+    /// </summary>
+    public static FCC_HrAgentWorkerRow workerRow(HcmWorkerRecId _worker, HcmEmployment _employment)
+    {
+        FCC_HrAgentWorkerRow    row = new FCC_HrAgentWorkerRow();
+        HcmWorker               worker = HcmWorker::find(_worker);
+        DirPartyTable           party;
+        HcmPositionRecId        positionRecId = FCC_HrAgentData::primaryPosition(_worker);
+        HcmPositionDetail       detail;
+
+        select firstonly Name from party
+            where party.RecId == worker.Person;
+
+        row.parmPersonnelNumber(worker.PersonnelNumber);
+        row.parmName(party.Name);
+        row.parmEmploymentType(enum2Symbol(enumNum(HcmEmploymentType), enum2int(_employment.EmploymentType)));
+
+        if (positionRecId)
+        {
+            select firstonly detail
+                where detail.Position == positionRecId;
+
+            str departmentNumber, departmentName;
+            [departmentNumber, departmentName] = FCC_HrAgentData::department(detail.Department);
+
+            row.parmDepartmentNumber(departmentNumber);
+            row.parmDepartmentName(departmentName);
+            row.parmPositionId(HcmPosition::find(positionRecId).PositionId);
+            row.parmPositionDescription(detail.Description);
+            row.parmTitle(HcmTitle::find(detail.Title).TitleId);
+        }
+
+        return row;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>managerOfPosition</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The worker holding the position above the given position in the line hierarchy. Zero when
+    /// there is no position above it or that position is vacant.
+    /// </summary>
+    public static HcmWorkerRecId managerOfPosition(HcmPositionRecId _position)
+    {
+        HcmPositionHierarchy        hierarchy;
+        HcmPositionHierarchyType    hierarchyType;
+        HcmPositionWorkerAssignment assignment;
+
+        if (!_position)
+        {
+            return 0;
+        }
+
+        select firstonly Worker from assignment
+            exists join hierarchy
+                where hierarchy.ParentPosition == assignment.Position
+                   && hierarchy.Position       == _position
+            exists join hierarchyType
+                where hierarchyType.RecId         == hierarchy.PositionHierarchyType
+                   && hierarchyType.HierarchyType == HcmPositionHierarchySystemType::Line;
+
+        return assignment.Worker;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>directReports</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Workers holding a position directly below any current position of the manager in the line
+    /// hierarchy. Each worker appears once; the manager is never included.
+    /// </summary>
+    public static Set directReports(HcmWorkerRecId _manager)
+    {
+        HcmPositionWorkerAssignment ownAssignment;
+        HcmPositionWorkerAssignment reportAssignment;
+        HcmPositionHierarchy        hierarchy;
+        HcmPositionHierarchyType    hierarchyType;
+        Set                         reports = new Set(Types::Int64);
+
+        while select Position from ownAssignment
+            where ownAssignment.Worker == _manager
+            join Position from hierarchy
+                where hierarchy.ParentPosition == ownAssignment.Position
+            join Worker from reportAssignment
+                where reportAssignment.Position == hierarchy.Position
+                   && reportAssignment.Worker   != _manager
+            exists join hierarchyType
+                where hierarchyType.RecId         == hierarchy.PositionHierarchyType
+                   && hierarchyType.HierarchyType == HcmPositionHierarchySystemType::Line
+        {
+            reports.add(reportAssignment.Worker);
+        }
+
+        return reports;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

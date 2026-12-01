@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxServiceGroup xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentServiceGroup</Name>
+	<Description>HR Agent service group</Description>
+	<Services>
+		<AxServiceGroupService>
+			<Name>FCC_HrAgentService</Name>
+			<Service>FCC_HrAgentService</Service>
+		</AxServiceGroupService>
+	</Services>
+</AxServiceGroup>

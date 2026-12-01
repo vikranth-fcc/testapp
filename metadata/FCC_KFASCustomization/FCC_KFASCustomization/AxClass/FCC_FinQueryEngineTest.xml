@@ -1,0 +1,422 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinQueryEngineTest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The catalogued payables query: results, rejection, authorization, and logging.
+/// </summary>
+/// <remarks>
+/// Each test runs in a transaction that is always rolled back. Run as a system administrator.
+/// </remarks>
+internal final class FCC_FinQueryEngineTest extends SysTestCase
+{
+    private const str TestCurrency = 'XTS';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>setUp</Name>
+				<Source><![CDATA[
+    public void setUp()
+    {
+        super();
+        ttsbegin;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tearDown</Name>
+				<Source><![CDATA[
+    public void tearDown()
+    {
+        ttsabort;
+        super();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>openInvoice</Name>
+				<Source><![CDATA[
+    private void openInvoice(str _vendorAccount, real _amount, TransDate _dueDate = mkDate(31, 1, 2025))
+    {
+        VendTrans       vendTrans;
+        VendTransOpen   vendTransOpen;
+
+        vendTrans.AccountNum   = _vendorAccount;
+        vendTrans.Invoice      = _vendorAccount;
+        vendTrans.CurrencyCode = TestCurrency;
+        vendTrans.TransDate    = mkDate(1, 1, 2025);
+        vendTrans.doInsert();
+
+        vendTransOpen.AccountNum = _vendorAccount;
+        vendTransOpen.RefRecId   = vendTrans.RecId;
+        vendTransOpen.AmountCur  = -_amount;
+        vendTransOpen.TransDate  = mkDate(1, 1, 2025);
+        vendTransOpen.DueDate    = _dueDate;
+        vendTransOpen.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sample</Name>
+				<Source><![CDATA[
+    // One line without a due date, one not due, and two overdue.
+    private void sample()
+    {
+        this.openInvoice('FQA', 1, dateNull());
+        this.openInvoice('FQB', 2, mkDate(1, 3, 2025));
+        this.openInvoice('FQC', 4, mkDate(28, 2, 2025));
+        this.openInvoice('FQD', 8, mkDate(1, 1, 2024));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>request</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRequest request(str _groupBy, int _top = 100)
+    {
+        FCC_FinQueryRequest request = new FCC_FinQueryRequest();
+
+        request.parmDatasetId('AP.OpenVendorInvoices');
+        request.parmGroupBy(_groupBy);
+        request.parmDataAreaId(curext());
+        request.parmAsOfDate('2025-03-01');
+        request.parmCurrencyCode(TestCurrency);
+        request.parmTop(_top);
+
+        return request;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>query</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryResponse query(FCC_FinQueryRequest _request)
+    {
+        return new FCC_FinIntelligenceService().runFinancialQuery(_request);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>row</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRow row(FCC_FinQueryResponse _response, int _position)
+    {
+        ListEnumerator rows = _response.parmRows().getEnumerator();
+
+        for (int i = 1; i <= _position; i++)
+        {
+            rows.moveNext();
+        }
+
+        return rows.current();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>aging</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRequest aging(container _limits)
+    {
+        FCC_FinQueryRequest request = this.request('AgingBucket', 0);
+
+        for (int i = 1; i <= conLen(_limits); i++)
+        {
+            int days = conPeek(_limits, i);
+            request.parmBucketDays().addEnd(days);
+        }
+
+        return request;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>logged</Name>
+				<Source><![CDATA[
+    private FCC_FinAuditLog logged(FCC_FinQueryResponse _response)
+    {
+        FCC_FinAuditLog log;
+
+        select firstonly log
+            where log.CorrelationId == _response.parmCorrelationId();
+
+        return log;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>vendorGroupingRanksAndTotalsEveryMatchingVendor</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void vendorGroupingRanksAndTotalsEveryMatchingVendor()
+    {
+        this.sample();
+
+        FCC_FinQueryResponse response = this.query(this.request('Vendor', 2));
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals(2, response.parmRows().elements());
+        this.assertEquals('FQD', this.row(response, 1).parmVendorAccount());
+        this.assertEquals('FQC', this.row(response, 2).parmVendorAccount());
+        this.assertEquals(15.0, response.parmTotalOutstandingAmount());
+        this.assertEquals(4, response.parmMatchedRowCount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>vendorGroupingMatchesTheExistingBalanceOperation</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void vendorGroupingMatchesTheExistingBalanceOperation()
+    {
+        this.sample();
+
+        FCC_FinanceAgentVendorBalancesRequest existing = new FCC_FinanceAgentVendorBalancesRequest();
+        existing.parmDataAreaId(curext());
+        existing.parmAsOfDate('2025-03-01');
+        existing.parmCurrencyCode(TestCurrency);
+        existing.parmTop(100);
+
+        FCC_FinanceAgentVendorBalancesResponse expected = new FCC_FinanceAgentService().summarizeVendorBalances(existing);
+        FCC_FinQueryResponse actual = this.query(this.request('Vendor'));
+        ListEnumerator balances = expected.parmItems().getEnumerator();
+        int position;
+
+        this.assertEquals(expected.parmItems().elements(), actual.parmRows().elements());
+
+        while (balances.moveNext())
+        {
+            FCC_FinanceAgentVendorBalance balance = balances.current();
+            position++;
+            this.assertEquals(balance.parmVendorAccount(), this.row(actual, position).parmVendorAccount());
+            this.assertEquals(balance.parmOutstandingAmount(), this.row(actual, position).parmOutstandingAmount());
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>overdueLinesMatchTheExistingOverdueOperationAndPage</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void overdueLinesMatchTheExistingOverdueOperationAndPage()
+    {
+        this.sample();
+
+        FCC_FinQueryRequest request = this.request('InvoiceLine', 1);
+        request.parmOverdueOnly(true);
+        FCC_FinQueryResponse first = this.query(request);
+
+        this.assertEquals(1, first.parmRows().elements());
+        this.assertFalse(first.parmIsComplete());
+        this.assertEquals(12.0, first.parmTotalOutstandingAmount());
+        this.assertEquals(2, first.parmTotalInvoiceLineCount());
+        this.assertEquals('FQC', this.row(first, 1).parmVendorAccount());
+        this.assertEquals(1, this.row(first, 1).parmDaysPastDue());
+
+        request.parmAfterRecId(first.parmNextRecId());
+        FCC_FinQueryResponse second = this.query(request);
+
+        this.assertTrue(second.parmIsComplete());
+        this.assertEquals('FQD', this.row(second, 1).parmVendorAccount());
+
+        FCC_FinanceAgentOverdueInvoicesRequest existing = new FCC_FinanceAgentOverdueInvoicesRequest();
+        existing.parmDataAreaId(curext());
+        existing.parmAsOfDate('2025-03-01');
+        existing.parmCurrencyCode(TestCurrency);
+        existing.parmMinimumOutstandingAmount(1);
+        existing.parmPageSize(100);
+        this.assertEquals(2, new FCC_FinanceAgentService().getOverdueVendorInvoices(existing).parmItems().elements());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>agingBucketsMatchTheExistingAgingOperation</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void agingBucketsMatchTheExistingAgingOperation()
+    {
+        this.sample();
+
+        FCC_FinQueryResponse response = this.query(this.aging([30]));
+        container amounts = [1.0, 2.0, 4.0, 8.0];
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals(4, response.parmRows().elements());
+        this.assertEquals(15.0, response.parmTotalOutstandingAmount());
+
+        for (int i = 1; i <= 4; i++)
+        {
+            this.assertEquals(conPeek(amounts, i), this.row(response, i).parmOutstandingAmount());
+        }
+
+        this.assertEquals('PastDueOpenEnded', this.row(response, 4).parmBucketCategory());
+        this.assertEquals(31, this.row(response, 4).parmFromDaysPastDue());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>responsesNameTheDefinitionVersions</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void responsesNameTheDefinitionVersions()
+    {
+        this.sample();
+
+        FCC_FinQueryRequest request = this.request('Vendor');
+        request.parmOverdueOnly(true);
+        FCC_FinQueryResponse response = this.query(request);
+        ListEnumerator metrics = response.parmMetrics().getEnumerator();
+        metrics.moveNext();
+        FCC_FinMetric metric = metrics.current();
+
+        this.assertEquals('AP.OverdueInvoiceAmount', metric.parmId());
+        this.assertEquals(1, metric.parmVersion());
+        this.assertEquals('Draft', response.parmDefinitionStatus());
+        this.assertEquals(12.0, response.parmTotalOutstandingAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>valuesThatDoNotApplyAreRejected</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void valuesThatDoNotApplyAreRejected()
+    {
+        FCC_FinQueryRequest request = this.request('Vendor');
+        request.parmDatasetId('GL.Anything');
+        this.assertEquals('INVALID_PARAMETER', this.query(request).parmErrorCode());
+
+        this.assertEquals('INVALID_PARAMETER', this.query(this.request('Everything')).parmErrorCode());
+        this.assertEquals('INVALID_PARAMETER', this.query(this.request('Vendor', 101)).parmErrorCode());
+        this.assertEquals('INVALID_PARAMETER', this.query(this.request('AgingBucket', 0)).parmErrorCode());
+        this.assertEquals('INVALID_PARAMETER', this.query(this.aging([60, 30])).parmErrorCode());
+
+        request = this.request('Vendor');
+        request.parmBucketDays().addEnd(30);
+        this.assertEquals('INVALID_PARAMETER', this.query(request).parmErrorCode());
+
+        request = this.request('Vendor');
+        request.parmVendorAccounts().addEnd('');
+        this.assertEquals('INVALID_PARAMETER', this.query(request).parmErrorCode());
+
+        request = this.request('Vendor');
+        request.parmMinimumOutstandingAmount(-1);
+        this.assertEquals('INVALID_PARAMETER', this.query(request).parmErrorCode());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>overLongVendorAccountMatchesNothing</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void overLongVendorAccountMatchesNothing()
+    {
+        this.openInvoice('FAGUARD0000000000001', 5);
+
+        FCC_FinQueryRequest request = this.request('Vendor');
+        request.parmVendorAccounts().addEnd('FAGUARD0000000000001X');
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals(0, response.parmRows().elements());
+        this.assertEquals(0.0, response.parmTotalOutstandingAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>unknownCompanyIsDeniedWithoutDataAndLogged</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void unknownCompanyIsDeniedWithoutDataAndLogged()
+    {
+        this.sample();
+
+        FCC_FinQueryRequest request = this.request('Vendor');
+        request.parmDataAreaId('q9q9');
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals('AUTHORIZATION_DENIED', response.parmErrorCode());
+        this.assertEquals(0, response.parmRows().elements());
+        this.assertEquals('', response.parmCalculationBasis());
+        this.assertEquals('AUTHORIZATION_DENIED', this.logged(response).Outcome);
+        this.assertEquals(0, this.logged(response).ReturnedRows);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>userWithoutARoleIsDenied</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void userWithoutARoleIsDenied()
+    {
+        SecurityUserRole securityUserRole;
+
+        this.sample();
+
+        while select forupdate securityUserRole
+            where securityUserRole.User == curUserId()
+        {
+            securityUserRole.doDelete();
+        }
+
+        this.assertEquals('AUTHORIZATION_DENIED', this.query(this.request('Vendor')).parmErrorCode());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>successfulCallIsLoggedWithoutBusinessValues</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void successfulCallIsLoggedWithoutBusinessValues()
+    {
+        this.sample();
+
+        FCC_FinQueryResponse response = this.query(this.request('Vendor', 2));
+        FCC_FinAuditLog log = this.logged(response);
+
+        this.assertEquals('SUCCESS', log.Outcome);
+        this.assertEquals(curUserId(), log.RequestedBy);
+        this.assertEquals(2, log.ReturnedRows);
+        this.assertEquals('AP.OpenInvoiceAmount@1;AP.OpenInvoiceLineCount@1;', log.MetricVersions);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>textThatIsNotACompanyIsNotLogged</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void textThatIsNotACompanyIsNotLogged()
+    {
+        FCC_FinQueryRequest request = this.request('Vendor');
+        request.parmDataAreaId('not a company; secret');
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals('INVALID_PARAMETER', response.parmErrorCode());
+        this.assertEquals('', this.logged(response).CompanyRequested);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

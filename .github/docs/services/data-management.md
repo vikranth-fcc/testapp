@@ -1,10 +1,10 @@
 # Data Management Services
 
-> No custom data entities or DMF projects are defined in this repository yet (see [data-model.md](../data-model.md)). This document sets the standard for any that are added.
+> This document sets the standard for data entities and DMF. The model has one earlier custom entity, `FCC_VendRequestEntity` (see [data model](../data-model.md#14-earlier-objects-in-the-same-model) and its [security finding](security.md#findings-in-earlier-model-objects)). No DMF projects are defined in this repository.
 
 ## Scope
 
-The Data Management Framework (DMF) supports migration, recurring imports and exports, staging, validation, execution, and package history. Data Entities provide governed business contracts for master, reference, and transactional data. Public entities are also the OData surface used by integrations such as the Finance Agent.
+The Data Management Framework (DMF) supports migration, recurring imports and exports, staging, validation, execution, and package history. Data Entities provide governed business contracts for master, reference, and transactional data. Public entities are also the OData surface for integrations. The Finance Agent uses a custom service instead.
 
 ## Choosing an approach
 
@@ -19,7 +19,7 @@ The Data Management Framework (DMF) supports migration, recurring imports and ex
 
 - Extend a standard entity first. Create a new one only when the standard contract cannot meet the need.
 - Set `IsPublic=Yes` only if OData access is required, and give it a stable `PublicEntityName` / `PublicCollectionName`.
-- For read-only entities (such as the possible Finance Agent open-transactions entity), set `IsReadOnly=Yes`, and secure the entity with a view privilege.
+- For read-only entities, set `IsReadOnly=Yes`, and secure the entity with a view privilege.
 - Define a natural key. Do not use `RecId` as the integration key.
 - Set `DataManagementEnabled` and the staging table only when DMF is needed.
 

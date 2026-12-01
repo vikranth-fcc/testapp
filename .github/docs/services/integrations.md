@@ -13,7 +13,7 @@ Use standard D365 Data Entities, OData, business events, Dual-write, and DMF bef
 | Dataverse synchronization | Dual-write where supported | Custom bidirectional sync jobs |
 | Event notification | Business events → Service Bus / Event Grid | Polling tables on a timer |
 | Complex orchestration | Logic Apps, Functions, API Management, Service Bus | Orchestration logic inside X++ |
-| AI agent access | Typed read-only tools behind a custom connector and API (see the Finance Agent below) | Giving the model raw OData, entity names, or SQL |
+| AI agent access | Typed read-only tools behind a custom connector (see the Finance Agent below) | Giving the model raw OData, entity names, or SQL |
 
 ## Interface catalog
 
@@ -21,12 +21,14 @@ Every interface needs an entry here before it goes to UAT.
 
 | ID | Interface | Direction | Pattern | Frequency | Auth | Owner | Status |
 |---|---|---|---|---|---|---|---|
-| INT-001 | Finance Agent: overdue vendor invoices | D365 → Agent | Custom connector → Azure Function → custom service | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Built, not deployed |
-| INT-002 | Finance Agent: vendor balance summary | D365 → Agent | Custom connector → Azure Function → custom service | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Built, not deployed |
-| INT-004 | Finance Agent: open vendor invoice aging | D365 → Agent | Both connector paths → custom service | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Service deployed in DEV; connector not updated |
-| INT-003 | Finance Agent test setup: both inquiries | D365 → Agent | Custom connector → custom service (no API) | On demand, test users | Entra ID OAuth 2.0, delegated | **Author review** | Tested in DEV |
-| INT-005 | Finance Assistant: chat from D365 | D365 browser ↔ Agent | Microsoft 365 Agents SDK client → published Copilot Studio agent | On demand | Entra ID OAuth 2.0, delegated (`CopilotStudio.Copilots.Invoke`) | **Author review** | Deployed to DEV; live connection not tested |
+| INT-001 | Finance Agent: overdue vendor invoices (API) | D365 → Agent | Custom connector → Azure Function → custom service | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Built, not deployed |
+| INT-002 | Finance Agent: vendor balance summary (API) | D365 → Agent | Custom connector → Azure Function → custom service | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Built, not deployed |
+| INT-003 | Finance Agent: all three inquiries (direct) | D365 → Agent | Custom connector → custom service | On demand, test users | Entra ID OAuth 2.0, delegated | **Author review** | **In use in DEV**; aging confirmed live by the author (2026-11-30), results not captured |
+| INT-004 | Finance Agent: open vendor invoice aging (API) | D365 → Agent | Custom connector → Azure Function → custom service | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Built, not deployed |
+| INT-005 | Finance Assistant: chat from D365 | D365 browser ↔ Agent | Microsoft 365 Agents SDK client → published Copilot Studio agent | On demand | Entra ID OAuth 2.0, delegated (`CopilotStudio.Copilots.Invoke`) | **Author review** | Deployed to DEV; live test in progress |
 | INT-006 | Finance Assistant: voice dictation | D365 browser → browser vendor speech service | Browser speech recognition | On demand, when allowed | Managed by the browser | **Author review** | Deployed to DEV; off until allowed |
+| INT-007 | Finance Intelligence: catalogued payables query | D365 → Agent | Custom service (not yet in a connector) | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Deployed to DEV; not yet called over HTTP |
+| INT-008 | HR Agent: six read-only HR inquiries ([contract](../hr-agent/tool-contracts.md)) | D365 → Agent | Custom connector → custom service | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Source built; not deployed |
 
 No other interfaces have been confirmed. The candidate external systems listed in [architecture.md](../architecture.md#external-systems) need discovery.
 
@@ -49,20 +51,13 @@ Each interface entry must state:
 
 ## Finance Agent integration rules
 
-- Expose only the operations defined in `finance-agent/tool-contracts.json`.
-- The API calls fixed custom service operations with validated values. Callers never supply filters, entities, or fields.
+- Expose only the three read-only operations defined in the connector definitions.
+- Both paths call fixed custom service operations. Callers never supply filters, entities, or fields.
 - Always filter by a single explicit `dataAreaId`. Page with a maximum of 100 records.
-- Pass the `correlationId` from the agent response to the API logs; the API forwards it to D365 as `x-ms-client-request-id`.
-- Throttling (HTTP 429) and 502/503 get one retry after one second, then `UPSTREAM_UNAVAILABLE`. `Retry-After` is not yet honored.
-- See [technical-design.md](../technical-design.md#3-api-design) for the processing pipeline and error mapping.
+- API path: log the `correlationId`; the API forwards it to D365 as `x-ms-client-request-id`.
+- API path: throttling (HTTP 429) and 502/503 get one retry after one second, then `UPSTREAM_UNAVAILABLE`. `Retry-After` is not yet honored.
+- See [technical design](../technical-design.md#2-current-design-direct-connector) for both paths.
 
 ## General rules
 
 Use managed identity and Key Vault where supported. Never silently discard failed messages. Version contracts, and keep the previous version running until every consumer has migrated. Test each interface for duplicates, out-of-order delivery, partial failure, and replay.
-
-## Revision history
-
-| Date | Change |
-|---|---|
-| 2026-11-30 | Added INT-005. |
-| 2026-11-30 | Added INT-006. |

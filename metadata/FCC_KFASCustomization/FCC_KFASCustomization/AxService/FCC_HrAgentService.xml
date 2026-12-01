@@ -1,0 +1,33 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxService xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentService</Name>
+	<Class>FCC_HrAgentService</Class>
+	<Description>Read-only HR Agent inquiries</Description>
+	<ExternalName>FCC_HrAgentService</ExternalName>
+	<ServiceOperations>
+		<AxServiceOperation>
+			<Name>getMyProfile</Name>
+			<Method>getMyProfile</Method>
+		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>getMyLeaveBalances</Name>
+			<Method>getMyLeaveBalances</Method>
+		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>getMyQualifications</Name>
+			<Method>getMyQualifications</Method>
+		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>getMyDirectReports</Name>
+			<Method>getMyDirectReports</Method>
+		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>searchEmployees</Name>
+			<Method>searchEmployees</Method>
+		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>getHeadcountByDepartment</Name>
+			<Method>getHeadcountByDepartment</Method>
+		</AxServiceOperation>
+	</ServiceOperations>
+</AxService>

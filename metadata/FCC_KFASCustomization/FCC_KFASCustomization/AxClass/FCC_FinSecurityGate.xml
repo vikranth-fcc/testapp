@@ -1,0 +1,37 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinSecurityGate</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Decides whether the signed-in user may query a dataset in a company. Each finance domain
+/// has its own rule; a dataset without a rule is denied.
+/// </summary>
+internal final class FCC_FinSecurityGate
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>canQuery</Name>
+				<Source><![CDATA[
+    /// <remarks>
+    /// Extensible data security policies are applied by the platform to the engine's queries.
+    /// Financial dimension restrictions are not evaluated, so no dimension results are offered.
+    /// </remarks>
+    public static boolean canQuery(str _datasetId, str _dataAreaId)
+    {
+        switch (_datasetId)
+        {
+            case 'AP.OpenVendorInvoices':
+                return FCC_FinanceAgentGuard::canReadCompany(_dataAreaId);
+        }
+
+        return false;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

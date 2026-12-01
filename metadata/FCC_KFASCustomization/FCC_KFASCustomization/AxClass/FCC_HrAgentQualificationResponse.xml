@@ -1,0 +1,149 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentQualificationResponse</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The signed-in user's skills and certificates.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentQualificationResponse
+{
+    str errorCode;
+    str errorMessage;
+    str correlationId;
+    str sourceSystem;
+    str retrievedAtUtc;
+    str dataAreaId;
+    boolean isComplete;
+    List skills;
+    List certificates;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    public void new()
+    {
+        skills = new List(Types::Class);
+        certificates = new List(Types::Class);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmErrorCode</Name>
+				<Source><![CDATA[
+    [DataMember('errorCode')]
+    public str parmErrorCode(str _errorCode = errorCode)
+    {
+        errorCode = _errorCode;
+        return errorCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmErrorMessage</Name>
+				<Source><![CDATA[
+    [DataMember('errorMessage')]
+    public str parmErrorMessage(str _errorMessage = errorMessage)
+    {
+        errorMessage = _errorMessage;
+        return errorMessage;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCorrelationId</Name>
+				<Source><![CDATA[
+    [DataMember('correlationId')]
+    public str parmCorrelationId(str _correlationId = correlationId)
+    {
+        correlationId = _correlationId;
+        return correlationId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmSourceSystem</Name>
+				<Source><![CDATA[
+    [DataMember('sourceSystem')]
+    public str parmSourceSystem(str _sourceSystem = sourceSystem)
+    {
+        sourceSystem = _sourceSystem;
+        return sourceSystem;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRetrievedAtUtc</Name>
+				<Source><![CDATA[
+    [DataMember('retrievedAtUtc')]
+    public str parmRetrievedAtUtc(str _retrievedAtUtc = retrievedAtUtc)
+    {
+        retrievedAtUtc = _retrievedAtUtc;
+        return retrievedAtUtc;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDataAreaId</Name>
+				<Source><![CDATA[
+    [DataMember('dataAreaId')]
+    public str parmDataAreaId(str _dataAreaId = dataAreaId)
+    {
+        dataAreaId = _dataAreaId;
+        return dataAreaId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmIsComplete</Name>
+				<Source><![CDATA[
+    [DataMember('isComplete')]
+    public boolean parmIsComplete(boolean _isComplete = isComplete)
+    {
+        isComplete = _isComplete;
+        return isComplete;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmSkills</Name>
+				<Source><![CDATA[
+    [DataMember('skills'),
+        AifCollectionType('_skills', Types::Class, classStr(FCC_HrAgentSkill)),
+        AifCollectionType('return', Types::Class, classStr(FCC_HrAgentSkill))]
+    public List parmSkills(List _skills = skills)
+    {
+        skills = _skills;
+        return skills;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCertificates</Name>
+				<Source><![CDATA[
+    [DataMember('certificates'),
+        AifCollectionType('_certificates', Types::Class, classStr(FCC_HrAgentCertificate)),
+        AifCollectionType('return', Types::Class, classStr(FCC_HrAgentCertificate))]
+    public List parmCertificates(List _certificates = certificates)
+    {
+        certificates = _certificates;
+        return certificates;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

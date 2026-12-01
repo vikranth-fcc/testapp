@@ -1,0 +1,82 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentSearchRequest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Employee directory search in one legal entity.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentSearchRequest
+{
+    str dataAreaId;
+    str nameContains;
+    str departmentNumber;
+    int pageSize;
+    int64 afterRecId;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmDataAreaId</Name>
+				<Source><![CDATA[
+    [DataMember('dataAreaId')]
+    public str parmDataAreaId(str _dataAreaId = dataAreaId)
+    {
+        dataAreaId = _dataAreaId;
+        return dataAreaId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmNameContains</Name>
+				<Source><![CDATA[
+    [DataMember('nameContains')]
+    public str parmNameContains(str _nameContains = nameContains)
+    {
+        nameContains = _nameContains;
+        return nameContains;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDepartmentNumber</Name>
+				<Source><![CDATA[
+    [DataMember('departmentNumber')]
+    public str parmDepartmentNumber(str _departmentNumber = departmentNumber)
+    {
+        departmentNumber = _departmentNumber;
+        return departmentNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPageSize</Name>
+				<Source><![CDATA[
+    [DataMember('pageSize')]
+    public int parmPageSize(int _pageSize = pageSize)
+    {
+        pageSize = _pageSize;
+        return pageSize;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAfterRecId</Name>
+				<Source><![CDATA[
+    [DataMember('afterRecId')]
+    public int64 parmAfterRecId(int64 _afterRecId = afterRecId)
+    {
+        afterRecId = _afterRecId;
+        return afterRecId;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

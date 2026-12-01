@@ -1,0 +1,180 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_AgentGuard</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Input checks and legal-entity role checks shared by agent services.
+/// </summary>
+internal final class FCC_AgentGuard
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>isCompanyId</Name>
+				<Source><![CDATA[
+    public static boolean isCompanyId(str _value)
+    {
+        return System.Text.RegularExpressions.Regex::IsMatch(_value, '^[A-Za-z0-9]{1,5}\\z');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>companyExists</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// True when the company exists. A value longer than the company field is rejected, because
+    /// shortening it could name another company.
+    /// </summary>
+    public static boolean companyExists(str _dataAreaId)
+    {
+        DataAreaId  typed = _dataAreaId;
+        CompanyInfo companyInfo;
+
+        if (!_dataAreaId || strLen(typed) != strLen(_dataAreaId))
+        {
+            return false;
+        }
+
+        select firstonly RecId from companyInfo
+            where companyInfo.DataArea == typed;
+
+        return companyInfo.RecId != 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>hasCompanyAccess</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// True when the user holds the role, or System administrator, for the company. A role
+    /// assignment without organization conditions covers all companies. Direct role assignments
+    /// only; the role must not be granted through a parent role.
+    /// </summary>
+    public static boolean hasCompanyAccess(str _roleAotName, str _dataAreaId, UserId _userId = curUserId())
+    {
+        return FCC_AgentGuard::companyExists(_dataAreaId)
+            && (FCC_AgentGuard::hasRoleForCompany(_roleAotName, _dataAreaId, _userId)
+                || FCC_AgentGuard::hasRoleForCompany('-SYSADMIN-', _dataAreaId, _userId));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>hasRoleForCompany</Name>
+				<Source><![CDATA[
+    private static boolean hasRoleForCompany(str _roleAotName, str _dataAreaId, UserId _userId)
+    {
+        SecurityRole                securityRole;
+        SecurityUserRole            securityUserRole;
+        SecurityUserRoleCondition   condition;
+        utcdatetime                 utcNow = DateTimeUtil::utcNow();
+
+        while select RecId from securityUserRole
+            where securityUserRole.User             == _userId
+               && securityUserRole.AssignmentStatus == RoleAssignmentStatus::Enabled
+               && securityUserRole.ValidFrom        <= utcNow
+               && (securityUserRole.ValidTo == DateTimeUtil::minValue() || securityUserRole.ValidTo > utcNow)
+            exists join securityRole
+                where securityRole.RecId   == securityUserRole.SecurityRole
+                   && securityRole.AotName == _roleAotName
+        {
+            select firstonly RecId from condition
+                where condition.SecurityUserRole == securityUserRole.RecId;
+
+            if (!condition.RecId)
+            {
+                return true;
+            }
+
+            select firstonly RecId from condition
+                where condition.SecurityUserRole == securityUserRole.RecId
+                   && condition.DataArea         == _dataAreaId;
+
+            if (condition.RecId)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parseIsoDate</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Parses a yyyy-MM-dd string. Returns an empty date when the value is not a valid ISO date.
+    /// </summary>
+    public static TransDate parseIsoDate(str _value)
+    {
+        if (!System.Text.RegularExpressions.Regex::IsMatch(_value, '^[0-9]{4}-[0-9]{2}-[0-9]{2}\\z'))
+        {
+            return dateNull();
+        }
+
+        TransDate parsed = str2Date(_value, 321);
+
+        return FCC_AgentGuard::toIsoDate(parsed) == _value ? parsed : dateNull();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>toIsoDate</Name>
+				<Source><![CDATA[
+    public static str toIsoDate(TransDate _date)
+    {
+        if (_date == dateNull())
+        {
+            return '';
+        }
+
+        return date2Str(_date, 321,
+            DateDay::Digits2, DateSeparator::Hyphen,
+            DateMonth::Digits2, DateSeparator::Hyphen,
+            DateYear::Digits4);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isSearchText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Text that is safe to place inside a name search: no wildcards, no leading or trailing
+    /// white space, and no control or invisible characters.
+    /// </summary>
+    public static boolean isSearchText(str _value, int _maximumLength)
+    {
+        return strLen(_value) <= _maximumLength
+            && System.Text.RegularExpressions.Regex::IsMatch(_value,
+                '^(?!\\s)(?![\\s\\S]*\\s\\z)[^*?%_\\[\\]\\\\\\p{C}\\p{Zl}\\p{Zp}]*\\z');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isPlainText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Text for an exact match: no leading or trailing white space, and no control or invisible
+    /// characters. The database treats some of those as equal to a shorter or blank value.
+    /// </summary>
+    public static boolean isPlainText(str _value, int _maximumLength)
+    {
+        return strLen(_value) <= _maximumLength
+            && System.Text.RegularExpressions.Regex::IsMatch(_value,
+                '^(?!\s)(?![\s\S]*\s\z)[^\p{C}\p{Zl}\p{Zp}]*\z');
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,6 +1,42 @@
 # Configuration
 
-> Status: **Draft**, 2026-11-26. This lists every setting the solution depends on and where each value lives. **Never put real values for secrets, tokens, connection strings, or environment URLs in this repository.** Record only the setting name and where it is stored.
+> Status: **Draft**, 2026-12-01. This lists every setting the solution depends on and where each value lives. **Never put real values for secrets, tokens, connection strings, or environment URLs in this repository.** Record only the setting name and where it is stored.
+
+## Inventory: agents, connectors, apps, and users
+
+As recorded in this project on 2026-12-01. It has **not** been checked against the live tenant (**Author review:** confirm in Copilot Studio, Power Apps, and Entra ID).
+
+### Agents
+
+One row per agent. Add each new agent here.
+
+| Agent name | Purpose | Platform | Connector | Environment | State |
+|---|---|---|---|---|---|
+| `Finance Agent` | Vendor invoice questions: overdue, balances, aging | Copilot Studio | `Finance Agent D365 Direct` | Default Power Platform environment | Published (2026-11-30); in use in development |
+
+### Connectors, apps, and registrations
+
+| Type | Name | Used by | Purpose | Recorded state |
+|---|---|---|---|---|
+| Custom connector | `Finance Agent D365 Direct` | `Finance Agent` | Connector → D365 | **In use** and tested in development |
+| Custom connector | `Finance Agent Read Only` | `Finance Agent` (production option) | Connector → Azure API → D365 | Definition only; not imported |
+| D365 chat window | Finance Assistant | `Finance Agent` | The agent inside D365; not a separate agent or a Power App | Deployed to development; live test in progress |
+| Power Apps (canvas or model-driven) | None recorded | | The Power Apps portal is used only to create the custom connector | |
+| Power Automate flow | None recorded | | | |
+| Entra app registration | `Finance Agent Connector` | `Finance Agent` | Connector sign-in to D365 with a managed identity; no client secret | In use |
+| Entra app registration | `Finance Assistant` | Finance Assistant | Sign-in from the D365 chat window | Created (2026-11-30); redirect URI and consent to be confirmed by signing in |
+| Entra app registration | `Finance Agent API` | Azure API | API sign-in | Not recorded as created |
+
+### Users and connections
+
+| Item | Detail | Recorded state |
+|---|---|---|
+| Test user | Created manually in D365; Finance license, MFA, a read-only finance role, and **Finance Agent reader** for `USMF`. The name is not stored here | Set up in development |
+| Connector connections | Each user creates their own, so D365 applies that user's permissions. No shared or maker connection | Used in the direct connector tests |
+| Agent access | Organization-wide end user access chosen (2026-11-30) | **Confirm it is set** |
+| Second user | A test with another user | Not run |
+
+The connector definitions are in Git. No export of the agent or of the deployed connectors is.
 
 ## 1. X++ project (`testapp/testapp.rnrproj`)
 
@@ -17,6 +53,8 @@
 | `Partition` | `initial` | |
 | `Company` | empty | Set a startup company for debugging, such as `USMF` |
 
+The model descriptor references the **Leave** module, added for the HR Agent.
+
 ## 2. D365 Finance
 
 | Item | Value / location |
@@ -25,7 +63,9 @@
 | Environment URL | Secure configuration only. **Not** in the repo |
 | Test legal entity | `USMF` |
 | Test user | Entra ID user with a Finance license, created manually in **System administration → Users**. The UPN is not stored in the repo |
-| Security role | The existing read-only finance role plus **Finance Agent reader** (`FCC_FinanceAgentReader`), both restricted to `USMF`. **Author review:** record the existing role name and assign the new role |
+| Security role | The existing read-only finance role plus **Finance Agent reader** (`FCC_FinanceAgentReader`), both restricted to `USMF`. Finance Agent reader is assigned in DEV (confirmed 2026-12-01). **Author review:** record the existing role name |
+
+HR Agent (not yet configured in any environment): roles **HR Agent employee** and **HR Agent HR reader**, assigned per legal entity; each employee user must be linked to a worker.
 
 ### 2.1 Finance Assistant
 
@@ -39,7 +79,7 @@ Entered in **System administration → Finance Assistant setup** and stored in `
 | Application (client) ID | `Finance Assistant` app registration |
 | Agent connection string | From the agent's app channel; must be on `*.environment.api.powerplatform.com` |
 
-## 3. Azure / API
+## 3. Azure / API (not deployed)
 
 | Setting | Required | Purpose | Store |
 |---|---|---|---|
@@ -61,42 +101,47 @@ Page size (100) is fixed in code. `finance-agent/api/src/FinanceAgent.Functions/
 
 ## 4. Power Platform / Copilot Studio
 
+### 4.1 Current: direct connector (development)
+
 | Item | Value |
 |---|---|
-| Environment | Approved development Power Platform environment (name: **Author review**) |
-| Custom connector name | `Finance Agent Read Only` |
-| Connector actions | `getOverdueVendorInvoices`, `summarizeVendorBalances` only |
-| Connector auth | OAuth 2.0, Microsoft Entra ID, delegated |
+| Environment | Default Power Platform environment |
+| Custom connector name | `Finance Agent D365 Direct` |
+| Connector actions | `getOverdueVendorInvoices`, `summarizeVendorBalances`, `summarizeVendorAging` |
+| Connector auth | OAuth 2.0, Microsoft Entra ID, delegated; managed identity credential; resource = D365 URL |
 | Agent name | `Finance Agent` |
+| Agent state | Published (2026-11-30) |
+| Agent access | Organization-wide end user access chosen (2026-11-30); **confirm it is set** |
+| Agent instructions | Shared block and direct path block from [agent instructions](finance-agent/instructions.md) |
+
+Setup steps: [direct setup](finance-agent/direct-setup.md).
+
+HR Agent (planned, nothing created): custom connector `HR Agent D365 Direct` from `hr-agent/connector/`, same authentication pattern; agent `HR Agent` with [its instructions](hr-agent/instructions.md). **Author review:** reuse the connector app registration or create one per agent.
+
+### 4.2 Production option: API connector (not deployed)
+
+| Item | Value |
+|---|---|
+| Environment | Approved Power Platform environment (name: **Author review**) |
+| Custom connector name | `Finance Agent Read Only` |
+| Connector actions | `getOverdueVendorInvoices`, `summarizeVendorBalances`, `summarizeVendorAging` only |
+| Connector auth | OAuth 2.0, Microsoft Entra ID, delegated |
 | Agent authentication | Required (no anonymous access) |
-| Agent instructions | Contents of [agents/finance-agent-instructions.md](agents/finance-agent-instructions.md) |
+| Agent instructions | Shared block and API path block |
 | DLP policy | Custom connector in the **Business** group. Block unapproved connectors |
 | Publish channel | Teams or authenticated web, pilot group only |
-
-For the test setup without an API, the connector is `Finance Agent D365 Direct`, with the D365 URL as the resource and one app registration; see [the direct setup](agents/finance-agent-direct-setup.md).
 
 ## 5. Entra ID app registrations
 
 | Registration | Type | Exposes / requests |
 |---|---|---|
-| Finance Agent API | Single-tenant | Exposes the delegated read scope. Requests D365 `CustomService.FullAccess` (for on-behalf-of) |
-| Custom connector client | Single-tenant | Requests the API's delegated scope; exposes `access_as_user` to Azure API Connections |
+| Finance Agent Connector (direct, **current**) | Single-tenant | Requests D365 `CustomService.FullAccess`; federated credential of the connector's managed identity |
+| Finance Agent API (not deployed) | Single-tenant | Exposes the delegated read scope. Requests D365 `CustomService.FullAccess` (for on-behalf-of) |
+| API connector client (not deployed) | Single-tenant | Requests the API's delegated scope; exposes `access_as_user` to Azure API Connections |
 | Finance Assistant | Single-tenant, single-page application | Requests Power Platform API `CopilotStudio.Copilots.Invoke`. Redirect URI `https://<D365 address>/resources/html/FCC_FinanceAssistantAuth.htm`. No secret |
 
-Full settings: [the environment requirements](agents/finance-agent-environment-requirements.md#3-microsoft-entra-id).
+Full settings: [the environment requirements](finance-agent/environment-requirements.md#3-microsoft-entra-id).
 
 ## Change rule
 
 Any change to a value in this document must be recorded in [release-notes.md](release-notes.md) and, where relevant, in [deployment-guide.md](deployment-guide.md).
-
-## Revision history
-
-| Date | Change |
-|---|---|
-| 2026-11-26 | First draft. |
-| 2026-11-26 | Replaced proposed API settings with the implemented ones and added the new role. |
-| 2026-11-26 | Added identity-based storage settings and corrected the D365 permission. |
-| 2026-11-26 | Added the direct connector settings reference. |
-| 2026-11-29 | Added the continuation token signing keys. |
-| 2026-11-30 | Added the Finance Assistant settings and app registration. |
-| 2026-11-30 | Added the voice dictation setting. |

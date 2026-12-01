@@ -1,0 +1,69 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentHeadcount</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Workers of one department. An empty department means no primary position.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentHeadcount
+{
+    str departmentNumber;
+    str departmentName;
+    int employeeCount;
+    int contractorCount;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmDepartmentNumber</Name>
+				<Source><![CDATA[
+    [DataMember('departmentNumber')]
+    public str parmDepartmentNumber(str _departmentNumber = departmentNumber)
+    {
+        departmentNumber = _departmentNumber;
+        return departmentNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDepartmentName</Name>
+				<Source><![CDATA[
+    [DataMember('departmentName')]
+    public str parmDepartmentName(str _departmentName = departmentName)
+    {
+        departmentName = _departmentName;
+        return departmentName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmEmployeeCount</Name>
+				<Source><![CDATA[
+    [DataMember('employeeCount')]
+    public int parmEmployeeCount(int _employeeCount = employeeCount)
+    {
+        employeeCount = _employeeCount;
+        return employeeCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmContractorCount</Name>
+				<Source><![CDATA[
+    [DataMember('contractorCount')]
+    public int parmContractorCount(int _contractorCount = contractorCount)
+    {
+        contractorCount = _contractorCount;
+        return contractorCount;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>
