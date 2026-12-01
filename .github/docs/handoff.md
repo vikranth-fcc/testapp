@@ -24,12 +24,11 @@ Checked on 2026-12-01.
 | Item | State |
 |---|---|
 | `main` | Includes pull requests up to number 6 (Finance Assistant) |
-| Current branch | `feature/finance-intelligence-architecture` |
-| Uncommitted work | **Everything since the Finance Assistant commit**: Finance Intelligence query layer and documents, HR Agent source and documents, shared agent objects, documentation reorganization, edits to `.claude/` and `CONTRIBUTING.md` |
-| Push | The branch has no pushed commits of its own |
+| Current branch | `feature/finance-intelligence-architecture`, pushed; no pull request yet |
+| On the branch, not in `main` | Finance Intelligence query layer and documents, HR Agent source and documents, shared agent objects, documentation reorganization, edits to `.claude/` and `CONTRIBUTING.md`, committed together as work in progress |
 | DEV compared with the repository | HR Agent and shared agent objects, and the model descriptor, are **not** in the package store (not deployed). Everything else matches |
 
-**Commit before moving to another computer or Windows user.** Until then this work exists only in one folder. Consider separate commits for Finance Intelligence, HR Agent, and the documentation reorganization. The shared files (`testapp.rnrproj`, release notes, index, core documents) contain changes for more than one of them.
+On another computer, clone the repository and check out the branch. `main` has one merge commit that this branch does not have; merge it before raising a pull request. The first commit mixes separate pieces of work, so review it with that in mind.
 
 ## Next work
 
