@@ -327,6 +327,31 @@ internal final class FCC_FinReceivablesQueryTest extends SysTestCase
 
 ]]></Source>
 			</Method>
+			<Method>
+				<Name>financeAgentServiceOffersTheSameQueryAndLogsOnce</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void financeAgentServiceOffersTheSameQueryAndLogsOnce()
+    {
+        this.sample();
+
+        FCC_FinQueryResponse direct = this.query(this.request('Customer', 2));
+        FCC_FinQueryResponse viaAgentService = new FCC_FinanceAgentService().runFinancialQuery(this.request('Customer', 2));
+        FCC_FinAuditLog log;
+
+        this.assertEquals('', viaAgentService.parmErrorCode());
+        this.assertEquals(direct.parmRows().elements(), viaAgentService.parmRows().elements());
+        this.assertEquals(direct.parmTotalOutstandingAmount(), viaAgentService.parmTotalOutstandingAmount());
+        this.assertEquals(this.row(direct, 1).parmCustomerAccount(), this.row(viaAgentService, 1).parmCustomerAccount());
+
+        select count(RecId) from log
+            where log.CorrelationId == viaAgentService.parmCorrelationId();
+
+        this.assertEquals(1, int642int(log.RecId));
+    }
+
+]]></Source>
+			</Method>
 		</Methods>
 	</SourceCode>
 </AxClass>

@@ -303,6 +303,21 @@ public final class FCC_FinanceAgentService
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>runFinancialQuery</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The catalogued payables and receivables query, offered here so that one connector carries every
+    /// Finance Agent action. It adds nothing: <c>FCC_FinIntelligenceService</c> validates the request,
+    /// authorizes the dataset for the company, runs the query, and writes the one log record.
+    /// </summary>
+    public FCC_FinQueryResponse runFinancialQuery(FCC_FinQueryRequest _request)
+    {
+        return new FCC_FinIntelligenceService().runFinancialQuery(_request);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>logCall</Name>
 				<Source><![CDATA[
     private void logCall(str _operation, str _companyRequested, str _outcome, int _returnedRows)

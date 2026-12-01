@@ -55,7 +55,7 @@ Use this path with test data and test users. The agent, connectors, app registra
 
 ### Test evidence and limits
 
-`FCC_FinanceAgentSecurityTest`: 31 tests passed in DEV (2026-12-01, in the 58 of 58 run). API tests, including token validation: 176 of 176 passed (2026-12-01).
+`FCC_FinanceAgentSecurityTest`: 31 tests passed in DEV (2026-12-01, in the 59 of 59 run). API tests, including token validation: 176 of 176 passed (2026-12-01).
 
 The service reads vendor tables on the user's behalf after its own role check; the privilege grants no table access. The role must be assigned directly (parent roles are not followed). System administrators pass the check.
 
@@ -77,7 +77,7 @@ The service reads vendor tables on the user's behalf after its own role check; t
 
 ## Finance Intelligence query
 
-`FCC_FinanceAgentReader` → `FCC_FinanceAgentInquireDuty` → `FCC_FinPayablesInquire` (`runFinancialQuery`). Existing readers therefore gain this operation after deployment; it returns the same payables data. The company check is the same as for the existing operations. Extensible data security policies are applied by the platform; they have not been tested here. Financial dimension restrictions are **not** evaluated. Every query and denial is logged in `FCC_FinAuditLog` without financial values.
+`FCC_FinanceAgentReader` → `FCC_FinanceAgentInquireDuty` → `FCC_FinPayablesInquire` (`runFinancialQuery`, through both `FCC_FinIntelligenceService` and the pass-through in `FCC_FinanceAgentService`; each domain privilege grants both entry points). Existing readers therefore gain this operation after deployment; it returns the same payables data. The company check is the same as for the existing operations. Extensible data security policies are applied by the platform; they have not been tested here. Financial dimension restrictions are **not** evaluated. Every query and denial is logged in `FCC_FinAuditLog` without financial values.
 
 **Receivables** (deployed to DEV 2026-12-01; tests passed): `FCC_FinReceivablesReader` → `FCC_FinReceivablesInquireDuty` → `FCC_FinReceivablesInquire` (the same operation). The security gate authorizes each dataset with its own role per company, so a payables reader gets no customer data and the reverse; system administrators pass. Customer names and amounts are returned to the caller and are not logged. Assign per legal entity. **Author review:** security owner to approve the role and who receives it.
 

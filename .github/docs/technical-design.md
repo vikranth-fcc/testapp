@@ -13,8 +13,7 @@
 | Component | Technology | Location | Status |
 |---|---|---|---|
 | Finance Agent | Microsoft Copilot Studio custom agent | Power Platform environment | Published (2026-11-30); core tests passed in Copilot Studio |
-| Direct connector | OpenAPI 2.0, `Finance Agent D365 Direct` | `finance-agent/connector/finance-agent-d365-direct.swagger.json` | Connector tests passed |
-| Query connector | OpenAPI 2.0, `Finance Intelligence D365 Direct`, one action `runFinancialQuery` | `finance-agent/connector/finance-intelligence-d365-direct.swagger.json` | Definition only; not imported |
+| Direct connector | OpenAPI 2.0, `Finance Agent D365 Direct`; five actions (three vendor, close status, catalogued query) | `finance-agent/connector/finance-agent-d365-direct.swagger.json` | Connector tests passed for the first three; the definition with five actions is not imported yet |
 | Finance Agent service | X++ custom service `FCC_FinanceAgentService` | Model `FCC_KFASCustomization` (USR) | Deployed; 29 X++ tests passed |
 | Finance Assistant | X++ extensible control and browser script | Same model | Deployed; **live test in progress** |
 | Catalogued query | X++ custom service `FCC_FinIntelligenceService` | Same model | Deployed; 18 X++ tests passed (2026-12-01); **not offered to the agent** |
@@ -99,7 +98,7 @@ The same control serves the [HR Assistant](hr-agent/overview.md#hr-assistant-ins
 
 ## 4. Catalogued query
 
-`POST /api/services/FCC_FinanceAgentServiceGroup/FCC_FinIntelligenceService/runFinancialQuery` with `{"_request": {...}}`.
+`POST /api/services/FCC_FinanceAgentServiceGroup/FCC_FinIntelligenceService/runFinancialQuery` with `{"_request": {...}}`. The connector reaches it through a pass-through with the same name in `FCC_FinanceAgentService` (deployed to DEV 2026-12-01), so one connector carries every action; the query service still validates, authorizes, and writes the one log record.
 
 It validates the request, authorizes the company, runs the query in X++, writes `FCC_FinAuditLog`, and returns rows, totals, metric definitions, and a correlation ID. No data is returned if the log cannot be written. All metric definitions are **Draft**.
 

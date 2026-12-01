@@ -8,7 +8,7 @@
 
 | Object | Type | Purpose |
 |---|---|---|
-| `FCC_FinanceAgentService` | Class and service | The three read-only operations and the close status |
+| `FCC_FinanceAgentService` | Class and service | The three read-only operations, the close status, and a pass-through `runFinancialQuery` |
 | `FCC_FinanceAgentServiceGroup` | Service group | Publishes the service |
 | `FCC_FinanceAgentGuard` | Class | Input validation and legal-entity authorization |
 | `FCC_FinanceAgentSecurityTest` | SysTest class | Role-assignment, company-denial, and ranking tests; every test is rolled back |

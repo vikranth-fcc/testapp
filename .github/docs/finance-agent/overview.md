@@ -109,7 +109,6 @@ sequenceDiagram
 |---|---|
 | X++ service, contracts, guard, security objects (`FCC_FinanceAgent*`) | `metadata/FCC_KFASCustomization/`, referenced by `testapp/testapp.rnrproj` |
 | Direct connector definition | [`finance-agent-d365-direct.swagger.json`](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json) |
-| Query connector definition (receivables, optional) | [`finance-intelligence-d365-direct.swagger.json`](../../../finance-agent/connector/finance-intelligence-d365-direct.swagger.json) |
 | API connector definition | [`finance-agent.swagger.json`](../../../finance-agent/connector/finance-agent.swagger.json) |
 | API, core library, unit tests | `finance-agent/api/` |
 | Tool contracts for the API path | [`tool-contracts.json`](../../../finance-agent/tool-contracts.json) |
@@ -124,6 +123,7 @@ Path: `POST /api/services/FCC_FinanceAgentServiceGroup/FCC_FinanceAgentService/<
 | `getOverdueVendorInvoices` | `dataAreaId`, `asOfDate`, `minimumOutstandingAmount` (> 0), `currencyCode`, `pageSize` (1–100), `vendorAccount` (optional), `afterRecId` | Invoice lines: vendor, name, invoice, invoice date, due date, currency, open amount; `nextRecId` |
 | `summarizeVendorBalances` | `dataAreaId`, `asOfDate`, `currencyCode`, `top` (1–100), `vendorAccounts` (optional, up to 100) | Vendors: rank, account, name, currency, open amount, open line count |
 | `summarizeVendorAging` | `dataAreaId`, `asOfDate`, `currencyCode`, `bucketDays` (1–6 increasing limits) | Amount and line count per bucket, totals, calculation basis |
+| `runFinancialQuery` (deployed to DEV 2026-12-01) | Dataset `AP.OpenVendorInvoices` or `AR.OpenCustomerInvoices`, grouping, `dataAreaId`, `asOfDate`, `currencyCode`, filters | Rows and totals for payables or receivables, with metric definitions (Draft). Pass-through to `FCC_FinIntelligenceService` |
 | `getFinancialCloseStatus` (deployed to DEV 2026-12-01; tests passed) | `dataAreaId`, `asOfDate`, `openOnly`, `top` (1–100) | Counts of tasks not started, in progress, complete, and past due; the next tasks; names tasks, never people |
 
 All responses include `errorCode`, `errorMessage`, `dataAreaId`, `retrievedAtUtc`, and `isComplete`.
@@ -182,7 +182,7 @@ Development environment, test company `USMF`.
 | Agent: overdue summary, ranking, asks for missing details | Passed | 2026-11-29 |
 | Agent: other company and write request refused; off-topic not answered | Passed | 2026-11-29 |
 | Aging and the rebuilt service, live | Confirmed by the author; results not captured | 2026-11-30 |
-| X++ tests: service (31), assistant (5), payables query (11), receivables query (7), close status (4) | 58 of 58 passed | 2026-12-01 |
+| X++ tests: service (31), assistant (5), payables query (11), receivables query (7), close status (4), pass-through (1) | 59 of 59 passed | 2026-12-01 |
 | API unit tests | 176 of 176 passed | 2026-12-01 |
 | Request log record of a real agent call | **Not checked** | |
 | Agent with the [combined instructions](instructions.md) | **Not run** | |

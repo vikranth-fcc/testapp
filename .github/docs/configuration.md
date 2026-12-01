@@ -19,7 +19,6 @@ One row per agent. Add each new agent here.
 | Type | Name | Used by | Purpose | Recorded state |
 |---|---|---|---|---|
 | Custom connector | `Finance Agent D365 Direct` | `Finance Agent` | Connector → D365 | **In use** and tested in development |
-| Custom connector | `Finance Intelligence D365 Direct` | `Finance Agent` (receivables, optional) | Connector → D365, action `runFinancialQuery` | Definition only; not imported |
 | Custom connector | `Finance Agent Read Only` | `Finance Agent` (production option) | Connector → Azure API → D365 | Definition only; not imported |
 | D365 chat window | Finance Assistant | `Finance Agent` | The agent inside D365; not a separate agent or a Power App | Deployed to development; live test in progress |
 | Power Apps (canvas or model-driven) | None recorded | | The Power Apps portal is used only to create the custom connector | |
@@ -112,7 +111,7 @@ Page size (100) is fixed in code. `finance-agent/api/src/FinanceAgent.Functions/
 |---|---|
 | Environment | Default Power Platform environment |
 | Custom connector name | `Finance Agent D365 Direct` |
-| Connector actions | `getOverdueVendorInvoices`, `summarizeVendorBalances`, `summarizeVendorAging`; `getFinancialCloseStatus` after the updated definition is imported |
+| Connector actions | `getOverdueVendorInvoices`, `summarizeVendorBalances`, `summarizeVendorAging`; `getFinancialCloseStatus` and `runFinancialQuery` after the updated definition is imported |
 | Connector auth | OAuth 2.0, Microsoft Entra ID, delegated; managed identity credential; resource = D365 URL |
 | Agent name | `Finance Agent` |
 | Agent state | Published (2026-11-30) |

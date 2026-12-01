@@ -6,7 +6,7 @@ The single source for the Copilot Studio agent instructions. The connector path 
 
 1. The [shared block](#1-shared-block), always.
 2. **One** path block: [API](#2a-api-path-block) for the `Finance Agent Read Only` connector, or [direct](#2b-direct-path-block) for `Finance Agent D365 Direct`.
-3. Optionally, the [receivables block](#2c-receivables-block-optional-second-connector), with the connector `Finance Intelligence D365 Direct`.
+3. Optionally, the [receivables block](#2c-receivables-block-optional), which needs the action `runFinancialQuery` of the same connector.
 4. Optionally, the [financial close block](#2d-financial-close-block-optional).
 
 Change instructions here only, then paste them into the agent again. Section 3 is the plan behind the length rules and is not pasted.
@@ -112,9 +112,9 @@ these need a controlled workflow and human approval. Never claim an action was c
 When giving examples, use only company USMF.
 ```
 
-## 2C. Receivables block (optional second connector)
+## 2C. Receivables block (optional)
 
-Add after the path block **only** when the connector `Finance Intelligence D365 Direct` is added to the agent. Without it, the agent answers vendor questions only.
+Add after the path block **only** when the action `runFinancialQuery` of `Finance Agent D365 Direct` is added to the agent (connector definition of 2026-12-01; re-import it). Without it, the agent answers vendor questions only.
 
 ```text
 # Scope extension: customer invoices

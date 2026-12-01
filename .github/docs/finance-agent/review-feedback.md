@@ -77,7 +77,7 @@ Receivables adds the most coverage for the fewest new decisions. The review's pr
 | Own role, duty, and privilege | Deployed to DEV | Security owner approval; test users |
 | Open invoice definition | **Draft** (BR-20) | Finance approver |
 | Reconcile with D365 customer figures | Not done | A signed-in call and test data |
-| Connector definition and agent instructions | Written (2026-12-01): `finance-intelligence-d365-direct.swagger.json` and the [receivables block](instructions.md#2c-receivables-block-optional-second-connector); **not created or pasted** | Author: create the connector, add the block, assign the role to a test user |
+| Connector definition and agent instructions | **One connector** (option A, chosen 2026-12-01): `runFinancialQuery` is a pass-through in the Finance service (deployed to DEV 2026-12-01) and an action in the existing connector definition; the [receivables block](instructions.md#2c-receivables-block-optional) is written; **not imported or pasted** | Author: [tenant steps](direct-setup.md#7-new-actions-in-the-same-connector-close-status-and-the-catalogued-query) |
 | Assistant suggestion buttons for receivables | Not done; the window still suggests vendor questions | A decision on which users see them |
 | Collection risk | Not built | Risk definitions |
 
