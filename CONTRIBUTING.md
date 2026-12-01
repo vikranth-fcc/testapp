@@ -2,7 +2,7 @@
 
 ## Guidelines
 
-This repository documents and implements Microsoft Dynamics 365 Finance & Operations solutions. Contributions must follow the project standards documented under `.github/docs/instructions.md`.
+This repository documents and implements Microsoft Dynamics 365 Finance & Operations solutions. Contributions must follow the project standards documented in the [engineering rules](.github/docs/standards/engineering.md) and the [documentation standard](.github/docs/standards/documentation.md).
 
 ## Standards
 

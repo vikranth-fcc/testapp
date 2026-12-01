@@ -1,0 +1,69 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentCertificate</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// A recorded certificate. An empty date means none is recorded.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentCertificate
+{
+    str certificateTypeId;
+    str description;
+    str issueDate;
+    str expirationDate;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmCertificateTypeId</Name>
+				<Source><![CDATA[
+    [DataMember('certificateTypeId')]
+    public str parmCertificateTypeId(str _certificateTypeId = certificateTypeId)
+    {
+        certificateTypeId = _certificateTypeId;
+        return certificateTypeId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDescription</Name>
+				<Source><![CDATA[
+    [DataMember('description')]
+    public str parmDescription(str _description = description)
+    {
+        description = _description;
+        return description;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmIssueDate</Name>
+				<Source><![CDATA[
+    [DataMember('issueDate')]
+    public str parmIssueDate(str _issueDate = issueDate)
+    {
+        issueDate = _issueDate;
+        return issueDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmExpirationDate</Name>
+				<Source><![CDATA[
+    [DataMember('expirationDate')]
+    public str parmExpirationDate(str _expirationDate = expirationDate)
+    {
+        expirationDate = _expirationDate;
+        return expirationDate;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

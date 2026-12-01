@@ -1,6 +1,6 @@
 # Solution Architecture
 
-> Repository baseline (verified 2026-11-26): the repository contains the X++ project `testapp/testapp.rnrproj` for model **`FCC_KFASCustomization`** (USR layer) and the Finance Agent implementation under `finance-agent/`. The Finance Agent X++ service is deployed in the development environment and used through the direct connector; the Azure API is not deployed. Items still marked **TBD** need confirmation from the deployed Finance & Operations environments, LCS, and source control.
+> Current as of 2026-12-01. The repository contains the X++ project `testapp/testapp.rnrproj` for model **`FCC_KFASCustomization`** (USR layer) and the Finance Agent implementation under `finance-agent/`. The Finance Agent X++ service is deployed in the development environment and used through the direct connector; the Azure API is not deployed. Items still marked **TBD** need confirmation from the deployed Finance & Operations environments, LCS, and source control.
 
 ## Repository inventory
 
@@ -9,9 +9,28 @@
 | Solution | `testapp.sln` (Visual Studio 17.14) |
 | X++ project | `testapp/testapp.rnrproj`: model `FCC_KFASCustomization`, USR layer, .NET Framework 4.6, Dynamics build tasks 17.0 |
 | Build settings | Cross-references on; App Checker rules off; DB sync in build off; online deploy off |
-| X++ objects in the project | 17 Finance Agent objects (12 classes including one test class, 1 service, 1 service group, 1 privilege, 1 duty, 1 role) and 24 Finance Assistant objects (6 classes including one test class, 1 table, 1 action menu item, 1 menu extension, 15 resources). Source of the whole model is under `metadata/` |
-| Integration artifacts | `finance-agent/tool-contracts.json`, `finance-agent/connector/finance-agent.swagger.json`, `finance-agent/api/` (.NET 10 Azure Functions app and tests) |
+| X++ objects in the project | 17 Finance Agent objects (12 classes including one test class, 1 service, 1 service group, 1 privilege, 1 duty, 1 role) and 24 Finance Assistant objects (6 classes including one test class, 1 table, 1 action menu item, 1 menu extension, 15 resources). Also 13 Finance Intelligence objects (10 classes including one test class, 1 table, 1 service, 1 privilege). Also 26 HR Agent and shared agent objects (17 classes including one test class, 1 table, 1 service, 1 service group, 2 privileges, 2 duties, 2 roles). Source of the whole model is under `metadata/` |
+| Integration artifacts | Direct and API connector definitions in `finance-agent/connector/`, `finance-agent/tool-contracts.json`, `finance-agent/contracts/`, `finance-agent/semantic-model/`, `finance-agent/api/` (.NET 10 Azure Functions app and tests), `hr-agent/connector/` |
 | Not in repository | Deployed Function App, Entra app registrations, custom connector instance, Copilot Studio export |
+
+## Finance Agent architecture (current)
+
+```mermaid
+flowchart LR
+    U[Finance user] --> T[Copilot Studio / Teams]
+    U --> FA[Finance Assistant<br/>in D365]
+    T --> AG[Finance Agent]
+    FA --> AG
+    AG --> C[Custom connector<br/>D365 Direct]
+    C --> S[D365 custom service]
+    S --> DB[(Open vendor<br/>transactions)]
+```
+
+Details: [technical design](technical-design.md). The Azure API path is built and not deployed.
+
+## Further agents
+
+Every agent follows the [agent blueprint](standards/agent-blueprint.md): the Finance Agent's flow with its own name, images, colors, instructions, and operations. The [HR Agent](hr-agent/overview.md) backend is the first to follow it and is not deployed.
 
 ## Solution overview
 
@@ -57,7 +76,7 @@ flowchart LR
 Known environment facts:
 
 - The Finance Agent work uses a non-production **cloud-hosted environment**. Dynamics 365 ERP MCP is not used there.
-- The test legal entity is **`USMF`**. A least-privilege, read-only finance test user is set up and restricted to it (see `agents/finance-agent-implementation-guide.md`).
+- The test legal entity is **`USMF`**. A least-privilege, read-only finance test user is set up and restricted to it (see [testing and release](finance-agent/testing-and-release.md#test-user-readiness)).
 
 Environment URLs are intentionally kept out of the repository and must live in secure configuration. Topology, the full legal-entity list, platform and application versions, and refresh schedules are **TBD**.
 
@@ -90,7 +109,9 @@ Use Data Entities and OData for supported synchronous or near-real-time business
 
 Use role-based security with duties and privileges, segregation of duties, least privilege, legal-entity and organization scoping, and periodic access reviews. Protect secrets in Azure Key Vault or an approved managed secret store. Do not place credentials in X++, configuration files, logs, or source control. Record security changes in the release evidence and test them with representative personas.
 
-The [Finance Assistant](agents/finance-assistant.md) adds one outbound connection from the **user's browser** to Microsoft Entra ID and the Power Platform API.
+The [Finance Assistant](finance-agent/assistant.md) adds one outbound connection from the **user's browser** to Microsoft Entra ID and the Power Platform API.
+
+The wider [Finance Intelligence program](finance-intelligence/architecture.md) has a first payables query layer, deployed to DEV.
 
 ## Data entities
 
@@ -123,7 +144,9 @@ Customization inventory:
 | Customization | Justification | Alternatives considered | Test coverage | Retire when |
 |---|---|---|---|---|
 | Finance Agent read-only service (`FCC_FinanceAgent*`) | The agent needs bounded, company-authorized reads of open vendor invoices | The standard open-transaction entities checked (`VendPaymentBIVendTransOpen`, `VendPaymentBIInvoicesDue`) are not public | Compiles. `FCC_FinanceAgentSecurityTest`: 29 tests passed in DEV | A standard public service or entity covers the need |
-| Finance Assistant (`FCC_FinanceAssistant*`, `DefaultDashboard` extension) | Users reach the agent inside D365 | The standard Copilot sidecar is bound to Microsoft's own agent and is not supported in this type of development environment | 34 X++ tests in DEV (with the service tests); 54 browser tests. Not yet tried live | D365 offers a supported way to show a custom agent in the client |
+| Finance Assistant (`FCC_FinanceAssistant*`, `DefaultDashboard` extension) | Users reach the agent inside D365 | The standard Copilot sidecar is bound to Microsoft's own agent and is not supported in this type of development environment | 5 X++ tests passed in DEV; 96 browser checks passed (2026-11-30). Live test in progress | D365 offers a supported way to show a custom agent in the client |
+| Finance Intelligence query (`FCC_Fin*`) | One catalogued payables query instead of a new operation per question | Free-form queries (unsafe); one operation per question | 11 X++ tests passed in DEV. Not yet called over HTTP | The program is stopped or the platform offers the capability |
+| HR Agent read-only service (`FCC_HrAgent*`, `FCC_Agent*`) | The agent needs bounded, role-checked, self-limited HR reads with a request log | Standard HR data entities or OData (give the model broader fields and queries) | Compiles. 8 tests written, not run | A standard public service covers the need |
 | Earlier model objects (vendor request workflow, RFQ and lookup services) | Not recorded (**Author review**) | Not recorded | Not recorded | Not recorded |
 
 ## Risks and technical debt

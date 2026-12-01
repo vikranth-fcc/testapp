@@ -1,165 +1,193 @@
 # Technical Design
 
-> Status: **Draft**, 2026-11-29. The X++ service and direct connector are tested in development. The Azure API is implemented but not deployed. See the [overview](agents/finance-agent-overview.md).
+> Status: **Draft**, 2026-12-01. The Finance Agent runs in the development environment through the **direct connector**. The Azure API is built and unit tested but **not deployed**. Nothing is approved for production.
 >
 > Items marked **Author review** need confirmation.
 
+**Contents:** [Components](#1-components) · [Current design](#2-current-design-direct-connector) · [Finance Assistant](#3-finance-assistant-inside-d365) · [Catalogued query](#4-catalogued-query) · [X++ design](#5-x-design) · [API path](#6-api-path-built-not-deployed) · [Observability](#7-observability) · [Targets](#8-non-functional-targets)
+
 ## 1. Components
+
+### 1.1 In use in development
 
 | Component | Technology | Location | Status |
 |---|---|---|---|
-| X++ service | D365 F&O, model `FCC_KFASCustomization` (USR) | `testapp/testapp.rnrproj` | Deployed and tested in DEV |
-| Tool contracts | JSON Schema draft 2020-12 | `finance-agent/tool-contracts.json` | Defined |
-| API core | .NET 10 library: validation, token checks, on-behalf-of, D365 client, mapping, audit | `finance-agent/api/src/FinanceAgent.Core` | Unit tested |
-| API host | Azure Functions v4, isolated worker | `finance-agent/api/src/FinanceAgent.Functions` | Starts locally and rejects unauthenticated calls; not deployed |
-| Custom connector | OpenAPI 2.0 for `Finance Agent Read Only` | `finance-agent/connector/finance-agent.swagger.json` | Defined; not imported |
-| Finance Agent | Microsoft Copilot Studio custom agent | Power Platform environment | Created; core tests passed; not published |
-| System of record | D365 Finance custom service | Cloud-hosted environment | Available (test user set up) |
+| Finance Agent | Microsoft Copilot Studio custom agent | Power Platform environment | Published (2026-11-30); core tests passed in Copilot Studio |
+| Direct connector | OpenAPI 2.0, `Finance Agent D365 Direct` | `finance-agent/connector/finance-agent-d365-direct.swagger.json` | Connector tests passed |
+| Finance Agent service | X++ custom service `FCC_FinanceAgentService` | Model `FCC_KFASCustomization` (USR) | Deployed; 29 X++ tests passed |
+| Finance Assistant | X++ extensible control and browser script | Same model | Deployed; **live test in progress** |
+| Catalogued query | X++ custom service `FCC_FinIntelligenceService` | Same model | Deployed; 11 X++ tests passed; **not offered to the agent** |
+| System of record | D365 Finance | Non-production cloud-hosted environment | Test company `USMF` |
 
-A separate CrewAI orchestration service is not part of release 1: Copilot Studio orchestrates the three tools.
+The [HR Agent](hr-agent/overview.md) service (`FCC_HrAgentService`) uses the same pattern. It is compiled from source and **not deployed**.
 
-## 2. Runtime flow
+### 1.2 Built, not deployed
+
+| Component | Technology | Location | Status |
+|---|---|---|---|
+| API core | .NET 10 library | `finance-agent/api/src/FinanceAgent.Core` | 176 unit tests passed (2026-12-01) |
+| API host | Azure Functions v4, isolated worker | `finance-agent/api/src/FinanceAgent.Functions` | Not deployed |
+| API connector | OpenAPI 2.0, `Finance Agent Read Only` | `finance-agent/connector/finance-agent.swagger.json` | Not imported |
+| Tool contracts | JSON Schema draft 2020-12 | `finance-agent/tool-contracts.json` | Describes the API path |
+
+Copilot Studio orchestrates the tools; there is no separate orchestration service.
+
+## 2. Current design: direct connector
+
+### 2.1 Runtime flow
 
 ```mermaid
 sequenceDiagram
     actor U as Finance user
-    participant CS as Copilot Studio agent
-    participant CC as Custom connector
-    participant API as API (Azure Function)
-    participant D as D365 Finance
+    participant A as Copilot Studio agent
+    participant C as Custom connector (D365 Direct)
+    participant D as D365 service
 
-    U->>CS: "Overdue vendor invoices above ₹1,00,000 for USMF"
-    CS->>CS: Classify request, check company / date / currency
+    U->>A: "Overdue vendor invoices above ₹1,00,000 for USMF"
     alt Required value missing
-        CS-->>U: Clarification question
+        A-->>U: Clarification question
     else Request complete
-        CS->>CC: getOverdueVendorInvoices(dataAreaId, asOfDate, ...)
-        CC->>API: HTTPS + OAuth 2.0 (Entra ID, delegated)
-        API->>API: Validate token, scope, schema, limits
-        API->>D: Custom service call (on-behalf-of token)
-        D->>D: Check role for the company, query open items
-        D-->>API: Open vendor transactions
-        API-->>CC: items + correlationId + isComplete
-        CC-->>CS: Typed response
-        CS->>CS: Group, total, rank, reconcile
-        CS-->>U: Summary, filters, table, limitations
+        A->>C: getOverdueVendorInvoices(dataAreaId, asOfDate, ...)
+        C->>D: HTTPS with the user's delegated token
+        D->>D: Validate input, check role for the company
+        D->>D: Query open vendor transactions
+        D-->>C: Items and nextRecId, or errorCode
+        C-->>A: Response
+        A-->>U: Summary, filters, table, limitations
     end
 ```
 
-## 3. API design
+### 2.2 Operations
 
-### 3.1 Operations
+`POST /api/services/FCC_FinanceAgentServiceGroup/FCC_FinanceAgentService/<operation>` with the body `{"_request": {...}}`. All operations are read-only.
 
-| Operation | API method and path | D365 service operation | Contract |
-|---|---|---|---|
-| `getOverdueVendorInvoices` | `POST /finance/vendor-invoices/overdue` | `getOverdueVendorInvoices` | `#/definitions/getOverdueVendorInvoices` |
-| `summarizeVendorBalances` | `POST /finance/vendor-balances/summary` | `summarizeVendorBalances` | `#/definitions/summarizeVendorBalances` |
-| `summarizeVendorAging` | `POST /finance/vendor-aging/summary` | `summarizeVendorAging` | `#/definitions/summarizeVendorAging` |
+| Operation | Purpose |
+|---|---|
+| `getOverdueVendorInvoices` | Overdue open invoice lines, paged |
+| `summarizeVendorBalances` | Top vendors by open invoice amount |
+| `summarizeVendorAging` | Open invoice amounts by days past due |
 
-D365 calls go to `POST /api/services/FCC_FinanceAgentServiceGroup/FCC_FinanceAgentService/<operation>` with the body `{"_request": {...}}`. POST with a JSON body prevents callers from building query strings. All operations are read-only and safe to retry.
+Field mapping: [data model](data-model.md#3-contract-mapping). Inputs and outputs: [overview](finance-agent/overview.md#24-service-operations).
 
-### 3.2 Request processing
+### 2.3 Processing in D365
+
+1. **Authenticate:** D365 validates the user's Entra ID token.
+2. **Validate:** the service checks every input; it can be called by any authenticated client.
+3. **Authorize the company** (`FCC_FinanceAgentGuard`): the user needs `FCC_FinanceAgentReader` or System administrator, assigned directly, with no company restriction or one that includes `dataAreaId`. Otherwise `AUTHORIZATION_DENIED`, also when the company does not exist.
+4. **Query:** fixed queries on `VendTransOpen` and `VendTrans` after `changecompany`. No caller-supplied tables, fields, or filters.
+5. **Respond:** `errorCode`, `errorMessage`, `dataAreaId`, `retrievedAtUtc`, `isComplete`, and the rows.
+
+| Behavior | Detail |
+|---|---|
+| Errors | `errorCode` inside an HTTP 200 response |
+| Paging | `nextRecId` is passed back as `afterRecId`. It is unsigned, so a changed value is not detected |
+| Ranking | D365 aggregates every matching line, keeps `top` (1–100) vendors, and reads names only for those |
+| Long values | X++ shortens over-long strings on assignment, so the guard returns no rows for an over-long vendor account and denies an over-long company |
+| Vendor accounts | Leading or trailing white space and control or invisible characters are rejected |
+
+### 2.4 Known gaps against the API path
+
+No audit record or correlation ID from this solution, no signed paging, no separate reply checks, and no retry. Use with test data and test users. Closing these gaps, or deploying the API, is a decision to take before production (**Author review**).
+
+## 3. Finance Assistant inside D365
+
+The D365 home page adds the `FCC_FinanceAssistantControl` control by Chain of Command. The browser signs the user in and talks to the published agent through the Microsoft 365 Agents SDK client. It calls no new D365 operation: the agent uses the same service through its tools. Flow, setup, security, and limits: [the Finance Assistant](finance-agent/assistant.md).
+
+## 4. Catalogued query
+
+`POST /api/services/FCC_FinanceAgentServiceGroup/FCC_FinIntelligenceService/runFinancialQuery` with `{"_request": {...}}`.
+
+It validates the request, authorizes the company, runs the query in X++, writes `FCC_FinAuditLog`, and returns rows, totals, metric definitions, and a correlation ID. No data is returned if the log cannot be written. All metric definitions are **Draft**. Contract: `finance-agent/contracts/run-financial-query.schema.json`. Not yet called over HTTP. Design: [Finance Intelligence architecture](finance-intelligence/architecture.md#built-so-far).
+
+## 5. X++ design
+
+- The model `FCC_KFASCustomization` is in the USR layer. It uses extensions only, never overlayering.
+- The Finance Agent service contains no insert, update, or delete. The model's writes for these features are the request log (`FCC_FinAuditLog`) and the assistant settings (`FCC_FinanceAssistantParameters`). The HR Agent service writes only its request log (`FCC_AgentAuditLog`); its [processing and rules](hr-agent/overview.md#security-and-privacy) are documented with the agent. The model references the Leave module for it.
+- Security: role `FCC_FinanceAgentReader` → duty `FCC_FinanceAgentInquireDuty` → privileges `FCC_FinanceAgentInquire` and `FCC_FinPayablesInquire`.
+- Objects: [data model](data-model.md#1-custom-objects).
+- Known limit: the role check does not follow parent roles that include `FCC_FinanceAgentReader`.
+- **Author review:** verify how organization-hierarchy role restrictions appear to the check, and how the platform's service-operation permission check behaves when the user's default company is outside the role's companies.
+- `RunAppCheckerRules` is off. Turn it on before a release build, as the [engineering rules](standards/engineering.md) require.
+
+## 6. API path (built, not deployed)
+
+Production option: custom connector → Azure Function → the same D365 service. The project records that no Azure subscription is available, so it cannot be deployed today ([constraints](finance-intelligence/architecture.md#1-constraints-that-shape-the-design)).
+
+### 6.1 Operations
+
+| Operation | API method and path | Contract |
+|---|---|---|
+| `getOverdueVendorInvoices` | `POST /finance/vendor-invoices/overdue` | `#/definitions/getOverdueVendorInvoices` |
+| `summarizeVendorBalances` | `POST /finance/vendor-balances/summary` | `#/definitions/summarizeVendorBalances` |
+| `summarizeVendorAging` | `POST /finance/vendor-aging/summary` | `#/definitions/summarizeVendorAging` |
+
+### 6.2 Request processing
 
 1. **Authenticate** (`EntraTokenValidator`): RS256 signature, v2.0 issuer, audience, tenant, expiry, `oid`, and the delegated scope. App-only tokens are rejected.
 2. **Validate** (`RequestParser`): unknown properties, bad company or currency patterns, bad dates, `pageSize`/`top` outside 1–100, and non-positive thresholds are rejected. Bodies over 16,384 characters are rejected.
 3. **Exchange the token** (`OnBehalfOfTokenProvider`) for a D365 token for the same user.
-4. **Authorize the company** (X++ `FCC_FinanceAgentGuard`): the user needs the `FCC_FinanceAgentReader` or System administrator role, assigned directly, with no company restriction or one that includes `dataAreaId`. Otherwise `AUTHORIZATION_DENIED`, also when the company does not exist.
-5. **Query** (X++ `FCC_FinanceAgentService`): fixed queries on `VendTransOpen` and `VendTrans`. The service repeats input validation because it can be called directly.
-6. **Check and map** (`FinanceAgentOperations`): the request fails with `D365_VALIDATION_FAILED`, and nothing is dropped or defaulted, when a reply lacks `errorCode`, a row field, or (for invoices) `nextRecId`; contains an empty row; breaks the requested filters, including the vendor filter; repeats a vendor; or returns more vendors than `top`; marks a page or balance result inconsistently with `isComplete`; repeats a JSON property; or, for aging, returns buckets that do not match the requested limits or the totals. Vendor accounts may not contain leading or trailing white space or control or invisible characters; the API and X++ use the same expression. The API sends `top` to D365 and numbers the returned vendors.
-7. **Page:** `continuationToken` holds the last record position and a fingerprint of the filters, signed with HMAC-SHA256 (see below). `isComplete=false` when more rows exist.
-8. **Respond** with `correlationId`, `sourceSystem`, `dataAreaId`, and `retrievedAtUtc`. A safe `x-correlation-id` header from the caller is reused.
-9. **Audit:** one `FinanceAgentAudit` log entry with correlation ID, user object ID, operation, company, outcome, result count, and duration. Tokens, amounts, vendor data, and bodies are not logged.
+4. **Call D365**, which authorizes and queries as in section 2.3.
+5. **Check and map** (`FinanceAgentOperations`): the request fails with `D365_VALIDATION_FAILED`, and nothing is dropped or defaulted, when a reply lacks `errorCode`, a row field, or (for invoices) `nextRecId`; contains an empty row; breaks the requested filters; repeats a vendor; returns more vendors than `top`; marks completeness inconsistently; repeats a JSON property; or, for aging, returns buckets that do not match the requested limits or totals.
+6. **Page:** `continuationToken` holds the last record position and a filter fingerprint, signed with HMAC-SHA256.
+7. **Respond** with `correlationId`, `sourceSystem`, `dataAreaId`, and `retrievedAtUtc`. A safe `x-correlation-id` header from the caller is reused.
+8. **Audit:** one `FinanceAgentAudit` log entry with correlation ID, user object ID, operation, company, outcome, result count, and duration. Tokens, amounts, vendor data, and bodies are not logged.
 
-#### Continuation token integrity
+### 6.3 Continuation tokens
 
-Tokens **are meant to be tamper-proof**. Every page is authenticated and authorized again, so a token grants no access, but a changed position would silently skip invoices while the last page still reports `isComplete=true`, giving wrong totals.
+A token grants no access, because every page is authorized again, but a changed position would silently skip invoices and give wrong totals. Tokens are therefore tamper-proof.
 
 - Format (opaque to callers): base64 of `2|position|filter fingerprint|HMAC`. Only the exact issued text is accepted.
-- Rejected with `INVALID_PARAMETER`: a wrong or missing signature, another key, other filters, or the earlier unsigned format.
-- Key: `Paging__SigningKey`, at least 32 random bytes, shared by all instances, from Key Vault. The app does not start without it.
-- Rotation: move the old value to `Paging__PreviousSigningKey` (read only), set the new key, and remove the old one once open conversations have finished.
-- Not covered: tokens have no expiry and are not bound to a user. The direct connector has no token; its `afterRecId` is unsigned.
+- A wrong or missing signature, another key, other filters, or the earlier unsigned format returns `INVALID_PARAMETER`.
+- Key: `Paging__SigningKey`, at least 32 random bytes, from Key Vault. The app does not start without it.
+- Rotation: move the old value to `Paging__PreviousSigningKey`, set the new key, and remove the old one once open conversations have finished.
+- Tokens have no expiry and are not bound to a user.
 
-#### Values longer than D365 fields
+### 6.4 Identity
 
-X++ cuts a string short when it is assigned to a typed field. The contract allows 40-character vendor accounts and 5-character company IDs, both longer than the standard fields. `FCC_FinanceAgentGuard` detects this: an over-long vendor account returns no rows, and an over-long company is denied. Without the check, another vendor's or company's data could be returned.
+Delegated on-behalf-of access only, with no app-only fallback. The API app uses a user-assigned managed identity as a federated credential, or a client secret in Key Vault. The Functions authorization level is anonymous; the Entra ID token check replaces function keys.
 
-#### Vendor ranking cost
+### 6.5 Errors
 
-D365 still aggregates every matching open line, because ranking needs all vendor totals. X++ keeps only `top` vendors in memory, reads names only for those, and returns only those.
-
-### 3.3 Identity
-
-- Delegated on-behalf-of access only. There is no app-only fallback.
-- The API app authenticates with a user-assigned managed identity as a federated credential, or a client secret held in Key Vault.
-- The Functions HTTP authorization level is anonymous; the Entra ID token check replaces function keys.
-
-### 3.4 Errors
-
-Use the error contract in [agents/finance-agent-tool-contracts.md](agents/finance-agent-tool-contracts.md#error-contract):
+Contract: [tool contracts](finance-agent/tool-contracts.md#error-contract).
 
 | Condition | Code | HTTP | Retryable |
 |---|---|---|---|
 | No or invalid token | `AUTHENTICATION_REQUIRED` | 401 | No |
 | Company or data not permitted | `AUTHORIZATION_DENIED` | 403 | No |
 | Schema or range violation | `INVALID_PARAMETER` | 400 | No |
-| Company not supplied or resolvable | `COMPANY_CONTEXT_REQUIRED` | 400 | No |
-| Request would exceed limits (no current tool returns this) | `RESULT_LIMIT_EXCEEDED` | 400 | No |
+| Company not supplied | `COMPANY_CONTEXT_REQUIRED` | 400 | No |
+| Request would exceed limits (no tool returns this) | `RESULT_LIMIT_EXCEEDED` | 400 | No |
 | D365 business validation error | `D365_VALIDATION_FAILED` | 422 | No |
-| D365 unavailable / throttled, or the token service failing | `UPSTREAM_UNAVAILABLE` | 503 | Yes |
+| D365 unavailable or throttled, or token service failing | `UPSTREAM_UNAVAILABLE` | 503 | Yes |
 | D365 call exceeded timeout | `TIMEOUT` | 504 | Yes |
-| More pages exist | none | 200 + `isComplete=false` | n/a |
+| More pages exist | none | 200 with `isComplete=false` | n/a |
 
-A missing delegated scope returns 403. D365 HTTP 500 and unusable D365 responses map to `D365_VALIDATION_FAILED`. Retryable failures get one retry after one second; `Retry-After` is not read. `INCOMPLETE_DATA` is not emitted.
+A missing delegated scope returns 403. D365 HTTP 500 and unusable responses map to `D365_VALIDATION_FAILED`. Retryable failures get one retry after one second; `Retry-After` is not read. `INCOMPLETE_DATA` is not emitted. Rate limiting is not implemented (**Author review**).
 
-### 3.5 Non-functional targets (**Author review**)
+## 7. Observability
+
+| Path | Available |
+|---|---|
+| Direct connector | Copilot Studio activity and D365 telemetry only |
+| Catalogued query | `FCC_FinAuditLog` |
+| HR Agent (not deployed) | `FCC_AgentAuditLog` |
+| API (not deployed) | `FinanceAgentAudit` log entries; correlation ID sent to D365 as `x-ms-client-request-id`, which the X++ service does not log |
+
+For the API: send telemetry to Application Insights (**Author review:** workspace), and alert on error rate, authorization-denial spikes, timeouts, and incomplete data.
+
+## 8. Non-functional targets
+
+Proposed, not measured (**Author review**).
 
 | Attribute | Proposed target |
 |---|---|
 | Response time | p95 < 10 s for one page of 100 records |
-| D365 call timeout | 30 s per attempt (implemented), one retry for retryable errors |
+| API timeout to D365 | 30 s per attempt, one retry (implemented in the API) |
 | Availability | Matches the D365 non-production SLA during the pilot |
-| Throughput | Pilot group of ≤ 10 users |
+| Throughput | Pilot group of 10 users or fewer |
 
-### 3.6 Direct connector variant (test only)
+## Related documents
 
-`finance-agent/connector/finance-agent-d365-direct.swagger.json` calls the D365 service without the API. X++ then provides validation, authorization, ranking (`top`), and the `dataAreaId`, `retrievedAtUtc`, and `isComplete` fields. There is no correlation ID or API audit entry, errors arrive as `errorCode` with HTTP 200, and paging uses `nextRecId`. See [the direct setup](agents/finance-agent-direct-setup.md).
-
-### 3.7 Finance Assistant inside D365
-
-A browser path beside the connector paths: the D365 home page adds the `FCC_FinanceAssistantControl` control, and the browser talks to the published agent as the signed-in user. It calls no new D365 operation; the agent still uses the same service through its tools. Design, flow, and limits: [the Finance Assistant](agents/finance-assistant.md).
-
-## 4. X++ project design
-
-- The model `FCC_KFASCustomization` is in the USR layer. It uses extensions only, never overlayering.
-- Release 1 uses a read-only custom service (objects in [data-model.md](data-model.md#1-custom-objects)). It contains no insert, update, or delete.
-- Known limit: the role check does not follow parent roles that include `FCC_FinanceAgentReader`.
-- **Author review:** verify in DEV how organization-hierarchy role restrictions appear to the check, and how the platform's service-operation permission check behaves when the user's default company is outside the role's companies.
-- No rate limiting is implemented in the API. **Author review:** decide whether API Management or a platform limit is needed.
-- Before the first release build, set `RunAppCheckerRules=True` in `testapp.rnrproj`, as the quality gates in [instructions.md](instructions.md) require.
-
-## 5. Observability
-
-- The API sends the correlation ID to D365 in the `x-ms-client-request-id` header and returns it to the connector. The X++ service does not log it.
-- Send API telemetry to Application Insights. **Author review:** confirm the workspace.
-- Alert on error rate, `AUTHORIZATION_DENIED` spikes, timeouts, and incomplete-data rates.
-
-## 6. Related documents
-
-- [architecture.md](architecture.md), [functional-specification.md](functional-specification.md), [data-model.md](data-model.md)
-- [configuration.md](configuration.md), [deployment-guide.md](deployment-guide.md)
-- [services/integrations.md](services/integrations.md), [services/security.md](services/security.md)
-
-## Revision history
-
-| Date | Change |
-|---|---|
-| 2026-11-26 | First draft. |
-| 2026-11-26 | Documented the implemented X++ service, API, connector, authorization, and error behavior. |
-| 2026-11-26 | Moved the API to .NET 10. |
-| 2026-11-26 | Added the direct connector variant. |
-| 2026-11-29 | Updated component status after development testing. |
-| 2026-11-29 | Documented signed continuation tokens and bounded vendor ranking. |
-| 2026-11-26 | Documented strict reply validation and over-long value handling. |
-| 2026-11-26 | Added the aging operation and stricter input and reply checks. |
-| 2026-11-30 | Added the Finance Assistant inside D365. |
+- [Architecture](architecture.md), [functional specification](functional-specification.md), [data model](data-model.md)
+- [Configuration](configuration.md), [deployment guide](deployment-guide.md)
+- [Integrations](services/integrations.md), [security](services/security.md)

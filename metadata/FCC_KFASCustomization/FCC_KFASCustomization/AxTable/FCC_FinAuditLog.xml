@@ -1,0 +1,144 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxTable xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinAuditLog</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Request log of the Finance Intelligence service.
+/// </summary>
+public class FCC_FinAuditLog extends common
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>record</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Stores who asked what and with which outcome. Amounts, vendors, and other values are never stored.
+    /// </summary>
+    internal static void record(str _operation, str _companyRequested, FCC_FinQueryResponse _response, str _outcome)
+    {
+        FCC_FinAuditLog log;
+        str             versions;
+
+        if (_outcome == 'SUCCESS')
+        {
+            ListEnumerator metrics = _response.parmMetrics().getEnumerator();
+
+            while (metrics.moveNext())
+            {
+                FCC_FinMetric metric = metrics.current();
+                versions += strFmt('%1@%2;', metric.parmId(), metric.parmVersion());
+            }
+        }
+
+        ttsbegin;
+        log.RequestedBy      = curUserId();
+        log.Operation        = _operation;
+        log.DatasetId        = _response.parmDatasetId();
+        log.GroupBy          = _response.parmGroupBy();
+        // Text that is not a company ID is not copied into the log.
+        log.CompanyRequested = FCC_FinanceAgentGuard::isCompanyId(_companyRequested) ? _companyRequested : '';
+        log.Outcome          = _outcome;
+        log.ReturnedRows     = _outcome == 'SUCCESS' ? _response.parmRows().elements() : 0;
+        log.MetricVersions   = versions;
+        log.CorrelationId    = _response.parmCorrelationId();
+        log.insert();
+        ttscommit;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+	<Label>Finance Intelligence request log</Label>
+	<TableGroup>Transaction</TableGroup>
+	<CreatedBy>Yes</CreatedBy>
+	<CreatedDateTime>Yes</CreatedDateTime>
+	<SaveDataPerCompany>No</SaveDataPerCompany>
+	<DeleteActions />
+	<FieldGroups>
+		<AxTableFieldGroup>
+			<Name>AutoReport</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoLookup</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoIdentification</Name>
+			<AutoPopulate>Yes</AutoPopulate>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoSummary</Name>
+			<Fields />
+		</AxTableFieldGroup>
+		<AxTableFieldGroup>
+			<Name>AutoBrowse</Name>
+			<Fields />
+		</AxTableFieldGroup>
+	</FieldGroups>
+	<Fields>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>RequestedBy</Name>
+			<StringSize>20</StringSize>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>Operation</Name>
+			<StringSize>60</StringSize>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>DatasetId</Name>
+			<StringSize>60</StringSize>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>GroupBy</Name>
+			<StringSize>20</StringSize>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>CompanyRequested</Name>
+			<StringSize>5</StringSize>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>Outcome</Name>
+			<StringSize>40</StringSize>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>ReturnedRows</Name>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>MetricVersions</Name>
+			<StringSize>250</StringSize>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>CorrelationId</Name>
+			<StringSize>40</StringSize>
+		</AxTableField>
+	</Fields>
+	<FullTextIndexes />
+	<Indexes>
+		<AxTableIndex>
+			<Name>CorrelationIdx</Name>
+			<Fields>
+				<AxTableIndexField>
+					<DataField>CorrelationId</DataField>
+				</AxTableIndexField>
+			</Fields>
+		</AxTableIndex>
+	</Indexes>
+	<Mappings />
+	<Relations />
+	<StateMachines />
+</AxTable>

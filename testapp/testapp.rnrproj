@@ -249,6 +249,201 @@
       <Name>FCC_FinanceAssistantThinking</Name>
       <Link>Resources\FCC_FinanceAssistantThinking</Link>
     </Content>
+    <Content Include="AxClass\FCC_FinIntelligenceService">
+      <SubType>Content</SubType>
+      <Name>FCC_FinIntelligenceService</Name>
+      <Link>Classes\FCC_FinIntelligenceService</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinMetric">
+      <SubType>Content</SubType>
+      <Name>FCC_FinMetric</Name>
+      <Link>Classes\FCC_FinMetric</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinQueryEngine">
+      <SubType>Content</SubType>
+      <Name>FCC_FinQueryEngine</Name>
+      <Link>Classes\FCC_FinQueryEngine</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinQueryEngineTest">
+      <SubType>Content</SubType>
+      <Name>FCC_FinQueryEngineTest</Name>
+      <Link>Classes\FCC_FinQueryEngineTest</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinQueryRequest">
+      <SubType>Content</SubType>
+      <Name>FCC_FinQueryRequest</Name>
+      <Link>Classes\FCC_FinQueryRequest</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinQueryResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_FinQueryResponse</Name>
+      <Link>Classes\FCC_FinQueryResponse</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinQueryRow">
+      <SubType>Content</SubType>
+      <Name>FCC_FinQueryRow</Name>
+      <Link>Classes\FCC_FinQueryRow</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinQueryValidator">
+      <SubType>Content</SubType>
+      <Name>FCC_FinQueryValidator</Name>
+      <Link>Classes\FCC_FinQueryValidator</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinSecurityGate">
+      <SubType>Content</SubType>
+      <Name>FCC_FinSecurityGate</Name>
+      <Link>Classes\FCC_FinSecurityGate</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinSemanticCatalog">
+      <SubType>Content</SubType>
+      <Name>FCC_FinSemanticCatalog</Name>
+      <Link>Classes\FCC_FinSemanticCatalog</Link>
+    </Content>
+    <Content Include="AxTable\FCC_FinAuditLog">
+      <SubType>Content</SubType>
+      <Name>FCC_FinAuditLog</Name>
+      <Link>Tables\FCC_FinAuditLog</Link>
+    </Content>
+    <Content Include="AxService\FCC_FinIntelligenceService">
+      <SubType>Content</SubType>
+      <Name>FCC_FinIntelligenceService</Name>
+      <Link>Services\FCC_FinIntelligenceService</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\FCC_FinPayablesInquire">
+      <SubType>Content</SubType>
+      <Name>FCC_FinPayablesInquire</Name>
+      <Link>Security Privileges\FCC_FinPayablesInquire</Link>
+    </Content>
+    <Content Include="AxClass\FCC_AgentGuard">
+      <SubType>Content</SubType>
+      <Name>FCC_AgentGuard</Name>
+      <Link>Classes\FCC_AgentGuard</Link>
+    </Content>
+    <Content Include="AxTable\FCC_AgentAuditLog">
+      <SubType>Content</SubType>
+      <Name>FCC_AgentAuditLog</Name>
+      <Link>Tables\FCC_AgentAuditLog</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentCompanyRequest">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentCompanyRequest</Name>
+      <Link>Classes\FCC_HrAgentCompanyRequest</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentLeaveBalanceRequest">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentLeaveBalanceRequest</Name>
+      <Link>Classes\FCC_HrAgentLeaveBalanceRequest</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentSearchRequest">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentSearchRequest</Name>
+      <Link>Classes\FCC_HrAgentSearchRequest</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentWorkerRow">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentWorkerRow</Name>
+      <Link>Classes\FCC_HrAgentWorkerRow</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentLeaveBalance">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentLeaveBalance</Name>
+      <Link>Classes\FCC_HrAgentLeaveBalance</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentSkill">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentSkill</Name>
+      <Link>Classes\FCC_HrAgentSkill</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentCertificate">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentCertificate</Name>
+      <Link>Classes\FCC_HrAgentCertificate</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentHeadcount">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentHeadcount</Name>
+      <Link>Classes\FCC_HrAgentHeadcount</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentProfileResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentProfileResponse</Name>
+      <Link>Classes\FCC_HrAgentProfileResponse</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentLeaveBalanceResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentLeaveBalanceResponse</Name>
+      <Link>Classes\FCC_HrAgentLeaveBalanceResponse</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentQualificationResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentQualificationResponse</Name>
+      <Link>Classes\FCC_HrAgentQualificationResponse</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentWorkerListResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentWorkerListResponse</Name>
+      <Link>Classes\FCC_HrAgentWorkerListResponse</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentHeadcountResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentHeadcountResponse</Name>
+      <Link>Classes\FCC_HrAgentHeadcountResponse</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentData">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentData</Name>
+      <Link>Classes\FCC_HrAgentData</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentService">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentService</Name>
+      <Link>Classes\FCC_HrAgentService</Link>
+    </Content>
+    <Content Include="AxService\FCC_HrAgentService">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentService</Name>
+      <Link>Services\FCC_HrAgentService</Link>
+    </Content>
+    <Content Include="AxServiceGroup\FCC_HrAgentServiceGroup">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentServiceGroup</Name>
+      <Link>Service Groups\FCC_HrAgentServiceGroup</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\FCC_HrAgentSelfInquire">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentSelfInquire</Name>
+      <Link>Security Privileges\FCC_HrAgentSelfInquire</Link>
+    </Content>
+    <Content Include="AxSecurityDuty\FCC_HrAgentSelfDuty">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentSelfDuty</Name>
+      <Link>Security Duties\FCC_HrAgentSelfDuty</Link>
+    </Content>
+    <Content Include="AxSecurityRole\FCC_HrAgentSelfService">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentSelfService</Name>
+      <Link>Security Roles\FCC_HrAgentSelfService</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\FCC_HrAgentDirectoryInquire">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentDirectoryInquire</Name>
+      <Link>Security Privileges\FCC_HrAgentDirectoryInquire</Link>
+    </Content>
+    <Content Include="AxSecurityDuty\FCC_HrAgentDirectoryDuty">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentDirectoryDuty</Name>
+      <Link>Security Duties\FCC_HrAgentDirectoryDuty</Link>
+    </Content>
+    <Content Include="AxSecurityRole\FCC_HrAgentHrReader">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentHrReader</Name>
+      <Link>Security Roles\FCC_HrAgentHrReader</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentServiceTest">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentServiceTest</Name>
+      <Link>Classes\FCC_HrAgentServiceTest</Link>
+    </Content>
   </ItemGroup>
   <Import Project="$(MSBuildBinPath)\Microsoft.Common.targets" />
   <Import Project="$(BuildTasksDirectory)\Microsoft.Dynamics.Framework.Tools.BuildTasks.17.0.targets" />

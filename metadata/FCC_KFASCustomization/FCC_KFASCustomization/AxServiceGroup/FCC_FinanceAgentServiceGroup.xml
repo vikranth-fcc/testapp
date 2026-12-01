@@ -7,5 +7,9 @@
 			<Name>FCC_FinanceAgentService</Name>
 			<Service>FCC_FinanceAgentService</Service>
 		</AxServiceGroupService>
+		<AxServiceGroupService>
+			<Name>FCC_FinIntelligenceService</Name>
+			<Service>FCC_FinIntelligenceService</Service>
+		</AxServiceGroupService>
 	</Services>
 </AxServiceGroup>

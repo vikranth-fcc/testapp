@@ -1,0 +1,129 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinQueryValidator</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Accepts only catalogued queries. A value that does not apply to the grouping is rejected, not ignored.
+/// </summary>
+internal final class FCC_FinQueryValidator
+{
+    private const int MaxTop = 100;
+    private const int MaxVendors = 100;
+    private const int MaxBuckets = 6;
+    private const int MaxBucketDays = 3650;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>validate</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Returns an error code, or an empty string when the request is acceptable.
+    /// </summary>
+    public static str validate(FCC_FinQueryRequest _request)
+    {
+        if (!_request.parmDataAreaId())
+        {
+            return 'COMPANY_CONTEXT_REQUIRED';
+        }
+
+        str groupBy = FCC_FinSemanticCatalog::grouping(_request.parmDatasetId(), _request.parmGroupBy());
+        int vendorCount = _request.parmVendorAccounts() ? _request.parmVendorAccounts().elements() : 0;
+        int bucketCount = _request.parmBucketDays() ? _request.parmBucketDays().elements() : 0;
+        int top = _request.parmTop();
+
+        if (!FCC_FinSemanticCatalog::dataset(_request.parmDatasetId())
+            || !groupBy
+            || !FCC_FinanceAgentGuard::isCompanyId(_request.parmDataAreaId())
+            || !FCC_FinanceAgentGuard::isCurrencyCode(_request.parmCurrencyCode())
+            || FCC_FinanceAgentGuard::parseIsoDate(_request.parmAsOfDate()) == dateNull()
+            || _request.parmMinimumOutstandingAmount() < 0
+            || vendorCount > MaxVendors
+            || !FCC_FinQueryValidator::areVendorAccounts(_request.parmVendorAccounts()))
+        {
+            return 'INVALID_PARAMETER';
+        }
+
+        boolean valid;
+
+        switch (groupBy)
+        {
+            case 'InvoiceLine':
+                valid = top >= 1 && top <= MaxTop && vendorCount <= 1 && bucketCount == 0
+                    && _request.parmAfterRecId() >= 0;
+                break;
+
+            case 'Vendor':
+                valid = top >= 1 && top <= MaxTop && bucketCount == 0 && _request.parmAfterRecId() == 0;
+                break;
+
+            case 'AgingBucket':
+                valid = top == 0 && vendorCount <= 1 && _request.parmAfterRecId() == 0
+                    && !_request.parmOverdueOnly()
+                    && bucketCount >= 1 && bucketCount <= MaxBuckets
+                    && FCC_FinQueryValidator::areIncreasingDays(_request.parmBucketDays());
+                break;
+        }
+
+        return valid ? '' : 'INVALID_PARAMETER';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>areVendorAccounts</Name>
+				<Source><![CDATA[
+    // An empty value would widen the query to every vendor.
+    private static boolean areVendorAccounts(List _accounts)
+    {
+        if (!_accounts)
+        {
+            return true;
+        }
+
+        ListEnumerator accounts = _accounts.getEnumerator();
+
+        while (accounts.moveNext())
+        {
+            str account = accounts.current();
+
+            if (!account || !FCC_FinanceAgentGuard::isVendorAccountInput(account))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>areIncreasingDays</Name>
+				<Source><![CDATA[
+    private static boolean areIncreasingDays(List _days)
+    {
+        ListEnumerator days = _days.getEnumerator();
+        int previous;
+
+        while (days.moveNext())
+        {
+            int current = days.current();
+
+            if (current <= previous || current > MaxBucketDays)
+            {
+                return false;
+            }
+
+            previous = current;
+        }
+
+        return true;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,0 +1,56 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentSkill</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// A recorded actual skill.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentSkill
+{
+    str skillId;
+    str description;
+    boolean isCertified;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmSkillId</Name>
+				<Source><![CDATA[
+    [DataMember('skillId')]
+    public str parmSkillId(str _skillId = skillId)
+    {
+        skillId = _skillId;
+        return skillId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDescription</Name>
+				<Source><![CDATA[
+    [DataMember('description')]
+    public str parmDescription(str _description = description)
+    {
+        description = _description;
+        return description;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmIsCertified</Name>
+				<Source><![CDATA[
+    [DataMember('isCertified')]
+    public boolean parmIsCertified(boolean _isCertified = isCertified)
+    {
+        isCertified = _isCertified;
+        return isCertified;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

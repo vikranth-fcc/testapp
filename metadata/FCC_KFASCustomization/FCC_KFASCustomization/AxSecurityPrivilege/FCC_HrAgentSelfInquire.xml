@@ -1,0 +1,54 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxSecurityPrivilege xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentSelfInquire</Name>
+	<Description>Read own HR information and direct reports through the HR Agent</Description>
+	<Label>Inquire own HR information through the HR Agent</Label>
+	<DirectAccessPermissions />
+	<EntryPoints>
+		<AxSecurityEntryPointReference>
+			<Name>getMyProfile</Name>
+			<Grant>
+				<Invoke>Allow</Invoke>
+				<Read>Allow</Read>
+			</Grant>
+			<ObjectChildName>getMyProfile</ObjectChildName>
+			<ObjectName>FCC_HrAgentService</ObjectName>
+			<ObjectType>ServiceOperation</ObjectType>
+			<Forms />
+		</AxSecurityEntryPointReference>
+		<AxSecurityEntryPointReference>
+			<Name>getMyLeaveBalances</Name>
+			<Grant>
+				<Invoke>Allow</Invoke>
+				<Read>Allow</Read>
+			</Grant>
+			<ObjectChildName>getMyLeaveBalances</ObjectChildName>
+			<ObjectName>FCC_HrAgentService</ObjectName>
+			<ObjectType>ServiceOperation</ObjectType>
+			<Forms />
+		</AxSecurityEntryPointReference>
+		<AxSecurityEntryPointReference>
+			<Name>getMyQualifications</Name>
+			<Grant>
+				<Invoke>Allow</Invoke>
+				<Read>Allow</Read>
+			</Grant>
+			<ObjectChildName>getMyQualifications</ObjectChildName>
+			<ObjectName>FCC_HrAgentService</ObjectName>
+			<ObjectType>ServiceOperation</ObjectType>
+			<Forms />
+		</AxSecurityEntryPointReference>
+		<AxSecurityEntryPointReference>
+			<Name>getMyDirectReports</Name>
+			<Grant>
+				<Invoke>Allow</Invoke>
+				<Read>Allow</Read>
+			</Grant>
+			<ObjectChildName>getMyDirectReports</ObjectChildName>
+			<ObjectName>FCC_HrAgentService</ObjectName>
+			<ObjectType>ServiceOperation</ObjectType>
+			<Forms />
+		</AxSecurityEntryPointReference>
+	</EntryPoints>
+	<FormControlOverrides />
+</AxSecurityPrivilege>

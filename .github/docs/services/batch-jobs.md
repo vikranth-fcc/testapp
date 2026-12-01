@@ -1,6 +1,6 @@
 # Batch Services
 
-> No batch jobs are implemented in `FCC_KFASCustomization` yet. This document sets the standard for any that are added. Record each one in the inventory below.
+> This document sets the standard for batch work in `FCC_KFASCustomization`. The Finance Agent has no batch jobs. **Author review:** the earlier class `FCC_VendorRequestController` extends `SysOperationServiceController` (asynchronous); describe it in the inventory.
 
 ## Framework
 
@@ -29,7 +29,7 @@ Use `SysOperationExecutionMode::ReliableAsynchronous` or batch for work over a f
 
 | Job | Purpose | Schedule | Batch group | Owner | Restart behavior |
 |---|---|---|---|---|---|
-| — | No custom batch jobs yet | — | — | — | — |
+| `FCC_VendorRequestController` | **Author review** | **Author review** | **Author review** | **Author review** | **Author review** |
 
 ## Testing
 

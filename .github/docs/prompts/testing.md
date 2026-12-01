@@ -1,6 +1,6 @@
 # Testing Prompt
 
-Use this prompt to produce a test strategy and test cases for a change. Attach the result as PR evidence (see [instructions.md](../instructions.md#testing-requirements)).
+Use this prompt to produce a test strategy and test cases for a change. Attach the result as PR evidence (see [testing requirements](../standards/engineering.md#testing-requirements)).
 
 ## Prompt
 
@@ -32,7 +32,7 @@ Do not invent environment-specific values; mark them "Author review".
 
 ## Finance Agent example
 
-The Finance Agent's test catalog is in [agents/finance-agent-implementation-guide.md](../agents/finance-agent-implementation-guide.md#step-7-test-the-agent). Its acceptance criteria AC-01 to AC-08 are in [functional-specification.md](../functional-specification.md#7-acceptance-criteria). Use them as a model for the level of detail expected.
+The Finance Agent's [test catalog](../finance-agent/testing-and-release.md#test-the-agent) and its acceptance criteria are in [functional-specification.md](../functional-specification.md#7-acceptance-criteria). Use them as a model for the level of detail expected.
 
 ## Evidence standard
 

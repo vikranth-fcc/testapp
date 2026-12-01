@@ -1,0 +1,279 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinQueryResponse</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Result of a financial query with its definitions and context. Totals cover every matching line, not only the rows returned.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_FinQueryResponse
+{
+    str errorCode;
+    str errorMessage;
+    str correlationId;
+    str sourceSystem;
+    str datasetId;
+    str groupBy;
+    str dataAreaId;
+    str asOfDate;
+    str currencyCode;
+    str retrievedAtUtc;
+    str definitionStatus;
+    str calculationBasis;
+    List metrics;
+    List rows;
+    real totalOutstandingAmount;
+    int totalInvoiceLineCount;
+    int matchedRowCount;
+    boolean isComplete;
+    int64 nextRecId;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    public void new()
+    {
+        metrics = new List(Types::Class);
+        rows = new List(Types::Class);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmErrorCode</Name>
+				<Source><![CDATA[
+    [DataMember('errorCode')]
+    public str parmErrorCode(str _errorCode = errorCode)
+    {
+        errorCode = _errorCode;
+        return errorCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmErrorMessage</Name>
+				<Source><![CDATA[
+    [DataMember('errorMessage')]
+    public str parmErrorMessage(str _errorMessage = errorMessage)
+    {
+        errorMessage = _errorMessage;
+        return errorMessage;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCorrelationId</Name>
+				<Source><![CDATA[
+    [DataMember('correlationId')]
+    public str parmCorrelationId(str _correlationId = correlationId)
+    {
+        correlationId = _correlationId;
+        return correlationId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmSourceSystem</Name>
+				<Source><![CDATA[
+    [DataMember('sourceSystem')]
+    public str parmSourceSystem(str _sourceSystem = sourceSystem)
+    {
+        sourceSystem = _sourceSystem;
+        return sourceSystem;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDatasetId</Name>
+				<Source><![CDATA[
+    [DataMember('datasetId')]
+    public str parmDatasetId(str _datasetId = datasetId)
+    {
+        datasetId = _datasetId;
+        return datasetId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmGroupBy</Name>
+				<Source><![CDATA[
+    [DataMember('groupBy')]
+    public str parmGroupBy(str _groupBy = groupBy)
+    {
+        groupBy = _groupBy;
+        return groupBy;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDataAreaId</Name>
+				<Source><![CDATA[
+    [DataMember('dataAreaId')]
+    public str parmDataAreaId(str _dataAreaId = dataAreaId)
+    {
+        dataAreaId = _dataAreaId;
+        return dataAreaId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAsOfDate</Name>
+				<Source><![CDATA[
+    [DataMember('asOfDate')]
+    public str parmAsOfDate(str _asOfDate = asOfDate)
+    {
+        asOfDate = _asOfDate;
+        return asOfDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCurrencyCode</Name>
+				<Source><![CDATA[
+    [DataMember('currencyCode')]
+    public str parmCurrencyCode(str _currencyCode = currencyCode)
+    {
+        currencyCode = _currencyCode;
+        return currencyCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRetrievedAtUtc</Name>
+				<Source><![CDATA[
+    [DataMember('retrievedAtUtc')]
+    public str parmRetrievedAtUtc(str _retrievedAtUtc = retrievedAtUtc)
+    {
+        retrievedAtUtc = _retrievedAtUtc;
+        return retrievedAtUtc;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDefinitionStatus</Name>
+				<Source><![CDATA[
+    [DataMember('definitionStatus')]
+    public str parmDefinitionStatus(str _definitionStatus = definitionStatus)
+    {
+        definitionStatus = _definitionStatus;
+        return definitionStatus;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCalculationBasis</Name>
+				<Source><![CDATA[
+    [DataMember('calculationBasis')]
+    public str parmCalculationBasis(str _calculationBasis = calculationBasis)
+    {
+        calculationBasis = _calculationBasis;
+        return calculationBasis;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmMetrics</Name>
+				<Source><![CDATA[
+    [DataMember('metrics'),
+        AifCollectionType('_metrics', Types::Class, classStr(FCC_FinMetric)),
+        AifCollectionType('return', Types::Class, classStr(FCC_FinMetric))]
+    public List parmMetrics(List _metrics = metrics)
+    {
+        metrics = _metrics;
+        return metrics;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRows</Name>
+				<Source><![CDATA[
+    [DataMember('rows'),
+        AifCollectionType('_rows', Types::Class, classStr(FCC_FinQueryRow)),
+        AifCollectionType('return', Types::Class, classStr(FCC_FinQueryRow))]
+    public List parmRows(List _rows = rows)
+    {
+        rows = _rows;
+        return rows;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmTotalOutstandingAmount</Name>
+				<Source><![CDATA[
+    [DataMember('totalOutstandingAmount')]
+    public real parmTotalOutstandingAmount(real _totalOutstandingAmount = totalOutstandingAmount)
+    {
+        totalOutstandingAmount = _totalOutstandingAmount;
+        return totalOutstandingAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmTotalInvoiceLineCount</Name>
+				<Source><![CDATA[
+    [DataMember('totalInvoiceLineCount')]
+    public int parmTotalInvoiceLineCount(int _totalInvoiceLineCount = totalInvoiceLineCount)
+    {
+        totalInvoiceLineCount = _totalInvoiceLineCount;
+        return totalInvoiceLineCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmMatchedRowCount</Name>
+				<Source><![CDATA[
+    [DataMember('matchedRowCount')]
+    public int parmMatchedRowCount(int _matchedRowCount = matchedRowCount)
+    {
+        matchedRowCount = _matchedRowCount;
+        return matchedRowCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmIsComplete</Name>
+				<Source><![CDATA[
+    [DataMember('isComplete')]
+    public boolean parmIsComplete(boolean _isComplete = isComplete)
+    {
+        isComplete = _isComplete;
+        return isComplete;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmNextRecId</Name>
+				<Source><![CDATA[
+    [DataMember('nextRecId')]
+    public int64 parmNextRecId(int64 _nextRecId = nextRecId)
+    {
+        nextRecId = _nextRecId;
+        return nextRecId;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

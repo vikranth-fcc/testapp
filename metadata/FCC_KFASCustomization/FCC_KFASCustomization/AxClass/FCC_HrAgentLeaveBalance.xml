@@ -1,0 +1,56 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentLeaveBalance</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Balance of one leave type.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentLeaveBalance
+{
+    str leaveTypeId;
+    str description;
+    real balance;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmLeaveTypeId</Name>
+				<Source><![CDATA[
+    [DataMember('leaveTypeId')]
+    public str parmLeaveTypeId(str _leaveTypeId = leaveTypeId)
+    {
+        leaveTypeId = _leaveTypeId;
+        return leaveTypeId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDescription</Name>
+				<Source><![CDATA[
+    [DataMember('description')]
+    public str parmDescription(str _description = description)
+    {
+        description = _description;
+        return description;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmBalance</Name>
+				<Source><![CDATA[
+    [DataMember('balance')]
+    public real parmBalance(real _balance = balance)
+    {
+        balance = _balance;
+        return balance;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

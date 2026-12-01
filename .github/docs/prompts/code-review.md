@@ -1,6 +1,6 @@
 # X++ Code Review Prompt
 
-Use this prompt for a senior-level review of X++ changes in `FCC_KFASCustomization`. The review gate is in [instructions.md](../instructions.md#code-review-checklist).
+Use this prompt for a senior-level review of X++ changes in `FCC_KFASCustomization`. The review gate is in [engineering rules](../standards/engineering.md#code-review-checklist).
 
 ## Prompt
 

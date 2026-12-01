@@ -1,0 +1,100 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinMetric</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// A metric used by a response, with the version of its definition.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_FinMetric
+{
+    str id;
+    int version;
+    str status;
+    str unit;
+    str definition;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmId</Name>
+				<Source><![CDATA[
+    [DataMember('id')]
+    public str parmId(str _id = id)
+    {
+        id = _id;
+        return id;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmVersion</Name>
+				<Source><![CDATA[
+    [DataMember('version')]
+    public int parmVersion(int _version = version)
+    {
+        version = _version;
+        return version;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmStatus</Name>
+				<Source><![CDATA[
+    [DataMember('status')]
+    public str parmStatus(str _status = status)
+    {
+        status = _status;
+        return status;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmUnit</Name>
+				<Source><![CDATA[
+    [DataMember('unit')]
+    public str parmUnit(str _unit = unit)
+    {
+        unit = _unit;
+        return unit;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDefinition</Name>
+				<Source><![CDATA[
+    [DataMember('definition')]
+    public str parmDefinition(str _definition = definition)
+    {
+        definition = _definition;
+        return definition;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>construct</Name>
+				<Source><![CDATA[
+    internal static FCC_FinMetric construct(str _id, int _version, str _status, str _unit, str _definition)
+    {
+        FCC_FinMetric metric = new FCC_FinMetric();
+
+        metric.parmId(_id);
+        metric.parmVersion(_version);
+        metric.parmStatus(_status);
+        metric.parmUnit(_unit);
+        metric.parmDefinition(_definition);
+
+        return metric;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

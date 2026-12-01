@@ -35,3 +35,7 @@ Workflow events, purchasing policy extensions, vendor onboarding validation, for
 ## Common customization patterns
 
 Prefer purchasing policies, workflows, charges, matching configuration, vendor groups, and product setup. Do not bypass approval, matching, posting, or vendor validation through custom direct writes.
+
+## In this repository
+
+Earlier vendor request and RFQ objects are in the model ([data model](../data-model.md#14-earlier-objects-in-the-same-model)). They are not documented and have [security findings](../services/security.md#findings-in-earlier-model-objects).

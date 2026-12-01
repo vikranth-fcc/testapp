@@ -1,0 +1,175 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinQueryRequest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Input of a catalogued financial query. Only catalogued datasets, groupings, and filters exist.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_FinQueryRequest
+{
+    str datasetId;
+    str groupBy;
+    str dataAreaId;
+    str asOfDate;
+    str currencyCode;
+    boolean overdueOnly;
+    real minimumOutstandingAmount;
+    List vendorAccounts;
+    List bucketDays;
+    int top;
+    int64 afterRecId;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    public void new()
+    {
+        vendorAccounts = new List(Types::String);
+        bucketDays = new List(Types::Integer);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDatasetId</Name>
+				<Source><![CDATA[
+    [DataMember('datasetId')]
+    public str parmDatasetId(str _datasetId = datasetId)
+    {
+        datasetId = _datasetId;
+        return datasetId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmGroupBy</Name>
+				<Source><![CDATA[
+    [DataMember('groupBy')]
+    public str parmGroupBy(str _groupBy = groupBy)
+    {
+        groupBy = _groupBy;
+        return groupBy;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDataAreaId</Name>
+				<Source><![CDATA[
+    [DataMember('dataAreaId')]
+    public str parmDataAreaId(str _dataAreaId = dataAreaId)
+    {
+        dataAreaId = _dataAreaId;
+        return dataAreaId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAsOfDate</Name>
+				<Source><![CDATA[
+    [DataMember('asOfDate')]
+    public str parmAsOfDate(str _asOfDate = asOfDate)
+    {
+        asOfDate = _asOfDate;
+        return asOfDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCurrencyCode</Name>
+				<Source><![CDATA[
+    [DataMember('currencyCode')]
+    public str parmCurrencyCode(str _currencyCode = currencyCode)
+    {
+        currencyCode = _currencyCode;
+        return currencyCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmOverdueOnly</Name>
+				<Source><![CDATA[
+    [DataMember('overdueOnly')]
+    public boolean parmOverdueOnly(boolean _overdueOnly = overdueOnly)
+    {
+        overdueOnly = _overdueOnly;
+        return overdueOnly;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmMinimumOutstandingAmount</Name>
+				<Source><![CDATA[
+    [DataMember('minimumOutstandingAmount')]
+    public real parmMinimumOutstandingAmount(real _minimumOutstandingAmount = minimumOutstandingAmount)
+    {
+        minimumOutstandingAmount = _minimumOutstandingAmount;
+        return minimumOutstandingAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmVendorAccounts</Name>
+				<Source><![CDATA[
+    [DataMember('vendorAccounts'),
+        AifCollectionType('_vendorAccounts', Types::String),
+        AifCollectionType('return', Types::String)]
+    public List parmVendorAccounts(List _vendorAccounts = vendorAccounts)
+    {
+        vendorAccounts = _vendorAccounts;
+        return vendorAccounts;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmBucketDays</Name>
+				<Source><![CDATA[
+    [DataMember('bucketDays'),
+        AifCollectionType('_bucketDays', Types::Integer),
+        AifCollectionType('return', Types::Integer)]
+    public List parmBucketDays(List _bucketDays = bucketDays)
+    {
+        bucketDays = _bucketDays;
+        return bucketDays;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmTop</Name>
+				<Source><![CDATA[
+    [DataMember('top')]
+    public int parmTop(int _top = top)
+    {
+        top = _top;
+        return top;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAfterRecId</Name>
+				<Source><![CDATA[
+    [DataMember('afterRecId')]
+    public int64 parmAfterRecId(int64 _afterRecId = afterRecId)
+    {
+        afterRecId = _afterRecId;
+        return afterRecId;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

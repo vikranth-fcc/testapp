@@ -1,0 +1,306 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentServiceTest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// HR Agent service: validation, authorization, self-only data, directory limits, and logging.
+/// </summary>
+/// <remarks>
+/// Each test runs in a transaction that is always rolled back. Run as a system administrator in a
+/// development company. Test records are inserted directly, without HR business logic.
+/// </remarks>
+internal final class FCC_HrAgentServiceTest extends SysTestCase
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>setUp</Name>
+				<Source><![CDATA[
+    public void setUp()
+    {
+        super();
+        ttsbegin;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tearDown</Name>
+				<Source><![CDATA[
+    public void tearDown()
+    {
+        ttsabort;
+        super();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>employee</Name>
+				<Source><![CDATA[
+    // Creates a person and a worker with a current employment in the current company.
+    private HcmWorkerRecId employee(str _personnelNumber, str _name)
+    {
+        DirPerson       person;
+        HcmWorker       worker;
+        HcmEmployment   employment;
+
+        person.Name = _name;
+        person.doInsert();
+
+        worker.Person = person.RecId;
+        worker.PersonnelNumber = _personnelNumber;
+        worker.doInsert();
+
+        employment.Worker = worker.RecId;
+        employment.LegalEntity = CompanyInfo::findDataArea(curext()).RecId;
+        employment.EmploymentType = HcmEmploymentType::Employee;
+        employment.ValidFrom = DateTimeUtil::newDateTime(mkDate(1, 1, 2024), 0);
+        employment.ValidTo = DateTimeUtil::maxValue();
+        employment.doInsert();
+
+        return worker.RecId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>linkCurrentUser</Name>
+				<Source><![CDATA[
+    private void linkCurrentUser(HcmWorkerRecId _worker)
+    {
+        DirPersonUser personUser;
+
+        delete_from personUser
+            where personUser.User == curUserId();
+
+        if (_worker)
+        {
+            personUser.clear();
+            personUser.User = curUserId();
+            personUser.PersonParty = HcmWorker::find(_worker).Person;
+            personUser.ValidFrom = DateTimeUtil::newDateTime(mkDate(1, 1, 2024), 0);
+            personUser.ValidTo = DateTimeUtil::maxValue();
+            personUser.doInsert();
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>removeRoles</Name>
+				<Source><![CDATA[
+    private void removeRoles()
+    {
+        SecurityUserRole securityUserRole;
+
+        while select forupdate securityUserRole
+            where securityUserRole.User == curUserId()
+        {
+            securityUserRole.doDelete();
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>company</Name>
+				<Source><![CDATA[
+    private FCC_HrAgentCompanyRequest company(str _dataAreaId = curext())
+    {
+        FCC_HrAgentCompanyRequest request = new FCC_HrAgentCompanyRequest();
+
+        request.parmDataAreaId(_dataAreaId);
+
+        return request;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>search</Name>
+				<Source><![CDATA[
+    private FCC_HrAgentSearchRequest search(str _nameContains, int _pageSize = 100)
+    {
+        FCC_HrAgentSearchRequest request = new FCC_HrAgentSearchRequest();
+
+        request.parmDataAreaId(curext());
+        request.parmNameContains(_nameContains);
+        request.parmPageSize(_pageSize);
+
+        return request;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>logged</Name>
+				<Source><![CDATA[
+    private FCC_AgentAuditLog logged(str _correlationId)
+    {
+        FCC_AgentAuditLog log;
+
+        select firstonly log
+            where log.CorrelationId == _correlationId;
+
+        return log;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>profileIsTheLinkedWorkerAndIsLogged</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void profileIsTheLinkedWorkerAndIsLogged()
+    {
+        this.linkCurrentUser(this.employee('FCCHR-1', 'Fcchr Alpha'));
+
+        FCC_HrAgentProfileResponse response = new FCC_HrAgentService().getMyProfile(this.company());
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals('FCCHR-1', response.parmPersonnelNumber());
+        this.assertEquals('2024-01-01', response.parmEmploymentStartDate());
+        this.assertEquals('SUCCESS', this.logged(response.parmCorrelationId()).Outcome);
+        this.assertEquals('HR', this.logged(response.parmCorrelationId()).Agent);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>userWithoutAWorkerGetsNoData</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void userWithoutAWorkerGetsNoData()
+    {
+        this.linkCurrentUser(0);
+
+        FCC_HrAgentProfileResponse response = new FCC_HrAgentService().getMyProfile(this.company());
+
+        this.assertEquals('EMPLOYMENT_NOT_FOUND', response.parmErrorCode());
+        this.assertEquals('', response.parmPersonnelNumber());
+        this.assertEquals(0, this.logged(response.parmCorrelationId()).ReturnedRows);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>userWithoutARoleIsDeniedEverywhere</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void userWithoutARoleIsDeniedEverywhere()
+    {
+        this.linkCurrentUser(this.employee('FCCHR-1', 'Fcchr Alpha'));
+        this.removeRoles();
+
+        FCC_HrAgentService service = new FCC_HrAgentService();
+        FCC_HrAgentLeaveBalanceRequest leave = new FCC_HrAgentLeaveBalanceRequest();
+        leave.parmDataAreaId(curext());
+        leave.parmAsOfDate('2025-03-01');
+
+        this.assertEquals('AUTHORIZATION_DENIED', service.getMyProfile(this.company()).parmErrorCode());
+        this.assertEquals('AUTHORIZATION_DENIED', service.getMyLeaveBalances(leave).parmErrorCode());
+        this.assertEquals('AUTHORIZATION_DENIED', service.getMyQualifications(this.company()).parmErrorCode());
+        this.assertEquals('AUTHORIZATION_DENIED', service.getMyDirectReports(this.company()).parmErrorCode());
+        this.assertEquals('AUTHORIZATION_DENIED', service.searchEmployees(this.search('')).parmErrorCode());
+        this.assertEquals('AUTHORIZATION_DENIED', service.getHeadcountByDepartment(this.company()).parmErrorCode());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>companyIsRequiredAndUnknownCompanyIsDenied</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void companyIsRequiredAndUnknownCompanyIsDenied()
+    {
+        FCC_HrAgentService service = new FCC_HrAgentService();
+
+        this.assertEquals('COMPANY_CONTEXT_REQUIRED', service.getMyProfile(this.company('')).parmErrorCode());
+        this.assertEquals('INVALID_PARAMETER', service.getMyProfile(this.company('*')).parmErrorCode());
+        this.assertEquals('AUTHORIZATION_DENIED', service.getHeadcountByDepartment(this.company('q9q9')).parmErrorCode());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>searchRejectsWildcardsAndBadPaging</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void searchRejectsWildcardsAndBadPaging()
+    {
+        FCC_HrAgentService service = new FCC_HrAgentService();
+
+        this.assertEquals('INVALID_PARAMETER', service.searchEmployees(this.search('*')).parmErrorCode());
+        this.assertEquals('INVALID_PARAMETER', service.searchEmployees(this.search('a%')).parmErrorCode());
+        this.assertEquals('INVALID_PARAMETER', service.searchEmployees(this.search(' a')).parmErrorCode());
+        this.assertEquals('INVALID_PARAMETER', service.searchEmployees(this.search('', 0)).parmErrorCode());
+        this.assertEquals('INVALID_PARAMETER', service.searchEmployees(this.search('', 101)).parmErrorCode());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>searchPagesThroughMatchingEmployees</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void searchPagesThroughMatchingEmployees()
+    {
+        this.employee('FCCHR-1', 'Fcchrzz Alpha');
+        this.employee('FCCHR-2', 'Fcchrzz Beta');
+
+        FCC_HrAgentSearchRequest request = this.search('Fcchrzz', 1);
+        FCC_HrAgentWorkerListResponse first = new FCC_HrAgentService().searchEmployees(request);
+
+        this.assertEquals(1, first.parmItems().elements());
+        this.assertFalse(first.parmIsComplete());
+
+        request.parmAfterRecId(first.parmNextRecId());
+        FCC_HrAgentWorkerListResponse second = new FCC_HrAgentService().searchEmployees(request);
+
+        this.assertEquals(1, second.parmItems().elements());
+        this.assertTrue(second.parmIsComplete());
+        this.assertEquals(0, second.parmNextRecId());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>overLongDepartmentMatchesNothing</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void overLongDepartmentMatchesNothing()
+    {
+        this.employee('FCCHR-1', 'Fcchrzz Alpha');
+
+        FCC_HrAgentSearchRequest request = this.search('Fcchrzz');
+        request.parmDepartmentNumber('123456789012345678901234567890');
+        FCC_HrAgentWorkerListResponse response = new FCC_HrAgentService().searchEmployees(request);
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals(0, response.parmItems().elements());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>headcountIncludesEmployeesWithoutAPosition</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void headcountIncludesEmployeesWithoutAPosition()
+    {
+        FCC_HrAgentService service = new FCC_HrAgentService();
+        int before = service.getHeadcountByDepartment(this.company()).parmTotalHeadcount();
+
+        this.employee('FCCHR-1', 'Fcchr Alpha');
+
+        this.assertEquals(before + 1, service.getHeadcountByDepartment(this.company()).parmTotalHeadcount());
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

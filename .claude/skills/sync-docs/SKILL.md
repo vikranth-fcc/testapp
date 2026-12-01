@@ -21,8 +21,8 @@ Use the change → document table in `.claude/CLAUDE.md`. Summary:
 
 - X++ objects → `data-model.md`, `technical-design.md`, `architecture.md` inventories, `modules/*.md`
 - Business behavior → `functional-specification.md`
-- `finance-agent/tool-contracts.json` → `agents/finance-agent-tool-contracts.md`, `data-model.md`, `technical-design.md`, `README.md`
-- API / connector / agent → `technical-design.md`, `agents/finance-agent-copilot-studio-setup.md`, `services/integrations.md`
+- `finance-agent/tool-contracts.json` → `finance-agent/tool-contracts.md`, `data-model.md`, `technical-design.md`, `README.md`
+- API / connector / agent → `technical-design.md`, `finance-agent/api-setup.md`, `services/integrations.md`
 - Settings / `.rnrproj` properties → `configuration.md`
 - Security → `services/security.md`; batch → `services/batch-jobs.md`; DMF → `services/data-management.md`
 - Build or deploy → `deployment-guide.md`; new failure mode → `troubleshooting.md`
@@ -33,7 +33,7 @@ Ignore formatting-only, comment-only, and build-output changes. If nothing is do
 
 - Edit existing docs; never duplicate a topic. New docs go under `.github/docs/` in the right folder and are added to `README.md` (index and layout tree).
 - Describe the code as it **is**. Replace an **Author review** marker only with a confirmed fact; add new markers for anything unknown.
-- Add a row to the **Revision history** table of each significantly changed doc (today's date, one line).
+- Update the **Status** date of each changed doc and remove superseded detail. Do not add revision history tables.
 - Add the change under the **Unreleased** entry in `release-notes.md` (Added / Changed / Fixed / Removed / Security). Create the Unreleased entry from the template if none exists.
 - No secrets, tokens, environment URLs, user UPNs, or real financial data. Save as UTF-8.
 
