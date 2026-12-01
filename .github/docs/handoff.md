@@ -24,8 +24,8 @@ Checked on 2026-12-01.
 | Item | State |
 |---|---|
 | `main` | Includes pull requests up to number 6 (Finance Assistant) |
-| Current branch | `feature/finance-intelligence-architecture`, pushed; no pull request yet |
-| On the branch, not in `main` | Finance Intelligence query layer and documents, HR Agent source and documents, shared agent objects, documentation reorganization, edits to `.claude/` and `CONTRIBUTING.md`, committed together as work in progress |
+| Current branch | `feature/finance-intelligence-architecture`, pushed through commit `e404925` (2026-12-01); no pull request yet |
+| On the branch, not in `main` | Finance Intelligence query layer and documents, HR Agent source and documents, shared agent objects, documentation reorganization, edits to `.claude/` and `CONTRIBUTING.md`, the Finance work of 2026-12-01 (logging, receivables, close status, resizing), and the HR artwork, committed together as work in progress |
 | DEV compared with the repository | **Not** in the package store: HR Agent and HR Assistant objects, `FCC_AgentAuditLog`, the system administration menu extension, and the assistant page file. Finance logging, receivables, and window resizing were [deployed](deployment-guide.md#48-deploying-part-of-the-model) on 2026-12-01 from uncommitted files |
 
 On another computer, clone the repository and check out the branch. `main` has one merge commit that this branch does not have; merge it before raising a pull request. The first commit mixes separate pieces of work, so review it with that in mind.
@@ -42,7 +42,7 @@ On another computer, clone the repository and check out the branch. `main` has o
 | Long answers | Publish the updated instructions; then [file output](finance-agent/instructions.md#3-plan-for-long-answers) | Author |
 | Catalogued query | Call it over HTTP as a real user and compare `USMF` figures with the three operations; then add it to the connector and agent | A signed-in test |
 | Finance Intelligence | Analysis layer: period comparison needs history (daily snapshots or posted transactions) | Decision; definitions have no approver |
-| HR Agent and HR Assistant | [Coverage](hr-agent/coverage.md) and [steps](hr-agent/overview.md#what-you-need-to-do), starting with HR-11 and approval to deploy. Newer work than the last commit is uncommitted | Author |
+| HR Agent and HR Assistant | [Coverage](hr-agent/coverage.md) and [steps](hr-agent/overview.md#what-you-need-to-do), starting with HR-11 and approval to deploy. Everything is committed | Author |
 | Earlier model objects | **Out of scope** (author decision, 2026-12-01): the [findings](services/security.md#findings-in-earlier-model-objects) are recorded but not worked on. Do not raise them again for the agent work | None |
 
 ## Open request: agent usage tracking
