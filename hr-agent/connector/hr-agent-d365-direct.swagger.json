@@ -2,11 +2,11 @@
   "swagger": "2.0",
   "info": {
     "title": "HR Agent D365 Direct",
-    "description": "Read-only Dynamics 365 Human Resources inquiries for the signed-in user, called directly on D365.",
+    "description": "Dynamics 365 Human Resources data, reports, documents and requests for the signed-in user, called directly on D365.",
     "version": "1.0"
   },
   "host": "REPLACE-WITH-D365-HOST",
-  "basePath": "/api/services/FCC_HrAgentServiceGroup/FCC_HrAgentService",
+  "basePath": "/api/services/FCC_HrAgentServiceGroup",
   "schemes": [
     "https"
   ],
@@ -31,7 +31,7 @@
     }
   ],
   "paths": {
-    "/getMyProfile": {
+    "/FCC_HrAgentService/getMyProfile": {
       "post": {
         "operationId": "getMyProfile",
         "summary": "Get my employment profile",
@@ -56,7 +56,7 @@
         }
       }
     },
-    "/getMyLeaveBalances": {
+    "/FCC_HrAgentService/getMyLeaveBalances": {
       "post": {
         "operationId": "getMyLeaveBalances",
         "summary": "Get my leave balances",
@@ -81,7 +81,7 @@
         }
       }
     },
-    "/getMyQualifications": {
+    "/FCC_HrAgentService/getMyQualifications": {
       "post": {
         "operationId": "getMyQualifications",
         "summary": "Get my skills and certificates",
@@ -106,7 +106,7 @@
         }
       }
     },
-    "/getMyDirectReports": {
+    "/FCC_HrAgentService/getMyDirectReports": {
       "post": {
         "operationId": "getMyDirectReports",
         "summary": "List my direct reports",
@@ -131,7 +131,7 @@
         }
       }
     },
-    "/searchEmployees": {
+    "/FCC_HrAgentService/searchEmployees": {
       "post": {
         "operationId": "searchEmployees",
         "summary": "Search the employee directory",
@@ -156,7 +156,7 @@
         }
       }
     },
-    "/getHeadcountByDepartment": {
+    "/FCC_HrAgentService/getHeadcountByDepartment": {
       "post": {
         "operationId": "getHeadcountByDepartment",
         "summary": "Count current headcount by department",
@@ -176,6 +176,406 @@
             "description": "Result, or an error code",
             "schema": {
               "$ref": "#/definitions/HeadcountResponse"
+            }
+          }
+        }
+      }
+    },
+    "/FCC_HrAgentService/getTeamLeaveCalendar": {
+      "post": {
+        "operationId": "getTeamLeaveCalendar",
+        "summary": "Show my team leave calendar",
+        "description": "Leave days of the signed-in manager's direct reports in a date range of at most 92 days, including requests still waiting for approval (see status). Read balanceUnit and calculationBasis. If isComplete is false only the first 100 days are returned: narrow the range. Check errorCode first.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/GetTeamLeaveCalendarBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result, or an error code",
+            "schema": {
+              "$ref": "#/definitions/TeamLeaveResponse"
+            }
+          }
+        }
+      }
+    },
+    "/FCC_HrAgentService/getMyPositionHistory": {
+      "post": {
+        "operationId": "getMyPositionHistory",
+        "summary": "Get my position history",
+        "description": "Returns the positions the signed-in user has held, oldest first. Description and department are the position's current values. Check errorCode first.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/GetMyPositionHistoryBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result, or an error code",
+            "schema": {
+              "$ref": "#/definitions/PositionHistoryResponse"
+            }
+          }
+        }
+      }
+    },
+    "/FCC_HrAgentService/getTenureDistribution": {
+      "post": {
+        "operationId": "getTenureDistribution",
+        "summary": "Count headcount by years of service",
+        "description": "For HR staff only. Counts current employments of one company by completed years of service. Current only, with no history. Check errorCode first.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/GetTenureDistributionBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result, or an error code",
+            "schema": {
+              "$ref": "#/definitions/TenureResponse"
+            }
+          }
+        }
+      }
+    },
+    "/FCC_HrAgentService/getOrganizationChart": {
+      "post": {
+        "operationId": "getOrganizationChart",
+        "summary": "Show an organization chart",
+        "description": "People below a worker in the line hierarchy. Leave personnelNumber empty for the signed-in user; another starting person is for HR staff only. Check errorCode first.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/GetOrganizationChartBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result, or an error code",
+            "schema": {
+              "$ref": "#/definitions/OrgResponse"
+            }
+          }
+        }
+      }
+    },
+    "/FCC_HrAgentService/getWorkforceMovement": {
+      "post": {
+        "operationId": "getWorkforceMovement",
+        "summary": "Analyze hires, exits and attrition",
+        "description": "For HR staff only. Hires, exits, headcount and exit rate of one company for a past period of at most 366 days. The rate is not annualized and the definition is a draft; read calculationBasis. Check errorCode first.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/GetWorkforceMovementBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result, or an error code",
+            "schema": {
+              "$ref": "#/definitions/MovementResponse"
+            }
+          }
+        }
+      }
+    },
+    "/FCC_HrAgentService/getSkillInventory": {
+      "post": {
+        "operationId": "getSkillInventory",
+        "summary": "Count workers by skill",
+        "description": "For HR staff only. Current workers per recorded skill. Not a skill gap analysis. Check errorCode first.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/GetSkillInventoryBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result, or an error code",
+            "schema": {
+              "$ref": "#/definitions/SkillInventoryResponse"
+            }
+          }
+        }
+      }
+    },
+    "/FCC_HrAgentService/findCertifiedEmployees": {
+      "post": {
+        "operationId": "findCertifiedEmployees",
+        "summary": "Find certificate holders",
+        "description": "For HR staff only. Current workers holding a certificate type, including expired certificates. Check errorCode first.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/FindCertifiedEmployeesBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result, or an error code",
+            "schema": {
+              "$ref": "#/definitions/CertifiedResponse"
+            }
+          }
+        }
+      }
+    },
+    "/FCC_HrAgentService/getEmploymentHistory": {
+      "post": {
+        "operationId": "getEmploymentHistory",
+        "summary": "Show employment history",
+        "description": "For HR staff only. Employment records of one current employee in one company. Check errorCode first.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/GetEmploymentHistoryBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result, or an error code",
+            "schema": {
+              "$ref": "#/definitions/EmploymentHistoryResponse"
+            }
+          }
+        }
+      }
+    },
+    "/FCC_HrAgentService/getSpanOfControl": {
+      "post": {
+        "operationId": "getSpanOfControl",
+        "summary": "Analyze span of control",
+        "description": "For HR staff only. Direct report counts per manager and the average. Check errorCode first.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/GetSpanOfControlBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result, or an error code",
+            "schema": {
+              "$ref": "#/definitions/SpanResponse"
+            }
+          }
+        }
+      }
+    },
+    "/FCC_HrAgentCatalogService/getMyRoles": {
+      "post": {
+        "operationId": "getMyRoles",
+        "summary": "Get my HR roles",
+        "description": "The signed-in user's HR Agent roles in one company. Use it to decide what to offer. D365 still checks every call.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/GetMyRolesBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result, or an error code",
+            "schema": {
+              "$ref": "#/definitions/RolesResponse"
+            }
+          }
+        }
+      }
+    },
+    "/FCC_HrAgentCatalogService/getHrData": {
+      "post": {
+        "operationId": "getHrData",
+        "summary": "Read an HR dataset",
+        "description": "Rows of one catalogued dataset, permission-checked. Read calculationBasis and confidence. If hasMorePages is true request the next page. Check errorCode first.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/GetHrDataBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result, or an error code",
+            "schema": {
+              "$ref": "#/definitions/DataResponse"
+            }
+          }
+        }
+      }
+    },
+    "/FCC_HrAgentCatalogService/generateHrReport": {
+      "post": {
+        "operationId": "generateHrReport",
+        "summary": "Generate an HR report file",
+        "description": "A dataset as CSV, HTML, Excel or PDF in contentBase64, with insights and confidence. Check errorCode first.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/GenerateHrReportBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result, or an error code",
+            "schema": {
+              "$ref": "#/definitions/FileResponse"
+            }
+          }
+        }
+      }
+    },
+    "/FCC_HrAgentCatalogService/generateHrDocument": {
+      "post": {
+        "operationId": "generateHrDocument",
+        "summary": "Generate a draft HR document",
+        "description": "A draft PDF letter or packet from D365 records. Always say it is a draft that needs review. Check errorCode first.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/GenerateHrDocumentBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result, or an error code",
+            "schema": {
+              "$ref": "#/definitions/FileResponse"
+            }
+          }
+        }
+      }
+    },
+    "/FCC_HrAgentCatalogService/submitHrRequest": {
+      "post": {
+        "operationId": "submitHrRequest",
+        "summary": "Submit an HR request or escalation",
+        "description": "Writes a pending request for HR or a manager. It changes no HR data. Call only after the user confirms the exact category, subject and details.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/SubmitHrRequestBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result, or an error code",
+            "schema": {
+              "$ref": "#/definitions/CaseResponse"
+            }
+          }
+        }
+      }
+    },
+    "/FCC_HrAgentCatalogService/getHrRequests": {
+      "post": {
+        "operationId": "getHrRequests",
+        "summary": "List HR requests",
+        "description": "The user's own requests (Mine) or pending requests they may decide (Queue).",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/GetHrRequestsBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result, or an error code",
+            "schema": {
+              "$ref": "#/definitions/CaseResponse"
+            }
+          }
+        }
+      }
+    },
+    "/FCC_HrAgentCatalogService/decideHrRequest": {
+      "post": {
+        "operationId": "decideHrRequest",
+        "summary": "Decide an HR request",
+        "description": "Records a decision the user explicitly gave. Never choose the decision. It changes no HR data.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/DecideHrRequestBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result, or an error code",
+            "schema": {
+              "$ref": "#/definitions/CaseResponse"
             }
           }
         }
@@ -644,6 +1044,1267 @@
               }
             }
           }
+        }
+      }
+    },
+    "GetTeamLeaveCalendarBody": {
+      "type": "object",
+      "required": [
+        "_request"
+      ],
+      "properties": {
+        "_request": {
+          "type": "object",
+          "properties": {
+            "dataAreaId": {
+              "type": "string",
+              "maxLength": 5,
+              "x-ms-summary": "Company",
+              "description": "Legal entity ID, for example USMF. One company only."
+            },
+            "fromDate": {
+              "type": "string",
+              "x-ms-summary": "From date",
+              "description": "First day, format yyyy-MM-dd."
+            },
+            "toDate": {
+              "type": "string",
+              "x-ms-summary": "To date",
+              "description": "Last day, format yyyy-MM-dd. At most 92 days after the from date."
+            }
+          },
+          "required": [
+            "dataAreaId",
+            "fromDate",
+            "toDate"
+          ]
+        }
+      }
+    },
+    "TeamLeaveResponse": {
+      "type": "object",
+      "properties": {
+        "errorCode": {
+          "type": "string",
+          "description": "Empty on success."
+        },
+        "errorMessage": {
+          "type": "string"
+        },
+        "correlationId": {
+          "type": "string"
+        },
+        "sourceSystem": {
+          "type": "string"
+        },
+        "retrievedAtUtc": {
+          "type": "string"
+        },
+        "dataAreaId": {
+          "type": "string"
+        },
+        "isComplete": {
+          "type": "boolean"
+        },
+        "balanceUnit": {
+          "type": "string"
+        },
+        "calculationBasis": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "personnelNumber": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "leaveTypeId": {
+                "type": "string"
+              },
+              "leaveDate": {
+                "type": "string"
+              },
+              "amount": {
+                "type": "number",
+                "format": "float"
+              },
+              "status": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "GetMyPositionHistoryBody": {
+      "type": "object",
+      "required": [
+        "_request"
+      ],
+      "properties": {
+        "_request": {
+          "type": "object",
+          "properties": {
+            "dataAreaId": {
+              "type": "string",
+              "maxLength": 5,
+              "x-ms-summary": "Company",
+              "description": "Legal entity ID, for example USMF. One company only."
+            }
+          },
+          "required": [
+            "dataAreaId"
+          ]
+        }
+      }
+    },
+    "PositionHistoryResponse": {
+      "type": "object",
+      "properties": {
+        "errorCode": {
+          "type": "string",
+          "description": "Empty on success."
+        },
+        "errorMessage": {
+          "type": "string"
+        },
+        "correlationId": {
+          "type": "string"
+        },
+        "sourceSystem": {
+          "type": "string"
+        },
+        "retrievedAtUtc": {
+          "type": "string"
+        },
+        "dataAreaId": {
+          "type": "string"
+        },
+        "isComplete": {
+          "type": "boolean"
+        },
+        "calculationBasis": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "positionId": {
+                "type": "string"
+              },
+              "positionDescription": {
+                "type": "string"
+              },
+              "departmentNumber": {
+                "type": "string"
+              },
+              "departmentName": {
+                "type": "string"
+              },
+              "validFrom": {
+                "type": "string"
+              },
+              "validTo": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "GetTenureDistributionBody": {
+      "type": "object",
+      "required": [
+        "_request"
+      ],
+      "properties": {
+        "_request": {
+          "type": "object",
+          "properties": {
+            "dataAreaId": {
+              "type": "string",
+              "maxLength": 5,
+              "x-ms-summary": "Company",
+              "description": "Legal entity ID, for example USMF. One company only."
+            }
+          },
+          "required": [
+            "dataAreaId"
+          ]
+        }
+      }
+    },
+    "TenureResponse": {
+      "type": "object",
+      "properties": {
+        "errorCode": {
+          "type": "string",
+          "description": "Empty on success."
+        },
+        "errorMessage": {
+          "type": "string"
+        },
+        "correlationId": {
+          "type": "string"
+        },
+        "sourceSystem": {
+          "type": "string"
+        },
+        "retrievedAtUtc": {
+          "type": "string"
+        },
+        "dataAreaId": {
+          "type": "string"
+        },
+        "isComplete": {
+          "type": "boolean"
+        },
+        "totalHeadcount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "calculationBasis": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "employeeCount": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          }
+        }
+      }
+    },
+    "GetOrganizationChartBody": {
+      "type": "object",
+      "required": [
+        "_request"
+      ],
+      "properties": {
+        "_request": {
+          "type": "object",
+          "properties": {
+            "dataAreaId": {
+              "type": "string",
+              "maxLength": 5,
+              "x-ms-summary": "Company",
+              "description": "Legal entity ID, for example USMF. One company only."
+            },
+            "personnelNumber": {
+              "type": "string",
+              "maxLength": 100,
+              "x-ms-summary": "Personnel number",
+              "description": "Exact personnel number."
+            },
+            "depth": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 3,
+              "default": 1,
+              "x-ms-summary": "Levels",
+              "description": "Levels below the starting person, 1 to 3."
+            }
+          },
+          "required": [
+            "dataAreaId",
+            "depth"
+          ]
+        }
+      }
+    },
+    "OrgResponse": {
+      "type": "object",
+      "properties": {
+        "errorCode": {
+          "type": "string",
+          "description": "Empty on success."
+        },
+        "errorMessage": {
+          "type": "string"
+        },
+        "correlationId": {
+          "type": "string"
+        },
+        "sourceSystem": {
+          "type": "string"
+        },
+        "retrievedAtUtc": {
+          "type": "string"
+        },
+        "dataAreaId": {
+          "type": "string"
+        },
+        "isComplete": {
+          "type": "boolean"
+        },
+        "calculationBasis": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "level": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "personnelNumber": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "positionId": {
+                "type": "string"
+              },
+              "positionDescription": {
+                "type": "string"
+              },
+              "managerPersonnelNumber": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "GetWorkforceMovementBody": {
+      "type": "object",
+      "required": [
+        "_request"
+      ],
+      "properties": {
+        "_request": {
+          "type": "object",
+          "properties": {
+            "dataAreaId": {
+              "type": "string",
+              "maxLength": 5,
+              "x-ms-summary": "Company",
+              "description": "Legal entity ID, for example USMF. One company only."
+            },
+            "fromDate": {
+              "type": "string",
+              "x-ms-summary": "From date",
+              "description": "First day, format yyyy-MM-dd."
+            },
+            "toDate": {
+              "type": "string",
+              "x-ms-summary": "To date",
+              "description": "Last day, format yyyy-MM-dd. At most 92 days after the from date."
+            }
+          },
+          "required": [
+            "dataAreaId",
+            "fromDate",
+            "toDate"
+          ]
+        }
+      }
+    },
+    "MovementResponse": {
+      "type": "object",
+      "properties": {
+        "errorCode": {
+          "type": "string",
+          "description": "Empty on success."
+        },
+        "errorMessage": {
+          "type": "string"
+        },
+        "correlationId": {
+          "type": "string"
+        },
+        "sourceSystem": {
+          "type": "string"
+        },
+        "retrievedAtUtc": {
+          "type": "string"
+        },
+        "dataAreaId": {
+          "type": "string"
+        },
+        "isComplete": {
+          "type": "boolean"
+        },
+        "calculationBasis": {
+          "type": "string"
+        },
+        "openingHeadcount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "closingHeadcount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "hires": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "exits": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "exitRatePercent": {
+          "type": "number",
+          "format": "float"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "month": {
+                "type": "string"
+              },
+              "hires": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "exits": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          }
+        }
+      }
+    },
+    "GetSkillInventoryBody": {
+      "type": "object",
+      "required": [
+        "_request"
+      ],
+      "properties": {
+        "_request": {
+          "type": "object",
+          "properties": {
+            "dataAreaId": {
+              "type": "string",
+              "maxLength": 5,
+              "x-ms-summary": "Company",
+              "description": "Legal entity ID, for example USMF. One company only."
+            }
+          },
+          "required": [
+            "dataAreaId"
+          ]
+        }
+      }
+    },
+    "SkillInventoryResponse": {
+      "type": "object",
+      "properties": {
+        "errorCode": {
+          "type": "string",
+          "description": "Empty on success."
+        },
+        "errorMessage": {
+          "type": "string"
+        },
+        "correlationId": {
+          "type": "string"
+        },
+        "sourceSystem": {
+          "type": "string"
+        },
+        "retrievedAtUtc": {
+          "type": "string"
+        },
+        "dataAreaId": {
+          "type": "string"
+        },
+        "isComplete": {
+          "type": "boolean"
+        },
+        "calculationBasis": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "skillId": {
+                "type": "string"
+              },
+              "description": {
+                "type": "string"
+              },
+              "workerCount": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "certifiedCount": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          }
+        }
+      }
+    },
+    "FindCertifiedEmployeesBody": {
+      "type": "object",
+      "required": [
+        "_request"
+      ],
+      "properties": {
+        "_request": {
+          "type": "object",
+          "properties": {
+            "dataAreaId": {
+              "type": "string",
+              "maxLength": 5,
+              "x-ms-summary": "Company",
+              "description": "Legal entity ID, for example USMF. One company only."
+            },
+            "certificateTypeId": {
+              "type": "string",
+              "maxLength": 100,
+              "x-ms-summary": "Certificate type",
+              "description": "Exact certificate type ID, for example PMP."
+            }
+          },
+          "required": [
+            "dataAreaId",
+            "certificateTypeId"
+          ]
+        }
+      }
+    },
+    "CertifiedResponse": {
+      "type": "object",
+      "properties": {
+        "errorCode": {
+          "type": "string",
+          "description": "Empty on success."
+        },
+        "errorMessage": {
+          "type": "string"
+        },
+        "correlationId": {
+          "type": "string"
+        },
+        "sourceSystem": {
+          "type": "string"
+        },
+        "retrievedAtUtc": {
+          "type": "string"
+        },
+        "dataAreaId": {
+          "type": "string"
+        },
+        "isComplete": {
+          "type": "boolean"
+        },
+        "calculationBasis": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "personnelNumber": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "issueDate": {
+                "type": "string"
+              },
+              "expirationDate": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "GetEmploymentHistoryBody": {
+      "type": "object",
+      "required": [
+        "_request"
+      ],
+      "properties": {
+        "_request": {
+          "type": "object",
+          "properties": {
+            "dataAreaId": {
+              "type": "string",
+              "maxLength": 5,
+              "x-ms-summary": "Company",
+              "description": "Legal entity ID, for example USMF. One company only."
+            },
+            "personnelNumber": {
+              "type": "string",
+              "maxLength": 100,
+              "x-ms-summary": "Personnel number",
+              "description": "Exact personnel number."
+            }
+          },
+          "required": [
+            "dataAreaId",
+            "personnelNumber"
+          ]
+        }
+      }
+    },
+    "EmploymentHistoryResponse": {
+      "type": "object",
+      "properties": {
+        "errorCode": {
+          "type": "string",
+          "description": "Empty on success."
+        },
+        "errorMessage": {
+          "type": "string"
+        },
+        "correlationId": {
+          "type": "string"
+        },
+        "sourceSystem": {
+          "type": "string"
+        },
+        "retrievedAtUtc": {
+          "type": "string"
+        },
+        "dataAreaId": {
+          "type": "string"
+        },
+        "isComplete": {
+          "type": "boolean"
+        },
+        "calculationBasis": {
+          "type": "string"
+        },
+        "personnelNumber": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "employmentType": {
+                "type": "string"
+              },
+              "validFrom": {
+                "type": "string"
+              },
+              "validTo": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "GetSpanOfControlBody": {
+      "type": "object",
+      "required": [
+        "_request"
+      ],
+      "properties": {
+        "_request": {
+          "type": "object",
+          "properties": {
+            "dataAreaId": {
+              "type": "string",
+              "maxLength": 5,
+              "x-ms-summary": "Company",
+              "description": "Legal entity ID, for example USMF. One company only."
+            }
+          },
+          "required": [
+            "dataAreaId"
+          ]
+        }
+      }
+    },
+    "SpanResponse": {
+      "type": "object",
+      "properties": {
+        "errorCode": {
+          "type": "string",
+          "description": "Empty on success."
+        },
+        "errorMessage": {
+          "type": "string"
+        },
+        "correlationId": {
+          "type": "string"
+        },
+        "sourceSystem": {
+          "type": "string"
+        },
+        "retrievedAtUtc": {
+          "type": "string"
+        },
+        "dataAreaId": {
+          "type": "string"
+        },
+        "isComplete": {
+          "type": "boolean"
+        },
+        "calculationBasis": {
+          "type": "string"
+        },
+        "managerCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "averageDirectReports": {
+          "type": "number",
+          "format": "float"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "personnelNumber": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "directReportCount": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          }
+        }
+      }
+    },
+    "GetMyRolesBody": {
+      "type": "object",
+      "required": [
+        "_request"
+      ],
+      "properties": {
+        "_request": {
+          "type": "object",
+          "properties": {
+            "dataAreaId": {
+              "type": "string",
+              "maxLength": 5,
+              "x-ms-summary": "Company",
+              "description": "Legal entity ID, for example USMF. One company only."
+            }
+          },
+          "required": [
+            "dataAreaId"
+          ]
+        }
+      }
+    },
+    "RolesResponse": {
+      "type": "object",
+      "properties": {
+        "errorCode": {
+          "type": "string",
+          "description": "Empty on success."
+        },
+        "errorMessage": {
+          "type": "string"
+        },
+        "correlationId": {
+          "type": "string"
+        },
+        "sourceSystem": {
+          "type": "string"
+        },
+        "retrievedAtUtc": {
+          "type": "string"
+        },
+        "dataAreaId": {
+          "type": "string"
+        },
+        "isComplete": {
+          "type": "boolean"
+        },
+        "roles": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "GetHrDataBody": {
+      "type": "object",
+      "required": [
+        "_request"
+      ],
+      "properties": {
+        "_request": {
+          "type": "object",
+          "properties": {
+            "dataAreaId": {
+              "type": "string",
+              "maxLength": 5,
+              "x-ms-summary": "Company",
+              "description": "Legal entity ID, for example USMF. One company only."
+            },
+            "datasetId": {
+              "type": "string",
+              "x-ms-summary": "Dataset",
+              "description": "One of: MY_PAYSTATEMENTS, MY_COMPENSATION, MY_BENEFITS, MY_TRAINING, MY_GOALS, MY_PERFORMANCE_JOURNAL, MY_CONTACTS, MY_BANK_ACCOUNTS, MY_EDUCATION, MY_EXPERIENCE, MY_ASSETS, MY_PERSONAL_DETAILS, MY_EMERGENCY_CONTACTS, MY_TAX_INFORMATION, MY_JOB_REQUIREMENTS, COURSE_CATALOGUE, TEAM_SKILLS, TEAM_CERTIFICATIONS, TEAM_GOALS, TEAM_TRAINING, EMPLOYEE_MASTER, CONTACT_DIRECTORY, NEW_HIRES, EXITS, TRANSFERS, TRAINING_COMPLIANCE, CERTIFICATION_EXPIRY, SKILL_GAP, LEAVE_BALANCES, SUCCESSION_RISK, OPEN_POSITIONS, AGENT_USAGE, EMPLOYEE_PROFILE, ORGANIZATION_TREE, HEADCOUNT_BY_DEPARTMENT, HEADCOUNT_BY_LOCATION, TENURE, WORKFORCE_MOVEMENT, SKILL_INVENTORY, DIVERSITY, AGE_DISTRIBUTION, HR_REQUEST_TRENDS, PAYROLL_SUMMARY, COMPENSATION_SUMMARY, OPEN_REQUISITIONS, HIRING_PIPELINE, CANDIDATE_SKILLS."
+            },
+            "fromDate": {
+              "type": "string",
+              "x-ms-summary": "From date",
+              "description": "First day, format yyyy-MM-dd."
+            },
+            "toDate": {
+              "type": "string",
+              "x-ms-summary": "To date",
+              "description": "Last day, format yyyy-MM-dd. At most 365 days after the from date. Not in the future for WORKFORCE_MOVEMENT. HR_REQUEST_TRENDS needs whole past months: from the first day of a month to the last day of a month."
+            },
+            "filter": {
+              "type": "string",
+              "maxLength": 100,
+              "x-ms-summary": "Filter",
+              "description": "Optional. EMPLOYEE_MASTER and CONTACT_DIRECTORY: text contained. OPEN_POSITIONS and SUCCESSION_RISK: department. HIRING_PIPELINE and CANDIDATE_SKILLS (required there): recruitment project ID. EMPLOYEE_PROFILE (required there): personnel number. COURSE_CATALOGUE: text contained."
+            },
+            "pageNumber": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1,
+              "minimum": 1,
+              "x-ms-summary": "Page",
+              "description": "1 for the first 100 rows."
+            },
+            "format": {
+              "type": "string",
+              "x-ms-summary": "Format",
+              "description": "For reports: CSV, HTML, XLSX or PDF. Leave empty for data."
+            }
+          },
+          "required": [
+            "dataAreaId",
+            "datasetId"
+          ]
+        }
+      }
+    },
+    "DataResponse": {
+      "type": "object",
+      "properties": {
+        "errorCode": {
+          "type": "string",
+          "description": "Empty on success."
+        },
+        "errorMessage": {
+          "type": "string"
+        },
+        "correlationId": {
+          "type": "string"
+        },
+        "sourceSystem": {
+          "type": "string"
+        },
+        "retrievedAtUtc": {
+          "type": "string"
+        },
+        "dataAreaId": {
+          "type": "string"
+        },
+        "isComplete": {
+          "type": "boolean"
+        },
+        "datasetId": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "calculationBasis": {
+          "type": "string"
+        },
+        "confidence": {
+          "type": "string"
+        },
+        "totalRows": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "hasMorePages": {
+          "type": "boolean"
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "insights": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "GenerateHrReportBody": {
+      "type": "object",
+      "required": [
+        "_request"
+      ],
+      "properties": {
+        "_request": {
+          "type": "object",
+          "properties": {
+            "dataAreaId": {
+              "type": "string",
+              "maxLength": 5,
+              "x-ms-summary": "Company",
+              "description": "Legal entity ID, for example USMF. One company only."
+            },
+            "datasetId": {
+              "type": "string",
+              "x-ms-summary": "Dataset",
+              "description": "One of: MY_PAYSTATEMENTS, MY_COMPENSATION, MY_BENEFITS, MY_TRAINING, MY_GOALS, MY_PERFORMANCE_JOURNAL, MY_CONTACTS, MY_BANK_ACCOUNTS, MY_EDUCATION, MY_EXPERIENCE, MY_ASSETS, MY_PERSONAL_DETAILS, MY_EMERGENCY_CONTACTS, MY_TAX_INFORMATION, MY_JOB_REQUIREMENTS, COURSE_CATALOGUE, TEAM_SKILLS, TEAM_CERTIFICATIONS, TEAM_GOALS, TEAM_TRAINING, EMPLOYEE_MASTER, CONTACT_DIRECTORY, NEW_HIRES, EXITS, TRANSFERS, TRAINING_COMPLIANCE, CERTIFICATION_EXPIRY, SKILL_GAP, LEAVE_BALANCES, SUCCESSION_RISK, OPEN_POSITIONS, AGENT_USAGE, EMPLOYEE_PROFILE, ORGANIZATION_TREE, HEADCOUNT_BY_DEPARTMENT, HEADCOUNT_BY_LOCATION, TENURE, WORKFORCE_MOVEMENT, SKILL_INVENTORY, DIVERSITY, AGE_DISTRIBUTION, HR_REQUEST_TRENDS, PAYROLL_SUMMARY, COMPENSATION_SUMMARY, OPEN_REQUISITIONS, HIRING_PIPELINE, CANDIDATE_SKILLS."
+            },
+            "fromDate": {
+              "type": "string",
+              "x-ms-summary": "From date",
+              "description": "First day, format yyyy-MM-dd."
+            },
+            "toDate": {
+              "type": "string",
+              "x-ms-summary": "To date",
+              "description": "Last day, format yyyy-MM-dd. At most 365 days after the from date. Not in the future for WORKFORCE_MOVEMENT. HR_REQUEST_TRENDS needs whole past months: from the first day of a month to the last day of a month."
+            },
+            "filter": {
+              "type": "string",
+              "maxLength": 100,
+              "x-ms-summary": "Filter",
+              "description": "Optional. EMPLOYEE_MASTER and CONTACT_DIRECTORY: text contained. OPEN_POSITIONS and SUCCESSION_RISK: department. HIRING_PIPELINE and CANDIDATE_SKILLS (required there): recruitment project ID. EMPLOYEE_PROFILE (required there): personnel number. COURSE_CATALOGUE: text contained."
+            },
+            "pageNumber": {
+              "type": "integer",
+              "format": "int32",
+              "default": 1,
+              "minimum": 1,
+              "x-ms-summary": "Page",
+              "description": "1 for the first 100 rows."
+            },
+            "format": {
+              "type": "string",
+              "x-ms-summary": "Format",
+              "description": "For reports: CSV, HTML, XLSX or PDF. Leave empty for data."
+            }
+          },
+          "required": [
+            "dataAreaId",
+            "datasetId",
+            "format"
+          ]
+        }
+      }
+    },
+    "FileResponse": {
+      "type": "object",
+      "properties": {
+        "errorCode": {
+          "type": "string",
+          "description": "Empty on success."
+        },
+        "errorMessage": {
+          "type": "string"
+        },
+        "correlationId": {
+          "type": "string"
+        },
+        "sourceSystem": {
+          "type": "string"
+        },
+        "retrievedAtUtc": {
+          "type": "string"
+        },
+        "dataAreaId": {
+          "type": "string"
+        },
+        "isComplete": {
+          "type": "boolean"
+        },
+        "fileName": {
+          "type": "string"
+        },
+        "contentType": {
+          "type": "string"
+        },
+        "contentBase64": {
+          "type": "string"
+        },
+        "recordCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "confidence": {
+          "type": "string"
+        },
+        "calculationBasis": {
+          "type": "string"
+        },
+        "insights": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "GenerateHrDocumentBody": {
+      "type": "object",
+      "required": [
+        "_request"
+      ],
+      "properties": {
+        "_request": {
+          "type": "object",
+          "properties": {
+            "dataAreaId": {
+              "type": "string",
+              "maxLength": 5,
+              "x-ms-summary": "Company",
+              "description": "Legal entity ID, for example USMF. One company only."
+            },
+            "documentType": {
+              "type": "string",
+              "x-ms-summary": "Document",
+              "description": "EMPLOYMENT_VERIFICATION, TRAINING_SUMMARY, PERFORMANCE_SUMMARY, MANAGER_REVIEW, PROMOTION_PACKET, OFFER_LETTER or EXECUTIVE_BRIEFING."
+            },
+            "reference": {
+              "type": "string",
+              "maxLength": 100,
+              "x-ms-summary": "Reference",
+              "description": "Personnel number for PROMOTION_PACKET or another person's verification; application number for OFFER_LETTER; otherwise empty."
+            }
+          },
+          "required": [
+            "dataAreaId",
+            "documentType"
+          ]
+        }
+      }
+    },
+    "SubmitHrRequestBody": {
+      "type": "object",
+      "required": [
+        "_request"
+      ],
+      "properties": {
+        "_request": {
+          "type": "object",
+          "properties": {
+            "dataAreaId": {
+              "type": "string",
+              "maxLength": 5,
+              "x-ms-summary": "Company",
+              "description": "Legal entity ID, for example USMF. One company only."
+            },
+            "category": {
+              "type": "string",
+              "x-ms-summary": "Category",
+              "description": "LeaveRequest, LeaveCancellation, PersonalDataUpdate, BankUpdate, TaxUpdate, Reimbursement, EmploymentLetter, HiringRequest, InterviewScheduling, PolicyClarification, EmployeeRelations, Compliance, CompensationDispute, Investigation, Termination or Other."
+            },
+            "subject": {
+              "type": "string",
+              "maxLength": 100,
+              "x-ms-summary": "Subject",
+              "description": "Short subject without account, tax or identity numbers."
+            },
+            "details": {
+              "type": "string",
+              "maxLength": 1000,
+              "x-ms-summary": "Details",
+              "description": "What is requested, in the user's words. No account, tax or identity numbers."
+            }
+          },
+          "required": [
+            "dataAreaId",
+            "category",
+            "subject",
+            "details"
+          ]
+        }
+      }
+    },
+    "CaseResponse": {
+      "type": "object",
+      "properties": {
+        "errorCode": {
+          "type": "string",
+          "description": "Empty on success."
+        },
+        "errorMessage": {
+          "type": "string"
+        },
+        "correlationId": {
+          "type": "string"
+        },
+        "sourceSystem": {
+          "type": "string"
+        },
+        "retrievedAtUtc": {
+          "type": "string"
+        },
+        "dataAreaId": {
+          "type": "string"
+        },
+        "isComplete": {
+          "type": "boolean"
+        },
+        "message": {
+          "type": "string"
+        },
+        "items": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "requestId": {
+                "type": "string"
+              },
+              "category": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              },
+              "details": {
+                "type": "string"
+              },
+              "requester": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string"
+              },
+              "riskLevel": {
+                "type": "string"
+              },
+              "owner": {
+                "type": "string"
+              },
+              "decisionNote": {
+                "type": "string"
+              },
+              "createdUtc": {
+                "type": "string"
+              }
+            }
+          }
+        }
+      }
+    },
+    "GetHrRequestsBody": {
+      "type": "object",
+      "required": [
+        "_request"
+      ],
+      "properties": {
+        "_request": {
+          "type": "object",
+          "properties": {
+            "dataAreaId": {
+              "type": "string",
+              "maxLength": 5,
+              "x-ms-summary": "Company",
+              "description": "Legal entity ID, for example USMF. One company only."
+            },
+            "scope": {
+              "type": "string",
+              "x-ms-summary": "Scope",
+              "description": "Mine or Queue."
+            }
+          },
+          "required": [
+            "dataAreaId",
+            "scope"
+          ]
+        }
+      }
+    },
+    "DecideHrRequestBody": {
+      "type": "object",
+      "required": [
+        "_request"
+      ],
+      "properties": {
+        "_request": {
+          "type": "object",
+          "properties": {
+            "dataAreaId": {
+              "type": "string",
+              "maxLength": 5,
+              "x-ms-summary": "Company",
+              "description": "Legal entity ID, for example USMF. One company only."
+            },
+            "requestId": {
+              "type": "string",
+              "maxLength": 40,
+              "x-ms-summary": "Request ID",
+              "description": "From getHrRequests."
+            },
+            "decision": {
+              "type": "string",
+              "x-ms-summary": "Decision",
+              "description": "Approved, Rejected or Cancelled, exactly as the user said."
+            },
+            "note": {
+              "type": "string",
+              "maxLength": 500,
+              "x-ms-summary": "Note",
+              "description": "Optional note."
+            }
+          },
+          "required": [
+            "dataAreaId",
+            "requestId",
+            "decision"
+          ]
         }
       }
     }

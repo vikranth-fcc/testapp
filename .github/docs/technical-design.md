@@ -14,12 +14,13 @@
 |---|---|---|---|
 | Finance Agent | Microsoft Copilot Studio custom agent | Power Platform environment | Published (2026-11-30); core tests passed in Copilot Studio |
 | Direct connector | OpenAPI 2.0, `Finance Agent D365 Direct` | `finance-agent/connector/finance-agent-d365-direct.swagger.json` | Connector tests passed |
+| Query connector | OpenAPI 2.0, `Finance Intelligence D365 Direct`, one action `runFinancialQuery` | `finance-agent/connector/finance-intelligence-d365-direct.swagger.json` | Definition only; not imported |
 | Finance Agent service | X++ custom service `FCC_FinanceAgentService` | Model `FCC_KFASCustomization` (USR) | Deployed; 29 X++ tests passed |
 | Finance Assistant | X++ extensible control and browser script | Same model | Deployed; **live test in progress** |
-| Catalogued query | X++ custom service `FCC_FinIntelligenceService` | Same model | Deployed; 11 X++ tests passed; **not offered to the agent** |
+| Catalogued query | X++ custom service `FCC_FinIntelligenceService` | Same model | Deployed; 18 X++ tests passed (2026-12-01); **not offered to the agent** |
 | System of record | D365 Finance | Non-production cloud-hosted environment | Test company `USMF` |
 
-The [HR Agent](hr-agent/overview.md) service (`FCC_HrAgentService`) uses the same pattern. It is compiled from source and **not deployed**.
+The [HR Agent](hr-agent/overview.md) services (`FCC_HrAgentService`, `FCC_HrAgentCatalogService`) use the same pattern. The catalogue service checks a dataset audience, builds a table, and returns pages or a CSV, HTML, Excel, or PDF file; it also keeps an HR request queue. Compiled from source and **not deployed**.
 
 ### 1.2 Built, not deployed
 
@@ -66,6 +67,7 @@ sequenceDiagram
 | `getOverdueVendorInvoices` | Overdue open invoice lines, paged |
 | `summarizeVendorBalances` | Top vendors by open invoice amount |
 | `summarizeVendorAging` | Open invoice amounts by days past due |
+| `getFinancialCloseStatus` (deployed to DEV 2026-12-01; tests passed) | Tasks of active period close projects: counts, past due, next tasks. Reads `LedgerPeriodCloseProjectTask`, `LedgerPeriodCloseProject`, `LedgerPeriodCloseArea`; the model now references **ApplicationWorkspaces** |
 
 Field mapping: [data model](data-model.md#3-contract-mapping). Inputs and outputs: [overview](finance-agent/overview.md#24-service-operations).
 
@@ -87,23 +89,29 @@ Field mapping: [data model](data-model.md#3-contract-mapping). Inputs and output
 
 ### 2.4 Known gaps against the API path
 
-No audit record or correlation ID from this solution, no signed paging, no separate reply checks, and no retry. Use with test data and test users. Closing these gaps, or deploying the API, is a decision to take before production (**Author review**).
+In DEV (since 2026-12-01) each call to them, including refusals and failures, writes `FCC_FinAuditLog` with a correlation ID that is not returned to the caller, and no data is returned if the log cannot be written. There is no signed paging, no separate reply checks, and no retry. Use with test data and test users. Closing these gaps, or deploying the API, is a decision to take before production (**Author review**).
 
 ## 3. Finance Assistant inside D365
 
 The D365 home page adds the `FCC_FinanceAssistantControl` control by Chain of Command. The browser signs the user in and talks to the published agent through the Microsoft 365 Agents SDK client. It calls no new D365 operation: the agent uses the same service through its tools. Flow, setup, security, and limits: [the Finance Assistant](finance-agent/assistant.md).
 
+The same control serves the [HR Assistant](hr-agent/overview.md#hr-assistant-inside-d365) through a per-agent profile ([blueprint](standards/agent-blueprint.md#5-assistant-inside-d365-one-shared-control)); not deployed in this form.
+
 ## 4. Catalogued query
 
 `POST /api/services/FCC_FinanceAgentServiceGroup/FCC_FinIntelligenceService/runFinancialQuery` with `{"_request": {...}}`.
 
-It validates the request, authorizes the company, runs the query in X++, writes `FCC_FinAuditLog`, and returns rows, totals, metric definitions, and a correlation ID. No data is returned if the log cannot be written. All metric definitions are **Draft**. Contract: `finance-agent/contracts/run-financial-query.schema.json`. Not yet called over HTTP. Design: [Finance Intelligence architecture](finance-intelligence/architecture.md#built-so-far).
+It validates the request, authorizes the company, runs the query in X++, writes `FCC_FinAuditLog`, and returns rows, totals, metric definitions, and a correlation ID. No data is returned if the log cannot be written. All metric definitions are **Draft**.
+
+Receivables (`AR.OpenCustomerInvoices`, deployed to DEV 2026-12-01): groupings `InvoiceLine`, `Customer`, and `AgingBucket`; filter `customerAccounts`; rows carry `customerAccount` and `customerName`. A line counts when it has an invoice number and a positive open amount. Accounts or groupings of the other domain are rejected. The shared engine holds paging, ranking, and buckets; a subclass per domain reads the tables.
+
+Contract: `finance-agent/contracts/run-financial-query.schema.json`. Not yet called over HTTP. Design: [Finance Intelligence architecture](finance-intelligence/architecture.md#built-so-far).
 
 ## 5. X++ design
 
 - The model `FCC_KFASCustomization` is in the USR layer. It uses extensions only, never overlayering.
-- The Finance Agent service contains no insert, update, or delete. The model's writes for these features are the request log (`FCC_FinAuditLog`) and the assistant settings (`FCC_FinanceAssistantParameters`). The HR Agent service writes only its request log (`FCC_AgentAuditLog`); its [processing and rules](hr-agent/overview.md#security-and-privacy) are documented with the agent. The model references the Leave module for it.
-- Security: role `FCC_FinanceAgentReader` → duty `FCC_FinanceAgentInquireDuty` → privileges `FCC_FinanceAgentInquire` and `FCC_FinPayablesInquire`.
+- The Finance Agent service writes only the request log and changes no business data. The model's writes for these features are the request log (`FCC_FinAuditLog`) and the assistant settings (`FCC_FinanceAssistantParameters`). The HR Agent writes only its request log (`FCC_AgentAuditLog`) and HR requests (`FCC_HrAgentCase`); its [processing and rules](hr-agent/overview.md#security-and-privacy) are documented with the agent. The model references the Leave module for it.
+- Security: role `FCC_FinanceAgentReader` → duty `FCC_FinanceAgentInquireDuty` → privileges `FCC_FinanceAgentInquire` and `FCC_FinPayablesInquire`. Receivables: role `FCC_FinReceivablesReader` → duty `FCC_FinReceivablesInquireDuty` → privilege `FCC_FinReceivablesInquire`.
 - Objects: [data model](data-model.md#1-custom-objects).
 - Known limit: the role check does not follow parent roles that include `FCC_FinanceAgentReader`.
 - **Author review:** verify how organization-hierarchy role restrictions appear to the check, and how the platform's service-operation permission check behaves when the user's default company is outside the role's companies.
@@ -170,6 +178,7 @@ A missing delegated scope returns 403. D365 HTTP 500 and unusable responses map 
 |---|---|
 | Direct connector | Copilot Studio activity and D365 telemetry only |
 | Catalogued query | `FCC_FinAuditLog` |
+| Three Finance Agent operations | `FCC_FinAuditLog` |
 | HR Agent (not deployed) | `FCC_AgentAuditLog` |
 | API (not deployed) | `FinanceAgentAudit` log entries; correlation ID sent to D365 as `x-ms-client-request-id`, which the X++ service does not log |
 

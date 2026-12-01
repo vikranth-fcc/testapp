@@ -314,6 +314,56 @@
       <Name>FCC_FinPayablesInquire</Name>
       <Link>Security Privileges\FCC_FinPayablesInquire</Link>
     </Content>
+    <Content Include="AxClass\FCC_FinPayablesQueryEngine">
+      <SubType>Content</SubType>
+      <Name>FCC_FinPayablesQueryEngine</Name>
+      <Link>Classes\FCC_FinPayablesQueryEngine</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinReceivablesQueryEngine">
+      <SubType>Content</SubType>
+      <Name>FCC_FinReceivablesQueryEngine</Name>
+      <Link>Classes\FCC_FinReceivablesQueryEngine</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinReceivablesQueryTest">
+      <SubType>Content</SubType>
+      <Name>FCC_FinReceivablesQueryTest</Name>
+      <Link>Classes\FCC_FinReceivablesQueryTest</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\FCC_FinReceivablesInquire">
+      <SubType>Content</SubType>
+      <Name>FCC_FinReceivablesInquire</Name>
+      <Link>Security Privileges\FCC_FinReceivablesInquire</Link>
+    </Content>
+    <Content Include="AxSecurityDuty\FCC_FinReceivablesInquireDuty">
+      <SubType>Content</SubType>
+      <Name>FCC_FinReceivablesInquireDuty</Name>
+      <Link>Security Duties\FCC_FinReceivablesInquireDuty</Link>
+    </Content>
+    <Content Include="AxSecurityRole\FCC_FinReceivablesReader">
+      <SubType>Content</SubType>
+      <Name>FCC_FinReceivablesReader</Name>
+      <Link>Security Roles\FCC_FinReceivablesReader</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinCloseStatusRequest">
+      <SubType>Content</SubType>
+      <Name>FCC_FinCloseStatusRequest</Name>
+      <Link>Classes\FCC_FinCloseStatusRequest</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinCloseStatusResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_FinCloseStatusResponse</Name>
+      <Link>Classes\FCC_FinCloseStatusResponse</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinCloseTask">
+      <SubType>Content</SubType>
+      <Name>FCC_FinCloseTask</Name>
+      <Link>Classes\FCC_FinCloseTask</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinCloseStatusTest">
+      <SubType>Content</SubType>
+      <Name>FCC_FinCloseStatusTest</Name>
+      <Link>Classes\FCC_FinCloseStatusTest</Link>
+    </Content>
     <Content Include="AxClass\FCC_AgentGuard">
       <SubType>Content</SubType>
       <Name>FCC_AgentGuard</Name>
@@ -443,6 +493,361 @@
       <SubType>Content</SubType>
       <Name>FCC_HrAgentServiceTest</Name>
       <Link>Classes\FCC_HrAgentServiceTest</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentTeamLeaveRequest">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentTeamLeaveRequest</Name>
+      <Link>Classes\FCC_HrAgentTeamLeaveRequest</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentTeamLeave">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentTeamLeave</Name>
+      <Link>Classes\FCC_HrAgentTeamLeave</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentPositionAssignment">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentPositionAssignment</Name>
+      <Link>Classes\FCC_HrAgentPositionAssignment</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentTenureBucket">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentTenureBucket</Name>
+      <Link>Classes\FCC_HrAgentTenureBucket</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentTeamLeaveResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentTeamLeaveResponse</Name>
+      <Link>Classes\FCC_HrAgentTeamLeaveResponse</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentPositionHistoryResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentPositionHistoryResponse</Name>
+      <Link>Classes\FCC_HrAgentPositionHistoryResponse</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentTenureResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentTenureResponse</Name>
+      <Link>Classes\FCC_HrAgentTenureResponse</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentPeriodRequest">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentPeriodRequest</Name>
+      <Link>Classes\FCC_HrAgentPeriodRequest</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentOrgRequest">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentOrgRequest</Name>
+      <Link>Classes\FCC_HrAgentOrgRequest</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentWorkerRequest">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentWorkerRequest</Name>
+      <Link>Classes\FCC_HrAgentWorkerRequest</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentCertificateRequest">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentCertificateRequest</Name>
+      <Link>Classes\FCC_HrAgentCertificateRequest</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentMovementMonth">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentMovementMonth</Name>
+      <Link>Classes\FCC_HrAgentMovementMonth</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentOrgNode">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentOrgNode</Name>
+      <Link>Classes\FCC_HrAgentOrgNode</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentSkillCount">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentSkillCount</Name>
+      <Link>Classes\FCC_HrAgentSkillCount</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentCertifiedWorker">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentCertifiedWorker</Name>
+      <Link>Classes\FCC_HrAgentCertifiedWorker</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentEmploymentPeriod">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentEmploymentPeriod</Name>
+      <Link>Classes\FCC_HrAgentEmploymentPeriod</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentSpan">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentSpan</Name>
+      <Link>Classes\FCC_HrAgentSpan</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentMovementResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentMovementResponse</Name>
+      <Link>Classes\FCC_HrAgentMovementResponse</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentOrgResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentOrgResponse</Name>
+      <Link>Classes\FCC_HrAgentOrgResponse</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentSkillInventoryResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentSkillInventoryResponse</Name>
+      <Link>Classes\FCC_HrAgentSkillInventoryResponse</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentCertifiedResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentCertifiedResponse</Name>
+      <Link>Classes\FCC_HrAgentCertifiedResponse</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentEmploymentHistoryResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentEmploymentHistoryResponse</Name>
+      <Link>Classes\FCC_HrAgentEmploymentHistoryResponse</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentSpanResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentSpanResponse</Name>
+      <Link>Classes\FCC_HrAgentSpanResponse</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentCatalog">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentCatalog</Name>
+      <Link>Classes\FCC_HrAgentCatalog</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentCatalogService">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentCatalogService</Name>
+      <Link>Classes\FCC_HrAgentCatalogService</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentCatalogServiceTest">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentCatalogServiceTest</Name>
+      <Link>Classes\FCC_HrAgentCatalogServiceTest</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentOrgData">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentOrgData</Name>
+      <Link>Classes\FCC_HrAgentOrgData</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentPersonalData">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentPersonalData</Name>
+      <Link>Classes\FCC_HrAgentPersonalData</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentRenderer">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentRenderer</Name>
+      <Link>Classes\FCC_HrAgentRenderer</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentTable">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentTable</Name>
+      <Link>Classes\FCC_HrAgentTable</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentResponseBase">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentResponseBase</Name>
+      <Link>Classes\FCC_HrAgentResponseBase</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentDataRequest">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentDataRequest</Name>
+      <Link>Classes\FCC_HrAgentDataRequest</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentDocumentRequest">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentDocumentRequest</Name>
+      <Link>Classes\FCC_HrAgentDocumentRequest</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentCaseRequest">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentCaseRequest</Name>
+      <Link>Classes\FCC_HrAgentCaseRequest</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentCaseQuery">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentCaseQuery</Name>
+      <Link>Classes\FCC_HrAgentCaseQuery</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentDecisionRequest">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentDecisionRequest</Name>
+      <Link>Classes\FCC_HrAgentDecisionRequest</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentCaseRow">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentCaseRow</Name>
+      <Link>Classes\FCC_HrAgentCaseRow</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentDataRow">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentDataRow</Name>
+      <Link>Classes\FCC_HrAgentDataRow</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentRolesResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentRolesResponse</Name>
+      <Link>Classes\FCC_HrAgentRolesResponse</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentDataResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentDataResponse</Name>
+      <Link>Classes\FCC_HrAgentDataResponse</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentFileResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentFileResponse</Name>
+      <Link>Classes\FCC_HrAgentFileResponse</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentCaseResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentCaseResponse</Name>
+      <Link>Classes\FCC_HrAgentCaseResponse</Link>
+    </Content>
+    <Content Include="AxTable\FCC_HrAgentCase">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentCase</Name>
+      <Link>Tables\FCC_HrAgentCase</Link>
+    </Content>
+    <Content Include="AxService\FCC_HrAgentCatalogService">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentCatalogService</Name>
+      <Link>Services\FCC_HrAgentCatalogService</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\FCC_HrAgentCatalogInquire">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentCatalogInquire</Name>
+      <Link>Security Privileges\FCC_HrAgentCatalogInquire</Link>
+    </Content>
+    <Content Include="AxSecurityDuty\FCC_HrAgentCatalogDuty">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentCatalogDuty</Name>
+      <Link>Security Duties\FCC_HrAgentCatalogDuty</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\FCC_HrAgentMovementInquire">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentMovementInquire</Name>
+      <Link>Security Privileges\FCC_HrAgentMovementInquire</Link>
+    </Content>
+    <Content Include="AxSecurityDuty\FCC_HrAgentExecutiveDuty">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentExecutiveDuty</Name>
+      <Link>Security Duties\FCC_HrAgentExecutiveDuty</Link>
+    </Content>
+    <Content Include="AxSecurityRole\FCC_HrAgentCaseOwner">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentCaseOwner</Name>
+      <Link>Security Roles\FCC_HrAgentCaseOwner</Link>
+    </Content>
+    <Content Include="AxSecurityRole\FCC_HrAgentRecruiter">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentRecruiter</Name>
+      <Link>Security Roles\FCC_HrAgentRecruiter</Link>
+    </Content>
+    <Content Include="AxSecurityRole\FCC_HrAgentPayroll">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentPayroll</Name>
+      <Link>Security Roles\FCC_HrAgentPayroll</Link>
+    </Content>
+    <Content Include="AxSecurityRole\FCC_HrAgentCompensation">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentCompensation</Name>
+      <Link>Security Roles\FCC_HrAgentCompensation</Link>
+    </Content>
+    <Content Include="AxSecurityRole\FCC_HrAgentExecutive">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentExecutive</Name>
+      <Link>Security Roles\FCC_HrAgentExecutive</Link>
+    </Content>
+    <Content Include="AxClass\FCC_DefaultDashboard_HrAssistant_Extension">
+      <SubType>Content</SubType>
+      <Name>FCC_DefaultDashboard_HrAssistant_Extension</Name>
+      <Link>Classes\FCC_DefaultDashboard_HrAssistant_Extension</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAssistantAccess">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAssistantAccess</Name>
+      <Link>Classes\FCC_HrAssistantAccess</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAssistantSetup">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAssistantSetup</Name>
+      <Link>Classes\FCC_HrAssistantSetup</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAssistantTest">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAssistantTest</Name>
+      <Link>Classes\FCC_HrAssistantTest</Link>
+    </Content>
+    <Content Include="AxTable\FCC_HrAssistantParameters">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAssistantParameters</Name>
+      <Link>Tables\FCC_HrAssistantParameters</Link>
+    </Content>
+    <Content Include="AxMenuItemAction\FCC_HrAssistantSetup">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAssistantSetup</Name>
+      <Link>Action Menu Items\FCC_HrAssistantSetup</Link>
+    </Content>
+    <Content Include="AxResource\FCC_HrAssistantAuthHtm">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAssistantAuthHtm</Name>
+      <Link>Resources\FCC_HrAssistantAuthHtm</Link>
+    </Content>
+    <Content Include="AxResource\FCC_HrAssistantCss">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAssistantCss</Name>
+      <Link>Resources\FCC_HrAssistantCss</Link>
+    </Content>
+    <Content Include="AxResource\FCC_HrAssistantProfileJs">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAssistantProfileJs</Name>
+      <Link>Resources\FCC_HrAssistantProfileJs</Link>
+    </Content>
+    <Content Include="AxResource\FCC_HrAssistantEyesOpen">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAssistantEyesOpen</Name>
+      <Link>Resources\FCC_HrAssistantEyesOpen</Link>
+    </Content>
+    <Content Include="AxResource\FCC_HrAssistantFullBlink">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAssistantFullBlink</Name>
+      <Link>Resources\FCC_HrAssistantFullBlink</Link>
+    </Content>
+    <Content Include="AxResource\FCC_HrAssistantHalfBlink">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAssistantHalfBlink</Name>
+      <Link>Resources\FCC_HrAssistantHalfBlink</Link>
+    </Content>
+    <Content Include="AxResource\FCC_HrAssistantHeadLeft">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAssistantHeadLeft</Name>
+      <Link>Resources\FCC_HrAssistantHeadLeft</Link>
+    </Content>
+    <Content Include="AxResource\FCC_HrAssistantHeadRight">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAssistantHeadRight</Name>
+      <Link>Resources\FCC_HrAssistantHeadRight</Link>
+    </Content>
+    <Content Include="AxResource\FCC_HrAssistantLaugh">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAssistantLaugh</Name>
+      <Link>Resources\FCC_HrAssistantLaugh</Link>
+    </Content>
+    <Content Include="AxResource\FCC_HrAssistantLauncher">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAssistantLauncher</Name>
+      <Link>Resources\FCC_HrAssistantLauncher</Link>
+    </Content>
+    <Content Include="AxResource\FCC_HrAssistantNeutral">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAssistantNeutral</Name>
+      <Link>Resources\FCC_HrAssistantNeutral</Link>
+    </Content>
+    <Content Include="AxResource\FCC_HrAssistantThinking">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAssistantThinking</Name>
+      <Link>Resources\FCC_HrAssistantThinking</Link>
     </Content>
   </ItemGroup>
   <Import Project="$(MSBuildBinPath)\Microsoft.Common.targets" />

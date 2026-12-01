@@ -1,6 +1,6 @@
 # Human Resources Module
 
-> Custom work: the [HR Agent](../hr-agent/overview.md) adds read-only inquiries (compiled, not deployed).
+> Custom work: the [HR Agent](../hr-agent/overview.md) adds role-checked HR reads, reports, draft documents, and a request queue (compiled, not deployed).
 
 ## Processes
 

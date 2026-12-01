@@ -1,0 +1,43 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentCaseQuery</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Own requests or the decision queue.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentCaseQuery
+{
+    str dataAreaId;
+    str scope;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmDataAreaId</Name>
+				<Source><![CDATA[
+    [DataMember('dataAreaId')]
+    public str parmDataAreaId(str _dataAreaId = dataAreaId)
+    {
+        dataAreaId = _dataAreaId;
+        return dataAreaId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmScope</Name>
+				<Source><![CDATA[
+    [DataMember('scope')]
+    public str parmScope(str _scope = scope)
+    {
+        scope = _scope;
+        return scope;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

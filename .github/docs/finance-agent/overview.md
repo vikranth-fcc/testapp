@@ -77,7 +77,7 @@ flowchart LR
 |---|---|---|
 | Azure subscription | Not needed | Needed |
 | Validation and company check | X++ | API and X++ |
-| Audit log and correlation ID | None from this solution | API |
+| Audit log and correlation ID | D365 request log (deployed to DEV 2026-12-01); the correlation ID is not returned | API |
 | Errors | `errorCode` inside a 200 response | HTTP status and error contract |
 | Paging | `nextRecId` / `afterRecId` (unsigned) | Signed continuation token |
 
@@ -109,6 +109,7 @@ sequenceDiagram
 |---|---|
 | X++ service, contracts, guard, security objects (`FCC_FinanceAgent*`) | `metadata/FCC_KFASCustomization/`, referenced by `testapp/testapp.rnrproj` |
 | Direct connector definition | [`finance-agent-d365-direct.swagger.json`](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json) |
+| Query connector definition (receivables, optional) | [`finance-intelligence-d365-direct.swagger.json`](../../../finance-agent/connector/finance-intelligence-d365-direct.swagger.json) |
 | API connector definition | [`finance-agent.swagger.json`](../../../finance-agent/connector/finance-agent.swagger.json) |
 | API, core library, unit tests | `finance-agent/api/` |
 | Tool contracts for the API path | [`tool-contracts.json`](../../../finance-agent/tool-contracts.json) |
@@ -123,6 +124,7 @@ Path: `POST /api/services/FCC_FinanceAgentServiceGroup/FCC_FinanceAgentService/<
 | `getOverdueVendorInvoices` | `dataAreaId`, `asOfDate`, `minimumOutstandingAmount` (> 0), `currencyCode`, `pageSize` (1–100), `vendorAccount` (optional), `afterRecId` | Invoice lines: vendor, name, invoice, invoice date, due date, currency, open amount; `nextRecId` |
 | `summarizeVendorBalances` | `dataAreaId`, `asOfDate`, `currencyCode`, `top` (1–100), `vendorAccounts` (optional, up to 100) | Vendors: rank, account, name, currency, open amount, open line count |
 | `summarizeVendorAging` | `dataAreaId`, `asOfDate`, `currencyCode`, `bucketDays` (1–6 increasing limits) | Amount and line count per bucket, totals, calculation basis |
+| `getFinancialCloseStatus` (deployed to DEV 2026-12-01; tests passed) | `dataAreaId`, `asOfDate`, `openOnly`, `top` (1–100) | Counts of tasks not started, in progress, complete, and past due; the next tasks; names tasks, never people |
 
 All responses include `errorCode`, `errorMessage`, `dataAreaId`, `retrievedAtUtc`, and `isComplete`.
 
@@ -144,11 +146,11 @@ Expense trends and unusual-transaction detection are not implemented; see [capab
 |---|---|
 | Sign-in | Entra ID, delegated: calls run as the signed-in user |
 | Connector credential | Managed identity federated credential; no client secret |
-| Permission | `FCC_FinanceAgentReader` role → duty → privileges for the three operations and the catalogued query `runFinancialQuery` |
+| Permission | `FCC_FinanceAgentReader` role → duty → privileges for the three operations, the close status, and the catalogued query `runFinancialQuery` |
 | Company access | The service checks the role assignment and its company restriction |
 | Input | Fixed queries; no caller-supplied tables, fields, filters, or wildcards |
 | Data returned | Only the listed fields; no bank or payment details |
-| Writes | None; the Finance Agent service contains no insert, update, or delete |
+| Writes | No business data. The service writes only its request log |
 
 The role must be assigned directly, not through a parent role. System administrators pass the company check. See [security services](../services/security.md#finance-agent-security-design).
 
@@ -180,8 +182,9 @@ Development environment, test company `USMF`.
 | Agent: overdue summary, ranking, asks for missing details | Passed | 2026-11-29 |
 | Agent: other company and write request refused; off-topic not answered | Passed | 2026-11-29 |
 | Aging and the rebuilt service, live | Confirmed by the author; results not captured | 2026-11-30 |
-| X++ tests: service (29), assistant (5), catalogued query (11) | 45 of 45 passed | 2026-11-30 |
+| X++ tests: service (31), assistant (5), payables query (11), receivables query (7), close status (4) | 58 of 58 passed | 2026-12-01 |
 | API unit tests | 176 of 176 passed | 2026-12-01 |
+| Request log record of a real agent call | **Not checked** | |
 | Agent with the [combined instructions](instructions.md) | **Not run** | |
 | Paging beyond one page, timeouts, failures | Not run | |
 | Second user, credit notes, part-paid invoices | Not run | |
@@ -190,7 +193,8 @@ Development environment, test company `USMF`.
 ## 6. Limitations and next steps
 
 - The tested setup runs in a development environment and the default Power Platform environment.
-- It has no audit log of its own.
+- Request logging is deployed to DEV; a record from a real agent call has not been checked, and the log has no viewing page or retention rule.
+- The [review of 2026-12-01](review-feedback.md#4-accepted-order-and-progress) sets the order of further work.
 - The agent calculates vendor subtotals for overdue lists; check totals on large results.
 - **Author review:** confirm the agent's Copilot Studio harness, billing, and credit limit.
 - **Author review:** finance approval of the invoice definition and totals; security approval of access control and audit.

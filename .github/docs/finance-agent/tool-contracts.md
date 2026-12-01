@@ -123,7 +123,7 @@ Return aggregated expense information for a bounded company, period, currency, a
 
 ## `getFinancialCloseStatus`
 
-Return the status of configured close activities for a permitted company and accounting period, including incomplete tasks, owners where authorized, due dates, and blocking exceptions.
+**Implemented on the direct connector only** (deployed to DEV 2026-12-01; tests passed); there is no JSON Schema for the API path. Input `dataAreaId`, `asOfDate`, `openOnly`, `top` (1 to 100). Output: counts of tasks not started, in progress, complete, and past due; the number of active close projects; and up to `top` tasks (project, task, area, status, due date, completed date, past due, days overdue), earliest due date first. It reads the period close workspace, names tasks and never people, and does not say whether the books can be closed. The definition is Draft. The first draft of this contract also listed owners and blocking exceptions; they are not built.
 
 ## `getReconciliationExceptions`
 

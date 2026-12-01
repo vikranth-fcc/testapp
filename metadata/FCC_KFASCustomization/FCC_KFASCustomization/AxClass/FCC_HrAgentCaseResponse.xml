@@ -1,0 +1,57 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentCaseResponse</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// HR requests.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentCaseResponse extends FCC_HrAgentResponseBase
+{
+    str message;
+    List items;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    public void new()
+    {
+        super();
+
+        items = new List(Types::Class);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmMessage</Name>
+				<Source><![CDATA[
+    [DataMember('message')]
+    public str parmMessage(str _message = message)
+    {
+        message = _message;
+        return message;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmItems</Name>
+				<Source><![CDATA[
+    [DataMember('items'),
+        AifCollectionType('_items', Types::Class, classStr(FCC_HrAgentCaseRow)),
+        AifCollectionType('return', Types::Class, classStr(FCC_HrAgentCaseRow))]
+    public List parmItems(List _items = items)
+    {
+        items = _items;
+        return items;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

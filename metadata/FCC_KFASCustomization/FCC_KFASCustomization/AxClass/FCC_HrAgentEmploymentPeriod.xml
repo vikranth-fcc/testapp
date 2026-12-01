@@ -1,0 +1,56 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentEmploymentPeriod</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// One employment record in the legal entity.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentEmploymentPeriod
+{
+    str employmentType;
+    str validFrom;
+    str validTo;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmEmploymentType</Name>
+				<Source><![CDATA[
+    [DataMember('employmentType')]
+    public str parmEmploymentType(str _employmentType = employmentType)
+    {
+        employmentType = _employmentType;
+        return employmentType;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmValidFrom</Name>
+				<Source><![CDATA[
+    [DataMember('validFrom')]
+    public str parmValidFrom(str _validFrom = validFrom)
+    {
+        validFrom = _validFrom;
+        return validFrom;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmValidTo</Name>
+				<Source><![CDATA[
+    [DataMember('validTo')]
+    public str parmValidTo(str _validTo = validTo)
+    {
+        validTo = _validTo;
+        return validTo;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

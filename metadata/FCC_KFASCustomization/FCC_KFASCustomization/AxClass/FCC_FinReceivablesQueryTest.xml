@@ -1,0 +1,332 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinReceivablesQueryTest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The catalogued receivables query: results, rejection, authorization, and logging.
+/// </summary>
+/// <remarks>
+/// Each test runs in a transaction that is always rolled back. Run as a system administrator.
+/// </remarks>
+internal final class FCC_FinReceivablesQueryTest extends SysTestCase
+{
+    private const str TestCurrency = 'XTS';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>setUp</Name>
+				<Source><![CDATA[
+    public void setUp()
+    {
+        super();
+        ttsbegin;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tearDown</Name>
+				<Source><![CDATA[
+    public void tearDown()
+    {
+        ttsabort;
+        super();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>openAmount</Name>
+				<Source><![CDATA[
+    private void openAmount(str _account, real _amount, TransDate _dueDate = mkDate(31, 1, 2025))
+    {
+        CustTrans       custTrans;
+        CustTransOpen   custTransOpen;
+
+        custTrans.AccountNum   = _account;
+        custTrans.Invoice      = _account;
+        custTrans.CurrencyCode = TestCurrency;
+        custTrans.TransDate    = mkDate(1, 1, 2025);
+        custTrans.doInsert();
+
+        custTransOpen.AccountNum = _account;
+        custTransOpen.RefRecId   = custTrans.RecId;
+        custTransOpen.AmountCur  = _amount;
+        custTransOpen.TransDate  = mkDate(1, 1, 2025);
+        custTransOpen.DueDate    = _dueDate;
+        custTransOpen.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sample</Name>
+				<Source><![CDATA[
+    // One line without a due date, one not due, two overdue, and one credit that must not count.
+    private void sample()
+    {
+        this.openAmount('FRA', 1, dateNull());
+        this.openAmount('FRB', 2, mkDate(1, 3, 2025));
+        this.openAmount('FRC', 4, mkDate(28, 2, 2025));
+        this.openAmount('FRD', 8, mkDate(1, 1, 2024));
+        this.openAmount('FRE', -100);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>request</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRequest request(str _groupBy, int _top = 100)
+    {
+        FCC_FinQueryRequest request = new FCC_FinQueryRequest();
+
+        request.parmDatasetId('AR.OpenCustomerInvoices');
+        request.parmGroupBy(_groupBy);
+        request.parmDataAreaId(curext());
+        request.parmAsOfDate('2025-03-01');
+        request.parmCurrencyCode(TestCurrency);
+        request.parmTop(_top);
+
+        return request;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>query</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryResponse query(FCC_FinQueryRequest _request)
+    {
+        return new FCC_FinIntelligenceService().runFinancialQuery(_request);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>row</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRow row(FCC_FinQueryResponse _response, int _position)
+    {
+        ListEnumerator rows = _response.parmRows().getEnumerator();
+
+        for (int i = 1; i <= _position; i++)
+        {
+            rows.moveNext();
+        }
+
+        return rows.current();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>onlyRole</Name>
+				<Source><![CDATA[
+    // Leaves the test user with exactly one role.
+    private void onlyRole(str _roleAotName)
+    {
+        SecurityRole        securityRole;
+        SecurityUserRole    securityUserRole;
+
+        while select forupdate securityUserRole
+            where securityUserRole.User == curUserId()
+        {
+            securityUserRole.doDelete();
+        }
+
+        select firstonly RecId from securityRole
+            where securityRole.AotName == _roleAotName;
+
+        this.assertTrue(securityRole.RecId != 0, strFmt('Role %1 must exist. Synchronize the database.', _roleAotName));
+
+        securityUserRole.clear();
+        securityUserRole.User             = curUserId();
+        securityUserRole.SecurityRole     = securityRole.RecId;
+        securityUserRole.AssignmentStatus = RoleAssignmentStatus::Enabled;
+        securityUserRole.ValidFrom        = DateTimeUtil::addDays(DateTimeUtil::utcNow(), -1);
+        securityUserRole.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>customersAreRankedByOpenAmountWithoutCredits</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void customersAreRankedByOpenAmountWithoutCredits()
+    {
+        this.sample();
+
+        FCC_FinQueryResponse response = this.query(this.request('Customer', 2));
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals(2, response.parmRows().elements());
+        this.assertEquals('FRD', this.row(response, 1).parmCustomerAccount());
+        this.assertEquals('FRC', this.row(response, 2).parmCustomerAccount());
+        this.assertEquals('', this.row(response, 1).parmVendorAccount());
+        this.assertEquals(15.0, response.parmTotalOutstandingAmount());
+        this.assertEquals(4, response.parmMatchedRowCount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>overdueLinesPageAndTotalEveryMatchingLine</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void overdueLinesPageAndTotalEveryMatchingLine()
+    {
+        this.sample();
+
+        FCC_FinQueryRequest request = this.request('InvoiceLine', 1);
+        request.parmOverdueOnly(true);
+
+        FCC_FinQueryResponse first = this.query(request);
+
+        this.assertEquals(1, first.parmRows().elements());
+        this.assertFalse(first.parmIsComplete());
+        this.assertEquals(12.0, first.parmTotalOutstandingAmount());
+        this.assertEquals(2, first.parmTotalInvoiceLineCount());
+        this.assertEquals('FRC', this.row(first, 1).parmCustomerAccount());
+        this.assertEquals(1, this.row(first, 1).parmDaysPastDue());
+
+        request.parmAfterRecId(first.parmNextRecId());
+
+        FCC_FinQueryResponse second = this.query(request);
+
+        this.assertTrue(second.parmIsComplete());
+        this.assertEquals(1, second.parmRows().elements());
+        this.assertEquals('FRD', this.row(second, 1).parmCustomerAccount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>agingBucketsReconcileToTheOpenLines</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void agingBucketsReconcileToTheOpenLines()
+    {
+        this.sample();
+
+        FCC_FinQueryRequest request = this.request('AgingBucket', 0);
+        request.parmBucketDays().addEnd(30);
+
+        FCC_FinQueryResponse response = this.query(request);
+        container amounts = [1.0, 2.0, 4.0, 8.0];
+
+        this.assertEquals(4, response.parmRows().elements());
+        this.assertEquals(15.0, response.parmTotalOutstandingAmount());
+
+        for (int i = 1; i <= 4; i++)
+        {
+            this.assertEquals(conPeek(amounts, i), this.row(response, i).parmOutstandingAmount());
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>minimumAndCustomerFilterApply</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void minimumAndCustomerFilterApply()
+    {
+        this.sample();
+
+        FCC_FinQueryRequest request = this.request('Customer');
+        request.parmMinimumOutstandingAmount(4);
+        this.assertEquals(12.0, this.query(request).parmTotalOutstandingAmount());
+
+        request = this.request('Customer');
+        request.parmCustomerAccounts().addEnd('FRB');
+        request.parmCustomerAccounts().addEnd('frb');
+        FCC_FinQueryResponse response = this.query(request);
+        this.assertEquals(1, response.parmRows().elements());
+        this.assertEquals(2.0, response.parmTotalOutstandingAmount());
+
+        request = this.request('Customer');
+        request.parmCustomerAccounts().addEnd('FRB0000000000000000000000X');
+        response = this.query(request);
+        this.assertEquals(0, response.parmRows().elements());
+        this.assertEquals(0.0, response.parmTotalOutstandingAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>accountsAndGroupingsOfTheOtherDomainAreRejected</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void accountsAndGroupingsOfTheOtherDomainAreRejected()
+    {
+        this.assertEquals('INVALID_PARAMETER', this.query(this.request('Vendor')).parmErrorCode());
+
+        FCC_FinQueryRequest request = this.request('Customer');
+        request.parmVendorAccounts().addEnd('FRA');
+        this.assertEquals('INVALID_PARAMETER', this.query(request).parmErrorCode());
+
+        request = this.request('Vendor');
+        request.parmDatasetId('AP.OpenVendorInvoices');
+        request.parmCustomerAccounts().addEnd('FRA');
+        this.assertEquals('INVALID_PARAMETER', this.query(request).parmErrorCode());
+
+        request = this.request('Customer');
+        request.parmCustomerAccounts().addEnd('');
+        this.assertEquals('INVALID_PARAMETER', this.query(request).parmErrorCode());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>eachDomainNeedsItsOwnRole</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void eachDomainNeedsItsOwnRole()
+    {
+        this.sample();
+
+        FCC_FinQueryRequest payables = this.request('Vendor');
+        payables.parmDatasetId('AP.OpenVendorInvoices');
+
+        this.onlyRole(roleStr(FCC_FinanceAgentReader));
+        FCC_FinQueryResponse denied = this.query(this.request('Customer'));
+        this.assertEquals('AUTHORIZATION_DENIED', denied.parmErrorCode());
+        this.assertEquals(0, denied.parmRows().elements());
+        this.assertEquals('', this.query(payables).parmErrorCode());
+
+        this.onlyRole(roleStr(FCC_FinReceivablesReader));
+        this.assertEquals('', this.query(this.request('Customer')).parmErrorCode());
+        this.assertEquals('AUTHORIZATION_DENIED', this.query(payables).parmErrorCode());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>callsAreLoggedWithReceivablesDefinitions</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void callsAreLoggedWithReceivablesDefinitions()
+    {
+        this.sample();
+
+        FCC_FinQueryResponse response = this.query(this.request('Customer', 2));
+        FCC_FinAuditLog log;
+
+        select firstonly log
+            where log.CorrelationId == response.parmCorrelationId();
+
+        this.assertEquals('SUCCESS', log.Outcome);
+        this.assertEquals('AR.OpenCustomerInvoices', log.DatasetId);
+        this.assertEquals('AR.OpenInvoiceAmount@1;AR.OpenInvoiceLineCount@1;', log.MetricVersions);
+        this.assertEquals('Draft', response.parmDefinitionStatus());
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -4,13 +4,15 @@
 	<SourceCode>
 		<Declaration><![CDATA[
 /// <summary>
-/// One result row: an invoice line, a vendor, or an aging bucket. Unused values stay empty.
+/// One result row: an invoice line, a vendor or customer, or an aging bucket. Unused values stay empty.
 /// </summary>
 [DataContractAttribute]
 public final class FCC_FinQueryRow
 {
     str vendorAccount;
     str vendorName;
+    str customerAccount;
+    str customerName;
     str invoiceNumber;
     str invoiceDate;
     str dueDate;
@@ -44,6 +46,30 @@ public final class FCC_FinQueryRow
     {
         vendorName = _vendorName;
         return vendorName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCustomerAccount</Name>
+				<Source><![CDATA[
+    [DataMember('customerAccount')]
+    public str parmCustomerAccount(str _customerAccount = customerAccount)
+    {
+        customerAccount = _customerAccount;
+        return customerAccount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCustomerName</Name>
+				<Source><![CDATA[
+    [DataMember('customerName')]
+    public str parmCustomerName(str _customerName = customerName)
+    {
+        customerName = _customerName;
+        return customerName;
     }
 
 ]]></Source>

@@ -1,0 +1,44 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentRolesResponse</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// HR Agent roles of the signed-in user.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentRolesResponse extends FCC_HrAgentResponseBase
+{
+    List roles;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    public void new()
+    {
+        super();
+
+        roles = new List(Types::String);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRoles</Name>
+				<Source><![CDATA[
+    [DataMember('roles'),
+        AifCollectionType('_roles', Types::String),
+        AifCollectionType('return', Types::String)]
+    public List parmRoles(List _roles = roles)
+    {
+        roles = _roles;
+        return roles;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

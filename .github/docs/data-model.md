@@ -1,6 +1,6 @@
 # Data Model
 
-> Status: **Draft**, 2026-12-01. Covers the custom objects, the standard D365 data the Finance Agent reads, and how it maps to the tool contracts. The Finance Agent service adds **no tables, fields, enums, or data entities**. The Finance Assistant adds one settings table, and Finance Intelligence adds one request log table.
+> Status: **Draft**, 2026-12-01. Covers the custom objects, the standard D365 data the Finance Agent reads, and how it maps to the tool contracts. The Finance Agent service adds **no tables, fields, enums, or data entities**; it logs its calls in the Finance Intelligence request log (deployed to DEV 2026-12-01). The Finance Assistant adds one settings table, and Finance Intelligence adds one request log table.
 
 ## 1. Custom objects
 
@@ -8,13 +8,15 @@
 
 | Object | Type | Purpose |
 |---|---|---|
-| `FCC_FinanceAgentService` | Class and service | The three read-only operations |
+| `FCC_FinanceAgentService` | Class and service | The three read-only operations and the close status |
 | `FCC_FinanceAgentServiceGroup` | Service group | Publishes the service |
 | `FCC_FinanceAgentGuard` | Class | Input validation and legal-entity authorization |
 | `FCC_FinanceAgentSecurityTest` | SysTest class | Role-assignment, company-denial, and ranking tests; every test is rolled back |
 | `FCC_FinanceAgentOverdueInvoicesRequest` / `Response`, `FCC_FinanceAgentOverdueInvoice` | Data contracts | Overdue invoice input, output, and line |
 | `FCC_FinanceAgentVendorBalancesRequest` / `Response`, `FCC_FinanceAgentVendorBalance` | Data contracts | Balance input, output, and line |
 | `FCC_FinanceAgentVendorAgingRequest` / `Response`, `FCC_FinanceAgentAgingBucket` | Data contracts | Aging input, output, and bucket |
+| `FCC_FinCloseStatusRequest` / `Response`, `FCC_FinCloseTask` | Data contracts | Close status input, output, and one task (deployed to DEV 2026-12-01; tests passed) |
+| `FCC_FinCloseStatusTest` | SysTest class | 4 close status tests, passed 2026-12-01 |
 | `FCC_FinanceAgentInquire` | Security privilege | Invoke the three service operations |
 | `FCC_FinanceAgentInquireDuty` | Security duty | Holds this privilege and `FCC_FinPayablesInquire` |
 | `FCC_FinanceAgentReader` | Security role | Assigned to agent users per legal entity |
@@ -46,13 +48,16 @@ No object owns data, so `SaveDataPerCompany` does not apply. The service switche
 |---|---|---|
 | `FCC_FinIntelligenceService` | Class and service (in `FCC_FinanceAgentServiceGroup`) | `runFinancialQuery` |
 | `FCC_FinSemanticCatalog` | Generated class | Datasets and metrics |
-| `FCC_FinQueryValidator`, `FCC_FinSecurityGate`, `FCC_FinQueryEngine` | Classes | Rules, access, query |
+| `FCC_FinQueryValidator`, `FCC_FinSecurityGate`, `FCC_FinQueryEngine` | Classes | Rules, access, shared query logic (abstract engine) |
+| `FCC_FinPayablesQueryEngine`, `FCC_FinReceivablesQueryEngine` | Classes | Table reads per domain: `VendTransOpen`/`VendTrans` and `CustTransOpen`/`CustTrans`, names from `VendTable` and `CustTable` (deployed to DEV 2026-12-01) |
+| `FCC_FinReceivablesInquire`, `FCC_FinReceivablesInquireDuty`, `FCC_FinReceivablesReader` | Privilege, duty, role | Receivables access (deployed to DEV 2026-12-01; assigned to no one by this solution) |
+| `FCC_FinReceivablesQueryTest` | SysTest class | 7 receivables tests, passed 2026-12-01 |
 | `FCC_FinQueryRequest`, `FCC_FinQueryResponse`, `FCC_FinQueryRow`, `FCC_FinMetric` | Data contracts | Input and output |
-| `FCC_FinAuditLog` | Table | Request log (`SaveDataPerCompany` = No) |
+| `FCC_FinAuditLog` | Table | Request log of the catalogued query and, the three Finance Agent operations (`SaveDataPerCompany` = No) |
 | `FCC_FinPayablesInquire` | Security privilege | Invoke the query |
 | `FCC_FinQueryEngineTest` | SysTest class | Query, security, and log tests |
 
-`FCC_FinAuditLog` fields: `RequestedBy`, `Operation`, `DatasetId`, `GroupBy`, `CompanyRequested`, `Outcome`, `ReturnedRows`, `MetricVersions`, `CorrelationId`, plus created date, time, and user. It holds user IDs and **no** amounts or vendor data. **Author review:** retention period and who may read it.
+`FCC_FinAuditLog` fields: `RequestedBy`, `Operation`, `DatasetId`, `GroupBy`, `CompanyRequested`, `Outcome`, `ReturnedRows`, `MetricVersions`, `CorrelationId`, plus created date, time, and user. The three operations leave `DatasetId`, `GroupBy`, and `MetricVersions` empty. It holds user IDs and **no** amounts or vendor data. **Author review:** retention period and who may read it.
 
 ### 1.4 Earlier objects in the same model
 
@@ -73,21 +78,36 @@ Source is under `metadata/FCC_KFASCustomization/`. These objects are not referen
 
 | Object | Type | Purpose |
 |---|---|---|
-| `FCC_HrAgentService` | Class, service, and `FCC_HrAgentServiceGroup` | Six read-only operations |
-| `FCC_HrAgentData` | Class | HR reads |
-| `FCC_HrAgentCompanyRequest`, `…LeaveBalanceRequest`, `…SearchRequest` | Data contracts | Inputs |
-| `…ProfileResponse`, `…LeaveBalanceResponse`, `…QualificationResponse`, `…WorkerListResponse`, `…HeadcountResponse` | Data contracts | Outputs |
-| `…WorkerRow`, `…LeaveBalance`, `…Skill`, `…Certificate`, `…Headcount` | Data contracts | Rows |
+| `FCC_HrAgentService`, `FCC_HrAgentCatalogService` | Classes and services in `FCC_HrAgentServiceGroup` | 15 fixed reads; 7 catalogue, file, and request operations |
+| `FCC_HrAgentCatalog`, `FCC_HrAgentData`, `…PersonalData`, `…OrgData` | Classes | Dataset rules and HR reads |
+| `FCC_HrAgentTable`, `FCC_HrAgentRenderer` | Classes | Result table and file output |
+| `FCC_HrAgent*Request`, `*Response`, `*Row`, `…CaseQuery`, `…ResponseBase`, row classes | Data contracts | Inputs and outputs |
 | `FCC_AgentGuard` | Class | Shared input and company role checks |
-| `FCC_AgentAuditLog` | Table | Shared request log (`SaveDataPerCompany` = No) |
-| `FCC_HrAgentSelfInquire`, `FCC_HrAgentDirectoryInquire` | Privileges | Self-service and HR reader operations |
-| `FCC_HrAgentSelfDuty`, `FCC_HrAgentDirectoryDuty` | Duties | One per privilege |
-| `FCC_HrAgentSelfService`, `FCC_HrAgentHrReader` | Roles | HR Agent employee; HR Agent HR reader |
-| `FCC_HrAgentServiceTest` | SysTest class | Not yet run |
+| `FCC_AgentAuditLog` | Table | Shared request log |
+| `FCC_HrAgentCase` | Table | HR requests and escalations |
+| `FCC_HrAgentSelfInquire`, `…DirectoryInquire`, `…CatalogInquire`, `…MovementInquire` | Privileges | Operation access |
+| `FCC_HrAgentSelfDuty`, `…DirectoryDuty`, `…CatalogDuty`, `…ExecutiveDuty` | Duties | The first two also include the catalogue privilege; the last gives executives workforce movement |
+| `FCC_HrAgentSelfService`, `…HrReader`, `…CaseOwner`, `…Recruiter`, `…Payroll`, `…Compensation`, `…Executive` | Roles | See [roles](hr-agent/overview.md#roles) |
+| `FCC_HrAgentServiceTest`, `FCC_HrAgentCatalogServiceTest` | SysTest classes | Not yet run |
 
-`FCC_AgentAuditLog` fields: `RequestedBy`, `Agent`, `Operation`, `CompanyRequested`, `Outcome`, `ReturnedRows`, `CorrelationId`, plus created date, time, and user. No names or HR values. **Author review:** retention and who may read it.
+Both tables are not stored per company.
 
-**Standard sources:** `DirPersonUser` (user to person), `HcmWorker`, `DirPartyTable` (names), `HcmEmployment`, `HcmWorkerPrimaryPosition`, `HcmPositionWorkerAssignment`, `HcmPosition`, `HcmPositionDetail`, `HcmTitle`, `OMOperatingUnit`, `HcmPositionHierarchy` and `…Type` (line hierarchy), `LeaveBankTransaction`, `LeaveType`, `HRMParameters` (leave unit), `HcmPersonSkill`, `HcmSkill`, `HcmPersonCertificate`, `HcmCertificateType`. Field rules: [HR contracts](hr-agent/tool-contracts.md#calculation-rules).
+- `FCC_AgentAuditLog`: `RequestedBy`, `Agent`, `Operation`, `CompanyRequested`, `Outcome`, `ReturnedRows`, `CorrelationId`, `Roles`, `RiskLevel`, created date, time, and user. No names or HR values.
+- `FCC_HrAgentCase`: `CaseId` (unique), `Company`, `Category`, `Subject`, `Details`, `Worker`, `RequestedBy`, `Status`, `RiskLevel`, `Owner`, `DecidedBy`, `DecisionNote`, created and modified. **May hold sensitive free text.** **Author review:** retention and who may read both tables.
+
+**Standard sources:** `DirPersonUser`, `DirPartyTable`, `DirPartyLocation`, `LogisticsPostalAddress`, `LogisticsElectronicAddress`; `HcmWorker`, `HcmEmployment`, `HcmWorkerPrimaryPosition`, `HcmPosition` with `Detail`, `Duration`, `WorkerAssignment`, `Hierarchy`; `HcmTitle`, `OMOperatingUnit`; `LeaveBankTransaction`, `LeaveRequest`, `LeaveRequestDetail`, `LeaveType`, `HRMParameters`; `HcmPersonSkill`, `HcmSkill`, `HcmRatingLevel`, `HcmPersonCertificate`, `HcmCertificateType`, `HcmPersonEducation` and lookups, `HcmPersonProfessionalExperience`, `HcmPersonPrivateDetails` (birth date for self and age aggregates, gender for aggregates), personal contact, payroll tax code and region, course type and job preference tables, `HcmWorkerBankAccount` (masked), `HcmPersonLoan`, `HcmLoanItem`; `HRMCompFixedEmpl`, `HcmWorkerEnrolledBenefit`, `HcmBenefit`, `HcmBenefitPlan`, `PayrollPayStatement`; `HRMCourseAttendee`, `HRMCourseTable`, `HcmGoal`, `HcmPerfJournal`; `HRMRecruitingTable`, `HRMApplication`, `HcmApplicant`. Rules: [HR contracts](hr-agent/tool-contracts.md#calculation-rules).
+
+### 1.6 HR Assistant objects (in `testapp.rnrproj`)
+
+| Object | Type | Purpose |
+|---|---|---|
+| `FCC_HrAssistantParameters` | Table | Settings: `Enabled`, `AllowDictation`, `TenantId`, `ClientId`, `AgentUrl`; identifiers only |
+| `FCC_HrAssistantAccess`, `FCC_HrAssistantSetup` | Classes; setup also an action menu item | Visibility and administrator dialog |
+| `FCC_DefaultDashboard_HrAssistant_Extension` | Class extension | Adds the shared control |
+| `FCC_HrAssistantTest` | SysTest class | Not yet run |
+| `FCC_HrAssistant*` resources (12) | Script, style, sign-in page, 9 images | HR profile |
+
+The shared control gained the properties `profile` and `roles`.
 
 ## 2. Standard D365 sources for the Finance Agent
 
@@ -151,5 +171,7 @@ Decided 2026-11-26 by the solution owner:
 | Vendor account, name | Business confidential | Return only to authorized users |
 | Invoice amounts, due dates | Financial confidential | No logging of values. Use masked data outside production |
 | Worker names, numbers, positions, departments, reporting lines | Personal data | Role and company checked; no values logged |
-| Own leave balances, skills, certificates | Personal data, confidential | Returned only to the person; masked data outside production |
+| Own leave, pay, benefits, birth date, contacts, performance, masked bank accounts | Personal and financial data, confidential | Returned only to the person; masked data outside production |
+| Gender | Protected characteristic | Aggregates only, withheld when any group is small |
+| HR request text | May be highly sensitive | Requester and permitted decider only |
 | Vendor bank / payment details | Restricted | **Never** returned by any tool |

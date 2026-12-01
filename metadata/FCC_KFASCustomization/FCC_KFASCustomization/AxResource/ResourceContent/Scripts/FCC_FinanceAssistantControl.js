@@ -1,7 +1,9 @@
-// Finance Assistant: a movable, animated chat window in the D365 client that talks to the
-// Finance Agent in Copilot Studio as the signed-in user.
+// Agent assistants: a movable, animated chat window in the D365 client that talks to an agent
+// in Copilot Studio as the signed-in user. Every agent uses this script; what differs per agent
+// is its profile. The Finance profile is below. Other agents add theirs to
+// FCC_FinanceAssistant.profiles from their own script (see FCC_HrAssistantProfile.js).
 //
-// The widget is added to document.body so that it stays while the user moves between pages.
+// Each widget is added to document.body so that it stays while the user moves between pages.
 // Agent replies are untrusted text: they are only ever written with textContent.
 (function (window, document) {
     'use strict';
@@ -11,15 +13,49 @@
         register();
         return;
     }
+    // A profile script may run before or after this one.
+    var profiles = NS.profiles = NS.profiles || {};
 
-    var TITLE = 'Finance Assistant';
     var AGENT_HOST_SUFFIX = '.environment.api.powerplatform.com';
     var GUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
     var TURN_TIMEOUT_MS = 120000;
     var DRAG_THRESHOLD_PX = 5;
+    var LAUNCHER_GAP_PX = 12;
+    // The smallest window the user can choose, and the height below which the picture shrinks.
+    var MIN_PANEL_WIDTH_PX = 320;
+    var MIN_PANEL_HEIGHT_PX = 420;
+    var SHORT_PANEL_PX = 560;
     var FRAMES = {
         neutral: 'Neutral', open: 'EyesOpen', half: 'HalfBlink', full: 'FullBlink',
         left: 'HeadLeft', right: 'HeadRight', thinking: 'Thinking', laugh: 'Laugh'
+    };
+
+    // ----- Finance profile -------------------------------------------------------------------
+
+    profiles.finance = {
+        // These names differ between agents, so that their widgets stay apart.
+        elementId: 'fcc-finance-assistant',
+        className: '',
+        storagePrefix: 'fcc-fa',
+        // Default place of the button: 0 is the corner, each higher number is one button higher.
+        slot: 0,
+        imagePrefix: 'FCC_FinanceAssistant',
+        authPage: 'FCC_FinanceAssistantAuth.htm',
+        title: 'Finance Assistant',
+        agentName: 'Finance Agent',
+        greeting: 'Hello! I can answer questions about **open vendor invoices**: overdue invoices, vendor balances, and aging. I cannot change anything in D365.',
+        placeholder: 'Ask about open vendor invoices\u2026',
+        footer: 'Read-only. Check figures in D365 before relying on them.',
+        // Suggested questions as [label, text]. The text is written into the box, never sent.
+        quickActions: function (config, date) {
+            var context = 'company ' + config.companyId + ' in ' + config.currencyCode + ' as of ' + date;
+            return [
+                ['Overdue invoices', 'Show overdue vendor invoices for ' + context + '.'],
+                ['Top balances', 'Show the top 5 vendor balances for ' + context + '.'],
+                // The day limits are a finance choice, so the user types them.
+                ['Aging', 'Show open vendor invoice aging for ' + context + ', with day limits ']
+            ];
+        }
     };
 
     // ----- Configuration ---------------------------------------------------------------------
@@ -49,6 +85,22 @@
         this.kind = kind;
     }
 
+    // Shared by all widgets: two loads at once would leave the module loader hidden for good.
+    var signInLibrary = null;
+
+    function loadSignInLibrary(src) {
+        if (window.msal) {
+            return Promise.resolve();
+        }
+        if (!signInLibrary) {
+            signInLibrary = loadScript(src).catch(function (error) {
+                signInLibrary = null;
+                throw error;
+            });
+        }
+        return signInLibrary;
+    }
+
     function loadScript(src) {
         return new Promise(function (resolve, reject) {
             var script = document.createElement('script');
@@ -66,7 +118,7 @@
         });
     }
 
-    function createAgentTransport(config) {
+    function createAgentTransport(config, profile) {
         var root = config.resourceRoot;
         var loading = null;
         var sdk, auth, settings, scopes, account, conversationId;
@@ -76,9 +128,7 @@
         function load() {
             if (!loading) {
                 loading = (async function () {
-                    if (!window.msal) {
-                        await loadScript(root + 'scripts/FCC_FinanceAssistantMsal.js');
-                    }
+                    await loadSignInLibrary(root + 'scripts/FCC_FinanceAssistantMsal.js');
                     sdk = await import(new URL(root + 'scripts/FCC_FinanceAssistantAgentSdk.js', window.location.href).href);
                     settings = new sdk.ConnectionSettings({ directConnectUrl: config.agentUrl });
                     scopes = [sdk.ScopeHelper.getScopeFromSettings(settings)];
@@ -86,7 +136,7 @@
                         auth: {
                             clientId: config.clientId,
                             authority: 'https://login.microsoftonline.com/' + config.tenantId,
-                            redirectUri: window.location.origin + root + 'html/FCC_FinanceAssistantAuth.htm',
+                            redirectUri: window.location.origin + root + 'html/' + profile.authPage,
                             navigateToLoginRequestUrl: false
                         },
                         cache: { cacheLocation: 'sessionStorage' }
@@ -313,7 +363,7 @@
     }
 
     // True when the attachment is a file and something was shown for it.
-    function renderFile(parent, attachment) {
+    function renderFile(parent, attachment, agentName) {
         var type = String(attachment.contentType || '');
         var content = attachment.content || {};
         var address = String(attachment.contentUrl || content.downloadUrl || '');
@@ -328,16 +378,16 @@
             parent.appendChild(element('p')).appendChild(saveButton(name, address.slice(inline[0].length)));
         } else {
             parent.appendChild(element('p', 'fcc-fa-note', 'The agent sent a file (' + name +
-                ') that cannot be downloaded here. Open the Finance Agent in Teams to get it.'));
+                ') that cannot be downloaded here. Open the ' + agentName + ' in Teams to get it.'));
         }
         return true;
     }
 
     // Shows the readable parts of a card. Forms and sign-in cards cannot be completed here.
-    function renderAttachment(parent, attachment) {
+    function renderAttachment(parent, attachment, agentName) {
         var type = String(attachment.contentType || '');
         var unsupported = false;
-        if (renderFile(parent, attachment)) {
+        if (renderFile(parent, attachment, agentName)) {
             return;
         }
         function walk(node, depth) {
@@ -381,7 +431,7 @@
         if (unsupported) {
             parent.appendChild(element('p', 'fcc-fa-note',
                 'Part of this reply needs a form, sign-in, or connection that cannot be completed here. ' +
-                'Open the Finance Agent in Copilot Studio or Teams to complete it, then ask again. ' +
+                'Open the ' + agentName + ' in Copilot Studio or Teams to complete it, then ask again. ' +
                 // Named so that a missing kind of reply can be reported and added.
                 '(Item type: ' + (type.slice(0, 80) || 'unknown') + ')'));
         }
@@ -389,13 +439,13 @@
 
     // ----- Animation ------------------------------------------------------------------------
 
-    function createAvatar(root, animate) {
+    function createAvatar(imageBase, animate) {
         var stage = element('div', 'fcc-fa-stage');
         var figure = stage.appendChild(element('div', 'fcc-fa-figure'));
         var images = {};
         Object.keys(FRAMES).forEach(function (name) {
             var image = figure.appendChild(element('img'));
-            image.src = root + 'images/FCC_FinanceAssistant' + FRAMES[name] + '.png';
+            image.src = imageBase + FRAMES[name] + '.png';
             image.alt = '';
             image.draggable = false;
             images[name] = image;
@@ -512,7 +562,6 @@
         ['te-IN', '\u0c24\u0c46\u0c32\u0c41\u0c17\u0c41 - Telugu'],
         ['en', 'English']
     ];
-    var LANGUAGE_KEY = 'fcc-fa-dictation-language';
     var DEFAULT_LANGUAGE = 'ar-KW';
     var DICTATION_ERRORS = {
         'not-allowed': 'The microphone is blocked. Allow it for this site in the browser, then try again.',
@@ -528,10 +577,10 @@
     }
 
     // The user's last choice, else the browser's own Arabic variety, else Arabic (Kuwait).
-    function chosenLanguage() {
+    function chosenLanguage(key) {
         var codes = LANGUAGES.map(function (entry) { return entry[0]; });
         try {
-            var saved = window.localStorage.getItem(LANGUAGE_KEY);
+            var saved = window.localStorage.getItem(key);
             if (codes.indexOf(saved) >= 0) {
                 return saved;
             }
@@ -634,10 +683,18 @@
     }
 
     // Makes target movable by dragging handle or by focusing it and pressing the arrow keys.
-    function movable(target, handle, key) {
+    function movable(target, handle, key, moved) {
         var position = readPosition(key);
         var drag = null;
         var dragged = false;
+
+        // Called when the user has moved the item.
+        function keep() {
+            savePosition(key, position);
+            if (moved) {
+                moved();
+            }
+        }
 
         function place(x, y) {
             position = {
@@ -676,7 +733,7 @@
             drag = null;
             target.classList.remove('fcc-fa-dragging');
             if (dragged) {
-                savePosition(key, position);
+                keep();
             }
         }
         handle.addEventListener('pointerup', finish);
@@ -688,7 +745,7 @@
                 event.preventDefault();
                 var box = target.getBoundingClientRect();
                 place(box.left + move[0], box.top + move[1]);
-                savePosition(key, position);
+                keep();
             }
         });
 
@@ -702,6 +759,16 @@
                 // A smaller window must not overwrite what the user chose.
                 position = saved;
             },
+            // Moves the item out of another's way. Remembered only when the user caused it.
+            shift: function (x, y, remember) {
+                var chosen = position;
+                place(x, y);
+                if (remember) {
+                    savePosition(key, position);
+                } else {
+                    position = chosen;
+                }
+            },
             // True once after a drag, so that the click that ends it is ignored.
             consumeDrag: function () {
                 var value = dragged;
@@ -709,6 +776,181 @@
                 return value;
             }
         };
+    }
+
+    // ----- Resizing the window ------------------------------------------------------------------
+
+    function readSize(key) {
+        try {
+            var value = JSON.parse(window.localStorage.getItem(key));
+            return value && isFinite(value.width) && isFinite(value.height) ? value : null;
+        } catch (e) {
+            return null;
+        }
+    }
+
+    // Sizes the panel from a grip in its top left corner, by dragging or with the arrow keys.
+    // The opposite corner stays where it is while there is room.
+    function resizable(panel, grip, key, move) {
+        var size = readSize(key);
+        var drag = null;
+
+        // Never larger than the browser window.
+        function bounded(value, min, max) {
+            return Math.round(Math.max(Math.min(value, max), Math.min(min, max)));
+        }
+
+        function apply(value) {
+            panel.style.width = value ? bounded(value.width, MIN_PANEL_WIDTH_PX, window.innerWidth) + 'px' : '';
+            panel.style.height = value ? bounded(value.height, MIN_PANEL_HEIGHT_PX, window.innerHeight) + 'px' : '';
+            panel.classList.toggle('fcc-fa-short', panel.offsetHeight < SHORT_PANEL_PX);
+        }
+
+        function corner() {
+            var box = panel.getBoundingClientRect();
+            return { right: box.right, bottom: box.bottom, width: box.width, height: box.height };
+        }
+
+        function resize(width, height, from) {
+            apply({ width: width, height: height });
+            move.shift(from.right - panel.offsetWidth, from.bottom - panel.offsetHeight, true);
+            size = { width: panel.offsetWidth, height: panel.offsetHeight };
+        }
+
+        function keep() {
+            savePosition(key, size);
+        }
+
+        grip.addEventListener('pointerdown', function (event) {
+            if (event.button !== 0) {
+                return;
+            }
+            event.preventDefault();
+            drag = { id: event.pointerId, x: event.clientX, y: event.clientY, from: corner(), moved: false };
+            grip.setPointerCapture && grip.setPointerCapture(event.pointerId);
+        });
+        grip.addEventListener('pointermove', function (event) {
+            if (!drag || event.pointerId !== drag.id) {
+                return;
+            }
+            var dx = event.clientX - drag.x;
+            var dy = event.clientY - drag.y;
+            if (drag.moved || dx || dy) {
+                drag.moved = true;
+                resize(drag.from.width - dx, drag.from.height - dy, drag.from);
+            }
+        });
+        function finish(event) {
+            if (!drag || event.pointerId !== drag.id) {
+                return;
+            }
+            if (drag.moved) {
+                keep();
+            }
+            drag = null;
+        }
+        grip.addEventListener('pointerup', finish);
+        grip.addEventListener('pointercancel', finish);
+        grip.addEventListener('keydown', function (event) {
+            var step = event.shiftKey ? 80 : 20;
+            // The arrows move the grip: left and up make the window larger.
+            var change = { ArrowLeft: [step, 0], ArrowRight: [-step, 0], ArrowUp: [0, step], ArrowDown: [0, -step] }[event.key];
+            if (change) {
+                event.preventDefault();
+                var from = corner();
+                resize(from.width + change[0], from.height + change[1], from);
+                keep();
+            }
+        });
+        // Back to the standard size.
+        grip.addEventListener('dblclick', function () {
+            var from = corner();
+            size = null;
+            try {
+                window.localStorage.removeItem(key);
+            } catch (e) {
+                // Nothing was stored.
+            }
+            apply(null);
+            move.shift(from.right - panel.offsetWidth, from.bottom - panel.offsetHeight, true);
+        });
+
+        return {
+            // Applies the chosen size. A smaller browser window does not overwrite it.
+            restore: function () {
+                apply(size);
+            }
+        };
+    }
+
+    // ----- Keeping the buttons of several assistants apart -------------------------------------
+
+    var docked = [];
+
+    function area(button, x, y) {
+        return { x: x, y: y, width: button.offsetWidth, height: button.offsetHeight };
+    }
+
+    function collides(a, b) {
+        return a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height;
+    }
+
+    // Moves the widget's button, if it covers one of the others, to the nearest free place.
+    function separate(widget, others, remember) {
+        var button = widget.launcher;
+        var now = area(button, button.offsetLeft, button.offsetTop);
+        var blocks = others.map(function (other) { return area(other, other.offsetLeft, other.offsetTop); });
+        function free(place) {
+            return !blocks.some(function (block) { return collides(place, block); });
+        }
+        if (free(now)) {
+            return;
+        }
+        var places = [];
+        blocks.forEach(function (block) {
+            [[block.x, block.y - now.height - LAUNCHER_GAP_PX], [block.x, block.y + block.height + LAUNCHER_GAP_PX],
+                [block.x - now.width - LAUNCHER_GAP_PX, block.y], [block.x + block.width + LAUNCHER_GAP_PX, block.y]
+            ].forEach(function (point) {
+                var place = area(button, clamp(point[0], window.innerWidth - now.width),
+                    clamp(point[1], window.innerHeight - now.height));
+                if (free(place)) {
+                    places.push(place);
+                }
+            });
+        });
+        function distance(place) {
+            return Math.abs(place.x - now.x) + Math.abs(place.y - now.y);
+        }
+        places.sort(function (a, b) { return distance(a) - distance(b); });
+        if (places.length) {
+            widget.move.shift(places[0].x, places[0].y, remember);
+        }
+    }
+
+    function visibleWidgets() {
+        return docked.filter(function (widget) { return !widget.launcher.hidden; })
+            .sort(function (a, b) { return a.slot - b.slot; });
+    }
+
+    // Puts every visible button in its remembered or default place; a higher slot gives way.
+    function arrange() {
+        var placed = [];
+        visibleWidgets().forEach(function (widget) {
+            widget.home();
+            separate(widget, placed, false);
+            placed.push(widget.launcher);
+        });
+    }
+
+    // The user's choice wins: the other buttons give way to the one just moved.
+    function makeRoom(mover) {
+        var placed = [mover.launcher];
+        visibleWidgets().forEach(function (widget) {
+            if (widget !== mover) {
+                separate(widget, placed, true);
+                placed.push(widget.launcher);
+            }
+        });
     }
 
     // ----- Widget ----------------------------------------------------------------------------
@@ -719,8 +961,12 @@
         return now.getFullYear() + '-' + two(now.getMonth() + 1) + '-' + two(now.getDate());
     }
 
-    function createWidget(config, transport) {
+    function createWidget(config, profile, transport) {
         var root = config.resourceRoot;
+        var title = profile.title;
+        var imageBase = root + 'images/' + profile.imagePrefix;
+        var languageKey = profile.storagePrefix + '-dictation-language';
+        var dock;
         var animate = !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
         var open = false;
         var busy = false;
@@ -728,30 +974,36 @@
         var connecting = false;
         var generation = 0;
 
-        var host = element('div', 'fcc-fa' + (animate ? ' fcc-fa-animate' : ''));
-        host.id = 'fcc-finance-assistant';
+        var host = element('div', 'fcc-fa' + (profile.className ? ' ' + profile.className : '') +
+            (animate ? ' fcc-fa-animate' : ''));
+        host.id = profile.elementId;
 
         var launcher = host.appendChild(element('button', 'fcc-fa-launcher'));
         launcher.type = 'button';
-        launcher.title = TITLE + ' (drag to move)';
-        launcher.setAttribute('aria-label', 'Open ' + TITLE + '. Use the arrow keys to move this button.');
+        launcher.title = title + ' (drag to move)';
+        launcher.setAttribute('aria-label', 'Open ' + title + '. Use the arrow keys to move this button.');
         launcher.setAttribute('aria-expanded', 'false');
         var icon = launcher.appendChild(element('img'));
-        icon.src = root + 'images/FCC_FinanceAssistantLauncher.png';
+        icon.src = imageBase + 'Launcher.png';
         icon.alt = '';
         icon.draggable = false;
         launcher.appendChild(element('span', 'fcc-fa-online'));
 
         var panel = host.appendChild(element('section', 'fcc-fa-panel'));
         panel.setAttribute('role', 'dialog');
-        panel.setAttribute('aria-label', TITLE);
+        panel.setAttribute('aria-label', title);
         panel.hidden = true;
+
+        var grip = panel.appendChild(element('button', 'fcc-fa-resize'));
+        grip.type = 'button';
+        grip.title = 'Drag to resize (double-click for the standard size)';
+        grip.setAttribute('aria-label', 'Resize the window. Use the arrow keys; left and up make it larger.');
 
         var header = panel.appendChild(element('header'));
         header.tabIndex = 0;
         header.setAttribute('aria-label', 'Drag or use the arrow keys to move the window');
         var names = header.appendChild(element('div', 'fcc-fa-names'));
-        names.appendChild(element('strong', '', TITLE));
+        names.appendChild(element('strong', '', title));
         var status = names.appendChild(element('span', 'fcc-fa-status'));
         status.setAttribute('role', 'status');
         function headerButton(label, text) {
@@ -764,7 +1016,7 @@
         var restart = headerButton('New chat', '\u21bb');
         var closer = headerButton('Close', '\u2715');
 
-        var avatar = createAvatar(root, animate);
+        var avatar = createAvatar(imageBase, animate);
         panel.appendChild(avatar.node);
 
         var log = panel.appendChild(element('div', 'fcc-fa-log'));
@@ -776,12 +1028,12 @@
         var input = form.appendChild(element('textarea'));
         input.rows = 2;
         input.maxLength = 2000;
-        input.placeholder = 'Ask about open vendor invoices\u2026';
+        input.placeholder = profile.placeholder;
         input.setAttribute('aria-label', 'Your question');
         input.dir = 'auto';
         var sendButton = form.appendChild(element('button', '', 'Send'));
         sendButton.type = 'submit';
-        panel.appendChild(element('footer', '', 'Read-only. Check figures in D365 before relying on them.'));
+        panel.appendChild(element('footer', '', profile.footer));
 
         // Offered only when the administrator allows it and the browser can do it.
         var dictation = null;
@@ -797,7 +1049,7 @@
                 var option = language.appendChild(element('option', '', entry[1]));
                 option.value = entry[0];
             });
-            language.value = chosenLanguage();
+            language.value = chosenLanguage(languageKey);
             voiceNote = panel.insertBefore(element('p', 'fcc-fa-voice-note'), form);
             voiceNote.setAttribute('role', 'status');
             dictation = createDictation(input, {
@@ -831,7 +1083,7 @@
             language.addEventListener('change', function () {
                 dictation.stop();
                 try {
-                    window.localStorage.setItem(LANGUAGE_KEY, language.value);
+                    window.localStorage.setItem(languageKey, language.value);
                 } catch (e) {
                     // The choice then lasts until the page reloads.
                 }
@@ -844,8 +1096,21 @@
             }
         }
 
-        var launcherMove = movable(launcher, launcher, 'fcc-fa-launcher-position');
-        var panelMove = movable(panel, header, 'fcc-fa-panel-position');
+        var launcherMove = movable(launcher, launcher, profile.storagePrefix + '-launcher-position', function () {
+            makeRoom(dock);
+        });
+        var panelMove = movable(panel, header, profile.storagePrefix + '-panel-position');
+        var panelSize = resizable(panel, grip, profile.storagePrefix + '-panel-size', panelMove);
+
+        // With several assistants open, the window last used is on top.
+        function raise() {
+            Array.prototype.forEach.call(document.querySelectorAll('.fcc-fa-front'), function (node) {
+                node.classList.remove('fcc-fa-front');
+            });
+            panel.classList.add('fcc-fa-front');
+        }
+        panel.addEventListener('pointerdown', raise);
+        panel.addEventListener('focusin', raise);
 
         function setStatus(text) {
             status.textContent = text;
@@ -875,7 +1140,7 @@
         function welcome() {
             log.textContent = '';
             panel.classList.remove('fcc-fa-talking');
-            say('Hello! I can answer questions about **open vendor invoices**: overdue invoices, vendor balances, and aging. I cannot change anything in D365.');
+            say(profile.greeting);
         }
 
         function askToSignIn() {
@@ -917,7 +1182,7 @@
                 return 'The agent did not answer in time. A new chat has been started; please ask again.';
             }
             if (error && /\b40[135]\b/.test(String(error.message))) {
-                return 'Access was refused. Ask your administrator to share the Finance Agent with you.';
+                return 'Access was refused. Ask your administrator to share the ' + profile.agentName + ' with you.';
             }
             if (error && (error.errorCode === 'popup_window_error' || error.errorCode === 'empty_window_error')) {
                 return 'The browser blocked the sign-in window. Allow pop-ups for this site and try again.';
@@ -1016,7 +1281,9 @@
                 if (activity.text) {
                     renderText(node, activity.text);
                 }
-                (activity.attachments || []).forEach(function (attachment) { renderAttachment(node, attachment); });
+                (activity.attachments || []).forEach(function (attachment) {
+                    renderAttachment(node, attachment, profile.agentName);
+                });
                 if (!node.firstChild) {
                     node.remove();
                     return;
@@ -1062,23 +1329,34 @@
             transport.send(text, onActivity).then(function () { finish(); }, finish);
         }
 
-        [
-            ['Overdue invoices', function () { return 'Show overdue vendor invoices for company ' + config.companyId + ' in ' + config.currencyCode + ' as of ' + today() + '.'; }],
-            ['Top balances', function () { return 'Show the top 5 vendor balances for company ' + config.companyId + ' in ' + config.currencyCode + ' as of ' + today() + '.'; }],
-            // The day limits are a finance choice, so the user types them.
-            ['Aging', function () { return 'Show open vendor invoice aging for company ' + config.companyId + ' in ' + config.currencyCode + ' as of ' + today() + ', with day limits '; }]
-        ].forEach(function (entry) {
-            var chip = chips.appendChild(element('button', '', entry[0]));
-            chip.type = 'button';
-            chip.addEventListener('click', function () {
-                stopDictation();
-                input.value = entry[1]();
-                input.focus();
-                input.setSelectionRange(input.value.length, input.value.length);
-                avatar.set('listening');
-                ready();
+        // Which questions are offered depends on the agent and, for some, on the user's roles.
+        var offered = null;
+        function showQuickActions() {
+            var actions = profile.quickActions(config, today());
+            var labels = actions.map(function (entry) { return entry[0]; }).join('|');
+            if (labels === offered) {
+                return;
+            }
+            offered = labels;
+            chips.textContent = '';
+            chips.hidden = !actions.length;
+            actions.forEach(function (entry) {
+                var chip = chips.appendChild(element('button', '', entry[0]));
+                chip.type = 'button';
+                chip.addEventListener('click', function () {
+                    // Written at the time of the click, for the current company and date.
+                    var current = profile.quickActions(config, today()).filter(function (action) {
+                        return action[0] === entry[0];
+                    })[0] || entry;
+                    stopDictation();
+                    input.value = current[1];
+                    input.focus();
+                    input.setSelectionRange(input.value.length, input.value.length);
+                    avatar.set('listening');
+                    ready();
+                });
             });
-        });
+        }
 
         function defaultPanelPosition() {
             var box = launcher.getBoundingClientRect();
@@ -1088,7 +1366,9 @@
         }
 
         function defaultLauncherPosition() {
-            return [window.innerWidth - launcher.offsetWidth - 24, window.innerHeight - launcher.offsetHeight - 80];
+            return [window.innerWidth - launcher.offsetWidth - 24,
+                window.innerHeight - launcher.offsetHeight - 80 -
+                    profile.slot * (launcher.offsetHeight + LAUNCHER_GAP_PX + 4)];
         }
 
         function show(value) {
@@ -1096,10 +1376,12 @@
             if (value) {
                 var fallback;
                 panel.hidden = false;
+                panelSize.restore();
                 // Measured before the launcher is hidden.
                 fallback = defaultPanelPosition();
                 launcher.hidden = true;
                 panelMove.restore(fallback[0], fallback[1]);
+                raise();
                 launcher.setAttribute('aria-expanded', 'true');
                 avatar.run(!document.hidden);
                 if (connected) {
@@ -1129,10 +1411,10 @@
         function layout() {
             if (open) {
                 var box = panel.getBoundingClientRect();
+                panelSize.restore();
                 panelMove.restore(box.left, box.top);
             } else {
-                var fallback = defaultLauncherPosition();
-                launcherMove.restore(fallback[0], fallback[1]);
+                arrange();
             }
         }
 
@@ -1196,6 +1478,17 @@
         document.addEventListener('visibilitychange', visibility);
 
         document.body.appendChild(host);
+        dock = {
+            slot: profile.slot,
+            launcher: launcher,
+            move: launcherMove,
+            home: function () {
+                var fallback = defaultLauncherPosition();
+                launcherMove.restore(fallback[0], fallback[1]);
+            }
+        };
+        docked.push(dock);
+        showQuickActions();
         welcome();
         ready();
         layout();
@@ -1205,6 +1498,8 @@
             update: function (next) {
                 config.companyId = next.companyId;
                 config.currencyCode = next.currencyCode;
+                config.roles = next.roles;
+                showQuickActions();
             },
             dispose: function () {
                 stopDictation();
@@ -1212,36 +1507,43 @@
                 avatar.dispose();
                 window.removeEventListener('resize', layout);
                 document.removeEventListener('visibilitychange', visibility);
+                docked.splice(docked.indexOf(dock), 1);
                 host.remove();
             }
         };
     }
 
-    // One widget per page. D365 creates the control again when the home page is reopened.
-    var widget = null;
-    var identity = '';
+    // One widget per agent and page. D365 creates a control again when the home page is reopened.
+    var mounted = {};
 
     NS.isTrustedAgentUrl = isTrustedAgentUrl;
     NS.mount = function (config, transport) {
+        var name = config.profile || 'finance';
+        // An unknown agent is never shown as another one.
+        var profile = Object.prototype.hasOwnProperty.call(profiles, name) ? profiles[name] : null;
         config.resourceRoot = config.resourceRoot || '/resources/';
-        if (!isValidConfig(config)) {
+        if (!profile || !isValidConfig(config)) {
             return null;
         }
         var next = [config.tenantId, config.clientId, config.agentUrl, config.signInName, !!config.allowDictation].join('|');
-        if (widget && identity === next && widget.node.isConnected) {
-            widget.update(config);
+        var current = mounted[name];
+        if (current && current.identity === next && current.widget.node.isConnected) {
+            current.widget.update(config);
         } else {
-            if (widget) {
-                widget.dispose();
+            if (current) {
+                current.widget.dispose();
             }
-            identity = next;
-            widget = createWidget(config, transport || createAgentTransport(config));
+            current = mounted[name] = {
+                identity: next,
+                widget: createWidget(config, profile, transport || createAgentTransport(config, profile))
+            };
         }
-        return widget;
+        return current.widget;
     };
 
     // ----- D365 extensible control -----------------------------------------------------------
 
+    // One control serves every agent; its Profile property names the agent (empty means Finance).
     function register() {
         var $dyn = window.$dyn;
         if (!$dyn || !$dyn.controls || $dyn.controls.FCC_FinanceAssistantControl) {
@@ -1250,6 +1552,8 @@
         $dyn.controls.FCC_FinanceAssistantControl = function (data) {
             $dyn.ui.Control.apply(this, arguments);
             NS.mount({
+                profile: $dyn.value(data.Profile) || 'finance',
+                roles: $dyn.value(data.Roles) || '',
                 tenantId: $dyn.value(data.TenantId),
                 clientId: $dyn.value(data.ClientId),
                 agentUrl: $dyn.value(data.AgentUrl),

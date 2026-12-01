@@ -4,7 +4,9 @@
 	<SourceCode>
 		<Declaration><![CDATA[
 /// <summary>
-/// The movable Finance Assistant chat window. The behavior is in FCC_FinanceAssistantControl.js.
+/// The movable chat window of an agent assistant, shared by all agents. The Profile property names
+/// the agent ('hr'); empty means the Finance Assistant. The behavior is in
+/// FCC_FinanceAssistantControl.js.
 /// </summary>
 [FormControlAttribute('FCC_FinanceAssistantControl', '/resources/html/FCC_FinanceAssistantControl', classStr(FCC_FinanceAssistantControlBuild))]
 class FCC_FinanceAssistantControl extends FormTemplateControl
@@ -16,6 +18,8 @@ class FCC_FinanceAssistantControl extends FormTemplateControl
     FormProperty companyIdProperty;
     FormProperty currencyCodeProperty;
     FormProperty allowDictationProperty;
+    FormProperty profileProperty;
+    FormProperty rolesProperty;
 }
 ]]></Declaration>
 		<Methods>
@@ -33,6 +37,8 @@ class FCC_FinanceAssistantControl extends FormTemplateControl
         companyIdProperty = properties.addProperty(methodStr(FCC_FinanceAssistantControl, companyId), Types::String);
         currencyCodeProperty = properties.addProperty(methodStr(FCC_FinanceAssistantControl, currencyCode), Types::String);
         allowDictationProperty = properties.addProperty(methodStr(FCC_FinanceAssistantControl, allowDictation), Types::Enum);
+        profileProperty = properties.addProperty(methodStr(FCC_FinanceAssistantControl, profile), Types::String);
+        rolesProperty = properties.addProperty(methodStr(FCC_FinanceAssistantControl, roles), Types::String);
 
         this.setTemplateId('FCC_FinanceAssistantControl');
         this.setResourceBundleName('/resources/html/FCC_FinanceAssistantControl');
@@ -145,6 +151,45 @@ class FCC_FinanceAssistantControl extends FormTemplateControl
         if (!prmIsDefault(_value))
         {
             allowDictationProperty.setValueOrBinding(_value);
+        }
+
+        return _value;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>profile</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Which agent's name, pictures, colors, and suggestions are used.
+    /// </summary>
+    [FormPropertyAttribute(FormPropertyKind::Value, 'Profile', false, false)]
+    public str profile(str _value = profileProperty.parmValue())
+    {
+        if (!prmIsDefault(_value))
+        {
+            profileProperty.setValueOrBinding(_value);
+        }
+
+        return _value;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>roles</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Comma-separated agent roles of the user, which select the suggestions.
+    /// They grant nothing.
+    /// </summary>
+    [FormPropertyAttribute(FormPropertyKind::Value, 'Roles', false, false)]
+    public str roles(str _value = rolesProperty.parmValue())
+    {
+        if (!prmIsDefault(_value))
+        {
+            rolesProperty.setValueOrBinding(_value);
         }
 
         return _value;

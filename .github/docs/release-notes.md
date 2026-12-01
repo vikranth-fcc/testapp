@@ -16,8 +16,10 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 | Finance Agent: overdue invoices, vendor balances, aging | In use through the direct connector; agent published |
 | Finance Assistant inside D365, with dictation and file downloads | Deployed and turned on; live test in progress. Dictation needs approval before it is turned on |
 | Finance Intelligence: catalogued payables query (`runFinancialQuery`) | Deployed; not offered to the agent; metric definitions are Draft |
+| Receivables dataset and request logging | Deployed to DEV 2026-12-01; 58 of 58 X++ tests passed (with the close status). Not offered to the agent; no live call checked |
+| Resizable assistant window | Files published to DEV 2026-12-01; 178 browser checks passed; not yet tried in D365 |
 | Azure API and API connector | Built, 176 of 176 unit tests passed; not deployed |
-| HR Agent backend: six read-only operations | Compiled from source (0 errors); not deployed, tests not run |
+| HR Agent backend: 22 operations, 47 datasets, files, drafts, requests; HR Assistant | Compiled (0 errors); 27 X++ tests written, none run; not deployed. Requirement areas: 12 built, 7 agent rules, 21 partial |
 
 ### Changes
 
@@ -25,19 +27,31 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 - X++ service `FCC_FinanceAgentService` with role, duty, privileges, and tests; direct and API connector definitions; .NET 10 API.
 - Finance Assistant objects (`FCC_FinanceAssistant*`) with Microsoft sign-in and Copilot Studio client libraries.
 - Catalogued query objects (`FCC_Fin*`), request log, JSON Schema, and draft semantic model.
-- HR Agent: service `FCC_HrAgentService` with contracts, two roles, tests, direct connector definition, requirements, and instructions.
+- HR Agent: two services, catalogued datasets, CSV, HTML, Excel, and PDF reports, draft documents, HR request queue, seven roles, tests for part of it, connector, instructions, playbooks, setup and automation design, and coverage assessment.
+- HR Assistant inside D365 as a second profile of the shared assistant control (not deployed). The Finance shared script, style, and page file changed.
+- HR datasets for emergency contacts, tax codes, job requirements, course catalogue, employee profile, organization tree, and age distribution; report risks, trends, and KPIs; catalogue tests.
+- Fixed before first deployment (code review): pay and payroll aggregates that could identify people, unshared manager journal notes, identifiable sensitive requests, cross-company names and history, home contacts in the directory, request validation, `MY_COMPENSATION`, executive access to movement, employment start dates, failure logging, CSV formula handling.
+- HR Assistant artwork (8 source images in `hr-agent/assets/hr-assistant/`) built into the model with purple colors, replacing the placeholders; two frames use the resting face. Not deployed.
+- Receivables dataset `AR.OpenCustomerInvoices` in the catalogued query (overdue lines, customers by open amount, aging) with its own role; deployed to DEV, 7 X++ tests passed.
+- Resizable assistant window for both profiles, remembered per browser (178 browser checks passed; published to DEV).
+- Financial close status operation `getFinancialCloseStatus` (tasks of the period close workspace; Draft definition), connector action, and instructions block. deployed to DEV 2026-12-01; tests passed. The model references ApplicationWorkspaces.
+- Connector definition `Finance Intelligence D365 Direct` and an optional receivables instruction block for the agent (not created or pasted in any tenant).
+- Request logging of the three Finance Agent operations in `FCC_FinAuditLog`, including refusals and failures; no data is returned if logging fails. Deployed to DEV; X++ tests passed.
+- Finance Agent review of 2026-12-01 recorded with the response; order of work accepted.
 - Shared agent objects `FCC_AgentGuard` and `FCC_AgentAuditLog`; agent blueprint. Model reference to **Leave**.
 
 **Changed**
+- Agent instructions: long answers are summarized with at most 10 rows (not yet published to the agent).
+- Catalogued query engine split into a shared base and one class per domain; payables tests must be rerun.
 - Agent instructions are one shared block plus one block per connector path.
 - Documentation reorganized and brought up to the current state.
 
 **Security**
 - Per-company authorization in X++; delegated access only; no write tools.
-- HR Agent: own-data operations take no worker input; pay, bank, tax, identity, protected, and performance data are never returned.
+- HR Agent: per-dataset roles; own pay and personal data returned only to the person, bank numbers masked; totals with small groups withheld; request text restricted. **The agent writes request records.**
 - Assistant shown only to users with finance access, off until an administrator turns it on.
 - Organization-wide end user access to the agent chosen; D365 data access is unchanged.
-- Unfixed [security findings](services/security.md#findings-in-earlier-model-objects) in earlier model objects.
+- [Security findings](services/security.md#findings-in-earlier-model-objects) in earlier model objects are **out of scope** for the agent work (author decision, 2026-12-01). DEV is used to demonstrate agent development.
 
 ### Done
 
@@ -54,10 +68,15 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 - [ ] Confirm organization-wide access is set, every tool uses end-user credentials, and test with a second user.
 - [ ] Approve voice dictation, the assistant access list, name, artwork logos, and third-party notices.
 - [ ] Reconcile the catalogued query with the three operations; name an approver for metric definitions.
-- [ ] Fix or accept the findings in earlier model objects.
+- [x] Request logging, receivables, and window resizing deployed to DEV; 54 of 54 X++ tests passed (2026-12-01); with the close status, 58 of 58.
+- [ ] [Review step 0](finance-agent/review-feedback.md#4-accepted-order-and-progress): check the log record of a real agent call; reload with **Ctrl+F5** and try the window resize. No finance approver for now; definitions stay Draft.
+- [ ] Create the query connector, paste the receivables block, assign the receivables role to a test user, and compare figures with D365 ([steps](finance-agent/direct-setup.md#8-optional-receivables-and-the-catalogued-query)).
+- [ ] Re-import the direct connector (adds the close action), add the action to the agent, and paste the close block.
+- [ ] Publish the long answer instructions; build [file output](finance-agent/instructions.md#3-plan-for-long-answers) after the data protection approval.
 - [ ] Design [agent usage tracking](handoff.md#open-request-agent-usage-tracking) after the privacy decisions.
+- [ ] HR Assistant: approve artwork and role mapping; deploy with the shared control and retest the Finance Assistant live.
 - [ ] HR Agent: approve DEV deployment, run its tests, assign roles, create connector and agent ([steps](hr-agent/overview.md#what-you-need-to-do)).
-- [ ] HR Agent: supply the rest of the requirements, assistant name, images and colors, and answer HR-01 to HR-09.
+- [ ] HR Agent: answer HR-01 to HR-11 (HR-11: writing requests), approve privacy handling, supply the rest of the requirements and the remaining HR Assistant images (`thinking`, `eyes-opened`).
 - [ ] Make the assistant control shared before a second assistant is built.
 - [ ] Finance and security approval before any pilot or higher environment.
 - [ ] Decide on the API path (needs an Azure subscription) or close the audit and paging gaps in D365.

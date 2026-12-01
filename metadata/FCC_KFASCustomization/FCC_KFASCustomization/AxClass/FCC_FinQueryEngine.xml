@@ -4,23 +4,32 @@
 	<SourceCode>
 		<Declaration><![CDATA[
 /// <summary>
-/// Runs a validated and authorized query on open vendor invoice lines. It changes no business data.
+/// Runs a validated and authorized query on open invoice lines. A subclass per finance domain
+/// reads that domain's tables; everything else is shared. It changes no business data.
 /// </summary>
-internal final class FCC_FinQueryEngine
+internal abstract class FCC_FinQueryEngine
 {
-    FCC_FinQueryRequest     request;
-    FCC_FinQueryResponse    response;
-    CurrencyCode            currencyCode;
-    TransDate               asOfDate;
-    boolean                 overdueOnly;
-    boolean                 hasMinimum;
-    real                    minimumAmount;
-    List                    vendors;
-    Map                     vendorNames;
-    List                    rows;
-    real                    totalAmount;
-    int                     totalLines;
-    int                     matchedRows;
+    protected FCC_FinQueryRequest   request;
+    protected TransDate             asOfDate;
+    protected CurrencyCode          currencyCode;
+    protected boolean               overdueOnly;
+    protected boolean               hasMinimum;
+    protected real                  minimumAmount;
+
+    private FCC_FinQueryResponse    response;
+    private Map                     accountNames;
+    private List                    rows;
+    private container               limits;
+    private Array                   bucketAmounts;
+    private Array                   bucketLines;
+    private Array                   ranked;
+    private int                     rankedCount;
+    private Set                     counted;
+    private int                     pageRows;
+    private RecId                   lastRecId;
+    private real                    totalAmount;
+    private int                     totalLines;
+    private int                     matchedRows;
 }
 ]]></Declaration>
 		<Methods>
@@ -29,9 +38,123 @@ internal final class FCC_FinQueryEngine
 				<Source><![CDATA[
     public static void run(FCC_FinQueryRequest _request, FCC_FinQueryResponse _response)
     {
-        FCC_FinQueryEngine engine = new FCC_FinQueryEngine();
+        FCC_FinQueryEngine engine;
+
+        switch (_response.parmDatasetId())
+        {
+            case 'AP.OpenVendorInvoices':
+                engine = new FCC_FinPayablesQueryEngine();
+                break;
+            case 'AR.OpenCustomerInvoices':
+                engine = new FCC_FinReceivablesQueryEngine();
+                break;
+            default:
+                throw error('The dataset has no query engine.');
+        }
 
         engine.execute(_request, _response);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>openAmountMetricId</Name>
+				<Source><![CDATA[
+    protected abstract str openAmountMetricId()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>overdueAmountMetricId</Name>
+				<Source><![CDATA[
+    protected abstract str overdueAmountMetricId()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>lineCountMetricId</Name>
+				<Source><![CDATA[
+    protected abstract str lineCountMetricId()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>requestedAccounts</Name>
+				<Source><![CDATA[
+    protected abstract List requestedAccounts()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>fitsAccount</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// False when the value is longer than the account field and so cannot match any account.
+    /// </summary>
+    protected abstract boolean fitsAccount(str _account)
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>accountName</Name>
+				<Source><![CDATA[
+    protected abstract str accountName(str _account)
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>setAccount</Name>
+				<Source><![CDATA[
+    protected abstract void setAccount(FCC_FinQueryRow _row, str _account, str _name)
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>invoiceLines</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sets the totals with <c>setTotals</c> and adds one page with <c>addInvoiceLine</c>.
+    /// </summary>
+    protected abstract void invoiceLines(str _accountFilter)
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>accountTotals</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Calls <c>addAccountTotal</c> for each account that matches the filter.
+    /// </summary>
+    protected abstract void accountTotals(str _accountFilter)
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>dueDateTotals</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Calls <c>addDueDateTotal</c> for each due date, from one statement.
+    /// </summary>
+    protected abstract void dueDateTotals(str _accountFilter)
+    {
     }
 
 ]]></Source>
@@ -48,45 +171,61 @@ internal final class FCC_FinQueryEngine
         overdueOnly   = request.parmOverdueOnly();
         minimumAmount = request.parmMinimumOutstandingAmount();
         hasMinimum    = minimumAmount > 0;
-        vendorNames   = new Map(Types::String, Types::String);
+        accountNames  = new Map(Types::String, Types::String);
         rows          = new List(Types::Class);
+        ranked        = new Array(Types::Class);
+        counted       = new Set(Types::String);
 
-        str groupBy = response.parmGroupBy();
-
-        // No vendor can have a longer account, and a shortened filter must not be queried.
-        boolean nothingCanMatch = !this.collectVendors() && request.parmVendorAccounts()
-            && request.parmVendorAccounts().elements() > 0;
+        str  groupBy = response.parmGroupBy();
+        List filters = this.accountFilters();
+        // Accounts were asked for, but none of them can exist.
+        boolean nothingCanMatch = filters.elements() == 0;
 
         response.parmIsComplete(true);
+
+        if (groupBy == 'AgingBucket')
+        {
+            this.startBuckets();
+        }
 
         if (!nothingCanMatch)
         {
             changecompany (request.parmDataAreaId())
             {
-                switch (groupBy)
+                ListEnumerator filter = filters.getEnumerator();
+
+                while (filter.moveNext())
                 {
-                    case 'InvoiceLine':
-                        this.invoiceLines();
-                        break;
-
-                    case 'Vendor':
-                        this.vendorBalances();
-                        break;
-
-                    case 'AgingBucket':
-                        this.agingBuckets();
-                        break;
+                    switch (groupBy)
+                    {
+                        case 'InvoiceLine':
+                            this.invoiceLines(filter.current());
+                            break;
+                        case 'Vendor':
+                        case 'Customer':
+                            this.accountTotals(filter.current());
+                            break;
+                        case 'AgingBucket':
+                            this.dueDateTotals(filter.current());
+                            break;
+                    }
                 }
+
+                // Names are read only for the accounts that are returned.
+                this.addRankedRows();
             }
         }
-        else if (groupBy == 'AgingBucket')
+
+        if (groupBy == 'AgingBucket')
         {
-            this.addBuckets(this.bucketLimits(), new Array(Types::Real), new Array(Types::Integer));
+            this.addBuckets();
         }
 
         List metrics = new List(Types::Class);
-        metrics.addEnd(FCC_FinSemanticCatalog::metric(overdueOnly ? 'AP.OverdueInvoiceAmount' : 'AP.OpenInvoiceAmount'));
-        metrics.addEnd(FCC_FinSemanticCatalog::metric('AP.OpenInvoiceLineCount'));
+
+        metrics.addEnd(FCC_FinSemanticCatalog::metric(
+            overdueOnly ? this.overdueAmountMetricId() : this.openAmountMetricId()));
+        metrics.addEnd(FCC_FinSemanticCatalog::metric(this.lineCountMetricId()));
 
         response.parmMetrics(metrics);
         response.parmRows(rows);
@@ -98,176 +237,146 @@ internal final class FCC_FinQueryEngine
 ]]></Source>
 			</Method>
 			<Method>
-				<Name>collectVendors</Name>
+				<Name>accountFilters</Name>
 				<Source><![CDATA[
-    // Vendor accounts that can exist. An unrestricted request gets one blank filter.
-    private boolean collectVendors()
+    // Requested accounts that can exist. An unrestricted request gets one blank filter.
+    private List accountFilters()
     {
-        vendors = new List(Types::String);
+        List filters = new List(Types::String);
+        List accounts = this.requestedAccounts();
 
-        if (!request.parmVendorAccounts() || request.parmVendorAccounts().elements() == 0)
+        if (!accounts || accounts.elements() == 0)
         {
-            vendors.addEnd('');
-            return true;
+            filters.addEnd('');
+            return filters;
         }
 
-        ListEnumerator requested = request.parmVendorAccounts().getEnumerator();
+        ListEnumerator requested = accounts.getEnumerator();
 
         while (requested.moveNext())
         {
             str account = requested.current();
 
-            if (FCC_FinanceAgentGuard::fitsVendorAccount(account))
+            // A shortened filter must not be queried.
+            if (this.fitsAccount(account))
             {
-                vendors.addEnd(account);
+                filters.addEnd(account);
             }
         }
 
-        return vendors.elements() > 0;
+        return filters;
     }
 
 ]]></Source>
 			</Method>
 			<Method>
-				<Name>singleVendor</Name>
+				<Name>afterRecId</Name>
 				<Source><![CDATA[
-    private VendAccount singleVendor()
+    protected RecId afterRecId()
     {
-        ListEnumerator filters = vendors.getEnumerator();
-        filters.moveNext();
-
-        return filters.current();
+        return request.parmAfterRecId();
     }
 
 ]]></Source>
 			</Method>
 			<Method>
-				<Name>invoiceLines</Name>
+				<Name>setTotals</Name>
 				<Source><![CDATA[
-    private void invoiceLines()
+    /// <summary>
+    /// Totals of every matching line, so that a page never has to be added up by the caller.
+    /// </summary>
+    protected void setTotals(real _amount, int _lines)
     {
-        VendTransOpen   vendTransOpen;
-        VendTrans       vendTrans;
-        VendAccount     vendorFilter = this.singleVendor();
-        TransDate       noDate = dateNull();
-        int             rowCount;
-        RecId           lastRecId;
+        totalAmount = _amount;
+        totalLines  = _lines;
+        matchedRows = _lines;
+    }
 
-        // Totals cover every matching line, so that a page never has to be added up by the caller.
-        select sum(AmountCur), count(RecId) from vendTransOpen
-            where vendTransOpen.AmountCur < 0
-               && (!hasMinimum || vendTransOpen.AmountCur <= -minimumAmount)
-               && (!overdueOnly || (vendTransOpen.DueDate < asOfDate && vendTransOpen.DueDate != noDate))
-               && (!vendorFilter || vendTransOpen.AccountNum == vendorFilter)
-            exists join vendTrans
-                where vendTrans.RecId        == vendTransOpen.RefRecId
-                   && vendTrans.CurrencyCode == currencyCode
-                   && vendTrans.Invoice      != '';
-
-        totalAmount = -vendTransOpen.AmountCur;
-        totalLines  = int642int(vendTransOpen.RecId);
-        matchedRows = totalLines;
-
-        // Keyset paging; one extra row shows whether another page exists.
-        while select RecId, AmountCur, DueDate from vendTransOpen
-            order by RecId asc
-            where vendTransOpen.RecId > request.parmAfterRecId()
-               && vendTransOpen.AmountCur < 0
-               && (!hasMinimum || vendTransOpen.AmountCur <= -minimumAmount)
-               && (!overdueOnly || (vendTransOpen.DueDate < asOfDate && vendTransOpen.DueDate != noDate))
-               && (!vendorFilter || vendTransOpen.AccountNum == vendorFilter)
-            join AccountNum, Invoice, TransDate from vendTrans
-                where vendTrans.RecId        == vendTransOpen.RefRecId
-                   && vendTrans.CurrencyCode == currencyCode
-                   && vendTrans.Invoice      != ''
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addInvoiceLine</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds a line to the page. Returns false, without adding it, when the page is full.
+    /// </summary>
+    protected boolean addInvoiceLine(
+        RecId       _recId,
+        str         _account,
+        str         _invoice,
+        TransDate   _invoiceDate,
+        TransDate   _dueDate,
+        real        _amount)
+    {
+        if (pageRows == request.parmTop())
         {
-            if (rowCount == request.parmTop())
-            {
-                response.parmNextRecId(lastRecId);
-                response.parmIsComplete(false);
-                break;
-            }
-
-            FCC_FinQueryRow row = new FCC_FinQueryRow();
-
-            row.parmVendorAccount(vendTrans.AccountNum);
-            row.parmVendorName(this.vendorName(vendTrans.AccountNum));
-            row.parmInvoiceNumber(vendTrans.Invoice);
-            row.parmInvoiceDate(FCC_FinanceAgentGuard::toIsoDate(vendTrans.TransDate));
-            row.parmDueDate(FCC_FinanceAgentGuard::toIsoDate(vendTransOpen.DueDate));
-            row.parmDaysPastDue(vendTransOpen.DueDate == noDate ? 0 : max(0, asOfDate - vendTransOpen.DueDate));
-            row.parmOutstandingAmount(-vendTransOpen.AmountCur);
-            row.parmInvoiceLineCount(1);
-
-            rows.addEnd(row);
-            rowCount++;
-            lastRecId = vendTransOpen.RecId;
+            response.parmNextRecId(lastRecId);
+            response.parmIsComplete(false);
+            return false;
         }
+
+        FCC_FinQueryRow row = new FCC_FinQueryRow();
+
+        this.setAccount(row, _account, this.cachedName(_account));
+        row.parmInvoiceNumber(_invoice);
+        row.parmInvoiceDate(FCC_FinanceAgentGuard::toIsoDate(_invoiceDate));
+        row.parmDueDate(FCC_FinanceAgentGuard::toIsoDate(_dueDate));
+        row.parmDaysPastDue(_dueDate == dateNull() ? 0 : max(0, asOfDate - _dueDate));
+        row.parmOutstandingAmount(_amount);
+        row.parmInvoiceLineCount(1);
+
+        rows.addEnd(row);
+        pageRows++;
+        lastRecId = _recId;
+
+        return true;
     }
 
 ]]></Source>
 			</Method>
 			<Method>
-				<Name>vendorBalances</Name>
+				<Name>addAccountTotal</Name>
 				<Source><![CDATA[
-    private void vendorBalances()
+    protected void addAccountTotal(str _account, real _amount, int _lines)
     {
-        VendTransOpen   vendTransOpen;
-        VendTrans       vendTrans;
-        TransDate       noDate = dateNull();
-        Array           ranked = new Array(Types::Class);
-        int             rankedCount;
-        Set             counted = new Set(Types::String);
-        ListEnumerator  filters = vendors.getEnumerator();
-
-        while (filters.moveNext())
+        // Repeated filters, or spellings the database treats as equal, count once.
+        if (counted.in(_account))
         {
-            VendAccount vendorFilter = filters.current();
-
-            while select sum(AmountCur), count(RecId) from vendTransOpen
-                group by AccountNum
-                where vendTransOpen.AmountCur < 0
-                   && (!hasMinimum || vendTransOpen.AmountCur <= -minimumAmount)
-                   && (!overdueOnly || (vendTransOpen.DueDate < asOfDate && vendTransOpen.DueDate != noDate))
-                   && (!vendorFilter || vendTransOpen.AccountNum == vendorFilter)
-                exists join vendTrans
-                    where vendTrans.RecId        == vendTransOpen.RefRecId
-                       && vendTrans.CurrencyCode == currencyCode
-                       && vendTrans.Invoice      != ''
-            {
-                // Repeated filters, or spellings the database treats as equal, count once.
-                if (counted.in(vendTransOpen.AccountNum))
-                {
-                    continue;
-                }
-
-                counted.add(vendTransOpen.AccountNum);
-
-                FCC_FinanceAgentVendorBalance balance = new FCC_FinanceAgentVendorBalance();
-
-                balance.parmVendorAccount(vendTransOpen.AccountNum);
-                balance.parmOutstandingAmount(-vendTransOpen.AmountCur);
-                balance.parmInvoiceCount(int642int(vendTransOpen.RecId));
-
-                totalAmount += balance.parmOutstandingAmount();
-                totalLines  += balance.parmInvoiceCount();
-                matchedRows++;
-
-                // The same bounded ranking as the existing balance operation.
-                rankedCount = FCC_FinanceAgentService::insertRanked(ranked, rankedCount, request.parmTop(), balance);
-            }
+            return;
         }
 
+        counted.add(_account);
+
+        // The ranking of the vendor balance operation holds an account, an amount, and a count.
+        FCC_FinanceAgentVendorBalance balance = new FCC_FinanceAgentVendorBalance();
+
+        balance.parmVendorAccount(_account);
+        balance.parmOutstandingAmount(_amount);
+        balance.parmInvoiceCount(_lines);
+
+        totalAmount += _amount;
+        totalLines  += _lines;
+        matchedRows++;
+
+        rankedCount = FCC_FinanceAgentService::insertRanked(ranked, rankedCount, request.parmTop(), balance);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addRankedRows</Name>
+				<Source><![CDATA[
+    private void addRankedRows()
+    {
         for (int position = 1; position <= rankedCount; position++)
         {
-            FCC_FinanceAgentVendorBalance rankedBalance = ranked.value(position);
+            FCC_FinanceAgentVendorBalance balance = ranked.value(position);
             FCC_FinQueryRow row = new FCC_FinQueryRow();
 
             row.parmRank(position);
-            row.parmVendorAccount(rankedBalance.parmVendorAccount());
-            row.parmVendorName(this.vendorName(rankedBalance.parmVendorAccount()));
-            row.parmOutstandingAmount(rankedBalance.parmOutstandingAmount());
-            row.parmInvoiceLineCount(rankedBalance.parmInvoiceCount());
+            this.setAccount(row, balance.parmVendorAccount(), this.cachedName(balance.parmVendorAccount()));
+            row.parmOutstandingAmount(balance.parmOutstandingAmount());
+            row.parmInvoiceLineCount(balance.parmInvoiceCount());
             rows.addEnd(row);
         }
     }
@@ -275,12 +384,12 @@ internal final class FCC_FinQueryEngine
 ]]></Source>
 			</Method>
 			<Method>
-				<Name>bucketLimits</Name>
+				<Name>startBuckets</Name>
 				<Source><![CDATA[
-    private container bucketLimits()
+    // Positions: 1 no due date, 2 not due, then one per limit, then everything older.
+    private void startBuckets()
     {
-        container       limits;
-        ListEnumerator  days = request.parmBucketDays().getEnumerator();
+        ListEnumerator days = request.parmBucketDays().getEnumerator();
 
         while (days.moveNext())
         {
@@ -288,55 +397,34 @@ internal final class FCC_FinQueryEngine
             limits += current;
         }
 
-        return limits;
+        bucketAmounts = new Array(Types::Real);
+        bucketLines   = new Array(Types::Integer);
+
+        for (int position = 1; position <= conLen(limits) + 3; position++)
+        {
+            bucketAmounts.value(position, 0.0);
+            bucketLines.value(position, 0);
+        }
     }
 
 ]]></Source>
 			</Method>
 			<Method>
-				<Name>agingBuckets</Name>
+				<Name>addDueDateTotal</Name>
 				<Source><![CDATA[
-    private void agingBuckets()
+    protected void addDueDateTotal(TransDate _dueDate, real _amount, int _lines)
     {
-        VendTransOpen   vendTransOpen;
-        VendTrans       vendTrans;
-        VendAccount     vendorFilter = this.singleVendor();
-        container       limits = this.bucketLimits();
-        Array           amounts = new Array(Types::Real);
-        Array           lineCounts = new Array(Types::Integer);
+        int target = _dueDate == dateNull()
+            ? 1
+            : FCC_FinanceAgentService::agingBucketPosition(asOfDate - _dueDate, limits);
 
-        for (int position = 1; position <= conLen(limits) + 3; position++)
-        {
-            amounts.value(position, 0.0);
-            lineCounts.value(position, 0);
-        }
+        real amount = bucketAmounts.value(target);
+        int  lines  = bucketLines.value(target);
 
-        // One statement, so that every bucket comes from the same read.
-        while select sum(AmountCur), count(RecId) from vendTransOpen
-            group by DueDate
-            where vendTransOpen.AmountCur < 0
-               && (!hasMinimum || vendTransOpen.AmountCur <= -minimumAmount)
-               && (!vendorFilter || vendTransOpen.AccountNum == vendorFilter)
-            exists join vendTrans
-                where vendTrans.RecId        == vendTransOpen.RefRecId
-                   && vendTrans.CurrencyCode == currencyCode
-                   && vendTrans.Invoice      != ''
-        {
-            int target = vendTransOpen.DueDate == dateNull()
-                ? 1
-                : FCC_FinanceAgentService::agingBucketPosition(asOfDate - vendTransOpen.DueDate, limits);
-            real amount = -vendTransOpen.AmountCur;
-            int  lineCount = int642int(vendTransOpen.RecId);
-            real bucketAmount = amounts.value(target);
-            int  bucketLines = lineCounts.value(target);
-
-            amounts.value(target, bucketAmount + amount);
-            lineCounts.value(target, bucketLines + lineCount);
-            totalAmount += amount;
-            totalLines  += lineCount;
-        }
-
-        this.addBuckets(limits, amounts, lineCounts);
+        bucketAmounts.value(target, amount + _amount);
+        bucketLines.value(target, lines + _lines);
+        totalAmount += _amount;
+        totalLines  += _lines;
     }
 
 ]]></Source>
@@ -344,10 +432,9 @@ internal final class FCC_FinQueryEngine
 			<Method>
 				<Name>addBuckets</Name>
 				<Source><![CDATA[
-    // Positions: 1 no due date, 2 not due, then one per limit, then everything older.
-    private void addBuckets(container _limits, Array _amounts, Array _lineCounts)
+    private void addBuckets()
     {
-        int bucketCount = conLen(_limits) + 3;
+        int bucketCount = conLen(limits) + 3;
 
         for (int position = 1; position <= bucketCount; position++)
         {
@@ -364,20 +451,16 @@ internal final class FCC_FinQueryEngine
             else
             {
                 row.parmBucketCategory(position == bucketCount ? 'PastDueOpenEnded' : 'PastDue');
-                row.parmFromDaysPastDue(position == 3 ? 1 : conPeek(_limits, position - 3) + 1);
+                row.parmFromDaysPastDue(position == 3 ? 1 : conPeek(limits, position - 3) + 1);
 
                 if (position < bucketCount)
                 {
-                    row.parmToDaysPastDue(conPeek(_limits, position - 2));
+                    row.parmToDaysPastDue(conPeek(limits, position - 2));
                 }
             }
 
-            if (_amounts.lastIndex() >= position)
-            {
-                row.parmOutstandingAmount(_amounts.value(position));
-                row.parmInvoiceLineCount(_lineCounts.value(position));
-            }
-
+            row.parmOutstandingAmount(bucketAmounts.value(position));
+            row.parmInvoiceLineCount(bucketLines.value(position));
             rows.addEnd(row);
         }
 
@@ -387,16 +470,16 @@ internal final class FCC_FinQueryEngine
 ]]></Source>
 			</Method>
 			<Method>
-				<Name>vendorName</Name>
+				<Name>cachedName</Name>
 				<Source><![CDATA[
-    private str vendorName(VendAccount _vendAccount)
+    private str cachedName(str _account)
     {
-        if (!vendorNames.exists(_vendAccount))
+        if (!accountNames.exists(_account))
         {
-            vendorNames.insert(_vendAccount, VendTable::find(_vendAccount).name());
+            accountNames.insert(_account, this.accountName(_account));
         }
 
-        return vendorNames.lookup(_vendAccount);
+        return accountNames.lookup(_account);
     }
 
 ]]></Source>

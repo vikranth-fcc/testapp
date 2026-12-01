@@ -65,7 +65,7 @@ flowchart TB
 
 Two service operations replace growth by endpoint. The three existing operations stay until the new ones reproduce their results.
 
-`runFinancialQuery` is built for payables: see [built so far](#built-so-far). `runFinancialAnalysis` is not.
+`runFinancialQuery` is built for payables and receivables: see [built so far](#built-so-far). `runFinancialAnalysis` is not.
 
 | Operation | Input | Output |
 |---|---|---|
@@ -80,14 +80,17 @@ A section that has no approved rule or data returns empty **with the reason**, n
 
 | Object | Role |
 |---|---|
-| `finance-agent/semantic-model/payables.json` | Dataset and metric definitions, all **Draft** |
+| `finance-agent/semantic-model/*.json` | Dataset and metric definitions (payables, receivables), all **Draft** |
 | `scripts/build-semantic-catalog.py` | Generates `FCC_FinSemanticCatalog`; `--check` detects drift |
 | `FCC_FinIntelligenceService.runFinancialQuery` | Entry point: validate, authorize, run, log |
-| `FCC_FinQueryValidator`, `FCC_FinSecurityGate`, `FCC_FinQueryEngine` | Rules, company access, query |
+| `FCC_FinQueryValidator`, `FCC_FinSecurityGate`, `FCC_FinQueryEngine` | Rules, company access, shared query logic |
+| `FCC_FinPayablesQueryEngine`, `FCC_FinReceivablesQueryEngine` | Table reads per domain (deployed to DEV 2026-12-01) |
 | `FCC_FinQueryRequest` / `Response`, `FCC_FinQueryRow`, `FCC_FinMetric` | Contracts |
 | `FCC_FinAuditLog` | Request log |
 | `FCC_FinPayablesInquire` | Privilege, in the existing duty |
-| `FCC_FinQueryEngineTest` | 11 tests, passed in DEV |
+| `FCC_FinQueryEngineTest` | 11 payables tests, passed in DEV after the restructuring (2026-12-01) |
+| `FCC_FinReceivablesInquire`, `…InquireDuty`, `FCC_FinReceivablesReader` | Receivables access (deployed to DEV 2026-12-01) |
+| `FCC_FinReceivablesQueryTest` | 7 tests, passed in DEV (2026-12-01) |
 | `finance-agent/contracts/run-financial-query.schema.json` | Tool contract |
 
 | Grouping | Reproduces | `top` means |
@@ -106,11 +109,11 @@ Query results and denials are logged; if the log cannot be written, no data is r
 |---|---|---|
 | Caller context | Delegated sign-in; no app-only access | Yes |
 | Company security | Role assignment checked per company on every call | Yes, for one role |
-| Role security per domain | One privilege per domain (payables, receivables, ledger, treasury, budget); a role grants only its domains | Payables only |
+| Role security per domain | One privilege per domain (payables, receivables, ledger, treasury, budget); a role grants only its domains | Payables and receivables deployed to DEV; other domains none |
 | Row-level security | Extensible data security policies apply to X++ queries; engines must not bypass them | Not tested |
 | Financial dimension security | **Decision** OD-05. Until decided, no dimension-level results are offered to restricted users | No |
 | Filter before AI | Only rows that passed D365 checks leave D365 | Yes |
-| Audit | Log caller, operation, dataset, grouping, company, metric versions, row count, outcome, correlation ID; no financial values | Deployed to DEV for `runFinancialQuery`. The three existing operations are **not** logged |
+| Audit | Log caller, operation, dataset, grouping, company, metric versions, row count, outcome, correlation ID; no financial values | Deployed to DEV for `runFinancialQuery` and the three existing operations |
 | Agent access | Organization-wide end user access, so D365 enforcement is the data boundary; tools must keep end-user credentials | Chosen by the author |
 | Writes | None | Yes |
 
@@ -145,7 +148,7 @@ finance-agent/
 
 ## 7. Delivery plan
 
-Each phase ends only when its exit criteria are met.
+Each phase ends only when its exit criteria are met. On 2026-12-01 the author accepted the [order from the Finance Agent review](../finance-agent/review-feedback.md#4-accepted-order-and-progress): after the foundation work, receivables comes first (taken out of phase 7), then financial close status, then general ledger, then analysis. The phase contents below still apply within that order.
 
 | Phase | Contents | Needs | Exit criteria |
 |---|---|---|---|
@@ -156,7 +159,7 @@ Each phase ends only when its exit criteria are met.
 | 4 | Drivers, confidence rules, standard response, tool contracts, agent design | Phase 3; thresholds | Every statement traces to evidence; evaluation set passes |
 | 5 | Knowledge library and recommendation engine; risk rules | Approved policies and risk definitions | Each recommendation cites a rule or policy |
 | 6 | Telemetry, credit cost tracking, performance measurement | Phase 2 onwards | Targets measured, not assumed |
-| 7 | Receivables, ledger, budgeting, treasury | Definitions per domain | Same criteria per domain |
+| 7 | Receivables (brought forward), ledger, budgeting, treasury | Definitions per domain | Same criteria per domain |
 | 8 | Executive briefings, proactive monitoring | Scheduling identity and alert owners | Alerts reconcile and are tested |
 | 9 | MCP and other agents | Supported environment | Contract compatibility tests |
 
@@ -168,9 +171,10 @@ Performance targets in the charter (5, 15, and 20 seconds) are **unmeasured**; a
 |---|---|---|---|
 | OD-01 | Engines in X++ without Azure (AD-01) | **Decided 2026-11-30: yes** | Author |
 | OD-02 | First domain | **Decided 2026-11-30: accounts payable** | Author |
-| OD-03 | Who approves metric definitions and policies | **No one at present** (2026-11-30). All definitions stay Draft | Author |
+| OD-03 | Who approves metric definitions and policies | **No one at present** (2026-11-30, confirmed 2026-12-01). All definitions stay Draft, and agent answers say so | Author |
 | OD-04 | Definitions for the first metrics: sign, currency, as-of treatment, default aging limits; days payable outstanding | **No answer.** Current behavior kept as Draft: positive amounts, transaction currency, open now, no default limits; days payable outstanding not built | Finance owner |
 | OD-05 | Do any users have financial dimension restrictions? | **No answer.** No dimension filtering or grouping is offered. Totals include all dimensions, so confirm before production | Security owner |
 | OD-06 | Where approved policies are kept | One SharePoint library | Finance owner |
 | OD-07 | Separate X++ model for the platform | Separate model once it has its own release cycle | Architect |
 | OD-08 | Copilot Credit budget and limit | Set before wider use | Platform administrator |
+| OD-09 | Order of work after the review | **Decided 2026-12-01:** foundation, receivables, close status, ledger, analysis, then risk and forecasting | Author |

@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxSecurityDuty xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentCatalogDuty</Name>
+	<Description>Use the HR Agent catalogue within the datasets of the assigned role</Description>
+	<Label>Use the HR Agent catalogue</Label>
+	<Privileges>
+		<AxSecurityPrivilegeReference>
+			<Name>FCC_HrAgentCatalogInquire</Name>
+		</AxSecurityPrivilegeReference>
+	</Privileges>
+</AxSecurityDuty>

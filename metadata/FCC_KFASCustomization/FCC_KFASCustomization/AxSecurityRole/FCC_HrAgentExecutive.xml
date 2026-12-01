@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxSecurityRole xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentExecutive</Name>
+	<Description>Aggregated workforce datasets. Assign per legal entity.</Description>
+	<Label>HR Agent executive</Label>
+	<DirectAccessPermissions />
+	<Duties>
+		<AxSecurityDutyReference>
+			<Name>FCC_HrAgentCatalogDuty</Name>
+		</AxSecurityDutyReference>
+		<AxSecurityDutyReference>
+			<Name>FCC_HrAgentExecutiveDuty</Name>
+		</AxSecurityDutyReference>
+	</Duties>
+	<Privileges />
+	<SubRoles />
+</AxSecurityRole>

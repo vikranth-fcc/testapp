@@ -25,6 +25,9 @@ internal final class FCC_FinSecurityGate
         {
             case 'AP.OpenVendorInvoices':
                 return FCC_FinanceAgentGuard::canReadCompany(_dataAreaId);
+
+            case 'AR.OpenCustomerInvoices':
+                return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinReceivablesReader), _dataAreaId);
         }
 
         return false;

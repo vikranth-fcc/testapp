@@ -1,0 +1,56 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentOrgRequest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// An organization chart. An empty personnel number means the signed-in user.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentOrgRequest
+{
+    str dataAreaId;
+    str personnelNumber;
+    int depth;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmDataAreaId</Name>
+				<Source><![CDATA[
+    [DataMember('dataAreaId')]
+    public str parmDataAreaId(str _dataAreaId = dataAreaId)
+    {
+        dataAreaId = _dataAreaId;
+        return dataAreaId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPersonnelNumber</Name>
+				<Source><![CDATA[
+    [DataMember('personnelNumber')]
+    public str parmPersonnelNumber(str _personnelNumber = personnelNumber)
+    {
+        personnelNumber = _personnelNumber;
+        return personnelNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDepth</Name>
+				<Source><![CDATA[
+    [DataMember('depth')]
+    public int parmDepth(int _depth = depth)
+    {
+        depth = _depth;
+        return depth;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

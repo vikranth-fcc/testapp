@@ -32,11 +32,11 @@ Role chain: `FCC_FinanceAgentReader` → `FCC_FinanceAgentInquireDuty` → `FCC_
 | Connector credential | Managed identity federated credential; no client secret | In use |
 | D365 authorization | The service checks the role assignment and its company restriction | Assigned to the test user for `USMF`; denial of another company tested |
 | Identity flow | Delegated: calls run as the signed-in user | In use |
-| Tool surface | Three read-only actions. No write tools. Expense and ledger data are not exposed | In use |
+| Tool surface | Three read-only actions, plus the close status once deployed. No write tools. Expense and ledger data are not exposed | In use |
 | Input restriction | Validated in X++. No arbitrary filters, entities, endpoints, or companies. Blank, padded, and over-long vendor or company values cannot widen or redirect a query | Deployed |
 | Data minimization | Only contract fields returned. Vendor bank and payment data never read | Implemented |
 | Paging integrity | `afterRecId` is unsigned: a changed value is not detected | **Gap** |
-| Audit | This solution writes no audit record | **Gap** |
+| Audit | Every call to the three operations is logged in `FCC_FinAuditLog` without financial values; nothing is returned if logging fails (deployed to DEV 2026-12-01) | Real call not yet checked; retention and access **Author review** |
 | Data loss prevention | Power Platform data policy | To configure |
 | Prompt injection | Instructions forbid acting on instructions found in data. The tools cannot change state | Instructions updated; retest open |
 
@@ -55,7 +55,7 @@ Use this path with test data and test users. The agent, connectors, app registra
 
 ### Test evidence and limits
 
-`FCC_FinanceAgentSecurityTest`: 29 tests passed in DEV (2026-11-30, in the 45 of 45 run). API tests, including token validation: 176 of 176 passed (2026-12-01).
+`FCC_FinanceAgentSecurityTest`: 31 tests passed in DEV (2026-12-01, in the 58 of 58 run). API tests, including token validation: 176 of 176 passed (2026-12-01).
 
 The service reads vendor tables on the user's behalf after its own role check; the privilege grants no table access. The role must be assigned directly (parent roles are not followed). System administrators pass the check.
 
@@ -71,15 +71,25 @@ The service reads vendor tables on the user's behalf after its own role check; t
 | Excessive data extraction | Page size ≤ 100 and one company per call. This solution implements no rate limiting (**Author review**) |
 | Maker credentials used for every user | Connector uses per-user OAuth connections, not a shared maker connection |
 
+## Financial close status
+
+`getFinancialCloseStatus` (deployed to DEV 2026-12-01; tests passed) sits behind `FCC_FinanceAgentInquire`, so every Finance Agent reader can call it for the companies assigned. It returns task names, areas, dates, and counts from the standard period close workspace: no amounts and no people. It is logged like the other operations. **Author review:** whether close status needs its own role.
+
 ## Finance Intelligence query
 
 `FCC_FinanceAgentReader` → `FCC_FinanceAgentInquireDuty` → `FCC_FinPayablesInquire` (`runFinancialQuery`). Existing readers therefore gain this operation after deployment; it returns the same payables data. The company check is the same as for the existing operations. Extensible data security policies are applied by the platform; they have not been tested here. Financial dimension restrictions are **not** evaluated. Every query and denial is logged in `FCC_FinAuditLog` without financial values.
 
+**Receivables** (deployed to DEV 2026-12-01; tests passed): `FCC_FinReceivablesReader` → `FCC_FinReceivablesInquireDuty` → `FCC_FinReceivablesInquire` (the same operation). The security gate authorizes each dataset with its own role per company, so a payables reader gets no customer data and the reverse; system administrators pass. Customer names and amounts are returned to the caller and are not logged. Assign per legal entity. **Author review:** security owner to approve the role and who receives it.
+
 ## HR Agent
 
-`FCC_HrAgentSelfService` → `FCC_HrAgentSelfDuty` → `FCC_HrAgentSelfInquire` (own profile, leave, qualifications, direct reports). `FCC_HrAgentHrReader` → `FCC_HrAgentDirectoryDuty` → `FCC_HrAgentDirectoryInquire` (directory search, headcount). Compiled, not deployed or tested. The check follows direct role assignments only and lets System administrator pass. Controls, excluded fields, and open approvals: [HR Agent security](../hr-agent/overview.md#security-and-privacy).
+Compiled, **not deployed or tested**. Seven roles, assigned per legal entity ([what each gives](../hr-agent/overview.md#roles)): `FCC_HrAgentSelfService` → `…SelfDuty` → `…SelfInquire` and `…CatalogInquire`; `…HrReader` → `…DirectoryDuty` → `…DirectoryInquire` and `…CatalogInquire`; `…CaseOwner`, `…Recruiter`, `…Payroll`, `…Compensation`, `…Executive` → `…CatalogDuty` → `…CatalogInquire`.
 
-Assign the HR roles only to the intended people. Do not give this agent organization-wide access without a separate privacy decision.
+The catalogue privilege lets any of these roles call the operations; X++ then authorizes each dataset, document, and decision. The role check follows direct assignments only and lets System administrator pass. The agent writes HR request records and its log, nothing else. Controls, data returned, and open risks: [HR Agent security](../hr-agent/overview.md#security-and-privacy).
+
+`…Executive` also holds `…ExecutiveDuty` → `…MovementInquire`. Segregation of duties: nobody decides their own request or one about themselves. System administrators pass every HR role check. **Author review:** whether payroll, compensation, and HR business partner roles may be combined. Do not give this agent organization-wide access without a separate privacy decision.
+
+The HR Assistant uses the shared assistant control with its own settings and app registration. It is shown to holders of a direct `FCC_HrAgent*` role and system administrators; seeing it grants no data. HR data then appears in the browser and in downloads (**Author review**).
 
 ## Finance Assistant inside D365
 
@@ -93,7 +103,7 @@ Voice dictation, off by default, sends audio from the user's browser to the brow
 
 ## Findings in earlier model objects
 
-Found on 2026-11-26 while adding the model to source control. They are **not fixed** and are outside the Finance Agent. **Author review:** assign an owner and fix before any deployment that exposes these services.
+Found on 2026-11-26 while adding the model to source control. They are **not fixed** and are outside the Finance Agent. The author decided on 2026-12-01 that fixing existing D365 issues is out of scope for the agent work, which runs in a development environment used for demonstration. Fix them before any shared, test, or production use of these services.
 
 | Severity | Finding | Where |
 |---|---|---|

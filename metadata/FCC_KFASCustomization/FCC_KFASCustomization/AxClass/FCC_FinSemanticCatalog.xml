@@ -23,6 +23,8 @@ internal final class FCC_FinSemanticCatalog
         {
             case 'AP.OpenVendorInvoices':
                 return 'AP.OpenVendorInvoices';
+            case 'AR.OpenCustomerInvoices':
+                return 'AR.OpenCustomerInvoices';
         }
 
         return '';
@@ -39,6 +41,8 @@ internal final class FCC_FinSemanticCatalog
         {
             case 'AP.OpenVendorInvoices':
                 return 'Open vendor invoice lines as open now, in one transaction currency. The as-of date only decides what is overdue and the days past due. Credit notes and payments are excluded, so this is not net payables. Not a historical balance, not reconciled to the general ledger, and not a financial statement. Draft definitions that no finance owner has approved.';
+            case 'AR.OpenCustomerInvoices':
+                return 'Open customer invoice lines as open now, in one transaction currency. The as-of date only decides what is overdue and the days past due. Credit notes and payments are excluded, so this is not net receivables. Not a historical balance, not a collection risk assessment, not reconciled to the general ledger, and not a financial statement. Draft definitions that no finance owner has approved.';
         }
 
         return '';
@@ -54,6 +58,8 @@ internal final class FCC_FinSemanticCatalog
         switch (_datasetId)
         {
             case 'AP.OpenVendorInvoices':
+                return 'Draft';
+            case 'AR.OpenCustomerInvoices':
                 return 'Draft';
         }
 
@@ -83,6 +89,19 @@ internal final class FCC_FinSemanticCatalog
             }
         }
 
+        if (_datasetId == 'AR.OpenCustomerInvoices')
+        {
+            switch (_groupBy)
+            {
+                case 'AgingBucket':
+                    return 'AgingBucket';
+                case 'Customer':
+                    return 'Customer';
+                case 'InvoiceLine':
+                    return 'InvoiceLine';
+            }
+        }
+
         return '';
     }
 
@@ -107,6 +126,18 @@ internal final class FCC_FinSemanticCatalog
                 return FCC_FinMetric::construct('AP.OpenInvoiceLineCount', 1, 'Draft',
                     'Count',
                     'Number of open vendor invoice lines included in the amount.');
+            case 'AR.OpenInvoiceAmount':
+                return FCC_FinMetric::construct('AR.OpenInvoiceAmount', 1, 'Draft',
+                    'TransactionCurrency',
+                    'Sum of the amount open now on open customer invoice lines in one transaction currency.');
+            case 'AR.OverdueInvoiceAmount':
+                return FCC_FinMetric::construct('AR.OverdueInvoiceAmount', 1, 'Draft',
+                    'TransactionCurrency',
+                    'AR.OpenInvoiceAmount for lines whose due date is earlier than the as-of date. A line without a due date is not overdue.');
+            case 'AR.OpenInvoiceLineCount':
+                return FCC_FinMetric::construct('AR.OpenInvoiceLineCount', 1, 'Draft',
+                    'Count',
+                    'Number of open customer invoice lines included in the amount.');
         }
 
         throw error(strFmt('Metric %1 is not in the catalog.', _metricId));

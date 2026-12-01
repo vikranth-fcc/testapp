@@ -27,8 +27,9 @@ Every interface needs an entry here before it goes to UAT.
 | INT-004 | Finance Agent: open vendor invoice aging (API) | D365 → Agent | Custom connector → Azure Function → custom service | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Built, not deployed |
 | INT-005 | Finance Assistant: chat from D365 | D365 browser ↔ Agent | Microsoft 365 Agents SDK client → published Copilot Studio agent | On demand | Entra ID OAuth 2.0, delegated (`CopilotStudio.Copilots.Invoke`) | **Author review** | Deployed to DEV; live test in progress |
 | INT-006 | Finance Assistant: voice dictation | D365 browser → browser vendor speech service | Browser speech recognition | On demand, when allowed | Managed by the browser | **Author review** | Deployed to DEV; off until allowed |
-| INT-007 | Finance Intelligence: catalogued payables query | D365 → Agent | Custom service (not yet in a connector) | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Deployed to DEV; not yet called over HTTP |
-| INT-008 | HR Agent: six read-only HR inquiries ([contract](../hr-agent/tool-contracts.md)) | D365 → Agent | Custom connector → custom service | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Source built; not deployed |
+| INT-007 | Finance Intelligence: catalogued payables query | D365 → Agent | Custom service (not yet in a connector) | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Payables and receivables deployed to DEV; not yet called over HTTP |
+| INT-008 | HR Agent: data, files, documents, and requests ([contract](../hr-agent/tool-contracts.md)) | D365 ↔ Agent | Custom connector → custom services | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Source built; not deployed. File download in chat needs a flow |
+| INT-009 | HR Assistant: chat from D365 | D365 browser ↔ Agent | Shared assistant control, as INT-005 | On demand | Entra ID OAuth 2.0, delegated (`CopilotStudio.Copilots.Invoke`) | **Author review** | Source built; not deployed |
 
 No other interfaces have been confirmed. The candidate external systems listed in [architecture.md](../architecture.md#external-systems) need discovery.
 

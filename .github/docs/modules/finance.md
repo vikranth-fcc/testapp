@@ -38,4 +38,4 @@ Prefer configuration, workflows, posting profiles, number sequences, financial d
 
 ## In this repository
 
-The [Finance Agent](../finance-agent/overview.md) reads open vendor invoices; the [catalogued query](../finance-intelligence/architecture.md#built-so-far) covers payables. Objects: [data model](../data-model.md#1-custom-objects).
+The [Finance Agent](../finance-agent/overview.md) reads open vendor invoices; the [catalogued query](../finance-intelligence/architecture.md#built-so-far) covers payables and receivables (deployed to DEV; not offered to the agent). Objects: [data model](../data-model.md#1-custom-objects).

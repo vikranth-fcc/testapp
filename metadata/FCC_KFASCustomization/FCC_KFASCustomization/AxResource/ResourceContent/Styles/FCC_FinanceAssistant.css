@@ -1,4 +1,5 @@
-/* Finance Assistant. Every rule is scoped to .fcc-fa so that D365 pages are not affected. */
+/* Agent assistants, in the Finance colors. Every rule is scoped to .fcc-fa so that D365 pages are not
+   affected. Another agent changes only colors, in its own style sheet under its own class. */
 .fcc-fa, .fcc-fa * { box-sizing: border-box; }
 .fcc-fa { font-family: "Segoe UI", system-ui, sans-serif; font-size: 14px; line-height: 1.4; color: #17213a; }
 .fcc-fa [hidden] { display: none !important; }
@@ -18,7 +19,13 @@
 .fcc-fa-animate .fcc-fa-launcher.fcc-fa-dragging { animation: none; }
 
 .fcc-fa-panel { position: fixed; z-index: 100000; display: flex; flex-direction: column; width: min(390px, 100vw); height: min(660px, 100vh); overflow: hidden; border: 1px solid #c9d6ee; border-radius: 16px; background: #fff; box-shadow: 0 18px 50px rgba(10, 30, 80, .35); }
+/* Open windows are above every assistant button, and the window last used is on top. */
+.fcc-fa .fcc-fa-panel { z-index: 100001; }
+.fcc-fa .fcc-fa-panel.fcc-fa-front { z-index: 100002; }
 .fcc-fa header { display: flex; align-items: center; gap: 6px; flex: none; padding: 10px 12px; color: #fff; background: linear-gradient(115deg, #0b3d91, #4b3fd1); cursor: grab; touch-action: none; user-select: none; }
+/* The grip in the top left corner, drawn as two short diagonal lines. */
+.fcc-fa .fcc-fa-resize { position: absolute; top: 0; left: 0; z-index: 1; width: 22px; height: 22px; padding: 0; border: 0; border-radius: 15px 0 0 0; background: linear-gradient(135deg, transparent 0 8px, #fff 8px 10px, transparent 10px 12px, #fff 12px 14px, transparent 14px); cursor: nwse-resize; touch-action: none; }
+.fcc-fa .fcc-fa-resize:focus-visible { outline-offset: -3px; }
 .fcc-fa-names { display: flex; flex-direction: column; flex: 1; min-width: 0; pointer-events: none; }
 .fcc-fa-names strong { font-size: 16px; }
 .fcc-fa-status { font-size: 12px; opacity: .85; }
@@ -58,7 +65,8 @@
 
 .fcc-fa-suggestions, .fcc-fa-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .fcc-fa-suggestions { padding: 0; }
-.fcc-fa-chips { flex: none; padding: 8px 12px 0; }
+/* Many suggestions scroll, so that the conversation keeps its room. */
+.fcc-fa-chips { flex: none; max-height: 92px; overflow-y: auto; padding: 8px 12px 0; }
 .fcc-fa-chips button, .fcc-fa-suggestions button { padding: 4px 11px; border: 1px solid #b7c8ea; border-radius: 999px; color: #0b3d91; background: #fff; font-size: 12.5px; }
 .fcc-fa-voice { display: flex; gap: 8px; align-items: center; flex: none; padding: 8px 12px 0; }
 .fcc-fa .fcc-fa-microphone { flex: none; padding: 4px 16px; border: 1px solid #1d5fd1; border-radius: 999px; color: #1d5fd1; background: #fff; }
@@ -71,6 +79,10 @@
 .fcc-fa textarea { flex: 1; min-width: 0; padding: 7px 9px; border: 1px solid #b7c8ea; border-radius: 10px; font: inherit; color: inherit; background: #fff; resize: none; }
 .fcc-fa form button { align-self: stretch; padding: 0 16px; border: 0; border-radius: 10px; color: #fff; background: #1d5fd1; }
 .fcc-fa footer { flex: none; padding: 0 12px 8px; font-size: 11px; color: #5a6a8c; text-align: center; }
+
+/* A window the user has made short gives the room to the conversation too. */
+.fcc-fa .fcc-fa-short .fcc-fa-stage { height: 110px; }
+.fcc-fa .fcc-fa-short.fcc-fa-talking .fcc-fa-stage { height: 0; padding: 0; overflow: hidden; }
 
 /* On short screens the conversation needs the room more than the picture does. */
 @media (max-height: 600px) {

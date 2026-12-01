@@ -6,7 +6,8 @@
 
 | Path | How to trace a request |
 |---|---|
-| Direct connector (**current**) | Check `errorCode` and `errorMessage` in the reply, then Copilot Studio activity, connector run history, and D365 telemetry. There is no correlation ID or solution audit record |
+| Direct connector (**current**) | Check `errorCode` and `errorMessage` in the reply, then Copilot Studio activity, connector run history, and D365 telemetry. There is no correlation ID. Each call has a record in `FCC_FinAuditLog` |
+| Direct connector, failed inquiry | "The inquiry failed" means the query raised an error: look for `FAILED` in `FCC_FinAuditLog`. If the log itself cannot be written, the call fails and returns no data: check that the table is synchronized |
 | API (not deployed) | Use the `correlationId` across Copilot Studio, the connector, Application Insights, and D365 |
 
 Never ask users for tokens or passwords. For deep investigations, use the [bug investigation prompt](prompts/bug-investigation.md). Direct connector setup symptoms are in [direct setup](finance-agent/direct-setup.md#if-something-fails).
@@ -43,6 +44,10 @@ Never ask users for tokens or passwords. For deep investigations, use the [bug i
 
 | Symptom | Cause | Fix |
 |---|---|---|
+| `SENSITIVE_NUMBER_NOT_ALLOWED` | The request text contains a long number or an identifier | Remove it; HR collects it separately |
+| A report is returned but no file appears in chat | The file is base64 text | Build the download flow |
+| Non-Latin names show as `?` in a PDF | The PDF writer prints Latin characters only | Use the Excel, CSV, or HTML format |
+| `HR_REQUEST_TRENDS` returns `INVALID_PARAMETER` | The range is not whole past months | Use first and last days of completed months |
 | `EMPLOYMENT_NOT_FOUND` | The D365 user is not linked to a worker, or the worker has no current employment in that company | Link the user to the worker (**Users** → **Person**) and check the employment |
 | Empty department, title, or manager | No primary position, or no position above it in the line hierarchy | Maintain the position assignment and reporting relationship |
 

@@ -1,0 +1,154 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentDataResponse</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// One page of a dataset.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentDataResponse extends FCC_HrAgentResponseBase
+{
+    str datasetId;
+    str title;
+    str calculationBasis;
+    str confidence;
+    int totalRows;
+    boolean hasMorePages;
+    List columns;
+    List rows;
+    List insights;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    public void new()
+    {
+        super();
+
+        columns = new List(Types::String);
+        rows = new List(Types::Class);
+        insights = new List(Types::String);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDatasetId</Name>
+				<Source><![CDATA[
+    [DataMember('datasetId')]
+    public str parmDatasetId(str _datasetId = datasetId)
+    {
+        datasetId = _datasetId;
+        return datasetId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmTitle</Name>
+				<Source><![CDATA[
+    [DataMember('title')]
+    public str parmTitle(str _title = title)
+    {
+        title = _title;
+        return title;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCalculationBasis</Name>
+				<Source><![CDATA[
+    [DataMember('calculationBasis')]
+    public str parmCalculationBasis(str _calculationBasis = calculationBasis)
+    {
+        calculationBasis = _calculationBasis;
+        return calculationBasis;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmConfidence</Name>
+				<Source><![CDATA[
+    [DataMember('confidence')]
+    public str parmConfidence(str _confidence = confidence)
+    {
+        confidence = _confidence;
+        return confidence;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmTotalRows</Name>
+				<Source><![CDATA[
+    [DataMember('totalRows')]
+    public int parmTotalRows(int _totalRows = totalRows)
+    {
+        totalRows = _totalRows;
+        return totalRows;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmHasMorePages</Name>
+				<Source><![CDATA[
+    [DataMember('hasMorePages')]
+    public boolean parmHasMorePages(boolean _hasMorePages = hasMorePages)
+    {
+        hasMorePages = _hasMorePages;
+        return hasMorePages;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmColumns</Name>
+				<Source><![CDATA[
+    [DataMember('columns'),
+        AifCollectionType('_columns', Types::String),
+        AifCollectionType('return', Types::String)]
+    public List parmColumns(List _columns = columns)
+    {
+        columns = _columns;
+        return columns;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRows</Name>
+				<Source><![CDATA[
+    [DataMember('rows'),
+        AifCollectionType('_rows', Types::Class, classStr(FCC_HrAgentDataRow)),
+        AifCollectionType('return', Types::Class, classStr(FCC_HrAgentDataRow))]
+    public List parmRows(List _rows = rows)
+    {
+        rows = _rows;
+        return rows;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmInsights</Name>
+				<Source><![CDATA[
+    [DataMember('insights'),
+        AifCollectionType('_insights', Types::String),
+        AifCollectionType('return', Types::String)]
+    public List parmInsights(List _insights = insights)
+    {
+        insights = _insights;
+        return insights;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

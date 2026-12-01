@@ -1,0 +1,607 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentCatalogServiceTest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// HR Agent catalogue: dataset authorization, request rules, report files, and logging.
+/// </summary>
+/// <remarks>
+/// Each test runs in a transaction that is always rolled back. Run as a system administrator in a
+/// development company, after the security roles are synchronized. Test records are inserted directly,
+/// without HR business logic.
+/// </remarks>
+internal final class FCC_HrAgentCatalogServiceTest extends SysTestCase
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>setUp</Name>
+				<Source><![CDATA[
+    public void setUp()
+    {
+        super();
+        ttsbegin;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tearDown</Name>
+				<Source><![CDATA[
+    public void tearDown()
+    {
+        ttsabort;
+        super();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>employee</Name>
+				<Source><![CDATA[
+    // Creates a person and a worker with a current employment in the current company.
+    private HcmWorkerRecId employee(str _personnelNumber, str _name)
+    {
+        DirPerson       person;
+        HcmWorker       worker;
+        HcmEmployment   employment;
+
+        person.Name = _name;
+        person.doInsert();
+
+        worker.Person = person.RecId;
+        worker.PersonnelNumber = _personnelNumber;
+        worker.doInsert();
+
+        employment.Worker = worker.RecId;
+        employment.LegalEntity = CompanyInfo::findDataArea(curext()).RecId;
+        employment.EmploymentType = HcmEmploymentType::Employee;
+        employment.ValidFrom = DateTimeUtil::newDateTime(mkDate(1, 1, 2024), 0);
+        employment.ValidTo = DateTimeUtil::maxValue();
+        employment.doInsert();
+
+        return worker.RecId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>linkCurrentUser</Name>
+				<Source><![CDATA[
+    private void linkCurrentUser(HcmWorkerRecId _worker)
+    {
+        DirPersonUser personUser;
+
+        delete_from personUser
+            where personUser.User == curUserId();
+
+        personUser.clear();
+        personUser.User = curUserId();
+        personUser.PersonParty = HcmWorker::find(_worker).Person;
+        personUser.ValidFrom = DateTimeUtil::newDateTime(mkDate(1, 1, 2024), 0);
+        personUser.ValidTo = DateTimeUtil::maxValue();
+        personUser.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>manages</Name>
+				<Source><![CDATA[
+    // Places both workers in new positions so that the first manages the second.
+    private void manages(HcmWorkerRecId _manager, HcmWorkerRecId _report)
+    {
+        HcmPositionHierarchy    hierarchy;
+        HcmPositionRecId        managerPosition = this.place(_manager, 'FCCHC-P1');
+        HcmPositionRecId        reportPosition = this.place(_report, 'FCCHC-P2');
+
+        hierarchy.Position = reportPosition;
+        hierarchy.ParentPosition = managerPosition;
+        hierarchy.PositionHierarchyType = HcmPositionHierarchyType::lineHierarchyType();
+        hierarchy.ValidFrom = DateTimeUtil::newDateTime(mkDate(1, 1, 2024), 0);
+        hierarchy.ValidTo = DateTimeUtil::maxValue();
+        hierarchy.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>place</Name>
+				<Source><![CDATA[
+    private HcmPositionRecId place(HcmWorkerRecId _worker, str _positionId)
+    {
+        HcmPosition                 position;
+        HcmPositionWorkerAssignment assignment;
+
+        position.PositionId = _positionId;
+        position.doInsert();
+
+        assignment.Position = position.RecId;
+        assignment.Worker = _worker;
+        assignment.ValidFrom = DateTimeUtil::newDateTime(mkDate(1, 1, 2024), 0);
+        assignment.ValidTo = DateTimeUtil::maxValue();
+        assignment.doInsert();
+
+        return position.RecId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>removeRoles</Name>
+				<Source><![CDATA[
+    private void removeRoles()
+    {
+        SecurityUserRole securityUserRole;
+
+        while select forupdate securityUserRole
+            where securityUserRole.User == curUserId()
+        {
+            securityUserRole.doDelete();
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>onlyRole</Name>
+				<Source><![CDATA[
+    // Leaves the current user with one role for all companies. The role must be deployed.
+    private void onlyRole(str _roleAotName)
+    {
+        this.removeRoles();
+        this.addRole(_roleAotName);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addRole</Name>
+				<Source><![CDATA[
+    private void addRole(str _roleAotName)
+    {
+        SecurityRole        securityRole;
+        SecurityUserRole    securityUserRole;
+
+        select firstonly RecId from securityRole
+            where securityRole.AotName == _roleAotName;
+
+        this.assertTrue(securityRole.RecId != 0, 'The security role must be synchronized: ' + _roleAotName);
+
+        securityUserRole.User = curUserId();
+        securityUserRole.SecurityRole = securityRole.RecId;
+        securityUserRole.AssignmentStatus = RoleAssignmentStatus::Enabled;
+        securityUserRole.AssignmentMode = RoleAssignmentMode::Manual;
+        securityUserRole.ValidFrom = DateTimeUtil::addDays(DateTimeUtil::utcNow(), -1);
+        securityUserRole.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>data</Name>
+				<Source><![CDATA[
+    private FCC_HrAgentDataRequest data(str _datasetId, str _format = '', str _filter = '')
+    {
+        FCC_HrAgentDataRequest request = new FCC_HrAgentDataRequest();
+
+        request.parmDataAreaId(curext());
+        request.parmDatasetId(_datasetId);
+        request.parmFormat(_format);
+        request.parmFilter(_filter);
+
+        return request;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>read</Name>
+				<Source><![CDATA[
+    private str read(str _datasetId, str _filter = '')
+    {
+        return new FCC_HrAgentCatalogService().getHrData(this.data(_datasetId, '', _filter)).parmErrorCode();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>submit</Name>
+				<Source><![CDATA[
+    private FCC_HrAgentCaseResponse submit(str _category, str _details)
+    {
+        FCC_HrAgentCaseRequest request = new FCC_HrAgentCaseRequest();
+
+        request.parmDataAreaId(curext());
+        request.parmCategory(_category);
+        request.parmSubject('Fcchc subject');
+        request.parmDetails(_details);
+
+        return new FCC_HrAgentCatalogService().submitHrRequest(request);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>decide</Name>
+				<Source><![CDATA[
+    private str decide(str _requestId, str _decision)
+    {
+        FCC_HrAgentDecisionRequest request = new FCC_HrAgentDecisionRequest();
+
+        request.parmDataAreaId(curext());
+        request.parmRequestId(_requestId);
+        request.parmDecision(_decision);
+
+        return new FCC_HrAgentCatalogService().decideHrRequest(request).parmErrorCode();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>otherUsersRequest</Name>
+				<Source><![CDATA[
+    // A pending request made by another user.
+    private str otherUsersRequest(HcmWorkerRecId _worker, str _category)
+    {
+        FCC_HrAgentCase hrCase;
+
+        hrCase.CaseId = guid2Str(newGuid());
+        hrCase.Company = curext();
+        hrCase.Category = _category;
+        hrCase.Subject = 'Fcchc subject';
+        hrCase.Details = 'Fcchc details';
+        hrCase.Worker = _worker;
+        hrCase.RequestedBy = 'fcchcother';
+        hrCase.Status = 'Pending';
+        hrCase.doInsert();
+
+        return hrCase.CaseId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>listed</Name>
+				<Source><![CDATA[
+    private boolean listed(str _scope, str _requestId)
+    {
+        FCC_HrAgentCaseQuery request = new FCC_HrAgentCaseQuery();
+
+        request.parmDataAreaId(curext());
+        request.parmScope(_scope);
+
+        ListEnumerator items = new FCC_HrAgentCatalogService().getHrRequests(request).parmItems().getEnumerator();
+
+        while (items.moveNext())
+        {
+            FCC_HrAgentCaseRow row = items.current();
+
+            if (row.parmRequestId() == _requestId)
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>logged</Name>
+				<Source><![CDATA[
+    private FCC_AgentAuditLog logged(str _correlationId)
+    {
+        FCC_AgentAuditLog log;
+
+        select firstonly log
+            where log.CorrelationId == _correlationId;
+
+        return log;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>userWithoutARoleIsDeniedEveryAudience</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void userWithoutARoleIsDeniedEveryAudience()
+    {
+        this.linkCurrentUser(this.employee('FCCHC-1', 'Fcchc Alpha'));
+        this.removeRoles();
+
+        // One dataset of each audience.
+        container datasets = ['MY_EMERGENCY_CONTACTS', 'TEAM_GOALS', 'EMPLOYEE_MASTER', 'AGE_DISTRIBUTION',
+            'PAYROLL_SUMMARY', 'COMPENSATION_SUMMARY', 'OPEN_REQUISITIONS'];
+        FCC_HrAgentCatalogService service = new FCC_HrAgentCatalogService();
+
+        for (int i = 1; i <= conLen(datasets); i++)
+        {
+            str                     datasetId = conPeek(datasets, i);
+            FCC_HrAgentDataResponse response = service.getHrData(this.data(datasetId));
+            FCC_HrAgentFileResponse file = service.generateHrReport(this.data(datasetId, 'CSV'));
+
+            this.assertEquals('AUTHORIZATION_DENIED', response.parmErrorCode(), datasetId);
+            this.assertEquals(0, response.parmRows().elements(), datasetId);
+            this.assertEquals('AUTHORIZATION_DENIED', file.parmErrorCode(), datasetId);
+            this.assertEquals('', file.parmContentBase64(), datasetId);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>aRoleOpensOnlyItsOwnAudiences</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void aRoleOpensOnlyItsOwnAudiences()
+    {
+        this.linkCurrentUser(this.employee('FCCHC-1', 'Fcchc Alpha'));
+
+        this.onlyRole(roleStr(FCC_HrAgentSelfService));
+        this.assertEquals('', this.read('MY_EMERGENCY_CONTACTS'));
+        this.assertEquals('AUTHORIZATION_DENIED', this.read('EMPLOYEE_PROFILE', 'FCCHC-1'));
+        this.assertEquals('AUTHORIZATION_DENIED', this.read('HEADCOUNT_BY_DEPARTMENT'));
+
+        this.onlyRole(roleStr(FCC_HrAgentHrReader));
+        this.assertEquals('', this.read('EMPLOYEE_PROFILE', 'FCCHC-1'));
+        this.assertEquals('', this.read('HEADCOUNT_BY_DEPARTMENT'));
+        this.assertEquals('AUTHORIZATION_DENIED', this.read('MY_EMERGENCY_CONTACTS'));
+        this.assertEquals('AUTHORIZATION_DENIED', this.read('PAYROLL_SUMMARY'));
+        this.assertEquals('AUTHORIZATION_DENIED', this.read('COMPENSATION_SUMMARY'));
+        this.assertEquals('AUTHORIZATION_DENIED', this.read('OPEN_REQUISITIONS'));
+
+        this.onlyRole(roleStr(FCC_HrAgentExecutive));
+        this.assertEquals('', this.read('HEADCOUNT_BY_DEPARTMENT'));
+        this.assertEquals('AUTHORIZATION_DENIED', this.read('ORGANIZATION_TREE'));
+        this.assertEquals('AUTHORIZATION_DENIED', this.read('EMPLOYEE_PROFILE', 'FCCHC-1'));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>employeeProfileNeedsAKnownNumberAndHasOnlyJobSections</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void employeeProfileNeedsAKnownNumberAndHasOnlyJobSections()
+    {
+        this.employee('FCCHC-1', 'Fcchc Alpha');
+
+        this.assertEquals('INVALID_PARAMETER', this.read('EMPLOYEE_PROFILE'));
+        this.assertEquals('EMPLOYEE_NOT_FOUND', this.read('EMPLOYEE_PROFILE', 'FCCHC-NONE'));
+
+        FCC_HrAgentDataResponse response = new FCC_HrAgentCatalogService().getHrData(this.data('EMPLOYEE_PROFILE', '', 'FCCHC-1'));
+        ListEnumerator          rows = response.parmRows().getEnumerator();
+        str                     allowed = '|Directory|Position|Location|Manager|Status|Service|Skill|Certificate|Career history|Training|';
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertTrue(response.parmRows().elements() > 0);
+
+        while (rows.moveNext())
+        {
+            FCC_HrAgentDataRow  row = rows.current();
+            ListEnumerator      values = row.parmValues().getEnumerator();
+
+            values.moveNext();
+            str section = values.current();
+
+            this.assertTrue(strScan(allowed, '|' + section + '|', 1, strLen(allowed)) > 0, section);
+        }
+
+        this.removeRoles();
+        this.assertEquals('AUTHORIZATION_DENIED', this.read('EMPLOYEE_PROFILE', 'FCCHC-NONE'));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addedDatasetsCanBeRead</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void addedDatasetsCanBeRead()
+    {
+        HcmWorkerRecId worker = this.employee('FCCHC-1', 'Fcchc Alpha');
+
+        this.place(worker, 'FCCHC-P1');
+        this.linkCurrentUser(worker);
+
+        container datasets = ['MY_EMERGENCY_CONTACTS', 'MY_TAX_INFORMATION', 'MY_JOB_REQUIREMENTS', 'COURSE_CATALOGUE',
+            'ORGANIZATION_TREE', 'AGE_DISTRIBUTION'];
+
+        for (int i = 1; i <= conLen(datasets); i++)
+        {
+            str datasetId = conPeek(datasets, i);
+
+            this.assertEquals('', this.read(datasetId), datasetId);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>nobodyDecidesTheirOwnRequest</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void nobodyDecidesTheirOwnRequest()
+    {
+        this.linkCurrentUser(this.employee('FCCHC-1', 'Fcchc Alpha'));
+
+        FCC_HrAgentCaseResponse response = this.submit('LeaveRequest', 'Two days next month.');
+        ListEnumerator          items = response.parmItems().getEnumerator();
+
+        this.assertEquals('', response.parmErrorCode());
+        items.moveNext();
+        FCC_HrAgentCaseRow row = items.current();
+        str requestId = row.parmRequestId();
+
+        // The test user is a system administrator, who still may not decide an own request.
+        this.assertEquals('AUTHORIZATION_DENIED', this.decide(requestId, 'Approved'));
+        this.assertEquals('AUTHORIZATION_DENIED', this.decide(requestId, 'Rejected'));
+        this.assertFalse(this.listed('Queue', requestId));
+        this.assertTrue(this.listed('Mine', requestId));
+        this.assertEquals('', this.decide(requestId, 'Cancelled'));
+        this.assertEquals('REQUEST_NOT_PENDING', this.decide(requestId, 'Cancelled'));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sensitiveRequestsAreOnlyForTheBusinessPartner</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void sensitiveRequestsAreOnlyForTheBusinessPartner()
+    {
+        HcmWorkerRecId manager = this.employee('FCCHC-M', 'Fcchc Manager');
+        HcmWorkerRecId report = this.employee('FCCHC-R', 'Fcchc Report');
+
+        this.manages(manager, report);
+        this.linkCurrentUser(manager);
+
+        str leave = this.otherUsersRequest(report, 'LeaveRequest');
+        str relations = this.otherUsersRequest(report, 'EmployeeRelations');
+
+        this.onlyRole(roleStr(FCC_HrAgentSelfService));
+        this.assertTrue(this.listed('Queue', leave));
+        this.assertFalse(this.listed('Queue', relations));
+        this.assertFalse(this.listed('Mine', relations));
+        this.assertEquals('AUTHORIZATION_DENIED', this.decide(relations, 'Approved'));
+        this.assertEquals('AUTHORIZATION_DENIED', this.decide(relations, 'Cancelled'));
+        this.assertEquals('', this.decide(leave, 'Approved'));
+
+        this.addRole(roleStr(FCC_HrAgentCaseOwner));
+        this.assertTrue(this.listed('Queue', relations));
+        this.assertEquals('', this.decide(relations, 'Rejected'));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>identifiersAreRejectedAndNothingIsStored</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void identifiersAreRejectedAndNothingIsStored()
+    {
+        this.linkCurrentUser(this.employee('FCCHC-1', 'Fcchc Alpha'));
+
+        container   values = ['Account 1234 5678 9012', 'IBAN GB82WEST12345698765432', 'PAN ABCDE1234F'];
+        FCC_HrAgentCase hrCase;
+
+        select count(RecId) from hrCase;
+        int64 before = hrCase.RecId;
+
+        for (int i = 1; i <= conLen(values); i++)
+        {
+            str value = conPeek(values, i);
+
+            this.assertEquals('SENSITIVE_NUMBER_NOT_ALLOWED', this.submit('BankUpdate', value).parmErrorCode(), value);
+        }
+
+        select count(RecId) from hrCase;
+        this.assertTrue(hrCase.RecId == before);
+        this.assertEquals('INVALID_PARAMETER', this.submit('LeaveRequest|LeaveCancellation', 'Text').parmErrorCode());
+        this.assertEquals('', this.submit('LeaveRequest', 'From 2026-01-05 2026-01-09').parmErrorCode());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sensitiveRequestIsLoggedAsHighRisk</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void sensitiveRequestIsLoggedAsHighRisk()
+    {
+        this.linkCurrentUser(this.employee('FCCHC-1', 'Fcchc Alpha'));
+
+        FCC_HrAgentCaseResponse response = this.submit('Investigation', 'Please contact me.');
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals('High', this.logged(response.parmCorrelationId()).RiskLevel);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>fixedOperationsLogRolesAndRisk</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void fixedOperationsLogRolesAndRisk()
+    {
+        this.linkCurrentUser(this.employee('FCCHC-1', 'Fcchc Alpha'));
+
+        FCC_HrAgentCompanyRequest request = new FCC_HrAgentCompanyRequest();
+        request.parmDataAreaId(curext());
+
+        FCC_HrAgentProfileResponse profile = new FCC_HrAgentService().getMyProfile(request);
+        FCC_HrAgentSpanResponse span = new FCC_HrAgentService().getSpanOfControl(request);
+
+        this.assertTrue(strScan(this.logged(profile.parmCorrelationId()).Roles, 'Employee', 1, 120) > 0);
+        this.assertEquals('Low', this.logged(profile.parmCorrelationId()).RiskLevel);
+        this.assertEquals('Medium', this.logged(span.parmCorrelationId()).RiskLevel);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>everyFileFormatReturnsContent</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void everyFileFormatReturnsContent()
+    {
+        this.employee('FCCHC-1', 'Fcchc Alpha');
+
+        // The expected start of the Base64 text: byte order mark, HTML document type, ZIP, and PDF headers.
+        container formats = ['CSV', '77u/', 'HTML', 'PCFET0NUWVBF', 'XLSX', 'UEsD', 'PDF', 'JVBER'];
+
+        for (int i = 1; i <= conLen(formats); i += 2)
+        {
+            str                     format = conPeek(formats, i);
+            str                     start = conPeek(formats, i + 1);
+            FCC_HrAgentFileResponse file = new FCC_HrAgentCatalogService().generateHrReport(this.data('TENURE', format));
+
+            this.assertEquals('', file.parmErrorCode(), format);
+            this.assertEquals(5, file.parmRecordCount(), format);
+            this.assertEquals(start, subStr(file.parmContentBase64(), 1, strLen(start)), format);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>reportRowsAreSortedAndStatementsAreRuleBased</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void reportRowsAreSortedAndStatementsAreRuleBased()
+    {
+        FCC_HrAgentTable table = new FCC_HrAgentTable('Fcchc', '', ['Group', 'Headcount', 'Overdue']);
+
+        table.addRow(['A', 2, 'No']);
+        table.addRow(['B', 10, 'Yes']);
+        table.addRow(['C', 9, 'No']);
+        table.sortBy(2, true);
+
+        ListEnumerator  rows = table.sortedRows().getEnumerator();
+        str             sequence;
+
+        while (rows.moveNext())
+        {
+            container row = rows.current();
+            sequence += conPeek(row, 1);
+        }
+
+        ListEnumerator risks = table.risks().getEnumerator();
+        risks.moveNext();
+
+        this.assertEquals('BCA', sequence);
+        this.assertEquals('1 of 3 row(s) are overdue.', risks.current());
+        this.assertEquals(1, table.trends().elements());
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

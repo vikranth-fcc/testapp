@@ -1,4 +1,5 @@
-"""Browser tests of the Finance Assistant widget and its use of the Microsoft chat library.
+"""Browser tests of the shared assistant widget, with the Finance and HR profiles, and of its use
+of the Microsoft chat library.
 
 The resource files are served from the repository copy of the model. Sign-in is replaced by a
 fake, and the agent endpoint is simulated, so no tenant, account, or D365 is needed.
@@ -77,11 +78,16 @@ def check(name, condition, detail=""):
         print("FAIL ", name, detail)
 
 
+SHARED = "FCC_FinanceAssistantControl.js"
+HR_PROFILE = "FCC_HrAssistantProfile.js"
+STYLES = ["FCC_FinanceAssistant.css", "FCC_HrAssistant.css"]
+
+
 def serve(route):
     path = route.request.url.split("?")[0][len(SITE):]
     if path == "/":
-        return route.fulfill(content_type="text/html", body="<!DOCTYPE html><html><head>"
-                             "<link rel='stylesheet' href='/resources/styles/FCC_FinanceAssistant.css'></head>"
+        links = "".join("<link rel='stylesheet' href='/resources/styles/%s'>" % name for name in STYLES)
+        return route.fulfill(content_type="text/html", body="<!DOCTYPE html><html><head>" + links + "</head>"
                              "<body style='background:#eef1f6;font-family:Segoe UI'><h2>D365 page</h2></body></html>")
     parts = path.strip("/").split("/")
     if len(parts) == 3 and parts[0] == "resources" and parts[1] in FOLDERS:
@@ -91,7 +97,7 @@ def serve(route):
     route.fulfill(status=404, body="")
 
 
-def open_page(browser, width=1280, height=800, init="", reduced=False):
+def open_page(browser, width=1280, height=800, init="", reduced=False, scripts=(SHARED,)):
     context = browser.new_context(viewport={"width": width, "height": height},
                                   reduced_motion="reduce" if reduced else "no-preference")
     page = context.new_page()
@@ -101,8 +107,13 @@ def open_page(browser, width=1280, height=800, init="", reduced=False):
     page.goto(SITE + "/")
     if init:
         page.add_script_tag(content=init)
-    page.add_script_tag(url=SITE + "/resources/scripts/FCC_FinanceAssistantControl.js")
+    load(page, scripts)
     return page
+
+
+def load(page, scripts):
+    for name in scripts:
+        page.add_script_tag(url=SITE + "/resources/scripts/" + name)
 
 
 def box(page, selector):
@@ -545,6 +556,419 @@ def file_tests(browser, shots):
     page.context.close()
 
 
+HR_CONFIG = dict(CONFIG, profile="hr", clientId="33333333-3333-3333-3333-333333333333",
+                 agentUrl=AGENT_URL.replace("test_agent", "hr_agent"), roles="Employee")
+FINANCE = "#fcc-finance-assistant"
+HR = "#fcc-hr-assistant"
+EMPLOYEE_ACTIONS = ["Check my leave balance", "Apply for leave", "Show my payslips", "My benefits",
+                    "My reimbursement status"]
+MANAGER_ACTIONS = ["Team leave calendar", "Team skills", "Team performance summary", "My approval queue",
+                   "Team skill assessment"]
+REPORT_ACTIONS = ["Generate Excel report", "Generate PDF report", "Export CSV"]
+# One fake transport per assistant, so that the sessions can be told apart.
+TWO_TRANSPORTS = """
+window.makeFake = () => {
+    const fake = { sent: [], resets: 0 };
+    fake.transport = {
+        connect: async () => true,
+        signIn: async () => {},
+        send: (text, onActivity) => new Promise(resolve => { fake.sent.push(text); fake.reply = onActivity; fake.done = resolve; }),
+        reset: () => { fake.resets++; }
+    };
+    return fake;
+};
+window.finance = makeFake();
+window.hr = makeFake();
+"""
+MOUNT_BOTH = ("([f, h]) => { FCC_FinanceAssistant.mount(Object.assign({}, f), finance.transport);"
+              " FCC_FinanceAssistant.mount(Object.assign({}, h), hr.transport); }")
+
+
+def place(page, host):
+    """The launcher's position, without the floating animation."""
+    return page.eval_on_selector(host + " .fcc-fa-launcher",
+                                 "b => ({ x: b.offsetLeft, y: b.offsetTop, width: b.offsetWidth, height: b.offsetHeight })")
+
+
+def apart(page):
+    a, b = place(page, FINANCE), place(page, HR)
+    return (a["x"] + a["width"] <= b["x"] or b["x"] + b["width"] <= a["x"] or
+            a["y"] + a["height"] <= b["y"] or b["y"] + b["height"] <= a["y"])
+
+
+def move_onto(page, mover, other):
+    a, b = place(page, mover), place(page, other)
+    drag(page, mover + " .fcc-fa-launcher", b["x"] - a["x"] + 3, b["y"] - a["y"] + 3)
+
+
+def chips(page):
+    return page.locator(HR + " .fcc-fa-chips button").all_inner_texts()
+
+
+def resource_tests():
+    check("HR profile script is plain ASCII", (RESOURCES / "Scripts" / HR_PROFILE).read_bytes().isascii())
+    markup = (RESOURCES / "Html/FCC_FinanceAssistantControl.htm").read_text()
+    check("the shared control loads every profile's files",
+          all("/resources/styles/" + name in markup for name in STYLES) and
+          markup.index("/resources/scripts/" + SHARED) < markup.index("/resources/scripts/" + HR_PROFILE), markup)
+    missing = []
+    for item in RESOURCES.parent.glob("FCC_*Assistant*.xml"):
+        text = item.read_text(encoding="utf-8-sig")
+        uri = text.split("<RelativeUriInModelStore>")[1].split("<")[0]
+        if not (RESOURCES / uri.split("ResourceContent/")[1]).is_file():
+            missing.append(item.name)
+    check("every assistant resource has its file", not missing, missing)
+    poses = ["Launcher", "Neutral", "EyesOpen", "HalfBlink", "FullBlink", "HeadLeft", "HeadRight", "Thinking", "Laugh"]
+    same = [p for p in poses if (RESOURCES / ("Images/FCC_HrAssistant%s.png" % p)).read_bytes() ==
+            (RESOURCES / ("Images/FCC_FinanceAssistant%s.png" % p)).read_bytes()]
+    check("HR has its own nine pictures", not same, same)
+
+
+def profile_tests(browser, shots):
+    both = (SHARED, HR_PROFILE)
+    mount = "c => !!FCC_FinanceAssistant.mount(c, hr.transport)"
+
+    page = open_page(browser, init=TWO_TRANSPORTS)
+    check("HR is not shown without its profile", not page.evaluate(mount, HR_CONFIG) and page.locator(".fcc-fa").count() == 0)
+    page.context.close()
+
+    page = open_page(browser, init=TWO_TRANSPORTS, scripts=both)
+    for name, change in [("unknown profile", {"profile": "payroll"}), ("inherited name as profile", {"profile": "toString"}),
+                         ("foreign agent host", {"agentUrl": "https://example.com/copilotstudio/x"}),
+                         ("missing sign-in name", {"signInName": ""})]:
+        check("HR is not shown with " + name,
+              not page.evaluate(mount, dict(HR_CONFIG, **change)) and page.locator(".fcc-fa").count() == 0)
+    page.evaluate(mount, HR_CONFIG)
+    check("HR has its own element", page.locator(HR + ".fcc-hra").count() == 1 and page.locator(FINANCE).count() == 0)
+    page.wait_for_function("() => [...document.images].every(i => i.complete && i.naturalWidth > 0)")
+    sources = page.eval_on_selector_all(HR + " img", "i => i.map(x => x.src.split('/').pop())")
+    check("HR uses its own pictures", len(sources) == 9 and all(x.startswith("FCC_HrAssistant") for x in sources), sources)
+    page.click(HR + " .fcc-fa-launcher", force=True)
+    expect(page.locator(HR + " .fcc-fa-status")).to_have_text("Ready")
+    texts = page.evaluate("""h => { const w = document.querySelector(h); return [
+        w.querySelector('header strong').textContent, w.querySelector('.fcc-fa-log').textContent,
+        w.querySelector('textarea').placeholder, w.querySelector('footer').textContent,
+        w.querySelector('.fcc-fa-panel').getAttribute('aria-label'),
+        w.querySelector('.fcc-fa-launcher').getAttribute('aria-label')]; }""", HR)
+    check("HR has its own title, greeting, and wording",
+          texts[0] == texts[4] == "HR Assistant" and "I am the HR Assistant" in texts[1] and "HR question" in texts[2]
+          and "Confidential" in texts[3] and "Open HR Assistant" in texts[5] and "invoice" not in " ".join(texts), texts)
+
+    check("an employee sees the employee suggestions only", chips(page) == EMPLOYEE_ACTIONS, chips(page))
+    page.click(HR + " .fcc-fa-chips button:has-text('Check my leave balance')")
+    value = page.input_value(HR + " textarea")
+    check("a suggestion writes the question without sending it",
+          value.startswith("Check my leave balance in company usmf as of 20") and page.evaluate("hr.sent.length") == 0, value)
+    page.click(HR + " .fcc-fa-chips button:has-text('Apply for leave')")
+    value = page.input_value(HR + " textarea")
+    check("leave dates are left to the user", value.endswith("in company usmf from "), value)
+
+    for roles, expected in [
+            ("Employee,Manager", EMPLOYEE_ACTIONS + MANAGER_ACTIONS),
+            ("HRBusinessPartner", ["Open employee relations requests"]),
+            ("HRReader", ["Attrition analysis", "Workforce planning", "Talent and succession risk"] + REPORT_ACTIONS +
+             ["Download workforce summary"]),
+            ("Recruiter", ["Open requisitions", "Hiring pipeline", "Candidate qualifications",
+                           "Request an interview slot"] + REPORT_ACTIONS),
+            ("Executive", ["Headcount dashboard", "Workforce health", "Executive briefing", "Diversity metrics"] +
+             REPORT_ACTIONS + ["Download workforce summary"]),
+            ("Payroll", REPORT_ACTIONS), ("Compensation", REPORT_ACTIONS), ("", [])]:
+        page.evaluate(mount, dict(HR_CONFIG, roles=roles, companyId="frrt"))
+        check("suggestions for " + (roles or "no role"), chips(page) == expected, chips(page))
+    check("no empty suggestion row", page.locator(HR + " .fcc-fa-chips").is_hidden())
+
+    every = "Employee,Manager,HRReader,HRBusinessPartner,Recruiter,Payroll,Compensation,Executive"
+    page.evaluate(mount, dict(HR_CONFIG, roles=every, companyId="frrt"))
+    check("every role gets all 26 suggestions", len(chips(page)) == 26, len(chips(page)))
+    row, log = box(page, HR + " .fcc-fa-chips"), box(page, HR + " .fcc-fa-log")
+    check("many suggestions leave room for the conversation", row["height"] <= 93 and log["height"] > 150, (row, log))
+    page.click(HR + " .fcc-fa-chips button:has-text('Download workforce summary')")
+    check("suggestions follow the current company", "company frrt" in page.input_value(HR + " textarea"))
+    if shots:
+        page.screenshot(path=str(shots / "9-hr.png"))
+
+    page.fill(HR + " textarea", "report")
+    page.press(HR + " textarea", "Enter")
+    reply = "<img src=x onerror=\"window.hacked=1\"> [bad](javascript:window.hacked=2)"
+    page.evaluate("""text => { hr.reply({ type: 'message', text, attachments: [
+        { contentType: 'text/html', name: 'report.html', contentUrl: 'data:text/html;base64,PGI+' },
+        { contentType: 'text/csv', name: 'team.csv', contentUrl: 'data:text/csv;base64,YQ==' },
+        { contentType: 'application/vnd.microsoft.card.oauth', content: {} }] }); hr.done(); }""", reply)
+    answer = page.inner_text(HR + " .fcc-fa-log")
+    check("HR reply HTML stays text", page.locator(HR + " .fcc-fa-log img, " + HR + " .fcc-fa-log a").count() == 0
+          and "<img src=x" in answer and page.evaluate("window.hacked") is None)
+    check("HR offers the same file types only",
+          page.locator(HR + " .fcc-fa-download").all_inner_texts() == ["Download team.csv"])
+    check("HR names the HR Agent", "Open the HR Agent in Teams" in answer and "HR Agent in Copilot Studio" in answer
+          and "Finance" not in answer, answer)
+    check("no script errors with the HR profile", not page.errors, page.errors)
+    page.context.close()
+
+    # The profile script may run first, and the one control chooses the profile.
+    fake_dyn = """
+    window.$dyn = { controls: {}, ui: { Control: function () {} }, value: v => v,
+                    extendPrototype: (base, more) => Object.assign(Object.create(base), more) };
+    """
+    page = open_page(browser, init=fake_dyn, scripts=(HR_PROFILE, SHARED, HR_PROFILE, SHARED))
+
+    def data(config, **extra):
+        values = {key[0].upper() + key[1:]: value for key, value in config.items() if key not in ("profile", "roles")}
+        return dict(values, **extra)
+
+    page.evaluate("d => new $dyn.controls.FCC_FinanceAssistantControl(d)", data(CONFIG))
+    check("the control without a profile is the Finance Assistant",
+          page.locator(FINANCE).count() == 1 and page.locator(HR).count() == 0)
+    page.evaluate("d => new $dyn.controls.FCC_FinanceAssistantControl(d)", data(HR_CONFIG, Profile="hr", Roles="Manager"))
+    check("the control with the HR profile adds the HR Assistant",
+          page.locator(FINANCE).count() == 1 and chips(page) == MANAGER_ACTIONS and apart(page))
+    page.evaluate("d => new $dyn.controls.FCC_FinanceAssistantControl(d)", data(CONFIG, Profile="", Roles=""))
+    check("opening the home page again adds nothing", page.locator(".fcc-fa").count() == 2)
+    check("no script errors with the shared control", not page.errors, page.errors)
+    page.context.close()
+
+
+def coexistence_tests(browser, shots):
+    both = (SHARED, HR_PROFILE)
+    pair = [CONFIG, HR_CONFIG]
+    finance_button, hr_button = FINANCE + " .fcc-fa-launcher", HR + " .fcc-fa-launcher"
+
+    page = open_page(browser, init=TWO_TRANSPORTS, scripts=both)
+    page.evaluate(MOUNT_BOTH, pair)
+    finance, hr = place(page, FINANCE), place(page, HR)
+    check("Finance keeps the corner and HR sits above it",
+          (finance["x"], finance["y"]) == (1280 - 76 - 24, 800 - 76 - 80) and hr["x"] == finance["x"] and apart(page)
+          and hr["y"] < finance["y"], (finance, hr))
+    colors = page.eval_on_selector_all(".fcc-fa header", "h => h.map(x => getComputedStyle(x).backgroundImage)")
+    check("each assistant has its own colors", len(colors) == 2 and colors[0] != colors[1], colors)
+    if shots:
+        page.wait_for_function("() => [...document.images].every(i => i.complete)")
+        page.screenshot(path=str(shots / "10-both.png"))
+
+    drag(page, hr_button, -500, -200)
+    moved = place(page, HR)
+    check("moving HR leaves Finance alone", place(page, FINANCE) == finance and moved["x"] < finance["x"] - 400, moved)
+    move_onto(page, HR, FINANCE)
+    dropped = place(page, HR)
+    check("HR dropped on Finance stays and Finance gives way",
+          apart(page) and abs(dropped["x"] - finance["x"] - 3) < 8 and abs(dropped["y"] - finance["y"] - 3) < 8,
+          (dropped, place(page, FINANCE)))
+    drag(page, hr_button, -600, -300)
+    move_onto(page, FINANCE, HR)
+    check("Finance dropped on HR gives no overlap", apart(page))
+    page.focus(finance_button)
+    for _ in range(6):
+        page.keyboard.press("Shift+ArrowUp")
+    check("arrow keys cannot leave the buttons overlapping", apart(page), (place(page, FINANCE), place(page, HR)))
+    drag(page, finance_button, -3000, -3000)
+    drag(page, hr_button, -3000, -3000)
+    check("no overlap in a screen corner", apart(page), (place(page, FINANCE), place(page, HR)))
+
+    kept = (place(page, FINANCE), place(page, HR))
+    keys = page.evaluate("Object.keys(localStorage).sort()")
+    check("positions are stored separately", keys == ["fcc-fa-launcher-position", "fcc-hra-launcher-position"], keys)
+    page.reload()
+    page.add_script_tag(content=TWO_TRANSPORTS)
+    load(page, both)
+    page.evaluate(MOUNT_BOTH, pair[:])
+    after = (place(page, FINANCE), place(page, HR))
+    check("both positions are remembered", after == kept, (kept, after))
+
+    same = json.dumps({"x": 600, "y": 300})
+    page.evaluate("v => { localStorage.setItem('fcc-fa-launcher-position', v);"
+                  " localStorage.setItem('fcc-hra-launcher-position', v); window.dispatchEvent(new Event('resize')); }", same)
+    check("equal saved positions are shown apart, Finance in place",
+          apart(page) and (place(page, FINANCE)["x"], place(page, FINANCE)["y"]) == (600, 300),
+          (place(page, FINANCE), place(page, HR)))
+    check("moving out of the way by itself is not saved",
+          page.evaluate("localStorage.getItem('fcc-hra-launcher-position')") == same)
+    for width, height in [(320, 480), (100, 400), (1280, 800)]:
+        page.set_viewport_size({"width": width, "height": height})
+        page.wait_for_timeout(200)
+        check("no overlap at %d x %d" % (width, height), apart(page), (place(page, FINANCE), place(page, HR)))
+
+    page.evaluate("localStorage.clear()")
+    page.reload()
+    page.add_script_tag(content=TWO_TRANSPORTS)
+    load(page, both)
+    page.evaluate(MOUNT_BOTH, pair)
+    page.click(finance_button, force=True)
+    # The HR button lies under the open Finance window, not over it.
+    spot = place(page, HR)
+    top = page.evaluate("p => document.elementFromPoint(p.x + 38, p.y + 38).closest('.fcc-fa').id", spot)
+    check("an open window covers the other button", top == "fcc-finance-assistant", top)
+    page.fill(FINANCE + " textarea", "finance question")
+    page.press(FINANCE + " textarea", "Enter")
+    page.evaluate("finance.reply({ type: 'message', text: 'finance answer' }); finance.done()")
+    page.click(FINANCE + " button[aria-label='Close']")
+    check("the buttons are apart after closing a window", apart(page))
+    page.click(hr_button, force=True)
+    page.fill(HR + " textarea", "hr question")
+    page.press(HR + " textarea", "Enter")
+    page.evaluate("hr.reply({ type: 'message', text: 'hr answer' }); hr.done()")
+    page.click(finance_button, force=True)
+    logs = [page.inner_text(FINANCE + " .fcc-fa-log"), page.inner_text(HR + " .fcc-fa-log")]
+    check("the sessions are separate",
+          page.evaluate("[finance.sent, hr.sent]") == [["finance question"], ["hr question"]]
+          and "hr answer" not in logs[0] and "finance answer" not in logs[1]
+          and "finance answer" in logs[0] and "hr answer" in logs[1], logs)
+    front = page.eval_on_selector_all(".fcc-fa-front", "n => n.map(x => x.closest('.fcc-fa').id)")
+    check("the window opened last is on top", front == ["fcc-finance-assistant"], front)
+    drag(page, FINANCE + " header", -500, 0, at=(60, 20))
+    page.click(HR + " .fcc-fa-log", position={"x": 5, "y": 5})
+    front = page.eval_on_selector_all(".fcc-fa-front", "n => n.map(x => x.closest('.fcc-fa').id)")
+    check("the window used last comes to the top", front == ["fcc-hr-assistant"], front)
+    page.click(HR + " button[aria-label='New chat']")
+    check("a new chat resets one session only",
+          page.evaluate("[finance.resets, hr.resets]") == [0, 1] and "finance answer" in page.inner_text(FINANCE + " .fcc-fa-log"))
+    page.focus(HR + " textarea")
+    page.keyboard.press("Escape")
+    check("Escape closes one window only",
+          page.locator(HR + " .fcc-fa-panel").is_hidden() and page.locator(FINANCE + " .fcc-fa-panel").is_visible())
+    page.evaluate("c => FCC_FinanceAssistant.mount(Object.assign({}, c, { clientId: '44444444-4444-4444-4444-444444444444' }),"
+                  " hr.transport)", HR_CONFIG)
+    check("changed HR settings replace the HR widget only",
+          page.locator(".fcc-fa").count() == 2 and "finance answer" in page.inner_text(FINANCE + " .fcc-fa-log")
+          and "hr answer" not in page.locator(HR + " .fcc-fa-log").text_content())
+    check("no script errors with two assistants", not page.errors, page.errors)
+    page.context.close()
+
+    page = open_page(browser, init=TWO_TRANSPORTS + FAKE_SPEECH, scripts=both)
+    page.evaluate(MOUNT_BOTH, [dict(CONFIG, allowDictation=True), dict(HR_CONFIG, allowDictation=False)])
+    check("dictation is allowed per assistant", page.locator(FINANCE + " .fcc-fa-microphone").count() == 1
+          and page.locator(HR + " .fcc-fa-microphone").count() == 0)
+    page.evaluate(MOUNT_BOTH, [dict(CONFIG, allowDictation=True), dict(HR_CONFIG, allowDictation=True)])
+    page.click(hr_button, force=True)
+    page.select_option(HR + " select", "hi-IN")
+    keys = page.evaluate("Object.keys(localStorage).filter(k => k.includes('language'))")
+    check("each assistant remembers its own language",
+          keys == ["fcc-hra-dictation-language"] and page.input_value(FINANCE + " select") == "ar-KW", keys)
+    page.context.close()
+
+
+def hr_agent_tests(browser):
+    """The real transport with the HR profile; sign-in and the service are simulated."""
+    both = (SHARED, HR_PROFILE)
+    page = open_page(browser, init=FAKE_MSAL, scripts=both)
+    calls = []
+
+    def agent(route):
+        request = route.request
+        headers = {"access-control-allow-origin": SITE, "access-control-allow-headers": "*",
+                   "access-control-allow-methods": "POST, OPTIONS",
+                   "access-control-expose-headers": "x-ms-conversationid"}
+        if request.method == "OPTIONS":
+            return route.fulfill(status=204, headers=headers)
+        calls.append(request.url)
+        route.fulfill(status=403, headers=headers, body="")
+
+    page.route("https://" + AGENT_HOST + "/**", agent)
+    page.evaluate("c => FCC_FinanceAssistant.mount(c)", HR_CONFIG)
+    page.click(HR + " .fcc-fa-launcher", force=True)
+    expect(page.locator(HR + " .fcc-fa-signin")).to_be_visible(timeout=15000)
+    options = page.evaluate("msalCalls[0][1]")
+    check("HR signs in with its own app and return page",
+          options["auth"]["clientId"] == HR_CONFIG["clientId"] and
+          options["auth"]["redirectUri"] == SITE + "/resources/html/FCC_HrAssistantAuth.htm" and
+          options["cache"]["cacheLocation"] == "sessionStorage", options)
+    page.evaluate("window.signInAs = 'someone.else@contoso.test'")
+    page.click(HR + " .fcc-fa-signin")
+    expect(page.locator(HR + " .fcc-fa-error")).to_contain_text("different account")
+    check("HR refuses and removes another account", page.evaluate("msalCalls.some(c => c[0] === 'clear')") and not calls)
+    page.evaluate("window.signInAs = ''")
+    page.click(HR + " .fcc-fa-signin")
+    expect(page.locator(HR + " .fcc-fa-status")).to_have_text("Ready")
+    page.fill(HR + " textarea", "My leave?")
+    page.press(HR + " textarea", "Enter")
+    expect(page.locator(HR + " .fcc-fa-error").last).to_contain_text("share the HR Agent with you", timeout=15000)
+    check("HR talks to its own agent address", calls and all("/bots/hr_agent/" in url for url in calls), calls)
+    check("no script errors with the HR transport", not page.errors, page.errors)
+    page.context.close()
+
+    # Both windows load the real libraries at the same moment, under a module loader.
+    page = open_page(browser, scripts=both,
+                     init="window.define = Object.assign(function () { throw new Error('module loader used'); }, { amd: true });")
+    loads = []
+    page.on("request", lambda request: loads.append(request.url) if request.url.endswith("Msal.js") else None)
+    page.route("https://login.microsoftonline.com/**", lambda route: route.abort())
+    page.evaluate("([f, h]) => { FCC_FinanceAssistant.mount(f); FCC_FinanceAssistant.mount(h);"
+                  " document.querySelectorAll('.fcc-fa-launcher').forEach(b => b.click()); }", [CONFIG, HR_CONFIG])
+    expect(page.locator(".fcc-fa-signin")).to_have_count(2, timeout=30000)
+    check("two assistants load the sign-in library once and keep the module loader",
+          len(loads) == 1 and page.evaluate("!!window.msal && typeof window.define === 'function' && window.define.amd"), loads)
+    check("no script errors with two real sign-ins", not page.errors, page.errors)
+    page.context.close()
+
+
+def resize_tests(browser, shots):
+    page = open_page(browser, init=FAKE_TRANSPORT)
+    page.evaluate("c => { fake.connected = true; FCC_FinanceAssistant.mount(c, transport); }", CONFIG)
+    page.click(".fcc-fa-launcher", force=True)
+    expect(page.locator(".fcc-fa-status")).to_have_text("Ready")
+    panel, grip = ".fcc-fa-panel", ".fcc-fa-resize"
+    start = box(page, panel)
+    check("window starts at the standard size", abs(start["width"] - 390) < 2 and abs(start["height"] - 660) < 2, start)
+
+    drag(page, grip, -300, -60)
+    large = box(page, panel)
+    check("dragging the grip enlarges the window",
+          abs(large["width"] - 690) < 3 and abs(large["height"] - 720) < 3, large)
+    check("the opposite corner stays in place",
+          abs(large["x"] + large["width"] - start["x"] - start["width"]) < 3 and
+          abs(large["y"] + large["height"] - start["y"] - start["height"]) < 3, (start, large))
+    check("the conversation uses the extra width", box(page, ".fcc-fa-log")["width"] > 680)
+    if shots:
+        page.screenshot(path=str(shots / "resize-1-large.png"))
+
+    drag(page, grip, 900, 900)
+    # The picture changes height with a short transition.
+    page.wait_for_timeout(500)
+    small = box(page, panel)
+    check("window has a smallest size", abs(small["width"] - 320) < 2 and abs(small["height"] - 420) < 2, small)
+    check("a short window keeps room for the conversation",
+          box(page, ".fcc-fa-stage")["height"] <= 111 and box(page, ".fcc-fa-log")["height"] > 100,
+          (box(page, ".fcc-fa-stage"), box(page, ".fcc-fa-log")))
+    send = box(page, "form button")
+    check("send stays inside a small window", send["y"] + send["height"] <= small["y"] + small["height"] + 1, (send, small))
+    if shots:
+        page.screenshot(path=str(shots / "resize-2-small.png"))
+
+    drag(page, grip, -3000, -3000)
+    full = box(page, panel)
+    check("window never exceeds the browser window",
+          full["width"] <= 1281 and full["height"] <= 801 and full["x"] >= 0 and full["y"] >= 0, full)
+
+    page.dblclick(grip)
+    check("double-click returns to the standard size", abs(box(page, panel)["width"] - 390) < 2)
+    page.focus(grip)
+    page.keyboard.press("Shift+ArrowLeft")
+    page.keyboard.press("ArrowUp")
+    keyed = box(page, panel)
+    check("arrow keys resize the window", abs(keyed["width"] - 470) < 2 and abs(keyed["height"] - 680) < 2, keyed)
+    check("resizing does not close or send", page.locator(panel).is_visible() and page.evaluate("fake.sent.length") == 0)
+
+    page.click("[aria-label=Close]")
+    page.click(".fcc-fa-launcher", force=True)
+    check("size is kept after closing", abs(box(page, panel)["width"] - 470) < 2)
+    page.set_viewport_size({"width": 400, "height": 500})
+    page.wait_for_timeout(200)
+    squeezed = box(page, panel)
+    check("window fits a smaller browser", squeezed["width"] <= 401 and squeezed["height"] <= 501
+          and squeezed["x"] >= 0 and squeezed["y"] >= 0, squeezed)
+    page.set_viewport_size({"width": 1280, "height": 800})
+    page.wait_for_timeout(200)
+    check("chosen size returns in a larger browser", abs(box(page, panel)["width"] - 470) < 2, box(page, panel))
+
+    page.reload()
+    page.add_script_tag(content=FAKE_TRANSPORT)
+    load(page, (SHARED,))
+    page.evaluate("c => { fake.connected = true; FCC_FinanceAssistant.mount(c, transport); }", CONFIG)
+    page.click(".fcc-fa-launcher", force=True)
+    again = box(page, panel)
+    check("size is remembered after reload", abs(again["width"] - 470) < 2 and abs(again["height"] - 680) < 2, again)
+    check("no script errors while resizing", not page.errors, page.errors)
+    page.context.close()
+
+
 def main():
     shots = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
     if shots:
@@ -552,9 +976,14 @@ def main():
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(channel="msedge", headless=True)
         widget_tests(browser, shots)
+        resize_tests(browser, shots)
         agent_tests(browser)
         dictation_tests(browser, shots)
         file_tests(browser, shots)
+        resource_tests()
+        profile_tests(browser, shots)
+        coexistence_tests(browser, shots)
+        hr_agent_tests(browser)
         browser.close()
     print("%d passed, %d failed" % (passed, len(failures)))
     sys.exit(1 if failures else 0)

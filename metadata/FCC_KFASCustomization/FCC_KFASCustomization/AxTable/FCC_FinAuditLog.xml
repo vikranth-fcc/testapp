@@ -4,7 +4,7 @@
 	<SourceCode>
 		<Declaration><![CDATA[
 /// <summary>
-/// Request log of the Finance Intelligence service.
+/// Request log of the Finance Agent and Finance Intelligence services.
 /// </summary>
 public class FCC_FinAuditLog extends common
 {
@@ -15,12 +15,11 @@ public class FCC_FinAuditLog extends common
 				<Name>record</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Stores who asked what and with which outcome. Amounts, vendors, and other values are never stored.
+    /// Logs one catalogued query with the metric versions it used.
     /// </summary>
     internal static void record(str _operation, str _companyRequested, FCC_FinQueryResponse _response, str _outcome)
     {
-        FCC_FinAuditLog log;
-        str             versions;
+        str versions;
 
         if (_outcome == 'SUCCESS')
         {
@@ -33,17 +32,42 @@ public class FCC_FinAuditLog extends common
             }
         }
 
+        FCC_FinAuditLog::appendEntry(_operation, _companyRequested, _outcome,
+            _outcome == 'SUCCESS' ? _response.parmRows().elements() : 0, _response.parmCorrelationId(),
+            _response.parmDatasetId(), _response.parmGroupBy(), versions);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>appendEntry</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Stores who asked what and with which outcome. Amounts, vendors, and other values are never stored.
+    /// </summary>
+    internal static void appendEntry(
+        str _operation,
+        str _companyRequested,
+        str _outcome,
+        int _returnedRows,
+        str _correlationId,
+        str _datasetId = '',
+        str _groupBy = '',
+        str _metricVersions = '')
+    {
+        FCC_FinAuditLog log;
+
         ttsbegin;
         log.RequestedBy      = curUserId();
         log.Operation        = _operation;
-        log.DatasetId        = _response.parmDatasetId();
-        log.GroupBy          = _response.parmGroupBy();
+        log.DatasetId        = _datasetId;
+        log.GroupBy          = _groupBy;
         // Text that is not a company ID is not copied into the log.
         log.CompanyRequested = FCC_FinanceAgentGuard::isCompanyId(_companyRequested) ? _companyRequested : '';
         log.Outcome          = _outcome;
-        log.ReturnedRows     = _outcome == 'SUCCESS' ? _response.parmRows().elements() : 0;
-        log.MetricVersions   = versions;
-        log.CorrelationId    = _response.parmCorrelationId();
+        log.ReturnedRows     = _returnedRows;
+        log.MetricVersions   = _metricVersions;
+        log.CorrelationId    = _correlationId;
         log.insert();
         ttscommit;
     }

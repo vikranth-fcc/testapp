@@ -1,0 +1,73 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAssistantTest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Tests of the HR Assistant rules. Run as a system administrator. The agent address and
+/// identifier rules are shared and tested by FCC_FinanceAssistantTest.
+/// </summary>
+class FCC_HrAssistantTest extends SysTestCase
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>emptySettingsAreIncomplete</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void emptySettingsAreIncomplete()
+    {
+        FCC_HrAssistantParameters parameters;
+
+        this.assertFalse(FCC_HrAssistantAccess::isComplete(parameters));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>validSettingsAreComplete</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void validSettingsAreComplete()
+    {
+        FCC_HrAssistantParameters parameters;
+
+        parameters.TenantId = '00000000-1111-2222-3333-444444444444';
+        parameters.ClientId = '55555555-6666-7777-8888-999999999999';
+        parameters.AgentUrl = 'https://0123456789abcdef.01.environment.api.powerplatform.com/copilotstudio/x';
+
+        this.assertTrue(FCC_HrAssistantAccess::isComplete(parameters));
+
+        parameters.AgentUrl = 'https://example.com/copilotstudio/x';
+
+        this.assertFalse(FCC_HrAssistantAccess::isComplete(parameters));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>systemAdministratorHasHrAccess</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void systemAdministratorHasHrAccess()
+    {
+        this.assertTrue(FCC_HrAssistantAccess::hasHrAccess());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>userWithoutRolesHasNoHrAccess</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void userWithoutRolesHasNoHrAccess()
+    {
+        this.assertFalse(FCC_HrAssistantAccess::hasHrAccess('FccNoUser'));
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

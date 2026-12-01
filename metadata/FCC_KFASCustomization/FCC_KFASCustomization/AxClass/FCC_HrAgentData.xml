@@ -206,6 +206,162 @@ internal final class FCC_HrAgentData
 
 ]]></Source>
 			</Method>
+			<Method>
+				<Name>dateText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Date text of a date-effective boundary. Empty when the boundary is open-ended.
+    /// </summary>
+    public static str dateText(utcdatetime _value)
+    {
+        TransDate day = DateTimeUtil::date(_value);
+
+        return day >= mkDate(31, 12, 2154) ? '' : FCC_AgentGuard::toIsoDate(day);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>lastMonthEnd</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The last day of the last calendar month that ended before the day.
+    /// </summary>
+    public static TransDate lastMonthEnd(TransDate _day)
+    {
+        return mkDate(1, mthOfYr(_day), year(_day)) - 1;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>employmentStart</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The first day of the unbroken employment that the record belongs to: earlier date-effective
+    /// versions of the same worker and legal entity are followed back while they leave no gap.
+    /// </summary>
+    public static TransDate employmentStart(HcmEmployment _employment)
+    {
+        if (!_employment.RecId)
+        {
+            return dateNull();
+        }
+
+        HcmEmployment   version;
+        utcdatetime     earliest = DateTimeUtil::newDateTime(mkDate(1, 1, 1900), 0);
+        utcdatetime     latest = DateTimeUtil::maxValue();
+        TransDate       start = DateTimeUtil::date(_employment.ValidFrom);
+
+        while select validTimeState(earliest, latest) ValidFrom, ValidTo from version
+            order by version.ValidFrom desc
+            where version.Worker      == _employment.Worker
+               && version.LegalEntity == _employment.LegalEntity
+               && version.ValidFrom   <  _employment.ValidFrom
+        {
+            if (DateTimeUtil::date(version.ValidTo) < start - 1)
+            {
+                break;
+            }
+
+            start = DateTimeUtil::date(version.ValidFrom);
+        }
+
+        return start;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>completedYears</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Whole years from the start date to the as-of date.
+    /// </summary>
+    public static int completedYears(TransDate _start, TransDate _asOf)
+    {
+        if (_start >= _asOf)
+        {
+            return 0;
+        }
+
+        int years = year(_asOf) - year(_start);
+
+        if (mthOfYr(_asOf) < mthOfYr(_start)
+            || (mthOfYr(_asOf) == mthOfYr(_start) && dayOfMth(_asOf) < dayOfMth(_start)))
+        {
+            years--;
+        }
+
+        return years;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>nameOf</Name>
+				<Source><![CDATA[
+    public static str nameOf(HcmWorkerRecId _worker)
+    {
+        HcmWorker       worker;
+        DirPartyTable   party;
+
+        select firstonly RecId from worker
+            where worker.RecId == _worker
+            join Name from party
+                where party.RecId == worker.Person;
+
+        return party.Name;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>employedWorker</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The worker with the personnel number who is currently employed in the legal entity. Zero when
+    /// there is none. A number longer than the field matches nothing.
+    /// </summary>
+    public static HcmWorkerRecId employedWorker(str _personnelNumber, str _dataAreaId)
+    {
+        HcmPersonnelNumberId    typed = _personnelNumber;
+        HcmWorker               worker;
+
+        if (!_personnelNumber || strLen(typed) != strLen(_personnelNumber))
+        {
+            return 0;
+        }
+
+        select firstonly RecId from worker
+            where worker.PersonnelNumber == typed;
+
+        return worker.RecId && FCC_HrAgentData::currentEmployment(worker.RecId, _dataAreaId).RecId ? worker.RecId : 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isEmployedOn</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// True when the worker has an employment in the legal entity on the day.
+    /// </summary>
+    public static boolean isEmployedOn(HcmWorkerRecId _worker, CompanyInfoRecId _legalEntity, TransDate _day)
+    {
+        HcmEmployment   employment;
+        utcdatetime     dayStart = DateTimeUtil::newDateTime(_day, 0);
+        utcdatetime     dayEnd = DateTimeUtil::newDateTime(_day, 86399);
+
+        select firstonly validTimeState(dayStart, dayEnd) RecId from employment
+            where employment.Worker      == _worker
+               && employment.LegalEntity == _legalEntity;
+
+        return employment.RecId != 0;
+    }
+
+]]></Source>
+			</Method>
 		</Methods>
 	</SourceCode>
 </AxClass>

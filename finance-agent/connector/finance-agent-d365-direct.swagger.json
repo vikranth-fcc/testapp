@@ -2,7 +2,7 @@
   "swagger": "2.0",
   "info": {
     "title": "Finance Agent D365 Direct",
-    "description": "Read-only Dynamics 365 Finance vendor invoice inquiries for the signed-in user, called directly on D365.",
+    "description": "Read-only Dynamics 365 Finance vendor invoice inquiries and financial close status for the signed-in user, called directly on D365.",
     "version": "1.0"
   },
   "host": "REPLACE-WITH-D365-HOST",
@@ -54,6 +54,31 @@
         "description": "Totals of one company's open vendor invoice lines in one currency, in days-past-due buckets chosen by the user. Always ask the user for the bucket limits; never choose them. Amounts are what is open now. Credit notes and payments are excluded, so this is not net payables, not a historical balance and not a financial statement. Check errorCode first.",
         "parameters": [{"name": "body", "in": "body", "required": true, "schema": {"$ref": "#/definitions/AgingBody"}}],
         "responses": { "200": { "description": "Aging buckets", "schema": { "$ref": "#/definitions/AgingResponse" } } }
+      }
+    },
+    "/getFinancialCloseStatus": {
+      "post": {
+        "operationId": "getFinancialCloseStatus",
+        "summary": "Financial close status",
+        "description": "Counts and lists the tasks of the active financial period close projects of one company, from the period close workspace: not started, in progress, complete, and past due. It names tasks, never people, and does not say whether the books can be closed. Check errorCode first. Tell the user that the definition is a draft.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CloseBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Counts and tasks, or an error code",
+            "schema": {
+              "$ref": "#/definitions/CloseResponse"
+            }
+          }
+        }
       }
     }
   },
@@ -195,6 +220,151 @@
         },
         "totalOutstandingAmount": { "type": "number", "format": "float" },
         "totalInvoiceLineCount": { "type": "integer", "format": "int32" }
+      }
+    },
+    "CloseBody": {
+      "type": "object",
+      "required": [
+        "_request"
+      ],
+      "properties": {
+        "_request": {
+          "type": "object",
+          "required": [
+            "dataAreaId",
+            "asOfDate",
+            "top"
+          ],
+          "properties": {
+            "dataAreaId": {
+              "type": "string",
+              "maxLength": 5,
+              "x-ms-summary": "Company",
+              "description": "Legal entity ID, for example USMF. One company only."
+            },
+            "asOfDate": {
+              "type": "string",
+              "x-ms-summary": "As-of date",
+              "description": "Format yyyy-MM-dd. A task is past due when its due date is earlier than this date."
+            },
+            "openOnly": {
+              "type": "boolean",
+              "default": false,
+              "x-ms-summary": "Open tasks only",
+              "description": "True to list only tasks that are not complete."
+            },
+            "top": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10,
+              "x-ms-summary": "Number of tasks",
+              "description": "How many tasks to list, 1 to 100, earliest due date first."
+            }
+          }
+        }
+      }
+    },
+    "CloseResponse": {
+      "type": "object",
+      "properties": {
+        "errorCode": {
+          "type": "string",
+          "description": "Empty on success."
+        },
+        "errorMessage": {
+          "type": "string"
+        },
+        "dataAreaId": {
+          "type": "string"
+        },
+        "asOfDate": {
+          "type": "string"
+        },
+        "retrievedAtUtc": {
+          "type": "string"
+        },
+        "sourceSystem": {
+          "type": "string"
+        },
+        "definitionStatus": {
+          "type": "string",
+          "description": "Draft means no finance owner has approved the definition. Say so."
+        },
+        "calculationBasis": {
+          "type": "string",
+          "description": "What the figures are and are not. Include it in the answer."
+        },
+        "projectCount": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Active close projects that have tasks for the company."
+        },
+        "totalTaskCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "notStartedCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "inProgressCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "completeCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "overdueCount": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Tasks that are not complete and due before the as-of date."
+        },
+        "matchedTaskCount": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Tasks that match before the limit."
+        },
+        "isComplete": {
+          "type": "boolean",
+          "description": "False when more tasks match than were listed."
+        },
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "projectName": {
+                "type": "string"
+              },
+              "taskName": {
+                "type": "string"
+              },
+              "areaName": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "description": "NotStarted, InProgress, or Complete."
+              },
+              "dueDate": {
+                "type": "string"
+              },
+              "completedDate": {
+                "type": "string"
+              },
+              "isOverdue": {
+                "type": "boolean"
+              },
+              "daysOverdue": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          }
+        }
       }
     }
   }

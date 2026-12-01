@@ -1,0 +1,121 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinCloseTask</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// One task of an active financial period close project. Names the task, never a person.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_FinCloseTask
+{
+    str projectName;
+    str taskName;
+    str areaName;
+    str status;
+    str dueDate;
+    str completedDate;
+    boolean isOverdue;
+    int daysOverdue;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmProjectName</Name>
+				<Source><![CDATA[
+    [DataMember('projectName')]
+    public str parmProjectName(str _projectName = projectName)
+    {
+        projectName = _projectName;
+        return projectName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmTaskName</Name>
+				<Source><![CDATA[
+    [DataMember('taskName')]
+    public str parmTaskName(str _taskName = taskName)
+    {
+        taskName = _taskName;
+        return taskName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAreaName</Name>
+				<Source><![CDATA[
+    [DataMember('areaName')]
+    public str parmAreaName(str _areaName = areaName)
+    {
+        areaName = _areaName;
+        return areaName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmStatus</Name>
+				<Source><![CDATA[
+    [DataMember('status')]
+    public str parmStatus(str _status = status)
+    {
+        status = _status;
+        return status;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDueDate</Name>
+				<Source><![CDATA[
+    [DataMember('dueDate')]
+    public str parmDueDate(str _dueDate = dueDate)
+    {
+        dueDate = _dueDate;
+        return dueDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCompletedDate</Name>
+				<Source><![CDATA[
+    [DataMember('completedDate')]
+    public str parmCompletedDate(str _completedDate = completedDate)
+    {
+        completedDate = _completedDate;
+        return completedDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmIsOverdue</Name>
+				<Source><![CDATA[
+    [DataMember('isOverdue')]
+    public boolean parmIsOverdue(boolean _isOverdue = isOverdue)
+    {
+        isOverdue = _isOverdue;
+        return isOverdue;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDaysOverdue</Name>
+				<Source><![CDATA[
+    [DataMember('daysOverdue')]
+    public int parmDaysOverdue(int _daysOverdue = daysOverdue)
+    {
+        daysOverdue = _daysOverdue;
+        return daysOverdue;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

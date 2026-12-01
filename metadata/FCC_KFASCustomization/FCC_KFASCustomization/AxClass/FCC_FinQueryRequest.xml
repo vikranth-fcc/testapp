@@ -17,6 +17,7 @@ public final class FCC_FinQueryRequest
     boolean overdueOnly;
     real minimumOutstandingAmount;
     List vendorAccounts;
+    List customerAccounts;
     List bucketDays;
     int top;
     int64 afterRecId;
@@ -29,6 +30,7 @@ public final class FCC_FinQueryRequest
     public void new()
     {
         vendorAccounts = new List(Types::String);
+        customerAccounts = new List(Types::String);
         bucketDays = new List(Types::Integer);
     }
 
@@ -128,6 +130,20 @@ public final class FCC_FinQueryRequest
     {
         vendorAccounts = _vendorAccounts;
         return vendorAccounts;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCustomerAccounts</Name>
+				<Source><![CDATA[
+    [DataMember('customerAccounts'),
+        AifCollectionType('_customerAccounts', Types::String),
+        AifCollectionType('return', Types::String)]
+    public List parmCustomerAccounts(List _customerAccounts = customerAccounts)
+    {
+        customerAccounts = _customerAccounts;
+        return customerAccounts;
     }
 
 ]]></Source>

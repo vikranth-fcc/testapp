@@ -1,0 +1,122 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentFileResponse</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// A generated file.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentFileResponse extends FCC_HrAgentResponseBase
+{
+    str fileName;
+    str contentType;
+    str contentBase64;
+    int recordCount;
+    str confidence;
+    str calculationBasis;
+    List insights;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    public void new()
+    {
+        super();
+
+        insights = new List(Types::String);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmFileName</Name>
+				<Source><![CDATA[
+    [DataMember('fileName')]
+    public str parmFileName(str _fileName = fileName)
+    {
+        fileName = _fileName;
+        return fileName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmContentType</Name>
+				<Source><![CDATA[
+    [DataMember('contentType')]
+    public str parmContentType(str _contentType = contentType)
+    {
+        contentType = _contentType;
+        return contentType;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmContentBase64</Name>
+				<Source><![CDATA[
+    [DataMember('contentBase64')]
+    public str parmContentBase64(str _contentBase64 = contentBase64)
+    {
+        contentBase64 = _contentBase64;
+        return contentBase64;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRecordCount</Name>
+				<Source><![CDATA[
+    [DataMember('recordCount')]
+    public int parmRecordCount(int _recordCount = recordCount)
+    {
+        recordCount = _recordCount;
+        return recordCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmConfidence</Name>
+				<Source><![CDATA[
+    [DataMember('confidence')]
+    public str parmConfidence(str _confidence = confidence)
+    {
+        confidence = _confidence;
+        return confidence;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCalculationBasis</Name>
+				<Source><![CDATA[
+    [DataMember('calculationBasis')]
+    public str parmCalculationBasis(str _calculationBasis = calculationBasis)
+    {
+        calculationBasis = _calculationBasis;
+        return calculationBasis;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmInsights</Name>
+				<Source><![CDATA[
+    [DataMember('insights'),
+        AifCollectionType('_insights', Types::String),
+        AifCollectionType('return', Types::String)]
+    public List parmInsights(List _insights = insights)
+    {
+        insights = _insights;
+        return insights;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

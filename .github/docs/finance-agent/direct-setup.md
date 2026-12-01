@@ -80,3 +80,16 @@ Run the valid, clarification, authorization, write-refusal, and failure tests in
 | 403 | User lacks **Finance Agent reader**, or the user's default company is outside the role's companies |
 | Connector or connection blocked | The environment's data policy blocks custom connectors; ask the Power Platform administrator |
 | Agent cannot be published | Publishing needs Copilot Studio capacity; a trial allows testing only |
+
+## 7. Optional: financial close status
+
+Re-import the updated direct connector definition (it adds the action `getFinancialCloseStatus`; check that **Security** is unchanged), add the new action to the agent with **User authentication**, and paste the [financial close block](instructions.md#2d-financial-close-block-optional). Test: counts and the next tasks for `USMF`, `openOnly`, an unauthorized company, and a comparison with the D365 **Financial period close** workspace.
+
+## 8. Optional: receivables and the catalogued query
+
+Not yet created in any tenant. Adds customer invoice questions without a change to the connector above.
+
+1. Assign **Finance Agent receivables reader** to a test user for the test company. It is separate from **Finance Agent reader**, so each user sees only the domains assigned.
+2. Create a second custom connector, `Finance Intelligence D365 Direct`, from [`finance-intelligence-d365-direct.swagger.json`](../../../finance-agent/connector/finance-intelligence-d365-direct.swagger.json). Use the same host, tenant, app registration, and settings as in step 3. With managed identity, add the new connector's issuer and subject as another federated credential on the app registration, because a new connector is a new identity.
+3. In the agent, add the connector's one action `runFinancialQuery` with **User authentication**, then paste the [receivables block](instructions.md#2c-receivables-block-optional-second-connector) after the other blocks.
+4. Test with the test user: customers by open amount, overdue customer invoices, aging with day limits, a user without the role (expect a refusal), and totals against the D365 customer inquiries. The definitions are Draft, and the answers must say so.

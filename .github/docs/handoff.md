@@ -26,7 +26,7 @@ Checked on 2026-12-01.
 | `main` | Includes pull requests up to number 6 (Finance Assistant) |
 | Current branch | `feature/finance-intelligence-architecture`, pushed; no pull request yet |
 | On the branch, not in `main` | Finance Intelligence query layer and documents, HR Agent source and documents, shared agent objects, documentation reorganization, edits to `.claude/` and `CONTRIBUTING.md`, committed together as work in progress |
-| DEV compared with the repository | HR Agent and shared agent objects, and the model descriptor, are **not** in the package store (not deployed). Everything else matches |
+| DEV compared with the repository | **Not** in the package store: HR Agent and HR Assistant objects, `FCC_AgentAuditLog`, the system administration menu extension, and the assistant page file. Finance logging, receivables, and window resizing were [deployed](deployment-guide.md#48-deploying-part-of-the-model) on 2026-12-01 from uncommitted files |
 
 On another computer, clone the repository and check out the branch. `main` has one merge commit that this branch does not have; merge it before raising a pull request. The first commit mixes separate pieces of work, so review it with that in mind.
 
@@ -37,10 +37,13 @@ On another computer, clone the repository and check out the branch. `main` has o
 | Finance Assistant | [Live tests](finance-agent/assistant.md#live-tests-still-to-do): a second user, visibility without finance access, a real file download, dictation | Author |
 | Dictation | It was turned on in DEV on 2026-11-30. Turn it off if privacy approval is missing | Security owner |
 | Finance Agent | Paste the current instructions into the agent, publish, and retest | Author |
+| Finance Agent roadmap | [Accepted order](finance-agent/review-feedback.md#4-accepted-order-and-progress), steps 0 and 1 are deployed in part; next are the live checks and the remaining foundation items | Author |
+| Financial close status | Deployed to DEV 2026-12-01 (4 tests passed); re-import the connector, add the action to the agent, paste the [block](finance-agent/instructions.md#2d-financial-close-block-optional) | Author |
+| Long answers | Publish the updated instructions; then [file output](finance-agent/instructions.md#3-plan-for-long-answers) | Author |
 | Catalogued query | Call it over HTTP as a real user and compare `USMF` figures with the three operations; then add it to the connector and agent | A signed-in test |
 | Finance Intelligence | Analysis layer: period comparison needs history (daily snapshots or posted transactions) | Decision; definitions have no approver |
-| HR Agent | [Steps](hr-agent/overview.md#what-you-need-to-do), starting with approval to deploy | Author |
-| Earlier model objects | [Security findings](services/security.md#findings-in-earlier-model-objects) remain unfixed. The author asked not to pursue the vendor service password topic in chat | Owner not assigned |
+| HR Agent and HR Assistant | [Coverage](hr-agent/coverage.md) and [steps](hr-agent/overview.md#what-you-need-to-do), starting with HR-11 and approval to deploy. Newer work than the last commit is uncommitted | Author |
+| Earlier model objects | **Out of scope** (author decision, 2026-12-01): the [findings](services/security.md#findings-in-earlier-model-objects) are recorded but not worked on. Do not raise them again for the agent work | None |
 
 ## Open request: agent usage tracking
 
@@ -48,7 +51,7 @@ Asked on 2026-12-01. **Nothing is designed or built.**
 
 **Requested:** for each agent, record the agent name, who uses it, their chat history, credits used, and the questions it refused or failed to answer, to improve the agent over time.
 
-**What exists:** the request logs (`FCC_FinAuditLog` for the catalogued query; `FCC_AgentAuditLog` for HR, not deployed) hold no conversation text. The three Finance Agent operations that the agent uses are not logged. The assistant window keeps no history.
+**What exists:** the request logs (`FCC_FinAuditLog` for the catalogued query; `FCC_AgentAuditLog` for HR, not deployed) hold no conversation text. The three Finance Agent operations are logged in DEV since 2026-12-01. The assistant window keeps no history.
 
 **Findings from Microsoft documentation, not yet verified in this tenant**
 

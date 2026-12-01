@@ -1,0 +1,213 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinCloseStatusTest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The financial close status inquiry: counts, past due tasks, filters, and refusals.
+/// </summary>
+/// <remarks>
+/// Each test runs in a transaction that is always rolled back. Run as a system administrator.
+/// Results are compared with the figures before the test data is added, because the company may
+/// already hold close projects.
+/// </remarks>
+internal final class FCC_FinCloseStatusTest extends SysTestCase
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>setUp</Name>
+				<Source><![CDATA[
+    public void setUp()
+    {
+        super();
+        ttsbegin;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tearDown</Name>
+				<Source><![CDATA[
+    public void tearDown()
+    {
+        ttsabort;
+        super();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>closeStatus</Name>
+				<Source><![CDATA[
+    private FCC_FinCloseStatusResponse closeStatus(boolean _openOnly = false, int _top = 100, str _company = curext())
+    {
+        FCC_FinCloseStatusRequest request = new FCC_FinCloseStatusRequest();
+
+        request.parmDataAreaId(_company);
+        request.parmAsOfDate('2025-03-01');
+        request.parmOpenOnly(_openOnly);
+        request.parmTop(_top);
+
+        return new FCC_FinanceAgentService().getFinancialCloseStatus(request);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>project</Name>
+				<Source><![CDATA[
+    private LedgerPeriodCloseProject project(str _name, NoYes _complete = NoYes::No)
+    {
+        LedgerPeriodCloseProject project;
+
+        project.Name              = _name;
+        project.IsProjectComplete = _complete;
+        project.doInsert();
+
+        return project;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>task</Name>
+				<Source><![CDATA[
+    private void task(LedgerPeriodCloseProject _project, str _name, LedgerPeriodCloseTaskStatus _status,
+        utcdatetime _due = DateTimeUtil::minValue(), str _company = curext())
+    {
+        LedgerPeriodCloseProjectTask task;
+
+        task.Project     = _project.RecId;
+        task.Name        = _name;
+        task.Company     = _company;
+        task.Status      = _status;
+        task.DueDateTime = _due;
+        task.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>countsAndOverdueFollowTheTasks</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void countsAndOverdueFollowTheTasks()
+    {
+        FCC_FinCloseStatusResponse before = this.closeStatus();
+        LedgerPeriodCloseProject   active = this.project('FCCTACT');
+        utcdatetime                past   = DateTimeUtil::newDateTime(mkDate(1, 2, 2025), 36000, DateTimeUtil::getUserPreferredTimeZone());
+
+        this.task(active, 'FCCTEST done', LedgerPeriodCloseTaskStatus::Complete, past);
+        this.task(active, 'FCCTEST late', LedgerPeriodCloseTaskStatus::InProgress, past);
+        this.task(active, 'FCCTEST open', LedgerPeriodCloseTaskStatus::NotStarted);
+
+        FCC_FinCloseStatusResponse after = this.closeStatus();
+
+        this.assertEquals('', after.parmErrorCode());
+        this.assertEquals(before.parmCompleteCount() + 1, after.parmCompleteCount());
+        this.assertEquals(before.parmInProgressCount() + 1, after.parmInProgressCount());
+        this.assertEquals(before.parmNotStartedCount() + 1, after.parmNotStartedCount());
+        this.assertEquals(before.parmTotalTaskCount() + 3, after.parmTotalTaskCount());
+        // Only the unfinished task with a past due date is overdue; a task without a due date is not.
+        this.assertEquals(before.parmOverdueCount() + 1, after.parmOverdueCount());
+        this.assertEquals(before.parmProjectCount() + 1, after.parmProjectCount());
+        this.assertEquals('Draft', after.parmDefinitionStatus());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>openOnlyLeavesOutCompleteTasksAndLimitsTheList</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void openOnlyLeavesOutCompleteTasksAndLimitsTheList()
+    {
+        LedgerPeriodCloseProject active = this.project('FCCTACT');
+
+        this.task(active, 'FCCTEST done', LedgerPeriodCloseTaskStatus::Complete);
+        this.task(active, 'FCCTEST open', LedgerPeriodCloseTaskStatus::NotStarted);
+
+        FCC_FinCloseStatusResponse everything = this.closeStatus(false);
+        FCC_FinCloseStatusResponse openTasks  = this.closeStatus(true);
+        FCC_FinCloseStatusResponse one        = this.closeStatus(false, 1);
+        int doneShown;
+        int openShown;
+        ListEnumerator tasks = openTasks.parmTasks().getEnumerator();
+
+        while (tasks.moveNext())
+        {
+            FCC_FinCloseTask item = tasks.current();
+
+            doneShown += item.parmTaskName() == 'FCCTEST done' ? 1 : 0;
+            openShown += item.parmTaskName() == 'FCCTEST open' ? 1 : 0;
+        }
+
+        this.assertEquals(0, doneShown);
+        this.assertEquals(1, openShown);
+        this.assertEquals(everything.parmMatchedTaskCount() - 1, openTasks.parmMatchedTaskCount());
+        this.assertEquals(1, one.parmTasks().elements());
+        this.assertFalse(one.parmIsComplete());
+        this.assertTrue(openTasks.parmIsComplete());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>completedProjectsAndOtherCompaniesAreLeftOut</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void completedProjectsAndOtherCompaniesAreLeftOut()
+    {
+        FCC_FinCloseStatusResponse before = this.closeStatus();
+        LedgerPeriodCloseProject   closed = this.project('FCCTCLS', NoYes::Yes);
+        LedgerPeriodCloseProject   active = this.project('FCCTACT');
+
+        this.task(closed, 'FCCTEST closed project', LedgerPeriodCloseTaskStatus::NotStarted);
+        this.task(active, 'FCCTEST elsewhere', LedgerPeriodCloseTaskStatus::NotStarted, DateTimeUtil::minValue(), 'zzzz');
+
+        FCC_FinCloseStatusResponse after = this.closeStatus();
+
+        this.assertEquals(before.parmTotalTaskCount(), after.parmTotalTaskCount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>invalidAndUnauthorizedRequestsAreRefusedAndLogged</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void invalidAndUnauthorizedRequestsAreRefusedAndLogged()
+    {
+        SecurityUserRole securityUserRole;
+
+        this.assertEquals('INVALID_PARAMETER', this.closeStatus(false, 0).parmErrorCode());
+        this.assertEquals('INVALID_PARAMETER', this.closeStatus(false, 101).parmErrorCode());
+        this.assertEquals('INVALID_PARAMETER', this.closeStatus(false, 10, 'not a company').parmErrorCode());
+        this.assertEquals('AUTHORIZATION_DENIED', this.closeStatus(false, 10, 'q9q9').parmErrorCode());
+
+        while select forupdate securityUserRole
+            where securityUserRole.User == curUserId()
+        {
+            securityUserRole.doDelete();
+        }
+
+        FCC_FinCloseStatusResponse denied = this.closeStatus();
+        FCC_FinAuditLog log;
+
+        select firstonly log
+            order by log.RecId desc
+            where log.Operation == 'getFinancialCloseStatus';
+
+        this.assertEquals('AUTHORIZATION_DENIED', denied.parmErrorCode());
+        this.assertEquals(0, denied.parmTasks().elements());
+        this.assertEquals('AUTHORIZATION_DENIED', log.Outcome);
+        this.assertEquals(0, log.ReturnedRows);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

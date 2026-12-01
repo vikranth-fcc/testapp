@@ -1,0 +1,108 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAssistantSetup</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Dialog in which a system administrator enters the HR Assistant settings.
+/// </summary>
+internal final class FCC_HrAssistantSetup
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>main</Name>
+				<Source><![CDATA[
+    public static void main(Args _args)
+    {
+        if (!isSystemAdministrator())
+        {
+            throw error('Only a system administrator can set up the HR Assistant.');
+        }
+
+        FCC_HrAssistantParameters       parameters = FCC_HrAssistantParameters::find();
+        Dialog                          dialog = new Dialog('HR Assistant setup');
+        DialogField                     enabledField;
+        DialogField                     dictationField;
+        DialogField                     tenantField;
+        DialogField                     clientField;
+        DialogField                     urlField;
+
+        enabledField = dialog.addField(extendedTypeStr(NoYesId), 'Show the HR Assistant to users with an HR role');
+        dictationField = dialog.addField(extendedTypeStr(NoYesId), 'Allow voice dictation (the browser speech service processes audio)');
+        tenantField = dialog.addField(extendedTypeStr(Notes), 'Directory (tenant) ID');
+        clientField = dialog.addField(extendedTypeStr(Notes), 'Application (client) ID');
+        urlField = dialog.addField(extendedTypeStr(Notes), 'Agent connection string');
+
+        enabledField.value(parameters.Enabled);
+        dictationField.value(parameters.AllowDictation);
+        tenantField.value(parameters.TenantId);
+        clientField.value(parameters.ClientId);
+        urlField.value(parameters.AgentUrl);
+
+        if (dialog.run())
+        {
+            FCC_HrAssistantSetup::save(
+                enabledField.value(),
+                dictationField.value(),
+                strLRTrim(tenantField.value()),
+                strLRTrim(clientField.value()),
+                strLRTrim(urlField.value()));
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>save</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Values are checked before they are stored, so that nothing is cut short to fit a field.
+    /// The assistant can be turned off with incomplete values.
+    /// </summary>
+    private static void save(NoYesId _enabled, NoYesId _allowDictation, str _tenantId, str _clientId, str _agentUrl)
+    {
+        FCC_HrAssistantParameters       parameters;
+        boolean                         valid = true;
+
+        if ((_enabled || _tenantId) && !FCC_FinanceAssistantAccess::isGuid(_tenantId))
+        {
+            valid = checkFailed('Enter the directory (tenant) ID as a GUID.');
+        }
+
+        if ((_enabled || _clientId) && !FCC_FinanceAssistantAccess::isGuid(_clientId))
+        {
+            valid = checkFailed('Enter the application (client) ID as a GUID.');
+        }
+
+        if ((_enabled || _agentUrl)
+            && (!FCC_FinanceAssistantAccess::isAgentUrl(_agentUrl)
+                || strLen(_agentUrl) > new DictField(tableNum(FCC_HrAssistantParameters), fieldNum(FCC_HrAssistantParameters, AgentUrl)).stringLen()))
+        {
+            valid = checkFailed('Enter the agent connection string from Copilot Studio. It starts with https:// and its host ends with .environment.api.powerplatform.com.');
+        }
+
+        if (!valid)
+        {
+            return;
+        }
+
+        ttsbegin;
+        parameters = FCC_HrAssistantParameters::find(true);
+        parameters.Enabled = _enabled;
+        parameters.AllowDictation = _allowDictation;
+        parameters.TenantId = _tenantId;
+        parameters.ClientId = _clientId;
+        parameters.AgentUrl = _agentUrl;
+        parameters.write();
+        ttscommit;
+
+        info('HR Assistant settings saved. Users see the change after they reload D365.');
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

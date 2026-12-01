@@ -4,7 +4,7 @@
 	<SourceCode>
 		<Declaration><![CDATA[
 /// <summary>
-/// Company authorization and vendor ranking of the Finance Agent service.
+/// Company authorization, vendor ranking, and request logging of the Finance Agent service.
 /// </summary>
 /// <remarks>
 /// Each test runs in a transaction that is always rolled back.
@@ -745,6 +745,94 @@ internal final class FCC_FinanceAgentSecurityTest extends SysTestCase
 
         this.assertEquals('AUTHORIZATION_DENIED', response.parmErrorCode());
         this.assertEquals(0, response.parmItems().elements());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>lastLog</Name>
+				<Source><![CDATA[
+    private FCC_FinAuditLog lastLog(str _operation)
+    {
+        FCC_FinAuditLog log;
+
+        select firstonly log
+            order by log.RecId desc
+            where log.Operation == _operation;
+
+        return log;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testSuccessfulCallsAreLogged</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testSuccessfulCallsAreLogged()
+    {
+        SecurityUserRole securityUserRole;
+
+        this.openInvoice('FAA', 10);
+
+        while select forupdate securityUserRole
+            where securityUserRole.User == curUserId()
+        {
+            securityUserRole.doDelete();
+        }
+
+        this.assign(roleStr(FCC_FinanceAgentReader), curUserId());
+
+        this.overdue('');
+        this.balances(5);
+        this.aging([30]);
+
+        container operations = ['getOverdueVendorInvoices', 'summarizeVendorBalances', 'summarizeVendorAging'];
+        // One invoice line, one vendor, and the four buckets of a single limit.
+        container rows = [1, 1, 4];
+
+        for (int i = 1; i <= conLen(operations); i++)
+        {
+            FCC_FinAuditLog log = this.lastLog(conPeek(operations, i));
+
+            this.assertEquals('SUCCESS', log.Outcome);
+            this.assertEquals(curUserId(), log.RequestedBy);
+            this.assertEquals(curext(), log.CompanyRequested);
+            this.assertEquals(conPeek(rows, i), log.ReturnedRows);
+            this.assertTrue(log.CorrelationId != '');
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testRefusedCallsAreLoggedWithoutRows</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testRefusedCallsAreLoggedWithoutRows()
+    {
+        FCC_FinanceAgentVendorBalancesRequest request = new FCC_FinanceAgentVendorBalancesRequest();
+
+        request.parmDataAreaId('q9q9');
+        request.parmAsOfDate('2026-01-31');
+        request.parmCurrencyCode('USD');
+        request.parmTop(5);
+
+        new FCC_FinanceAgentService().summarizeVendorBalances(request);
+
+        FCC_FinAuditLog log = this.lastLog('summarizeVendorBalances');
+
+        this.assertEquals('AUTHORIZATION_DENIED', log.Outcome);
+        this.assertEquals('q9q9', log.CompanyRequested);
+        this.assertEquals(0, log.ReturnedRows);
+
+        request.parmDataAreaId('not a company');
+        new FCC_FinanceAgentService().summarizeVendorBalances(request);
+
+        log = this.lastLog('summarizeVendorBalances');
+
+        this.assertEquals('INVALID_PARAMETER', log.Outcome);
+        this.assertEquals('', log.CompanyRequested);
     }
 
 ]]></Source>

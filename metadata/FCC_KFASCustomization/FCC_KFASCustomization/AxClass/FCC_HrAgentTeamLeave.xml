@@ -1,0 +1,95 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentTeamLeave</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// One leave day of a direct report.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentTeamLeave
+{
+    str personnelNumber;
+    str name;
+    str leaveTypeId;
+    str leaveDate;
+    real amount;
+    str status;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmPersonnelNumber</Name>
+				<Source><![CDATA[
+    [DataMember('personnelNumber')]
+    public str parmPersonnelNumber(str _personnelNumber = personnelNumber)
+    {
+        personnelNumber = _personnelNumber;
+        return personnelNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmName</Name>
+				<Source><![CDATA[
+    [DataMember('name')]
+    public str parmName(str _name = name)
+    {
+        name = _name;
+        return name;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmLeaveTypeId</Name>
+				<Source><![CDATA[
+    [DataMember('leaveTypeId')]
+    public str parmLeaveTypeId(str _leaveTypeId = leaveTypeId)
+    {
+        leaveTypeId = _leaveTypeId;
+        return leaveTypeId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmLeaveDate</Name>
+				<Source><![CDATA[
+    [DataMember('leaveDate')]
+    public str parmLeaveDate(str _leaveDate = leaveDate)
+    {
+        leaveDate = _leaveDate;
+        return leaveDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAmount</Name>
+				<Source><![CDATA[
+    [DataMember('amount')]
+    public real parmAmount(real _amount = amount)
+    {
+        amount = _amount;
+        return amount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmStatus</Name>
+				<Source><![CDATA[
+    [DataMember('status')]
+    public str parmStatus(str _status = status)
+    {
+        status = _status;
+        return status;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

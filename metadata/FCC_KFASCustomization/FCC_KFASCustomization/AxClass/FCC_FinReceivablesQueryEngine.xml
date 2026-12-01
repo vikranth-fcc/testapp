@@ -1,0 +1,187 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinReceivablesQueryEngine</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Open customer invoice lines: posted customer transactions with an invoice number and a
+/// positive open amount.
+/// </summary>
+internal final class FCC_FinReceivablesQueryEngine extends FCC_FinQueryEngine
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>openAmountMetricId</Name>
+				<Source><![CDATA[
+    protected str openAmountMetricId()
+    {
+        return 'AR.OpenInvoiceAmount';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>overdueAmountMetricId</Name>
+				<Source><![CDATA[
+    protected str overdueAmountMetricId()
+    {
+        return 'AR.OverdueInvoiceAmount';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>lineCountMetricId</Name>
+				<Source><![CDATA[
+    protected str lineCountMetricId()
+    {
+        return 'AR.OpenInvoiceLineCount';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>requestedAccounts</Name>
+				<Source><![CDATA[
+    protected List requestedAccounts()
+    {
+        return request.parmCustomerAccounts();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>fitsAccount</Name>
+				<Source><![CDATA[
+    protected boolean fitsAccount(str _account)
+    {
+        CustAccount typed = _account;
+
+        return strLen(typed) == strLen(_account);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>accountName</Name>
+				<Source><![CDATA[
+    protected str accountName(str _account)
+    {
+        return CustTable::find(_account).name();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>setAccount</Name>
+				<Source><![CDATA[
+    protected void setAccount(FCC_FinQueryRow _row, str _account, str _name)
+    {
+        _row.parmCustomerAccount(_account);
+        _row.parmCustomerName(_name);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>invoiceLines</Name>
+				<Source><![CDATA[
+    protected void invoiceLines(str _accountFilter)
+    {
+        CustTransOpen   custTransOpen;
+        CustTrans       custTrans;
+        CustAccount     accountFilter = _accountFilter;
+        TransDate       noDate = dateNull();
+
+        select sum(AmountCur), count(RecId) from custTransOpen
+            where custTransOpen.AmountCur > 0
+               && (!hasMinimum || custTransOpen.AmountCur >= minimumAmount)
+               && (!overdueOnly || (custTransOpen.DueDate < asOfDate && custTransOpen.DueDate != noDate))
+               && (!accountFilter || custTransOpen.AccountNum == accountFilter)
+            exists join custTrans
+                where custTrans.RecId        == custTransOpen.RefRecId
+                   && custTrans.CurrencyCode == currencyCode
+                   && custTrans.Invoice      != '';
+
+        this.setTotals(custTransOpen.AmountCur, int642int(custTransOpen.RecId));
+
+        // Keyset paging; one extra row shows whether another page exists.
+        while select RecId, AmountCur, DueDate from custTransOpen
+            order by RecId asc
+            where custTransOpen.RecId > this.afterRecId()
+               && custTransOpen.AmountCur > 0
+               && (!hasMinimum || custTransOpen.AmountCur >= minimumAmount)
+               && (!overdueOnly || (custTransOpen.DueDate < asOfDate && custTransOpen.DueDate != noDate))
+               && (!accountFilter || custTransOpen.AccountNum == accountFilter)
+            join AccountNum, Invoice, TransDate from custTrans
+                where custTrans.RecId        == custTransOpen.RefRecId
+                   && custTrans.CurrencyCode == currencyCode
+                   && custTrans.Invoice      != ''
+        {
+            if (!this.addInvoiceLine(custTransOpen.RecId, custTrans.AccountNum, custTrans.Invoice, custTrans.TransDate,
+                custTransOpen.DueDate, custTransOpen.AmountCur))
+            {
+                break;
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>accountTotals</Name>
+				<Source><![CDATA[
+    protected void accountTotals(str _accountFilter)
+    {
+        CustTransOpen   custTransOpen;
+        CustTrans       custTrans;
+        CustAccount     accountFilter = _accountFilter;
+        TransDate       noDate = dateNull();
+
+        while select sum(AmountCur), count(RecId) from custTransOpen
+            group by AccountNum
+            where custTransOpen.AmountCur > 0
+               && (!hasMinimum || custTransOpen.AmountCur >= minimumAmount)
+               && (!overdueOnly || (custTransOpen.DueDate < asOfDate && custTransOpen.DueDate != noDate))
+               && (!accountFilter || custTransOpen.AccountNum == accountFilter)
+            exists join custTrans
+                where custTrans.RecId        == custTransOpen.RefRecId
+                   && custTrans.CurrencyCode == currencyCode
+                   && custTrans.Invoice      != ''
+        {
+            this.addAccountTotal(custTransOpen.AccountNum, custTransOpen.AmountCur, int642int(custTransOpen.RecId));
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>dueDateTotals</Name>
+				<Source><![CDATA[
+    protected void dueDateTotals(str _accountFilter)
+    {
+        CustTransOpen   custTransOpen;
+        CustTrans       custTrans;
+        CustAccount     accountFilter = _accountFilter;
+
+        while select sum(AmountCur), count(RecId) from custTransOpen
+            group by DueDate
+            where custTransOpen.AmountCur > 0
+               && (!hasMinimum || custTransOpen.AmountCur >= minimumAmount)
+               && (!accountFilter || custTransOpen.AccountNum == accountFilter)
+            exists join custTrans
+                where custTrans.RecId        == custTransOpen.RefRecId
+                   && custTrans.CurrencyCode == currencyCode
+                   && custTrans.Invoice      != ''
+        {
+            this.addDueDateTotal(custTransOpen.DueDate, custTransOpen.AmountCur, int642int(custTransOpen.RecId));
+        }
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

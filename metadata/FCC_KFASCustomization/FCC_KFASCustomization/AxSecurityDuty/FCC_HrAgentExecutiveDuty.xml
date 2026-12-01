@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxSecurityDuty xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentExecutiveDuty</Name>
+	<Description>Read aggregated workforce movement through the HR Agent</Description>
+	<Label>Inquire aggregated workforce figures through the HR Agent</Label>
+	<Privileges>
+		<AxSecurityPrivilegeReference>
+			<Name>FCC_HrAgentMovementInquire</Name>
+		</AxSecurityPrivilegeReference>
+	</Privileges>
+</AxSecurityDuty>

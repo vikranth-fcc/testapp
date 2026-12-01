@@ -26,10 +26,10 @@ The Azure API between connector and D365 is the [Finance Agent's production opti
 | Explicit single `dataAreaId`; role checked per company on **every** call, in X++ | Role names and who gets them |
 | `errorCode`, `errorMessage`, `retrievedAtUtc`, `isComplete` on every response; at most 100 rows per page | Business rules |
 | Every call and denial logged without business values; no data if the log cannot be written | Retention |
-| Read-only first. A write needs its own approved design | Candidate actions |
+| Read-only first. A write needs its own approved design (the HR Agent request queue awaits that approval) | Candidate actions |
 | Connector definition kept in the repository | Connector title and paths |
 | One instructions document that is pasted into Copilot Studio | Instructions |
-| Assistant inside D365: movable button, chat, animation, sign-in, security rules | Title, greeting, quick actions, **images, colors**, who sees it |
+| Assistant inside D365: movable button, resizable chat window, animation, sign-in, security rules | Title, greeting, quick actions, **images, colors**, who sees it |
 
 ## 3. Naming and folders
 
@@ -51,20 +51,21 @@ The Azure API between connector and D365 is the [Finance Agent's production opti
 
 The Finance Agent predates these and still uses `FCC_FinanceAgentGuard` and `FCC_FinAuditLog`. Moving it is open work; do it only together with its tests.
 
-## 5. Assistant inside D365: not yet shared
+## 5. Assistant inside D365: one shared control
 
-`FCC_FinanceAssistant*` has the name, images, colors, greeting, quick actions, and finance access rule written into the control, script, and style sheet. Before a second assistant is built, turn these into **one shared control with a per-agent profile**. Do not copy the script.
+Finance and HR use the same control (`FCC_FinanceAssistantControl`, name kept because it is deployed) and the same script. Each agent has a **profile**; the widget script is never copied. Browser-tested. DEV has the shared script, style, and control class (2026-12-01); the HR profile and page file are not deployed in this form.
 
-| Profile value | Today in Finance |
-|---|---|
-| Title and greeting | "Finance Assistant", vendor invoice greeting |
-| Image set (launcher and eight poses) | `FCC_FinanceAssistant*.png` |
-| Colors | `FCC_FinanceAssistant.css` |
-| Quick actions | Overdue invoices, Top balances, Aging |
-| Who sees it | Finance menu items |
-| Settings (client ID, connection string, enabled, dictation) | `FCC_FinanceAssistantParameters` |
+| Profile value | Finance | HR |
+|---|---|---|
+| Title | Finance Assistant | HR Assistant |
+| Profile script | In the shared script | `FCC_HrAssistantProfile.js` |
+| Images and colors | `FCC_FinanceAssistant*` | `FCC_HrAssistant*` (purple; two stand-in frames) |
+| Quick actions | Overdue, balances, aging | By the user's HR roles in the current company |
+| Who sees it | Finance menu items | Any directly assigned `FCC_HrAgent*` role, or system administrator |
+| Settings | `FCC_FinanceAssistantParameters` | `FCC_HrAssistantParameters` |
+| Button, storage, session | Bottom right | One button higher; separate element, storage keys, sign-in page, and conversation |
 
-Also decide how several assistant buttons share the screen. See [the Finance Assistant](../finance-agent/assistant.md) for the behavior to keep.
+A further agent needs a profile script, style sheet, images, sign-in page, settings table and dialog, access class, home page extension, and two lines in the control's page file.
 
 ## 6. Checklist for a new agent
 
