@@ -28,7 +28,7 @@ The Azure API between connector and D365 is the [Finance Agent's production opti
 | Every call and denial logged without business values; no data if the log cannot be written | Retention |
 | Read-only first. A write needs its own approved design (the HR Agent request queue awaits that approval) | Candidate actions |
 | Connector definition kept in the repository | Connector title and paths |
-| One instructions document that is pasted into Copilot Studio | Instructions |
+| One instructions document that is pasted into Copilot Studio, starting with the [common instructions](agent-common-instructions.md) (voice, Gulf Arabic, positive framing; precedence of scope and security) | The agent's own instruction blocks |
 | Assistant inside D365: movable button, resizable chat window, animation, sign-in, security rules | Title, greeting, quick actions, **images, colors**, who sees it |
 
 ## 3. Naming and folders

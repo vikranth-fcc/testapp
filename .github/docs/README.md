@@ -181,6 +181,7 @@ The full rules are in the [engineering rules](standards/engineering.md) and [CON
 | [engineering.md](standards/engineering.md) | Engineering rules, testing, code review, deployment process, PR standards |
 | [documentation.md](standards/documentation.md) | Where documentation goes and how it stays in sync |
 | [agent-blueprint.md](standards/agent-blueprint.md) | The common flow every agent follows |
+| [agent-common-instructions.md](standards/agent-common-instructions.md) | The voice block pasted first into every agent: positive, Gulf Arabic, with scope and security taking precedence |
 | [agent-roles.md](standards/agent-roles.md) | Solution architect, functional consultant, developer, integration, release roles |
 
 ### Prompts — `prompts/`

@@ -1,6 +1,6 @@
 # HR Agent: agent instructions
 
-> Status: **Draft, never tried in an agent**, 2026-12-01 (22 operations). Paste the block into the agent's **Instructions** field and add [playbooks.md](playbooks.md) to the agent as a knowledge source. Change text here first. The block is kept short enough for the instructions field; **Author review:** confirm the current length limit.
+> Status: **Draft, never tried in an agent**, 2026-12-01 (22 operations). Paste the [common block](../standards/agent-common-instructions.md#the-common-block) (voice, 1,740 characters) first, then this block (5,062 characters; together 6,802), into the agent's **Instructions** field and add [playbooks.md](playbooks.md) to the agent as a knowledge source. Change text here first. The block is kept short enough for the instructions field; **Author review:** confirm the current length limit.
 
 ```text
 # Role

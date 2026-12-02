@@ -39,6 +39,7 @@ On another computer, clone the repository and check out the branch. `main` has o
 | Finance Agent | Paste the current instructions into the agent, publish, and retest | Author |
 | Finance Agent roadmap | [Accepted order](finance-agent/review-feedback.md#4-accepted-order-and-progress), steps 0 and 1 are deployed in part; next are the live checks and the remaining foundation items | Author |
 | Financial close status | Deployed to DEV 2026-12-01 (4 tests passed); do the [tenant steps](finance-agent/direct-setup.md#7-new-actions-in-the-same-connector-close-status-and-the-catalogued-query): re-import the connector, add the actions to the agent, paste the [block](finance-agent/instructions.md#2d-financial-close-block-optional) | Author |
+| Common voice block | [Written](standards/agent-common-instructions.md); paste first in every agent; one change from the author's text needs confirmation (reply in the user's language, not always Arabic) | Author |
 | Long answers | Publish the updated instructions; then [file output](finance-agent/instructions.md#3-plan-for-long-answers) | Author |
 | Catalogued query | Call it over HTTP as a real user and compare `USMF` figures with the three operations; then add it to the connector and agent | A signed-in test |
 | Finance Intelligence | Analysis layer: period comparison needs history (daily snapshots or posted transactions) | Decision; definitions have no approver |

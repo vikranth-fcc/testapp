@@ -35,6 +35,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 - Receivables dataset `AR.OpenCustomerInvoices` in the catalogued query (overdue lines, customers by open amount, aging) with its own role; deployed to DEV, 7 X++ tests passed.
 - Resizable assistant window for both profiles, remembered per browser (178 browser checks passed; published to DEV).
 - Financial close status operation `getFinancialCloseStatus` (tasks of the period close workspace; Draft definition), connector action, and instructions block. deployed to DEV 2026-12-01; tests passed. The model references ApplicationWorkspaces.
+- Common instructions for every agent (voice: positive, White Gulf Arabic, scope and security first) in `standards/agent-common-instructions.md`; Finance instructions tightened to fit the instructions field (7,855 characters with every optional block) and given a Gulf style section. Not yet pasted into an agent.
 - `runFinancialQuery` as a pass-through in `FCC_FinanceAgentService` and an action of the existing connector definition (one connector, five actions), and an optional receivables instruction block (deployed to DEV 2026-12-01; connector not re-imported, block not pasted).
 - Request logging of the three Finance Agent operations in `FCC_FinAuditLog`, including refusals and failures; no data is returned if logging fails. Deployed to DEV; X++ tests passed.
 - Finance Agent review of 2026-12-01 recorded with the response; order of work accepted.
@@ -71,6 +72,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 - [x] Request logging, receivables, and window resizing deployed to DEV; 54 of 54 X++ tests passed (2026-12-01); with the close status and pass-through, 59 of 59.
 - [ ] [Review step 0](finance-agent/review-feedback.md#4-accepted-order-and-progress): check the log record of a real agent call; reload with **Ctrl+F5** and try the window resize. No finance approver for now; definitions stay Draft.
 
+- [ ] Confirm the instructions field limit (about 8,000 characters) and that the Arabic replies read naturally to a Gulf Arabic speaker.
 - [ ] Tenant steps ([list](finance-agent/direct-setup.md#7-new-actions-in-the-same-connector-close-status-and-the-catalogued-query)): re-import the connector, add the two new actions to the agent, paste the receivables, close, and short-answer blocks, assign the receivables role to a test user, and compare figures with D365.
 - [ ] Publish the long answer instructions; build [file output](finance-agent/instructions.md#3-plan-for-long-answers) after the data protection approval.
 - [ ] Design [agent usage tracking](handoff.md#open-request-agent-usage-tracking) after the privacy decisions.
