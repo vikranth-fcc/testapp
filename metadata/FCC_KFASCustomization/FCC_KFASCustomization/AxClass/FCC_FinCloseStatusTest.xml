@@ -194,7 +194,7 @@ internal final class FCC_FinCloseStatusTest extends SysTestCase
         }
 
         FCC_FinCloseStatusResponse denied = this.closeStatus();
-        FCC_FinAuditLog log;
+        FCC_AgentAuditLog log;
 
         select firstonly log
             order by log.RecId desc

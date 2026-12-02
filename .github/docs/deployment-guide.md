@@ -105,7 +105,7 @@ Rollback: clear **Show the assistant to finance users**. Nothing else changes in
 ### 4.7 Finance Intelligence query
 
 1. Run `python scripts/build-semantic-catalog.py --check`.
-2. Build, then synchronize the table `FCC_FinAuditLog` and the security objects `FCC_FinPayablesInquire` and `FCC_FinanceAgentInquireDuty` (and the role `FCC_FinanceAgentReader`).
+2. Build, then synchronize the table `FCC_AgentAuditLog` (Finance writes to it from 2026-12-02; `FCC_FinAuditLog` stays for older rows) and the security objects `FCC_FinPayablesInquire` and `FCC_FinanceAgentInquireDuty` (and the role `FCC_FinanceAgentReader`).
 3. Run `FCC_FinQueryEngineTest` and the earlier Finance Agent tests.
 4. Compare one company's results with the three existing operations.
 
@@ -115,7 +115,7 @@ Rollback: remove the privilege from the duty and redeploy. The log table can sta
 
 **Receivables dataset** (deployed to DEV 2026-12-01): needs `FCC_AgentGuard`, which its access check uses, and a security synchronization of `FCC_FinReceivablesInquire`, `FCC_FinReceivablesInquireDuty`, and `FCC_FinReceivablesReader`. Run `FCC_FinReceivablesQueryTest` and `FCC_FinQueryEngineTest`. Assign the role only to test users, then compare figures with D365 customer inquiries. Rollback: restore the model backup.
 
-**Request logging of the three Finance Agent operations** (deployed to DEV 2026-12-01): no table or security change where `FCC_FinAuditLog` already exists. After one agent call, confirm its log record. Rollback: restore the model backup.
+**Request logging of the three Finance Agent operations** (deployed to DEV 2026-12-01; since 2026-12-02 in the shared `FCC_AgentAuditLog`). After one agent call, confirm its log record. Rollback: restore the model backup.
 
 ### 4.8 Deploying part of the model
 

@@ -31,14 +31,17 @@ testapp/
 │   ├── contracts/                  Schema of the catalogued query
 │   ├── semantic-model/             Draft payables and receivables metric definitions
 │   ├── assets/                     Source artwork of the Finance Assistant
+│   ├── assistant-text/             Draft window translations (Arabic, Hindi, Telugu, Malayalam, English)
 │   └── assistant-tests/            Browser tests of the Finance Assistant
 ├── hr-agent/
-│   ├── assets/                     Source artwork of the HR Assistant (incomplete)
+│   ├── assets/                     Source artwork of the HR Assistant
 │   └── connector/                  HR Agent direct connector definition
 ├── metadata/                       X++ source of the FCC_KFASCustomization model
 ├── scripts/
 │   ├── sync-model.ps1              Copies model source between the package store and Git
 │   ├── build-assistant-images.ps1  Makes the assistant images used by D365
+│   ├── patch-hr-chest-label.py     Copies the HR chest label onto the two HR frames that lack it
+│   ├── build-assistant-text.py     Checks the draft window translations and writes them into the assistant script
 │   └── build-semantic-catalog.py   Generates the semantic catalog class
 ├── CONTRIBUTING.md                 Contribution standards summary
 └── .github/docs/                   All documentation (this folder)
@@ -181,6 +184,7 @@ The full rules are in the [engineering rules](standards/engineering.md) and [CON
 | [engineering.md](standards/engineering.md) | Engineering rules, testing, code review, deployment process, PR standards |
 | [documentation.md](standards/documentation.md) | Where documentation goes and how it stays in sync |
 | [agent-blueprint.md](standards/agent-blueprint.md) | The common flow every agent follows |
+| [language-support.md](standards/language-support.md) | Arabic, Malayalam, Hindi, Telugu, and English in the chat window: requirements, state, open decisions |
 | [agent-common-instructions.md](standards/agent-common-instructions.md) | The voice block pasted first into every agent: positive, Gulf Arabic, with scope and security taking precedence |
 | [agent-roles.md](standards/agent-roles.md) | Solution architect, functional consultant, developer, integration, release roles |
 

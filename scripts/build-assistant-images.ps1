@@ -4,8 +4,8 @@
 .DESCRIPTION
     Source images: finance-agent\assets\finance-assistant\*.png (square, transparent background).
     The HR Assistant uses hr-agent\assets\hr-assistant\*.png with the same file names. Its
-    launcher is the head of the full-body picture on a round background. While eyes-opened.png
-    or thinking.png is missing there, the resting face (neutral-smile.png) stands in.
+    launcher is a head-only picture on a round background. A frame that is
+    still to come can stand in through the $hrStandIns table in this script.
     Output: the model's AxResource image files in the repository copy under metadata\.
     Run scripts\sync-model.ps1 Import (when authorized) to copy them to the package store.
 .EXAMPLE
@@ -38,11 +38,13 @@ $images = [ordered]@{
     'loud-laugh'          = @('Laugh', 440)
 }
 
-# HR frames that may still be missing, and the picture that stands in for each.
-$hrStandIns = @{ 'eyes-opened' = 'neutral-smile'; 'thinking' = 'neutral-smile' }
-# The HR launcher is round and small, so it shows only the head: a square of the 1254 pixel
-# full-body picture (left, top, edge) on a light disc.
-$hrLauncherCrop = @(292, 0, 665)
+# HR frames that may be missing, and the picture that stands in for each. None is missing now; add
+# an entry here only while a new frame is still to come.
+$hrStandIns = @{}
+# The HR launcher source (image-on-d365.png) is already a head-only picture. It is drawn with a
+# margin on a light disc: the whole 1254 pixel picture (left, top, edge) drawn inside the disc
+# with a 10 percent margin on every side, so the head stays inside the round button.
+$hrLauncherCrop = @(0, 0, 1254)
 
 function Export-AssistantImages([string]$Source, [string]$Prefix, [hashtable]$StandIns = @{}, [int[]]$LauncherCrop) {
     # Every source is found before the first output file is written.
@@ -75,6 +77,8 @@ function Export-AssistantImages([string]$Source, [string]$Prefix, [hashtable]$St
                 $graphics.SmoothingMode = 'AntiAlias'
                 $disc = New-Object Drawing.SolidBrush([Drawing.Color]::FromArgb(255, 237, 226, 252))
                 try { $graphics.FillEllipse($disc, $rectangle) } finally { $disc.Dispose() }
+                $inset = [int]($size * 0.10)
+                $rectangle = New-Object Drawing.Rectangle($inset, $inset, ($size - 2 * $inset), ($size - 2 * $inset))
             }
             $graphics.DrawImage($original, $rectangle, $left, $top, $width, $height, [Drawing.GraphicsUnit]::Pixel, $wrap)
             $bitmap.Save((Join-Path $target "$Prefix$name.png"), [Drawing.Imaging.ImageFormat]::Png)

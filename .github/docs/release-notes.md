@@ -19,7 +19,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 | Receivables dataset and request logging | Deployed to DEV 2026-12-01; 59 of 59 X++ tests passed (with the close status and the pass-through). Not offered to the agent; no live call checked |
 | Resizable assistant window | Files published to DEV 2026-12-01; 178 browser checks passed; not yet tried in D365 |
 | Azure API and API connector | Built, 176 of 176 unit tests passed; not deployed |
-| HR Agent backend: 22 operations, 47 datasets, files, drafts, requests; HR Assistant | Compiled (0 errors); 27 X++ tests written, none run; not deployed. Requirement areas: 12 built, 7 agent rules, 21 partial |
+| HR Agent backend: 22 operations, 47 datasets, files, drafts, requests; HR Assistant | Deployed to DEV 2026-12-02 (built, database synchronized); needs a web server restart; 27 X++ tests written, none run. Requirement areas: 12 built, 7 agent rules, 21 partial |
 
 ### Changes
 
@@ -31,10 +31,11 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 - HR Assistant inside D365 as a second profile of the shared assistant control (not deployed). The Finance shared script, style, and page file changed.
 - HR datasets for emergency contacts, tax codes, job requirements, course catalogue, employee profile, organization tree, and age distribution; report risks, trends, and KPIs; catalogue tests.
 - Fixed before first deployment (code review): pay and payroll aggregates that could identify people, unshared manager journal notes, identifiable sensitive requests, cross-company names and history, home contacts in the directory, request validation, `MY_COMPENSATION`, executive access to movement, employment start dates, failure logging, CSV formula handling.
-- HR Assistant artwork (8 source images in `hr-agent/assets/hr-assistant/`) built into the model with purple colors, replacing the placeholders; two frames use the resting face. Not deployed.
+- HR Assistant artwork (2026-12-02 set of nine frames and a head-only launcher in `hr-agent/assets/hr-assistant/`) built into the model with purple colors. Every frame has the chest label, so the earlier patch of two frames (`scripts/patch-hr-chest-label.py`, `original/`) is obsolete. The launcher is the whole head drawn inside a round disc. 178 browser checks passed; not deployed.
 - Receivables dataset `AR.OpenCustomerInvoices` in the catalogued query (overdue lines, customers by open amount, aging) with its own role; deployed to DEV, 7 X++ tests passed.
 - Resizable assistant window for both profiles, remembered per browser (178 browser checks passed; published to DEV).
 - Financial close status operation `getFinancialCloseStatus` (tasks of the period close workspace; Draft definition), connector action, and instructions block. deployed to DEV 2026-12-01; tests passed. The model references ApplicationWorkspaces.
+- Shared audit log: Finance now writes to `FCC_AgentAuditLog` (`Agent` = `Finance`) with generic `Subject` and `Detail` columns; the four Finance test classes read it. `FCC_FinAuditLog` keeps older rows. Source built and deployed to DEV; Finance tests not yet rerun.
 - Common instructions for every agent (voice: positive, White Gulf Arabic, scope and security first) in `standards/agent-common-instructions.md`; Finance instructions tightened to fit the instructions field (7,855 characters with every optional block) and given a Gulf style section. Not yet pasted into an agent.
 - `runFinancialQuery` as a pass-through in `FCC_FinanceAgentService` and an action of the existing connector definition (one connector, five actions), and an optional receivables instruction block (deployed to DEV 2026-12-01; connector not re-imported, block not pasted).
 - Request logging of the three Finance Agent operations in `FCC_FinAuditLog`, including refusals and failures; no data is returned if logging fails. Deployed to DEV; X++ tests passed.
@@ -56,6 +57,10 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 
 ### Done
 
+- [x] 2026-12-02: after the DEV import, the web server and batch service were restarted and 27 assistant resource files copied to the web root; the assistant window browser test passes 178/178. **Not done:** X++ tests (HR 27 and four Finance classes) not run; roles not assigned.
+
+- [x] 2026-12-02: HR Agent, HR Assistant objects, and the shared audit log imported into DEV, built (0 errors), and the database synchronized (3 tables, 7 roles, 4 duties, 4 privileges). Web server not restarted; assistant resource files not copied; no test run.
+
 - [x] Model deployed to DEV and database synchronized; 45 of 45 X++ tests passed (2026-11-30).
 - [x] Finance Agent reader assigned to the test user for `USMF`; other company denied.
 - [x] Direct connector and agent core tests; aging confirmed live by the author (results not captured).
@@ -67,7 +72,11 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 - [ ] Paging, timeout, and failure tests.
 - [ ] Run the [assistant live tests](finance-agent/assistant.md#live-tests-still-to-do) and check a real file download.
 - [ ] Confirm organization-wide access is set, every tool uses end-user credentials, and test with a second user.
-- [ ] Approve voice dictation, the assistant access list, name, artwork logos, and third-party notices.
+- [x] Malayalam dictation and single Arabic deployed to DEV (script only, 2026-12-02).
+- [ ] Window translations: drafts in `finance-agent/assistant-text/strings.json` with a build script; the generated block is in the shared script source (not deployed or browser-tested); native speakers must review them ([LN-09](standards/language-support.md)).
+- [ ] Finish the window language work: styles, the admin on/off setting (X++ and tests), browser tests, agent question set. Order and details are in the [handoff](handoff.md#open-work-window-language-and-the-language-switch).
+- [ ] Test each dictation language with a microphone and see [language support](standards/language-support.md#7-open-decisions).
+- [ ] Approve voice dictation, the assistant access list, names, and third-party notices (artwork logos approved 2026-12-02).
 - [ ] Reconcile the catalogued query with the three operations; name an approver for metric definitions.
 - [x] Request logging, receivables, and window resizing deployed to DEV; 54 of 54 X++ tests passed (2026-12-01); with the close status and pass-through, 59 of 59.
 - [ ] [Review step 0](finance-agent/review-feedback.md#4-accepted-order-and-progress): check the log record of a real agent call; reload with **Ctrl+F5** and try the window resize. No finance approver for now; definitions stay Draft.
@@ -78,7 +87,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 - [ ] Design [agent usage tracking](handoff.md#open-request-agent-usage-tracking) after the privacy decisions.
 - [ ] HR Assistant: approve artwork and role mapping; deploy with the shared control and retest the Finance Assistant live.
 - [ ] HR Agent: approve DEV deployment, run its tests, assign roles, create connector and agent ([steps](hr-agent/overview.md#what-you-need-to-do)).
-- [ ] HR Agent: answer HR-01 to HR-11 (HR-11: writing requests), approve privacy handling, supply the rest of the requirements and the remaining HR Assistant images (`thinking`, `eyes-opened`).
+- [ ] HR Agent: answer HR-01 to HR-11 (HR-11: writing requests), approve privacy handling, supply the rest of the requirements, and approve the HR Assistant artwork (including the chest label added to two frames).
 - [ ] Make the assistant control shared before a second assistant is built.
 - [ ] Finance and security approval before any pilot or higher environment.
 - [ ] Decide on the API path (needs an Azure subscription) or close the audit and paging gaps in D365.

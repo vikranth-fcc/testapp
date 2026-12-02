@@ -4,6 +4,8 @@
 
 ## What it does
 
+The language requirements for the chat window (dictation, display) are in [language support](language-support.md).
+
 It sets the **voice**: positive and helpful, for colleagues in Saudi Arabia, Kuwait, and the UAE, in the language they write in, with English technical terms kept as they are. Each agent's own instructions set what it may do ([Finance](../finance-agent/instructions.md), [HR](../hr-agent/instructions.md)).
 
 ## Rules that decide conflicts

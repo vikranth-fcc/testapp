@@ -1,6 +1,6 @@
 # HR Agent: overview
 
-> Status: **Backend and HR Assistant source built and compiled; not deployed**, 2026-12-01. No SysTest has been run, no operation called, and no generated file opened. No connector, agent, or assistant exists in any environment.
+> Status: **Deployed to DEV (model imported, built, database synchronized), 2026-12-02; not yet running or tested.** The new code runs only after the web server (AOS) is restarted. No SysTest has been run, no operation called, no generated file opened. No connector, agent, or assistant exists. Assistant resource files are not copied.
 
 **Contents:** [Design](#design) · [Operations](#operations) · [Roles](#roles) · [Security and privacy](#security-and-privacy) · [Verification](#verification) · [What you need to do](#what-you-need-to-do) · [Requirement coverage](#requirement-coverage) · [Open decisions](#open-decisions)
 
@@ -69,7 +69,7 @@ Assign per legal entity.
 | Manager data | Direct reports come from the line hierarchy, never from the request |
 | Own sensitive data | **Returned to the person:** pay statements, compensation, birth date, contacts, emergency contacts, payroll tax codes and regions, own or shared performance journal entries; bank numbers masked to four characters |
 | Never read | Medical and disability data, ethnic origin, nationality, marital status, national and tax identity numbers, tax parameter values, investigation files |
-| Gender and age | Aggregates only (`DIVERSITY`, `AGE_DISTRIBUTION`); nothing is broken down if any non-empty group is under 5 |
+| Gender and age | Aggregates only. `DIVERSITY` for HR readers and executives; `AGE_DISTRIBUTION` (author decided on my recommendation, 2026-12-02) for HR readers only, in 10-year bands, and nothing is broken down if any non-empty band is under 5. Never used for decisions about people |
 | Other people's pay | Only totals and averages; groups under 5 distinct workers withheld; lowest and highest are not returned |
 | Candidates | Skills, certificates, employers; no score or protected data |
 | Requests | Long digit, IBAN, and PAN-like values rejected in text and decision notes; nobody decides their own request or one about themselves; sensitive categories only for the requester, the HR business partner, and system administrators; high-risk counts appear only as one total of 5 or more, for whole past months |
@@ -103,15 +103,16 @@ Source built; **not deployed or tested in D365**. It is the [shared assistant co
 | Security | Same shared rules as the Finance Assistant: identity match, allowed address, text-only replies, download types, dictation off unless allowed |
 | Files | CSV, Excel, and PDF can be downloaded; HTML reports are never offered |
 | Window | Movable and resizable, as in the shared control (178 browser checks passed) |
-| Artwork in the model | Built from the HR source artwork. Purple style sheet. The launcher is the head of the full-body picture on a light disc. `EyesOpen` (listening) and `Thinking` show the resting face as **stand-ins** |
-| HR source artwork | `hr-agent/assets/hr-assistant/`, unmodified 1254 × 1254 transparent PNGs: `image-on-d365` (full body, launcher), `neutral-smile`, `half-blink`, `full-blink`, `head-slightly-left`, `head-slightly-right`, `loud-laugh`, and `head-turned-extra` (spare pose, not used) |
-| Artwork still needed | `thinking` (to be supplied by the author) and `eyes-opened`. Add the files with these names and run `scripts/build-assistant-images.ps1 -Agent Hr` |
+| Artwork in the model | Built from the HR source artwork (2026-12-02 set): purple style sheet; the launcher is a head-only picture on a light disc |
+| HR source artwork | `hr-agent/assets/hr-assistant/`, 1254 × 1254 transparent PNGs: `neutral-smile`, `eyes-opened`, `thinking`, `half-blink`, `full-blink`, `head-slightly-left`, `head-slightly-right`, `loud-laugh`, `image-on-d365` (head only, launcher), and `head-turned-extra` (spare pose, not used). Every frame carries the "Human Resources / AI Agent" chest label. A numeric comparison with the resting face found the same body and icons in every frame (mean difference 4 to 9 of 255); only heads and faces differ. The Microsoft and Dynamics marks are part of the pictures |
+| Artwork still needed | None. To change a picture, replace the file and run `scripts/build-assistant-images.ps1 -Agent Hr`. The author approved the Microsoft and Dynamics logos in the artwork (2026-12-02). **Author review:** approve the colors. `scripts/patch-hr-chest-label.py` and `original/` belong to the earlier set and are no longer needed; running the script would overwrite `eyes-opened` and `thinking` |
 
 ## Verification
 
 | Check | Result (2026-12-01) |
 |---|---|
 | Isolated X++ compile of the whole model, all changes together | 0 errors; 14 warnings, none in HR objects |
+| **DEV deployment (2026-12-02)** | Model imported (115 files; repository and package store identical), built in the package store (0 errors, 14 warnings), tables `FCC_AgentAuditLog`, `FCC_HrAgentCase`, `FCC_HrAssistantParameters` and 7 roles, 4 duties, 4 privileges synchronized; columns checked in the database. The batch service was stopped for the build and started again. Backup and logs in the `Documents\FinanceAgent` folder (`backup-20261202-1222`, `build-20261202-1223.*`) |
 | Connector | 22 operations, generated from the X++ contracts |
 | SysTests (27: 12 service, 11 catalogue, 4 assistant) | **Not run** |
 | Generated Excel, PDF, CSV, HTML files | **Never opened** |
@@ -122,10 +123,10 @@ Source built; **not deployed or tested in D365**. It is the [shared assistant co
 | # | Step | Why it needs you |
 |---|---|---|
 | 1 | Settle HR-11 and the privacy risks above | Policy decision |
-| 2 | Approve deploying to DEV ([steps](../deployment-guide.md#49-hr-agent)) | Changes the shared environment |
+| 2 | Restart the web server (AOS), copy the assistant resource files, then run the 27 tests ([steps](../deployment-guide.md#49-hr-agent)); import, build, and database sync were done on 2026-12-02 | Changes the shared environment |
 | 3 | Assign roles to test users; link users to workers; confirm HR test data | Access decision |
 | 4 | Create the connector and agent; add the playbooks as knowledge; build the file-download flow | Your tenant sign-in |
-| 5 | Supply the `thinking` and `eyes-opened` images; approve the colors and launcher crop | Design choice |
+| 5 | Approve the artwork colors (logos approved 2026-12-02) | Design choice |
 | 6 | Supply the rest of the requirements text, policies, escalation owners, and external systems | Only you have them |
 
 ## Requirement coverage

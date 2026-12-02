@@ -412,8 +412,8 @@ def dictation_tests(browser, shots):
     page.click(launcher, force=True)
     expect(page.locator(".fcc-fa-status")).to_have_text("Ready")
     values = page.eval_on_selector_all("select option", "o => o.map(x => x.value)")
-    check("offers the six languages", values == ["ar-KW", "ar-SA", "ar-AE", "hi-IN", "te-IN", "en"], values)
-    check("starts in Arabic although the browser is English", page.input_value("select") == "ar-KW")
+    check("offers five languages with one Arabic", values == ["ar", "hi-IN", "te-IN", "ml-IN", "en"], values)
+    check("starts in Arabic although the browser is English", page.input_value("select") == "ar")
     mic = ".fcc-fa-microphone"
     page.click(mic)
     check("listens in Arabic by default", page.evaluate("sessions.at(-1).lang") == "ar-KW")
@@ -426,10 +426,10 @@ def dictation_tests(browser, shots):
     page.click(mic)
     check("Stop ends listening", page.evaluate("sessions.at(-1).aborted") and page.inner_text(mic) == "Speak")
 
-    for code in ["ar-KW", "ar-SA", "ar-AE", "hi-IN", "te-IN"]:
+    for code in ["ar", "hi-IN", "te-IN", "ml-IN"]:
         page.select_option("select", code)
         page.click(mic)
-        check("listens in " + code, page.evaluate("sessions.at(-1).lang") == code)
+        check("listens in " + code, page.evaluate("sessions.at(-1).lang") == ("ar-KW" if code == "ar" else code))
         page.click(mic)
 
     page.select_option("select", "te-IN")
@@ -489,8 +489,21 @@ def dictation_tests(browser, shots):
                      "Object.defineProperty(navigator, 'languages', { get: () => ['ar-AE', 'en-US'] });")
     page.evaluate(mount, allowed)
     page.click(launcher, force=True)
-    check("an Arabic browser keeps its own variety", page.input_value("select") == "ar-AE")
+    check("an Arabic browser listens in its own variety", page.input_value("select") == "ar" and (page.click(".fcc-fa-microphone") or True) and page.evaluate("sessions.at(-1).lang") == "ar-AE")
     page.context.close()
+
+    for browser_languages, expected, name in [
+            ("['ml-IN', 'en-US']", "ml-IN", "a Malayalam browser starts in Malayalam"),
+            ("['en-US', 'ml']", "ml-IN", "a plain Malayalam setting starts in Malayalam"),
+            ("['en-US', 'ml-IN', 'ar-AE']", "ml-IN", "the first Arabic or Malayalam setting wins"),
+            ("['ar-SA', 'ml-IN']", "ar", "Arabic listed first stays Arabic"),
+            ("['en-US', 'hi-IN']", "ar", "other browsers still start in Arabic")]:
+        page = open_page(browser, init=ready + FAKE_SPEECH +
+                         "Object.defineProperty(navigator, 'languages', { get: () => %s });" % browser_languages)
+        page.evaluate(mount, allowed)
+        page.click(launcher, force=True)
+        check(name, page.input_value("select") == expected, page.input_value("select"))
+        page.context.close()
 
     page = open_page(browser, 380, 560, init=ready + FAKE_SPEECH)
     page.evaluate(mount, allowed)
@@ -841,7 +854,7 @@ def coexistence_tests(browser, shots):
     page.select_option(HR + " select", "hi-IN")
     keys = page.evaluate("Object.keys(localStorage).filter(k => k.includes('language'))")
     check("each assistant remembers its own language",
-          keys == ["fcc-hra-dictation-language"] and page.input_value(FINANCE + " select") == "ar-KW", keys)
+          keys == ["fcc-hra-dictation-language"] and page.input_value(FINANCE + " select") == "ar", keys)
     page.context.close()
 
 

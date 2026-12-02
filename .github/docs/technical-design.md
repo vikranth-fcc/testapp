@@ -88,7 +88,7 @@ Field mapping: [data model](data-model.md#3-contract-mapping). Inputs and output
 
 ### 2.4 Known gaps against the API path
 
-In DEV (since 2026-12-01) each call to them, including refusals and failures, writes `FCC_FinAuditLog` with a correlation ID that is not returned to the caller, and no data is returned if the log cannot be written. There is no signed paging, no separate reply checks, and no retry. Use with test data and test users. Closing these gaps, or deploying the API, is a decision to take before production (**Author review**).
+In DEV (since 2026-12-01) each call to them, including refusals and failures, writes the shared `FCC_AgentAuditLog` with a correlation ID that is not returned to the caller, and no data is returned if the log cannot be written. There is no signed paging, no separate reply checks, and no retry. Use with test data and test users. Closing these gaps, or deploying the API, is a decision to take before production (**Author review**).
 
 ## 3. Finance Assistant inside D365
 
@@ -100,7 +100,7 @@ The same control serves the [HR Assistant](hr-agent/overview.md#hr-assistant-ins
 
 `POST /api/services/FCC_FinanceAgentServiceGroup/FCC_FinIntelligenceService/runFinancialQuery` with `{"_request": {...}}`. The connector reaches it through a pass-through with the same name in `FCC_FinanceAgentService` (deployed to DEV 2026-12-01), so one connector carries every action; the query service still validates, authorizes, and writes the one log record.
 
-It validates the request, authorizes the company, runs the query in X++, writes `FCC_FinAuditLog`, and returns rows, totals, metric definitions, and a correlation ID. No data is returned if the log cannot be written. All metric definitions are **Draft**.
+It validates the request, authorizes the company, runs the query in X++, writes `FCC_AgentAuditLog`, and returns rows, totals, metric definitions, and a correlation ID. No data is returned if the log cannot be written. All metric definitions are **Draft**.
 
 Receivables (`AR.OpenCustomerInvoices`, deployed to DEV 2026-12-01): groupings `InvoiceLine`, `Customer`, and `AgingBucket`; filter `customerAccounts`; rows carry `customerAccount` and `customerName`. A line counts when it has an invoice number and a positive open amount. Accounts or groupings of the other domain are rejected. The shared engine holds paging, ranking, and buckets; a subclass per domain reads the tables.
 
@@ -109,7 +109,7 @@ Contract: `finance-agent/contracts/run-financial-query.schema.json`. Not yet cal
 ## 5. X++ design
 
 - The model `FCC_KFASCustomization` is in the USR layer. It uses extensions only, never overlayering.
-- The Finance Agent service writes only the request log and changes no business data. The model's writes for these features are the request log (`FCC_FinAuditLog`) and the assistant settings (`FCC_FinanceAssistantParameters`). The HR Agent writes only its request log (`FCC_AgentAuditLog`) and HR requests (`FCC_HrAgentCase`); its [processing and rules](hr-agent/overview.md#security-and-privacy) are documented with the agent. The model references the Leave module for it.
+- The Finance Agent service writes only the request log and changes no business data. The model's writes for these features are the shared request log (`FCC_AgentAuditLog`) and the assistant settings (`FCC_FinanceAssistantParameters`). The HR Agent writes only its request log (`FCC_AgentAuditLog`) and HR requests (`FCC_HrAgentCase`); its [processing and rules](hr-agent/overview.md#security-and-privacy) are documented with the agent. The model references the Leave module for it.
 - Security: role `FCC_FinanceAgentReader` → duty `FCC_FinanceAgentInquireDuty` → privileges `FCC_FinanceAgentInquire` and `FCC_FinPayablesInquire`. Receivables: role `FCC_FinReceivablesReader` → duty `FCC_FinReceivablesInquireDuty` → privilege `FCC_FinReceivablesInquire`.
 - Objects: [data model](data-model.md#1-custom-objects).
 - Known limit: the role check does not follow parent roles that include `FCC_FinanceAgentReader`.
@@ -176,9 +176,9 @@ A missing delegated scope returns 403. D365 HTTP 500 and unusable responses map 
 | Path | Available |
 |---|---|
 | Direct connector | Copilot Studio activity and D365 telemetry only |
-| Catalogued query | `FCC_FinAuditLog` |
-| Three Finance Agent operations | `FCC_FinAuditLog` |
-| HR Agent (not deployed) | `FCC_AgentAuditLog` |
+| Catalogued query | `FCC_AgentAuditLog` |
+| Three Finance Agent operations | `FCC_AgentAuditLog` |
+| HR Agent | `FCC_AgentAuditLog` |
 | API (not deployed) | `FinanceAgentAudit` log entries; correlation ID sent to D365 as `x-ms-client-request-id`, which the X++ service does not log |
 
 For the API: send telemetry to Application Insights (**Author review:** workspace), and alert on error rate, authorization-denial spikes, timeouts, and incomplete data.

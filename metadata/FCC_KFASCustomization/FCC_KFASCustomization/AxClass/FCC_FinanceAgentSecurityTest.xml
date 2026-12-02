@@ -752,9 +752,9 @@ internal final class FCC_FinanceAgentSecurityTest extends SysTestCase
 			<Method>
 				<Name>lastLog</Name>
 				<Source><![CDATA[
-    private FCC_FinAuditLog lastLog(str _operation)
+    private FCC_AgentAuditLog lastLog(str _operation)
     {
-        FCC_FinAuditLog log;
+        FCC_AgentAuditLog log;
 
         select firstonly log
             order by log.RecId desc
@@ -793,7 +793,7 @@ internal final class FCC_FinanceAgentSecurityTest extends SysTestCase
 
         for (int i = 1; i <= conLen(operations); i++)
         {
-            FCC_FinAuditLog log = this.lastLog(conPeek(operations, i));
+            FCC_AgentAuditLog log = this.lastLog(conPeek(operations, i));
 
             this.assertEquals('SUCCESS', log.Outcome);
             this.assertEquals(curUserId(), log.RequestedBy);
@@ -820,7 +820,7 @@ internal final class FCC_FinanceAgentSecurityTest extends SysTestCase
 
         new FCC_FinanceAgentService().summarizeVendorBalances(request);
 
-        FCC_FinAuditLog log = this.lastLog('summarizeVendorBalances');
+        FCC_AgentAuditLog log = this.lastLog('summarizeVendorBalances');
 
         this.assertEquals('AUTHORIZATION_DENIED', log.Outcome);
         this.assertEquals('q9q9', log.CompanyRequested);

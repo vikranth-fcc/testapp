@@ -47,9 +47,9 @@ The Azure API between connector and D365 is the [Finance Agent's production opti
 | Object | Use |
 |---|---|
 | `FCC_AgentGuard` | Input checks and per-company role check (direct role assignments; System administrator passes) |
-| `FCC_AgentAuditLog` | One request log; the `Agent` field tells agents apart |
+| `FCC_AgentAuditLog` | One request log for every agent; `Agent` tells them apart, `Subject` and `Detail` hold what differs |
 
-The Finance Agent predates these and still uses `FCC_FinanceAgentGuard` and `FCC_FinAuditLog`. Moving it is open work; do it only together with its tests.
+Finance logs to the same `FCC_AgentAuditLog` since 2026-12-02 (its older table `FCC_FinAuditLog` keeps only earlier rows). `Subject` and `Detail` carry what differs per agent, so a new agent needs no new log table. Its guard class `FCC_FinanceAgentGuard` is still separate.
 
 ## 5. Assistant inside D365: one shared control
 
@@ -59,7 +59,7 @@ Finance and HR use the same control (`FCC_FinanceAssistantControl`, name kept be
 |---|---|---|
 | Title | Finance Assistant | HR Assistant |
 | Profile script | In the shared script | `FCC_HrAssistantProfile.js` |
-| Images and colors | `FCC_FinanceAssistant*` | `FCC_HrAssistant*` (purple; two stand-in frames) |
+| Images and colors | `FCC_FinanceAssistant*` | `FCC_HrAssistant*` (purple) |
 | Quick actions | Overdue, balances, aging | By the user's HR roles in the current company |
 | Who sees it | Finance menu items | Any directly assigned `FCC_HrAgent*` role, or system administrator |
 | Settings | `FCC_FinanceAssistantParameters` | `FCC_HrAssistantParameters` |

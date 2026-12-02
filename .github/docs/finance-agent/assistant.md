@@ -28,14 +28,13 @@ The **Finance Assistant** is a round button on the D365 screen, at first in the 
 
 | Language | Code |
 |---|---|
-| Arabic (Kuwait), **the default** | `ar-KW` |
-| Arabic (Saudi Arabia) | `ar-SA` |
-| Arabic (UAE, Dubai) | `ar-AE` |
+| Arabic, **the default** (one choice, no region) | `ar` |
 | Hindi | `hi-IN` |
 | Telugu | `te-IN` |
+| Malayalam | `ml-IN` |
 | English (the browser's own variety, else US) | `en-*` |
 
-- The default is the user's last choice; else the browser's own Arabic variety; else Arabic (Kuwait).
+- The default is the user's last choice; else Malayalam when the browser lists it before any Arabic; else Arabic. All language requirements are in [language support](../standards/language-support.md).
 - The words appear in the question box. **Nothing is sent until the user selects Send**, so that company codes, amounts, and dates can be checked.
 - Dictation stops on **Stop**, typing, sending, choosing a suggestion or language, **New chat**, closing the window, or leaving the browser tab.
 - Arabic text is shown right to left.
@@ -212,7 +211,7 @@ python finance-agent/assistant-tests/test_widget.py
 - [ ] Overdue, balance, aging, denial, and write-refusal questions give the same answers as in Copilot Studio.
 - [ ] A user without **Finance Agent reader** gets a denial.
 - [ ] The browser console shows no blocked requests (content security policy, pop-ups).
-- [ ] With dictation allowed: each of the six languages is written correctly from a real microphone, and the agent answers correctly.
+- [ ] With dictation allowed: each of the five choices is written correctly from a real microphone, and the agent answers correctly.
 
 ## 7. Limitations and open items
 
@@ -221,5 +220,5 @@ python finance-agent/assistant-tests/test_widget.py
 - Forms, sign-in cards, and connection requests from the agent cannot be completed in the window.
 - Only the public Power Platform cloud is accepted.
 - Settings apply to all companies.
-- Screen texts are English only and are not yet D365 labels. Dictation accepts six languages.
-- **Author review:** approve the name "Finance Assistant" and the use of Microsoft and Dynamics 365 logos in the artwork.
+- Screen texts are English only and are not yet D365 labels. Dictation accepts five choices. Draft translations of the window are being prepared ([language support](../standards/language-support.md), LN-09). Not in the script yet.
+- The use of Microsoft and Dynamics 365 logos in the artwork was approved by the author (2026-12-02). **Author review:** approve the name "Finance Assistant".

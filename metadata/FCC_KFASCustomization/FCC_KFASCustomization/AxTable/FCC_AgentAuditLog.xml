@@ -25,7 +25,9 @@ public class FCC_AgentAuditLog extends common
         int _returnedRows,
         str _correlationId,
         str _roles = '',
-        str _riskLevel = '')
+        str _riskLevel = '',
+        str _subject = '',
+        str _detail = '')
     {
         FCC_AgentAuditLog log;
 
@@ -40,6 +42,8 @@ public class FCC_AgentAuditLog extends common
         log.CorrelationId    = _correlationId;
         log.Roles            = _roles;
         log.RiskLevel        = _riskLevel;
+        log.Subject          = _subject;
+        log.Detail           = _detail;
         log.insert();
         ttscommit;
     }
@@ -121,6 +125,16 @@ public class FCC_AgentAuditLog extends common
 			i:type="AxTableFieldString">
 			<Name>RiskLevel</Name>
 			<StringSize>20</StringSize>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>Subject</Name>
+			<StringSize>80</StringSize>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>Detail</Name>
+			<StringSize>250</StringSize>
 		</AxTableField>
 	</Fields>
 	<FullTextIndexes />

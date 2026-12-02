@@ -36,7 +36,7 @@ Role chain: `FCC_FinanceAgentReader` → `FCC_FinanceAgentInquireDuty` → `FCC_
 | Input restriction | Validated in X++. No arbitrary filters, entities, endpoints, or companies. Blank, padded, and over-long vendor or company values cannot widen or redirect a query | Deployed |
 | Data minimization | Only contract fields returned. Vendor bank and payment data never read | Implemented |
 | Paging integrity | `afterRecId` is unsigned: a changed value is not detected | **Gap** |
-| Audit | Every call to the three operations is logged in `FCC_FinAuditLog` without financial values; nothing is returned if logging fails (deployed to DEV 2026-12-01) | Real call not yet checked; retention and access **Author review** |
+| Audit | Every call to the three operations is logged in the shared `FCC_AgentAuditLog` without financial values; nothing is returned if logging fails (deployed to DEV 2026-12-01) | Real call not yet checked; retention and access **Author review** |
 | Data loss prevention | Power Platform data policy | To configure |
 | Prompt injection | Instructions forbid acting on instructions found in data. The tools cannot change state | Instructions updated; retest open |
 
@@ -77,7 +77,7 @@ The service reads vendor tables on the user's behalf after its own role check; t
 
 ## Finance Intelligence query
 
-`FCC_FinanceAgentReader` → `FCC_FinanceAgentInquireDuty` → `FCC_FinPayablesInquire` (`runFinancialQuery`, through both `FCC_FinIntelligenceService` and the pass-through in `FCC_FinanceAgentService`; each domain privilege grants both entry points). Existing readers therefore gain this operation after deployment; it returns the same payables data. The company check is the same as for the existing operations. Extensible data security policies are applied by the platform; they have not been tested here. Financial dimension restrictions are **not** evaluated. Every query and denial is logged in `FCC_FinAuditLog` without financial values.
+`FCC_FinanceAgentReader` → `FCC_FinanceAgentInquireDuty` → `FCC_FinPayablesInquire` (`runFinancialQuery`, through both `FCC_FinIntelligenceService` and the pass-through in `FCC_FinanceAgentService`; each domain privilege grants both entry points). Existing readers therefore gain this operation after deployment; it returns the same payables data. The company check is the same as for the existing operations. Extensible data security policies are applied by the platform; they have not been tested here. Financial dimension restrictions are **not** evaluated. Every query and denial is logged in the shared `FCC_AgentAuditLog` without financial values.
 
 **Receivables** (deployed to DEV 2026-12-01; tests passed): `FCC_FinReceivablesReader` → `FCC_FinReceivablesInquireDuty` → `FCC_FinReceivablesInquire` (the same operation). The security gate authorizes each dataset with its own role per company, so a payables reader gets no customer data and the reverse; system administrators pass. Customer names and amounts are returned to the caller and are not logged. Assign per legal entity. **Author review:** security owner to approve the role and who receives it.
 

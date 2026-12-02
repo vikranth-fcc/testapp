@@ -31,7 +31,7 @@
 | `SUCCESSION_RISK_REVIEW` | `SUCCESSION_RISK` | HR | HRBP format |
 | `TRAINING_COMPLIANCE` | `TRAINING_COMPLIANCE`, `CERTIFICATION_EXPIRY` | HR | Excel or PDF |
 | `SKILL_GAP_ANALYSIS` | `SKILL_GAP`, `SKILL_INVENTORY` | HR | Analytics format |
-| `DIVERSITY_REPORT` | `DIVERSITY`, `AGE_DISTRIBUTION` | HR, executive | Aggregates only |
+| `DIVERSITY_REPORT` | `DIVERSITY` (HR, executive); `AGE_DISTRIBUTION` (HR only) | HR, executive | Aggregates only |
 | `HIRING_PIPELINE` | `OPEN_REQUISITIONS`, `HIRING_PIPELINE` | Recruiter | Table |
 | `COMPENSATION_ANALYSIS` | `COMPENSATION_SUMMARY` | Compensation | Aggregates only |
 

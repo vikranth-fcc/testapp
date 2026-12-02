@@ -314,14 +314,14 @@ internal final class FCC_FinReceivablesQueryTest extends SysTestCase
         this.sample();
 
         FCC_FinQueryResponse response = this.query(this.request('Customer', 2));
-        FCC_FinAuditLog log;
+        FCC_AgentAuditLog log;
 
         select firstonly log
             where log.CorrelationId == response.parmCorrelationId();
 
         this.assertEquals('SUCCESS', log.Outcome);
-        this.assertEquals('AR.OpenCustomerInvoices', log.DatasetId);
-        this.assertEquals('AR.OpenInvoiceAmount@1;AR.OpenInvoiceLineCount@1;', log.MetricVersions);
+        this.assertEquals('AR.OpenCustomerInvoices', log.Subject);
+        this.assertTrue(strScan(log.Detail, 'Metrics=AR.OpenInvoiceAmount@1;AR.OpenInvoiceLineCount@1;', 1, strLen(log.Detail)) > 0);
         this.assertEquals('Draft', response.parmDefinitionStatus());
     }
 
@@ -337,7 +337,7 @@ internal final class FCC_FinReceivablesQueryTest extends SysTestCase
 
         FCC_FinQueryResponse direct = this.query(this.request('Customer', 2));
         FCC_FinQueryResponse viaAgentService = new FCC_FinanceAgentService().runFinancialQuery(this.request('Customer', 2));
-        FCC_FinAuditLog log;
+        FCC_AgentAuditLog log;
 
         this.assertEquals('', viaAgentService.parmErrorCode());
         this.assertEquals(direct.parmRows().elements(), viaAgentService.parmRows().elements());

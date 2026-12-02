@@ -53,11 +53,11 @@ No object owns data, so `SaveDataPerCompany` does not apply. The service switche
 | `FCC_FinReceivablesInquire`, `FCC_FinReceivablesInquireDuty`, `FCC_FinReceivablesReader` | Privilege, duty, role | Receivables access (deployed to DEV 2026-12-01; assigned to no one by this solution) |
 | `FCC_FinReceivablesQueryTest` | SysTest class | 7 receivables tests, passed 2026-12-01 |
 | `FCC_FinQueryRequest`, `FCC_FinQueryResponse`, `FCC_FinQueryRow`, `FCC_FinMetric` | Data contracts | Input and output |
-| `FCC_FinAuditLog` | Table | Request log of the catalogued query and, the three Finance Agent operations (`SaveDataPerCompany` = No) |
+| `FCC_FinAuditLog` | Table | **Earlier** request log of the Finance Agent. New entries go to the shared `FCC_AgentAuditLog`; this table keeps only the rows written before 2026-12-02 |
 | `FCC_FinPayablesInquire` | Security privilege | Invoke the query |
 | `FCC_FinQueryEngineTest` | SysTest class | Query, security, and log tests |
 
-`FCC_FinAuditLog` fields: `RequestedBy`, `Operation`, `DatasetId`, `GroupBy`, `CompanyRequested`, `Outcome`, `ReturnedRows`, `MetricVersions`, `CorrelationId`, plus created date, time, and user. The three operations leave `DatasetId`, `GroupBy`, and `MetricVersions` empty. It holds user IDs and **no** amounts or vendor data. **Author review:** retention period and who may read it.
+`FCC_FinAuditLog` fields (unchanged): `RequestedBy`, `Operation`, `DatasetId`, `GroupBy`, `CompanyRequested`, `Outcome`, `ReturnedRows`, `MetricVersions`, `CorrelationId`, plus created date, time, and user. Finance entries now appear in `FCC_AgentAuditLog` with `Agent` = `Finance`, the dataset in `Subject`, and `GroupBy=…;Metrics=…` in `Detail`. No amounts, vendors, or other business values are stored. **Author review:** retention and who may read the tables.
 
 ### 1.4 Earlier objects in the same model
 
@@ -92,7 +92,7 @@ Source is under `metadata/FCC_KFASCustomization/`. These objects are not referen
 
 Both tables are not stored per company.
 
-- `FCC_AgentAuditLog`: `RequestedBy`, `Agent`, `Operation`, `CompanyRequested`, `Outcome`, `ReturnedRows`, `CorrelationId`, `Roles`, `RiskLevel`, created date, time, and user. No names or HR values.
+- `FCC_AgentAuditLog` (one log for every agent): `RequestedBy`, `Agent`, `Operation`, `CompanyRequested`, `Outcome`, `ReturnedRows`, `CorrelationId`, `Roles`, `RiskLevel`, `Subject` (dataset or report), `Detail` (short `name=value;` list), created date, time, and user. No names or HR values.
 - `FCC_HrAgentCase`: `CaseId` (unique), `Company`, `Category`, `Subject`, `Details`, `Worker`, `RequestedBy`, `Status`, `RiskLevel`, `Owner`, `DecidedBy`, `DecisionNote`, created and modified. **May hold sensitive free text.** **Author review:** retention and who may read both tables.
 
 **Standard sources:** `DirPersonUser`, `DirPartyTable`, `DirPartyLocation`, `LogisticsPostalAddress`, `LogisticsElectronicAddress`; `HcmWorker`, `HcmEmployment`, `HcmWorkerPrimaryPosition`, `HcmPosition` with `Detail`, `Duration`, `WorkerAssignment`, `Hierarchy`; `HcmTitle`, `OMOperatingUnit`; `LeaveBankTransaction`, `LeaveRequest`, `LeaveRequestDetail`, `LeaveType`, `HRMParameters`; `HcmPersonSkill`, `HcmSkill`, `HcmRatingLevel`, `HcmPersonCertificate`, `HcmCertificateType`, `HcmPersonEducation` and lookups, `HcmPersonProfessionalExperience`, `HcmPersonPrivateDetails` (birth date for self and age aggregates, gender for aggregates), personal contact, payroll tax code and region, course type and job preference tables, `HcmWorkerBankAccount` (masked), `HcmPersonLoan`, `HcmLoanItem`; `HRMCompFixedEmpl`, `HcmWorkerEnrolledBenefit`, `HcmBenefit`, `HcmBenefitPlan`, `PayrollPayStatement`; `HRMCourseAttendee`, `HRMCourseTable`, `HcmGoal`, `HcmPerfJournal`; `HRMRecruitingTable`, `HRMApplication`, `HcmApplicant`. Rules: [HR contracts](hr-agent/tool-contracts.md#calculation-rules).

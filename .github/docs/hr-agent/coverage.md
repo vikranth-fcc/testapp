@@ -76,6 +76,6 @@ No area is complete in the sense of working for users: that needs deployment, a 
 | Policy engine and policy documents | The approved policies and a SharePoint library |
 | Escalation notification | Named owners and a channel (Power Automate flow) |
 | File download in chat | Copilot Studio flow in your tenant |
-| HR Assistant artwork and deployment | Two remaining images; artwork and color approval; approval to deploy |
+| HR Assistant colors and assistant deployment | Approval of colors; resource files, application registration, and settings |
 | Competency ratings, feedback, succession plans, career goals | No D365 tables found; name the system that holds them |
 | HIGH confidence, success targets | Approved definitions and targets |

@@ -86,7 +86,7 @@ A section that has no approved rule or data returns empty **with the reason**, n
 | `FCC_FinQueryValidator`, `FCC_FinSecurityGate`, `FCC_FinQueryEngine` | Rules, company access, shared query logic |
 | `FCC_FinPayablesQueryEngine`, `FCC_FinReceivablesQueryEngine` | Table reads per domain (deployed to DEV 2026-12-01) |
 | `FCC_FinQueryRequest` / `Response`, `FCC_FinQueryRow`, `FCC_FinMetric` | Contracts |
-| `FCC_FinAuditLog` | Request log |
+| `FCC_AgentAuditLog` (shared) | Request log; `FCC_FinAuditLog` holds earlier rows only |
 | `FCC_FinPayablesInquire` | Privilege, in the existing duty |
 | `FCC_FinQueryEngineTest` | 11 payables tests, passed in DEV after the restructuring (2026-12-01) |
 | `FCC_FinReceivablesInquire`, `…InquireDuty`, `FCC_FinReceivablesReader` | Receivables access (deployed to DEV 2026-12-01) |

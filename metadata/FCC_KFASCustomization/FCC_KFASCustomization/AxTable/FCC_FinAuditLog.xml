@@ -4,7 +4,7 @@
 	<SourceCode>
 		<Declaration><![CDATA[
 /// <summary>
-/// Request log of the Finance Agent and Finance Intelligence services.
+/// Earlier request log of the Finance Agent. New entries go to FCC_AgentAuditLog; this table holds only older rows.
 /// </summary>
 public class FCC_FinAuditLog extends common
 {
@@ -55,21 +55,11 @@ public class FCC_FinAuditLog extends common
         str _groupBy = '',
         str _metricVersions = '')
     {
-        FCC_FinAuditLog log;
+        // The shared log of every agent. This table keeps only the rows written before the change.
+        str detail = (_groupBy ? strFmt('GroupBy=%1;', _groupBy) : '') + (_metricVersions ? strFmt('Metrics=%1', _metricVersions) : '');
 
-        ttsbegin;
-        log.RequestedBy      = curUserId();
-        log.Operation        = _operation;
-        log.DatasetId        = _datasetId;
-        log.GroupBy          = _groupBy;
-        // Text that is not a company ID is not copied into the log.
-        log.CompanyRequested = FCC_FinanceAgentGuard::isCompanyId(_companyRequested) ? _companyRequested : '';
-        log.Outcome          = _outcome;
-        log.ReturnedRows     = _returnedRows;
-        log.MetricVersions   = _metricVersions;
-        log.CorrelationId    = _correlationId;
-        log.insert();
-        ttscommit;
+        FCC_AgentAuditLog::record('Finance', _operation, _companyRequested, _outcome, _returnedRows, _correlationId,
+            '', '', _datasetId, detail);
     }
 
 ]]></Source>

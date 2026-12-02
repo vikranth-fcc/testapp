@@ -6,8 +6,8 @@
 
 | Path | How to trace a request |
 |---|---|
-| Direct connector (**current**) | Check `errorCode` and `errorMessage` in the reply, then Copilot Studio activity, connector run history, and D365 telemetry. There is no correlation ID. Each call has a record in `FCC_FinAuditLog` |
-| Direct connector, failed inquiry | "The inquiry failed" means the query raised an error: look for `FAILED` in `FCC_FinAuditLog`. If the log itself cannot be written, the call fails and returns no data: check that the table is synchronized |
+| Direct connector (**current**) | Check `errorCode` and `errorMessage` in the reply, then Copilot Studio activity, connector run history, and D365 telemetry. There is no correlation ID. Each call has a record in `FCC_AgentAuditLog` (`Agent` = `Finance`; rows before 2026-12-02 are in `FCC_FinAuditLog`) |
+| Direct connector, failed inquiry | "The inquiry failed" means the query raised an error: look for `FAILED` in `FCC_AgentAuditLog`. If the log itself cannot be written, the call fails and returns no data: check that the table is synchronized |
 | API (not deployed) | Use the `correlationId` across Copilot Studio, the connector, Application Insights, and D365 |
 
 Never ask users for tokens or passwords. For deep investigations, use the [bug investigation prompt](prompts/bug-investigation.md). Direct connector setup symptoms are in [direct setup](finance-agent/direct-setup.md#if-something-fails).

@@ -31,7 +31,7 @@ Give authorized D365 Finance users a natural-language assistant that answers que
 | FA-08 | Age open vendor invoices by days past due using limits the user gives | "Age open USD invoices for USMF in 30, 60 and 90 days." |
 | FA-09 | State that expense trends, other reports, and unusual-transaction detection are unavailable | "Show unusual transactions." → says it cannot |
 | FA-10 | Ask the agent inside D365 through a movable, animated assistant (deployed to DEV, live test in progress) | A finance user selects the assistant on the D365 screen |
-| FA-11 | Dictate a question in Arabic (Kuwait, Saudi Arabia, UAE), Hindi, Telugu, or English (deployed to DEV, not yet tried with a microphone) | The user selects **Speak**, checks the text, and sends it |
+| FA-11 | Dictate a question in Arabic, Hindi, Telugu, Malayalam, or English ([language support](standards/language-support.md); deployed to DEV, not tried with a microphone) | The user selects **Speak**, checks the text, and sends it |
 | FA-12 | Download a report file that the agent creates (deployed to DEV, not yet tried live) | The user selects **Download** in the reply |
 | FA-13 | Query open payables by invoice line, vendor, or aging bucket through one catalogued operation (deployed to DEV) | Not yet offered to the agent |
 | FA-14 | Query open customer invoices by invoice line, customer, or aging bucket, including the customers with the largest open amounts (deployed to DEV 2026-12-01) | Not yet offered to the agent |
@@ -69,7 +69,7 @@ Give authorized D365 Finance users a natural-language assistant that answers que
 | BR-15 | The agent does not estimate unavailable capabilities from other data and does not label transactions unusual, duplicate, or fraudulent. |
 | BR-16 | The assistant is shown only when an administrator has turned it on and the user can open a core finance page ([list](finance-agent/assistant.md#2-who-sees-it)). Showing it grants no data access. |
 | BR-17 | The assistant uses only the account the user is signed in to D365 with. It sends a question only when the user sends it, and never repeats one by itself. |
-| BR-18 | Dictation is off unless the administrator allows it, starts only when the user selects it, and never sends a question. Arabic (Kuwait) is the default language unless the user or an Arabic browser setting says otherwise. |
+| BR-18 | Dictation is off unless the administrator allows it, starts only when the user selects it, and never sends a question. Arabic (one choice, no region) is the default language unless the user chose another, or the browser lists Malayalam before any Arabic. |
 | BR-19 | A catalogued query accepts only listed datasets, groupings, and filters, rejects values that do not apply, names the definition versions and status, totals every matching line, and is logged. Draft definitions are for development only. |
 | BR-20 | **Draft:** an open customer invoice line has an invoice number and a positive open amount in one transaction currency; credit notes and payments are not netted. Receivables need their own role per company. **Author review:** finance owner to accept, including whether interest notes and fees with invoice numbers belong. |
 
