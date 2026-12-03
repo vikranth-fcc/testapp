@@ -1,0 +1,1009 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinApReviewTest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The purchase review datasets: rules, results, paging, rejection, authorization, and logging.
+/// </summary>
+/// <remarks>
+/// Each test runs in a transaction that is always rolled back. Run as a system administrator.
+/// Test records use the currency XTS, so that existing purchase data does not take part.
+/// </remarks>
+internal final class FCC_FinApReviewTest extends SysTestCase
+{
+    private const str TestCurrency = 'XTS';
+    private int sequence;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>setUp</Name>
+				<Source><![CDATA[
+    public void setUp()
+    {
+        super();
+        ttsbegin;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tearDown</Name>
+				<Source><![CDATA[
+    public void tearDown()
+    {
+        ttsabort;
+        super();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>uniqueRecId</Name>
+				<Source><![CDATA[
+    // Source document references are unique keys on the standard tables; each test record needs its own.
+    private RecId uniqueRecId()
+    {
+        RecId base = 8000000000000;
+
+        sequence++;
+
+        return base + sequence;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>purchaseOrder</Name>
+				<Source><![CDATA[
+    private void purchaseOrder(str _purchId, str _vendor = 'FCCV1', TransDate _created = mkDate(10, 1, 2025),
+        str _currency = TestCurrency)
+    {
+        PurchTable purchTable;
+
+        purchTable.PurchId              = _purchId;
+        purchTable.OrderAccount         = _vendor;
+        purchTable.InvoiceAccount       = _vendor;
+        purchTable.CurrencyCode         = _currency;
+        purchTable.SourceDocumentHeader = this.uniqueRecId();
+        purchTable.overwriteSystemfields(true);
+        purchTable.(fieldNum(PurchTable, CreatedDateTime)) = DateTimeUtil::newDateTime(_created, 43200);
+        purchTable.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>orderLine</Name>
+				<Source><![CDATA[
+    private void orderLine(str _purchId, str _inventTransId, int _lineNumber, real _quantity, real _price,
+        PurchStatus _status = PurchStatus::Backorder)
+    {
+        PurchLine purchLine;
+
+        purchLine.PurchId            = _purchId;
+        purchLine.InventTransId      = _inventTransId;
+        purchLine.LineNumber         = _lineNumber;
+        purchLine.ItemId             = _inventTransId;
+        purchLine.PurchQty           = _quantity;
+        purchLine.PurchPrice         = _price;
+        purchLine.PriceUnit          = 1;
+        purchLine.LineAmount         = _quantity * _price;
+        purchLine.CurrencyCode       = TestCurrency;
+        purchLine.PurchStatus        = _status;
+        purchLine.SourceDocumentLine = this.uniqueRecId();
+        purchLine.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>receipt</Name>
+				<Source><![CDATA[
+    private void receipt(str _purchId, str _inventTransId, real _quantity, TransDate _date = mkDate(15, 1, 2025),
+        str _vendor = 'FCCV1')
+    {
+        VendPackingSlipJour     journal;
+        VendPackingSlipTrans    line;
+
+        journal.PackingSlipId        = 'PS-' + _inventTransId;
+        journal.PurchId              = _purchId;
+        journal.OrderAccount         = _vendor;
+        journal.DeliveryDate         = _date;
+        journal.SourceDocumentHeader = this.uniqueRecId();
+        journal.doInsert();
+
+        line.VendPackingSlipJour = journal.RecId;
+        line.PackingSlipId       = journal.PackingSlipId;
+        line.DeliveryDate        = _date;
+        line.OrigPurchid         = _purchId;
+        line.InventTransId       = _inventTransId;
+        line.ItemId              = _inventTransId;
+        line.Qty                 = _quantity;
+        line.Ordered             = _quantity;
+        line.SourceDocumentLine  = this.uniqueRecId();
+        line.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>pendingInvoice</Name>
+				<Source><![CDATA[
+    private VendInvoiceInfoTable pendingInvoice(str _number, TransDate _date = mkDate(20, 1, 2025),
+        str _vendor = 'FCCV1', str _purchId = '', str _currency = TestCurrency)
+    {
+        VendInvoiceInfoTable header;
+
+        header.ParmId               = strFmt('FCCT%1', sequence + 1);
+        header.TableRefId           = header.ParmId;
+        header.Ordering             = DocumentStatus::Invoice;
+        header.Num                  = _number;
+        header.InvoiceAccount       = _vendor;
+        header.OrderAccount         = _vendor;
+        header.PurchId              = _purchId;
+        header.CurrencyCode         = _currency;
+        header.DocumentDate         = _date;
+        header.SourceDocumentHeader = this.uniqueRecId();
+        header.SourceDocumentLine   = this.uniqueRecId();
+        header.doInsert();
+
+        return header;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>undatedPendingInvoice</Name>
+				<Source><![CDATA[
+    // A pending invoice without an invoice date, entered on the given day.
+    private VendInvoiceInfoTable undatedPendingInvoice(str _number, TransDate _entered = mkDate(25, 1, 2025))
+    {
+        VendInvoiceInfoTable header;
+
+        header.ParmId               = strFmt('FCCT%1', sequence + 1);
+        header.TableRefId           = header.ParmId;
+        header.Ordering             = DocumentStatus::Invoice;
+        header.Num                  = _number;
+        header.InvoiceAccount       = 'FCCV1';
+        header.OrderAccount         = 'FCCV1';
+        header.CurrencyCode         = TestCurrency;
+        header.SourceDocumentHeader = this.uniqueRecId();
+        header.SourceDocumentLine   = this.uniqueRecId();
+        header.overwriteSystemfields(true);
+        header.(fieldNum(VendInvoiceInfoTable, CreatedDateTime)) = DateTimeUtil::newDateTime(_entered, 43200);
+        header.doInsert();
+
+        return header;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>vendorTransaction</Name>
+				<Source><![CDATA[
+    private void vendorTransaction(str _number, real _amount, str _voucher, TransDate _date = mkDate(3, 1, 2025))
+    {
+        VendTrans vendTrans;
+
+        vendTrans.AccountNum   = 'FCCV1';
+        vendTrans.Invoice      = _number;
+        vendTrans.Voucher      = _voucher;
+        vendTrans.TransDate    = _date;
+        vendTrans.DocumentDate = _date;
+        vendTrans.CurrencyCode = TestCurrency;
+        vendTrans.AmountCur    = _amount;
+        vendTrans.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>pendingLine</Name>
+				<Source><![CDATA[
+    private void pendingLine(VendInvoiceInfoTable _header, str _inventTransId, real _quantity, real _price,
+        str _purchId = '')
+    {
+        VendInvoiceInfoLine line;
+
+        line.ParmId             = _header.ParmId;
+        line.TableRefId         = _header.TableRefId;
+        line.InventTransId      = _inventTransId;
+        line.OrigPurchId        = _purchId;
+        line.ItemId             = _inventTransId;
+        line.ReceiveNow         = _quantity;
+        line.PurchPrice         = _price;
+        line.PriceUnit          = 1;
+        line.LineAmount         = _quantity * _price;
+        line.CurrencyCode       = _header.CurrencyCode;
+        line.SourceDocumentLine = this.uniqueRecId();
+        line.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>postedInvoice</Name>
+				<Source><![CDATA[
+    private VendInvoiceJour postedInvoice(str _number, real _amount, TransDate _date = mkDate(20, 1, 2025),
+        str _vendor = 'FCCV1', str _purchId = '', real _tax = 0)
+    {
+        VendInvoiceJour journal;
+
+        journal.InvoiceId         = _number;
+        journal.InvoiceDate       = _date;
+        journal.DueDate           = _date + 30;
+        journal.InvoiceAccount    = _vendor;
+        journal.OrderAccount      = _vendor;
+        journal.PurchId           = _purchId;
+        journal.CurrencyCode      = TestCurrency;
+        journal.InvoiceAmount     = _amount + _tax;
+        journal.SumTax            = _tax;
+        journal.InternalInvoiceId = strFmt('FCCI%1', this.uniqueRecId());
+        journal.LedgerVoucher     = strFmt('FCCL%1', sequence);
+        journal.doInsert();
+
+        return journal;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>postedLine</Name>
+				<Source><![CDATA[
+    private void postedLine(VendInvoiceJour _journal, str _inventTransId, real _quantity, real _price)
+    {
+        VendInvoiceTrans line;
+
+        line.PurchID             = _journal.PurchId;
+        line.InvoiceId           = _journal.InvoiceId;
+        line.InvoiceDate         = _journal.InvoiceDate;
+        line.numberSequenceGroup = _journal.numberSequenceGroup;
+        line.InternalInvoiceId   = _journal.InternalInvoiceId;
+        line.OrigPurchId         = _journal.PurchId;
+        line.InventTransId       = _inventTransId;
+        line.ItemId              = _inventTransId;
+        line.Qty                 = _quantity;
+        line.PurchPrice          = _price;
+        line.PriceUnit           = 1;
+        line.LineAmount          = _quantity * _price;
+        line.CurrencyCode        = _journal.CurrencyCode;
+        line.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>matchingSample</Name>
+				<Source><![CDATA[
+    // Three order lines. On the pending invoice: one above the received quantity, one that agrees, and one
+    // without an order line. On the posted invoice: one without a receipt, above the order, at another price.
+    private void matchingSample()
+    {
+        this.purchaseOrder('FCCPO1');
+        this.orderLine('FCCPO1', 'FCCT-A', 1, 10, 5);
+        this.orderLine('FCCPO1', 'FCCT-B', 2, 4, 2);
+        this.orderLine('FCCPO1', 'FCCT-C', 3, 5, 3);
+        this.receipt('FCCPO1', 'FCCT-A', 8);
+        this.receipt('FCCPO1', 'FCCT-C', 5);
+
+        VendInvoiceInfoTable pending = this.pendingInvoice('FCC-P1', mkDate(20, 1, 2025), 'FCCV1', 'FCCPO1');
+        this.pendingLine(pending, 'FCCT-A', 9, 5, 'FCCPO1');
+        this.pendingLine(pending, 'FCCT-C', 5, 3, 'FCCPO1');
+        this.pendingLine(pending, '', 1, 7);
+
+        VendInvoiceJour posted = this.postedInvoice('FCC-X1', 18, mkDate(21, 1, 2025), 'FCCV1', 'FCCPO1', 2);
+        this.postedLine(posted, 'FCCT-B', 6, 3);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>duplicateSample</Name>
+				<Source><![CDATA[
+    private void duplicateSample()
+    {
+        this.postedInvoice('FCCD-1', 100, mkDate(5, 1, 2025), 'FCCV1', '', 15);
+        this.pendingLine(this.pendingInvoice('FCCD-1', mkDate(20, 2, 2025)), '', 1, 40);
+        this.pendingLine(this.pendingInvoice('FCCD-2', mkDate(8, 1, 2025)), '', 1, 100);
+        this.pendingLine(this.pendingInvoice('FCCD-3', mkDate(8, 1, 2025), 'FCCV2'), '', 1, 100);
+        this.postedInvoice('FCCD-4', 100, mkDate(20, 1, 2025));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>request</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRequest request(str _datasetId, str _groupBy, str _status = '', int _top = 100)
+    {
+        FCC_FinQueryRequest request = new FCC_FinQueryRequest();
+
+        request.parmDatasetId(_datasetId);
+        request.parmGroupBy(_groupBy);
+        request.parmDataAreaId(curext());
+        request.parmFromDate('2025-01-01');
+        request.parmAsOfDate('2025-03-01');
+        request.parmCurrencyCode(TestCurrency);
+        request.parmInvoiceStatus(_status);
+        request.parmTop(_top);
+
+        return request;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>allRequests</Name>
+				<Source><![CDATA[
+    private List allRequests()
+    {
+        List requests = new List(Types::Class);
+
+        requests.addEnd(this.request('AP.PurchaseOrderLines', 'PurchaseOrderLine'));
+        requests.addEnd(this.request('AP.ProductReceipts', 'ReceiptLine'));
+        requests.addEnd(this.request('AP.VendorInvoices', 'Invoice', 'Pending'));
+        requests.addEnd(this.request('AP.InvoiceMatching', 'MatchLine', 'Posted'));
+        requests.addEnd(this.request('AP.DuplicateInvoices', 'DuplicateCandidate', 'Pending'));
+
+        return requests;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>query</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryResponse query(FCC_FinQueryRequest _request)
+    {
+        return new FCC_FinIntelligenceService().runFinancialQuery(_request);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>row</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRow row(FCC_FinQueryResponse _response, int _position)
+    {
+        ListEnumerator rows = _response.parmRows().getEnumerator();
+
+        for (int i = 1; i <= _position; i++)
+        {
+            rows.moveNext();
+        }
+
+        return rows.current();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>assertRejected</Name>
+				<Source><![CDATA[
+    private void assertRejected(FCC_FinQueryRequest _request, str _case)
+    {
+        this.assertEquals('INVALID_PARAMETER', this.query(_request).parmErrorCode(), _case);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>onlyRole</Name>
+				<Source><![CDATA[
+    // Leaves the test user with exactly one role.
+    private void onlyRole(str _roleAotName)
+    {
+        SecurityRole        securityRole;
+        SecurityUserRole    securityUserRole;
+
+        while select forupdate securityUserRole
+            where securityUserRole.User == curUserId()
+        {
+            securityUserRole.doDelete();
+        }
+
+        select firstonly RecId from securityRole
+            where securityRole.AotName == _roleAotName;
+
+        this.assertTrue(securityRole.RecId != 0, strFmt('Role %1 must exist. Synchronize the database.', _roleAotName));
+
+        securityUserRole.clear();
+        securityUserRole.User             = curUserId();
+        securityUserRole.SecurityRole     = securityRole.RecId;
+        securityUserRole.AssignmentStatus = RoleAssignmentStatus::Enabled;
+        securityUserRole.ValidFrom        = DateTimeUtil::addDays(DateTimeUtil::utcNow(), -1);
+        securityUserRole.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>matchRulesRaiseEachFlag</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void matchRulesRaiseEachFlag()
+    {
+        // hasOrderLine, sameCurrency, ordered, received, invoiced, order price, invoice price
+        this.assertEquals('', FCC_FinApReviewRules::matchFlags(true, true, 10, 10, 10, 5, 5));
+        this.assertEquals('', FCC_FinApReviewRules::matchFlags(true, true, 10, 0, 0, 5, 5));
+        this.assertEquals('NoPurchaseOrderLine', FCC_FinApReviewRules::matchFlags(false, false, 0, 0, 3, 0, 5));
+        this.assertEquals('CurrencyDiffersFromOrder', FCC_FinApReviewRules::matchFlags(true, false, 10, 10, 10, 5, 9));
+        this.assertEquals('NoReceiptRecorded', FCC_FinApReviewRules::matchFlags(true, true, 10, 0, 2, 5, 5));
+        this.assertEquals('QuantityAboveReceived', FCC_FinApReviewRules::matchFlags(true, true, 10, 8, 9, 5, 5));
+        this.assertEquals('QuantityAboveOrdered', FCC_FinApReviewRules::matchFlags(true, true, 10, 12, 11, 5, 5));
+        this.assertEquals('PriceDiffersFromOrder', FCC_FinApReviewRules::matchFlags(true, true, 10, 10, 10, 5, 5.0001));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>matchRulesCombineFlagsAndCompareFourDecimals</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void matchRulesCombineFlagsAndCompareFourDecimals()
+    {
+        this.assertEquals('NoReceiptRecorded,QuantityAboveOrdered,PriceDiffersFromOrder',
+            FCC_FinApReviewRules::matchFlags(true, true, 4, 0, 6, 2, 3));
+        this.assertEquals('CurrencyDiffersFromOrder,QuantityAboveReceived,QuantityAboveOrdered',
+            FCC_FinApReviewRules::matchFlags(true, false, 4, 5, 6, 2, 3));
+        this.assertEquals('', FCC_FinApReviewRules::matchFlags(true, true, 10, 10, 10.00001, 5, 5.00001));
+        this.assertEquals(2.5, FCC_FinApReviewRules::unitPrice(250, 100));
+        this.assertEquals(250.0, FCC_FinApReviewRules::unitPrice(250, 0));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>nearRuleNeedsAnotherNumberTheSameAmountAndCloseDates</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void nearRuleNeedsAnotherNumberTheSameAmountAndCloseDates()
+    {
+        TransDate invoiced = mkDate(10, 1, 2025);
+
+        this.assertTrue(FCC_FinApReviewRules::isNearDuplicate('A', 100, invoiced, 'B', 100, invoiced + 7, 7));
+        this.assertTrue(FCC_FinApReviewRules::isNearDuplicate('A', 100, invoiced, 'B', 100.001, invoiced - 7, 7));
+        this.assertTrue(FCC_FinApReviewRules::isNearDuplicate('A', -100, invoiced, 'B', -100, invoiced, 1));
+        this.assertFalse(FCC_FinApReviewRules::isNearDuplicate('A', 100, invoiced, 'B', 100, invoiced + 8, 7));
+        this.assertFalse(FCC_FinApReviewRules::isNearDuplicate('A', 100, invoiced, 'A', 100, invoiced, 7));
+        this.assertFalse(FCC_FinApReviewRules::isNearDuplicate('A', 100, invoiced, 'B', 100.01, invoiced, 7));
+        this.assertFalse(FCC_FinApReviewRules::isNearDuplicate('A', 0, invoiced, 'B', 0, invoiced, 7));
+        this.assertFalse(FCC_FinApReviewRules::isNearDuplicate('A', 100, dateNull(), 'B', 100, invoiced, 7));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>purchaseOrderLinesShowReceivedAndInvoicedQuantitiesAndPage</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void purchaseOrderLinesShowReceivedAndInvoicedQuantitiesAndPage()
+    {
+        this.matchingSample();
+        this.orderLine('FCCPO1', 'FCCT-D', 4, 1, 1, PurchStatus::Canceled);
+        this.purchaseOrder('FCCPO2', 'FCCV1', mkDate(31, 12, 2024));
+        this.orderLine('FCCPO2', 'FCCT-E', 1, 1, 1);
+        this.purchaseOrder('FCCPO3', 'FCCV1', mkDate(10, 1, 2025), 'XXX');
+        this.orderLine('FCCPO3', 'FCCT-F', 1, 1, 1);
+
+        FCC_FinQueryRequest request = this.request('AP.PurchaseOrderLines', 'PurchaseOrderLine', '', 2);
+        FCC_FinQueryResponse first = this.query(request);
+
+        this.assertEquals('', first.parmErrorCode());
+        this.assertEquals(2, first.parmRows().elements());
+        this.assertEquals(3, first.parmTotalInvoiceLineCount());
+        this.assertEquals(3, first.parmMatchedRowCount());
+        this.assertEquals(0.0, first.parmTotalOutstandingAmount());
+        this.assertFalse(first.parmIsComplete());
+        this.assertEquals('FCCPO1', this.row(first, 1).parmPurchaseOrderNumber());
+        this.assertEquals('FCCV1', this.row(first, 1).parmVendorAccount());
+        this.assertEquals(1, this.row(first, 1).parmLineNumber());
+        this.assertEquals(10.0, this.row(first, 1).parmOrderedQuantity());
+        this.assertEquals(8.0, this.row(first, 1).parmReceivedQuantity());
+        this.assertEquals(0.0, this.row(first, 1).parmInvoicedQuantity());
+        this.assertEquals(5.0, this.row(first, 1).parmUnitPrice());
+        this.assertEquals(50.0, this.row(first, 1).parmLineAmount());
+        this.assertEquals('Backorder', this.row(first, 1).parmPurchaseLineStatus());
+        this.assertEquals(6.0, this.row(first, 2).parmInvoicedQuantity());
+
+        request.parmAfterRecId(first.parmNextRecId());
+
+        FCC_FinQueryResponse second = this.query(request);
+
+        this.assertTrue(second.parmIsComplete());
+        this.assertEquals(1, second.parmRows().elements());
+        this.assertEquals(3, this.row(second, 1).parmLineNumber());
+
+        request = this.request('AP.PurchaseOrderLines', 'PurchaseOrderLine');
+        request.parmPurchaseOrder('FCCPO2');
+        this.assertEquals(0, this.query(request).parmRows().elements());
+
+        request = this.request('AP.PurchaseOrderLines', 'PurchaseOrderLine');
+        request.parmVendorAccounts().addEnd('FCCV2');
+        this.assertEquals(0, this.query(request).parmRows().elements());
+
+        // An account longer than the field cannot exist and must not be shortened into one that does.
+        request = this.request('AP.PurchaseOrderLines', 'PurchaseOrderLine');
+        request.parmVendorAccounts().addEnd('FCCV1000000000000000000000X');
+        this.assertEquals(0, this.query(request).parmRows().elements());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>productReceiptsAreListedByDateOrderAndVendor</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void productReceiptsAreListedByDateOrderAndVendor()
+    {
+        this.purchaseOrder('FCCPO1');
+        this.purchaseOrder('FCCPO2');
+        this.receipt('FCCPO1', 'FCCT-A', 8);
+        this.receipt('FCCPO2', 'FCCT-B', 3);
+        this.receipt('FCCPO1', 'FCCT-C', 1, mkDate(2, 3, 2025));
+
+        FCC_FinQueryRequest request = this.request('AP.ProductReceipts', 'ReceiptLine', '', 1);
+        FCC_FinQueryResponse first = this.query(request);
+
+        this.assertEquals('', first.parmErrorCode());
+        this.assertEquals(2, first.parmTotalInvoiceLineCount());
+        this.assertFalse(first.parmIsComplete());
+        this.assertEquals('PS-FCCT-A', this.row(first, 1).parmPackingSlipId());
+        this.assertEquals('2025-01-15', this.row(first, 1).parmReceiptDate());
+        this.assertEquals('FCCPO1', this.row(first, 1).parmPurchaseOrderNumber());
+        this.assertEquals(8.0, this.row(first, 1).parmQuantity());
+
+        request.parmAfterRecId(first.parmNextRecId());
+
+        FCC_FinQueryResponse second = this.query(request);
+
+        this.assertTrue(second.parmIsComplete());
+        this.assertEquals('PS-FCCT-B', this.row(second, 1).parmPackingSlipId());
+
+        request = this.request('AP.ProductReceipts', 'ReceiptLine');
+        request.parmPurchaseOrder('FCCPO2');
+        this.assertEquals(1, this.query(request).parmRows().elements());
+
+        request = this.request('AP.ProductReceipts', 'ReceiptLine');
+        request.parmVendorAccounts().addEnd('FCCV2');
+        this.assertEquals(0, this.query(request).parmRows().elements());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>vendorInvoicesAreEitherPendingOrPosted</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void vendorInvoicesAreEitherPendingOrPosted()
+    {
+        this.matchingSample();
+
+        FCC_FinQueryResponse pending = this.query(this.request('AP.VendorInvoices', 'Invoice', 'Pending'));
+
+        this.assertEquals('', pending.parmErrorCode());
+        this.assertEquals(1, pending.parmRows().elements());
+        this.assertEquals('FCC-P1', this.row(pending, 1).parmInvoiceNumber());
+        this.assertEquals('Pending', this.row(pending, 1).parmInvoiceStatus());
+        this.assertEquals('2025-01-20', this.row(pending, 1).parmInvoiceDate());
+        this.assertEquals('', this.row(pending, 1).parmDueDate());
+        // 45 + 15 + 7, the sum of the lines.
+        this.assertEquals(67.0, this.row(pending, 1).parmLineAmount());
+
+        FCC_FinQueryResponse posted = this.query(this.request('AP.VendorInvoices', 'Invoice', 'Posted'));
+
+        this.assertEquals(1, posted.parmRows().elements());
+        this.assertEquals('FCC-X1', this.row(posted, 1).parmInvoiceNumber());
+        this.assertEquals('Posted', this.row(posted, 1).parmInvoiceStatus());
+        this.assertEquals('2025-02-20', this.row(posted, 1).parmDueDate());
+        // The amount without the tax.
+        this.assertEquals(18.0, this.row(posted, 1).parmLineAmount());
+        this.assertEquals(1, posted.parmTotalInvoiceLineCount());
+        this.assertTrue(posted.parmIsComplete());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>pendingLinesAreMatchedAndOnlyFlaggedLinesReturned</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void pendingLinesAreMatchedAndOnlyFlaggedLinesReturned()
+    {
+        this.matchingSample();
+
+        FCC_FinQueryRequest request = this.request('AP.InvoiceMatching', 'MatchLine', 'Pending', 1);
+        FCC_FinQueryResponse first = this.query(request);
+
+        this.assertEquals('', first.parmErrorCode());
+        this.assertEquals(3, first.parmTotalInvoiceLineCount());
+        this.assertEquals(2, first.parmMatchedRowCount());
+        this.assertEquals(1, first.parmRows().elements());
+        this.assertFalse(first.parmIsComplete());
+        this.assertEquals('QuantityAboveReceived', this.row(first, 1).parmFlags());
+        this.assertEquals('FCC-P1', this.row(first, 1).parmInvoiceNumber());
+        this.assertEquals(9.0, this.row(first, 1).parmQuantity());
+        this.assertEquals(10.0, this.row(first, 1).parmOrderedQuantity());
+        this.assertEquals(8.0, this.row(first, 1).parmReceivedQuantity());
+        this.assertEquals(9.0, this.row(first, 1).parmInvoicedQuantity());
+        this.assertEquals(5.0, this.row(first, 1).parmUnitPrice());
+        this.assertEquals(5.0, this.row(first, 1).parmInvoiceUnitPrice());
+
+        request.parmAfterRecId(first.parmNextRecId());
+
+        FCC_FinQueryResponse second = this.query(request);
+
+        this.assertTrue(second.parmIsComplete());
+        this.assertEquals(2, second.parmMatchedRowCount());
+        this.assertEquals(1, second.parmRows().elements());
+        this.assertEquals('NoPurchaseOrderLine', this.row(second, 1).parmFlags());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>postedLinesAreMatched</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void postedLinesAreMatched()
+    {
+        this.matchingSample();
+
+        FCC_FinQueryRequest request = this.request('AP.InvoiceMatching', 'MatchLine', 'Posted');
+        request.parmPurchaseOrder('FCCPO1');
+
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals(1, response.parmTotalInvoiceLineCount());
+        this.assertEquals(1, response.parmRows().elements());
+        this.assertEquals('NoReceiptRecorded,QuantityAboveOrdered,PriceDiffersFromOrder', this.row(response, 1).parmFlags());
+        this.assertEquals('Posted', this.row(response, 1).parmInvoiceStatus());
+        // A posted line is already in the posted quantity and is not added twice.
+        this.assertEquals(6.0, this.row(response, 1).parmInvoicedQuantity());
+        this.assertEquals(2.0, this.row(response, 1).parmUnitPrice());
+        this.assertEquals(3.0, this.row(response, 1).parmInvoiceUnitPrice());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>pendingInvoicesAreFlaggedAgainstPendingAndPosted</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void pendingInvoicesAreFlaggedAgainstPendingAndPosted()
+    {
+        this.duplicateSample();
+
+        FCC_FinQueryRequest request = this.request('AP.DuplicateInvoices', 'DuplicateCandidate', 'Pending', 1);
+        FCC_FinQueryResponse first = this.query(request);
+
+        this.assertEquals('', first.parmErrorCode());
+        this.assertEquals(3, first.parmTotalInvoiceLineCount());
+        this.assertEquals(2, first.parmMatchedRowCount());
+        this.assertFalse(first.parmIsComplete());
+        // The exact rule does not depend on the date or the amount.
+        this.assertEquals('FCCD-1', this.row(first, 1).parmInvoiceNumber());
+        this.assertEquals('SameInvoiceNumber', this.row(first, 1).parmFlags());
+        this.assertEquals('FCCD-1', this.row(first, 1).parmRelatedInvoiceNumber());
+        this.assertEquals('Posted', this.row(first, 1).parmRelatedInvoiceStatus());
+        this.assertEquals(1, this.row(first, 1).parmRelatedInvoiceCount());
+        this.assertEquals('2025-01-05', this.row(first, 1).parmRelatedInvoiceDate());
+        this.assertEquals(100.0, this.row(first, 1).parmRelatedInvoiceAmount());
+        this.assertEquals(TestCurrency, this.row(first, 1).parmRelatedCurrencyCode());
+
+        request.parmAfterRecId(first.parmNextRecId());
+
+        FCC_FinQueryResponse second = this.query(request);
+
+        this.assertTrue(second.parmIsComplete());
+        this.assertEquals('FCCD-2', this.row(second, 1).parmInvoiceNumber());
+        this.assertEquals('SameAmountNearDate', this.row(second, 1).parmFlags());
+        this.assertEquals('FCCD-1', this.row(second, 1).parmRelatedInvoiceNumber());
+        this.assertEquals(100.0, this.row(second, 1).parmLineAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>postedInvoicesShowBothRulesAndTheWindowIsARequestValue</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void postedInvoicesShowBothRulesAndTheWindowIsARequestValue()
+    {
+        this.duplicateSample();
+
+        FCC_FinQueryRequest request = this.request('AP.DuplicateInvoices', 'DuplicateCandidate', 'Posted');
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals(2, response.parmTotalInvoiceLineCount());
+        this.assertEquals(1, response.parmRows().elements());
+        this.assertEquals('SameInvoiceNumber,SameAmountNearDate', this.row(response, 1).parmFlags());
+        this.assertEquals('Pending', this.row(response, 1).parmRelatedInvoiceStatus());
+        this.assertEquals('FCCD-1', this.row(response, 1).parmRelatedInvoiceNumber());
+        this.assertEquals(2, this.row(response, 1).parmRelatedInvoiceCount());
+
+        request.parmDuplicateWindowDays(31);
+        response = this.query(request);
+
+        this.assertEquals(2, response.parmRows().elements());
+        this.assertEquals('FCCD-4', this.row(response, 2).parmInvoiceNumber());
+        this.assertEquals('SameAmountNearDate', this.row(response, 2).parmFlags());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>undatedPendingInvoicesAreIncludedByTheirEntryDate</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void undatedPendingInvoicesAreIncludedByTheirEntryDate()
+    {
+        this.pendingLine(this.undatedPendingInvoice('FCC-U1'), '', 1, 12);
+        this.undatedPendingInvoice('FCC-U2', mkDate(2, 3, 2025));
+
+        FCC_FinQueryResponse listed = this.query(this.request('AP.VendorInvoices', 'Invoice', 'Pending'));
+
+        this.assertEquals('', listed.parmErrorCode());
+        this.assertEquals(1, listed.parmRows().elements());
+        this.assertEquals('FCC-U1', this.row(listed, 1).parmInvoiceNumber());
+        this.assertEquals('', this.row(listed, 1).parmInvoiceDate());
+        this.assertEquals('MissingInvoiceDate', this.row(listed, 1).parmFlags());
+
+        FCC_FinQueryResponse matched = this.query(this.request('AP.InvoiceMatching', 'MatchLine', 'Pending'));
+
+        this.assertEquals(1, matched.parmRows().elements());
+        this.assertEquals('MissingInvoiceDate,NoPurchaseOrderLine', this.row(matched, 1).parmFlags());
+
+        // A missing date alone is not a duplicate.
+        FCC_FinQueryRequest request = this.request('AP.DuplicateInvoices', 'DuplicateCandidate', 'Pending');
+        FCC_FinQueryResponse alone = this.query(request);
+
+        this.assertEquals(1, alone.parmTotalInvoiceLineCount());
+        this.assertEquals(0, alone.parmRows().elements());
+
+        this.postedInvoice('FCC-U1', 12, mkDate(1, 6, 2024));
+
+        FCC_FinQueryResponse repeated = this.query(request);
+
+        this.assertEquals(1, repeated.parmRows().elements());
+        this.assertEquals('MissingInvoiceDate,SameInvoiceNumber', this.row(repeated, 1).parmFlags());
+        this.assertEquals('2024-06-01', this.row(repeated, 1).parmRelatedInvoiceDate());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>journalEntriesAreFoundByTheSameNumberRule</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void journalEntriesAreFoundByTheSameNumberRule()
+    {
+        this.pendingLine(this.pendingInvoice('FCC-J1'), '', 1, 50);
+        this.vendorTransaction('FCC-J1', -57.5, 'FCCV-J1');
+        // A debit with the same number, such as a payment or credit note, does not count.
+        this.vendorTransaction('FCC-J1', 57.5, 'FCCV-J2');
+
+        FCC_FinQueryResponse response = this.query(
+            this.request('AP.DuplicateInvoices', 'DuplicateCandidate', 'Pending'));
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals(1, response.parmRows().elements());
+        this.assertEquals('SameInvoiceNumber', this.row(response, 1).parmFlags());
+        this.assertEquals(1, this.row(response, 1).parmRelatedInvoiceCount());
+        this.assertEquals('PostedTransaction', this.row(response, 1).parmRelatedInvoiceStatus());
+        this.assertEquals('2025-01-03', this.row(response, 1).parmRelatedInvoiceDate());
+        this.assertEquals(57.5, this.row(response, 1).parmRelatedInvoiceAmount());
+        this.assertEquals(TestCurrency, this.row(response, 1).parmRelatedCurrencyCode());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>postedInvoiceIsNotItsOwnDuplicate</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void postedInvoiceIsNotItsOwnDuplicate()
+    {
+        VendInvoiceJour journal = this.postedInvoice('FCC-O1', 30);
+
+        // The vendor transaction of this posted invoice has the same account, number, date, and voucher.
+        this.vendorTransaction('FCC-O1', -30, journal.LedgerVoucher, journal.InvoiceDate);
+
+        FCC_FinQueryResponse response = this.query(
+            this.request('AP.DuplicateInvoices', 'DuplicateCandidate', 'Posted'));
+
+        this.assertEquals(1, response.parmTotalInvoiceLineCount());
+        this.assertEquals(0, response.parmRows().elements());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>dateWindowAndStatusAreValidated</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void dateWindowAndStatusAreValidated()
+    {
+        FCC_FinQueryRequest request = this.request('AP.PurchaseOrderLines', 'PurchaseOrderLine');
+        request.parmFromDate('');
+        this.assertRejected(request, 'no from-date');
+
+        request.parmFromDate('2025-02-30');
+        this.assertRejected(request, 'not a date');
+
+        request.parmFromDate('2025-03-02');
+        this.assertRejected(request, 'after the as-of date');
+
+        request.parmFromDate('2024-02-28');
+        this.assertRejected(request, '367 days');
+
+        request.parmFromDate('2024-02-29');
+        this.assertEquals('', this.query(request).parmErrorCode(), '366 days');
+
+        this.assertRejected(this.request('AP.VendorInvoices', 'Invoice'), 'status missing');
+        this.assertRejected(this.request('AP.InvoiceMatching', 'MatchLine', 'Open'), 'unknown status');
+        this.assertRejected(this.request('AP.ProductReceipts', 'ReceiptLine', 'Posted'), 'status not used');
+        this.assertRejected(this.request('AP.VendorInvoices', 'MatchLine', 'Posted'), 'grouping of another dataset');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>filtersThatDoNotApplyAreRejected</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void filtersThatDoNotApplyAreRejected()
+    {
+        FCC_FinQueryRequest request = this.request('AP.VendorInvoices', 'Invoice', 'Posted');
+        request.parmPurchaseOrder('FCCPO1');
+        this.assertRejected(request, 'order on invoices');
+
+        request = this.request('AP.PurchaseOrderLines', 'PurchaseOrderLine');
+        request.parmPurchaseOrder('123456789012345678901');
+        this.assertRejected(request, 'order too long');
+        request.parmPurchaseOrder('PO*');
+        this.assertRejected(request, 'order with a wildcard');
+
+        request = this.request('AP.InvoiceMatching', 'MatchLine', 'Posted');
+        request.parmDuplicateWindowDays(7);
+        this.assertRejected(request, 'window on matching');
+
+        request = this.request('AP.DuplicateInvoices', 'DuplicateCandidate', 'Posted');
+        request.parmDuplicateWindowDays(32);
+        this.assertRejected(request, 'window too large');
+        request.parmDuplicateWindowDays(-1);
+        this.assertRejected(request, 'negative window');
+
+        this.assertRejected(this.request('AP.ProductReceipts', 'ReceiptLine', '', 0), 'no page size');
+        this.assertRejected(this.request('AP.ProductReceipts', 'ReceiptLine', '', 101), 'page too large');
+
+        request = this.request('AP.ProductReceipts', 'ReceiptLine');
+        request.parmVendorAccounts().addEnd('FCCV1');
+        request.parmVendorAccounts().addEnd('FCCV2');
+        this.assertRejected(request, 'two accounts');
+
+        request = this.request('AP.ProductReceipts', 'ReceiptLine');
+        request.parmCustomerAccounts().addEnd('FCCC1');
+        this.assertRejected(request, 'customer account');
+
+        request = this.request('AP.ProductReceipts', 'ReceiptLine');
+        request.parmBucketDays().addEnd(30);
+        this.assertRejected(request, 'buckets');
+
+        request = this.request('AP.ProductReceipts', 'ReceiptLine');
+        request.parmAfterRecId(-1);
+        this.assertRejected(request, 'negative page position');
+
+        request = this.request('AP.ProductReceipts', 'ReceiptLine');
+        request.parmMinimumOutstandingAmount(1);
+        this.assertRejected(request, 'minimum amount');
+
+        request = this.request('AP.ProductReceipts', 'ReceiptLine');
+        request.parmOverdueOnly(true);
+        this.assertRejected(request, 'overdue only');
+
+        request = this.request('AP.ProductReceipts', 'ReceiptLine');
+        request.parmDisputeScope('Undisputed');
+        this.assertRejected(request, 'dispute filter');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>openItemDatasetsRejectTheReviewValues</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void openItemDatasetsRejectTheReviewValues()
+    {
+        FCC_FinQueryRequest request = this.request('AP.OpenVendorInvoices', 'InvoiceLine');
+        request.parmFromDate('');
+        this.assertEquals('', this.query(request).parmErrorCode());
+
+        request.parmFromDate('2025-01-01');
+        this.assertRejected(request, 'from-date');
+
+        request.parmFromDate('');
+        request.parmInvoiceStatus('Posted');
+        this.assertRejected(request, 'status');
+
+        request.parmInvoiceStatus('');
+        request.parmPurchaseOrder('FCCPO1');
+        this.assertRejected(request, 'order');
+
+        request.parmPurchaseOrder('');
+        request.parmDuplicateWindowDays(7);
+        this.assertRejected(request, 'window');
+
+        request = this.request('AR.OpenCustomerInvoices', 'InvoiceLine');
+        this.assertRejected(request, 'from-date on receivables');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>reviewDatasetsNeedTheReviewRole</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void reviewDatasetsNeedTheReviewRole()
+    {
+        this.matchingSample();
+
+        FCC_FinQueryRequest openItems = this.request('AP.OpenVendorInvoices', 'InvoiceLine');
+        openItems.parmFromDate('');
+
+        // The role for open vendor invoices does not open the review datasets.
+        this.onlyRole(roleStr(FCC_FinanceAgentReader));
+
+        ListEnumerator requests = this.allRequests().getEnumerator();
+
+        while (requests.moveNext())
+        {
+            FCC_FinQueryResponse denied = this.query(requests.current());
+
+            this.assertEquals('AUTHORIZATION_DENIED', denied.parmErrorCode());
+            this.assertEquals(0, denied.parmRows().elements());
+            this.assertEquals(0, denied.parmTotalInvoiceLineCount());
+        }
+
+        this.onlyRole(roleStr(FCC_FinApReviewReader));
+
+        requests = this.allRequests().getEnumerator();
+
+        while (requests.moveNext())
+        {
+            this.assertEquals('', this.query(requests.current()).parmErrorCode());
+        }
+
+        this.assertEquals('AUTHORIZATION_DENIED', this.query(openItems).parmErrorCode());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>callsAreLoggedWithReviewDefinitions</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void callsAreLoggedWithReviewDefinitions()
+    {
+        this.duplicateSample();
+
+        FCC_FinQueryResponse response = this.query(this.request('AP.DuplicateInvoices', 'DuplicateCandidate', 'Pending'));
+        FCC_AgentAuditLog log;
+
+        select firstonly log
+            where log.CorrelationId == response.parmCorrelationId();
+
+        this.assertEquals('SUCCESS', log.Outcome);
+        this.assertEquals('AP.DuplicateInvoices', log.Subject);
+        this.assertTrue(strScan(log.Detail, 'Metrics=AP.DuplicateFlaggedInvoiceCount@1;', 1, strLen(log.Detail)) > 0);
+        this.assertEquals('Draft', response.parmDefinitionStatus());
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

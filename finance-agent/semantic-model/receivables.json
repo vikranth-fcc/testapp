@@ -1,0 +1,44 @@
+{
+  "domain": "AccountsReceivable",
+  "datasets": [
+    {
+      "id": "AR.OpenCustomerInvoices",
+      "version": 1,
+      "status": "Draft",
+      "grain": "One open customer invoice line",
+      "source": "CustTransOpen joined to CustTrans, with an invoice number and a positive open amount",
+      "groupings": [
+        "InvoiceLine",
+        "Customer",
+        "AgingBucket"
+      ],
+      "basis": "Open customer invoice lines as open now, in one transaction currency. The as-of date only decides what is overdue and the days past due. Credit notes and payments are excluded, so this is not net receivables. Not a historical balance, not a collection risk assessment, not reconciled to the general ledger, and not a financial statement. Draft definitions that no finance owner has approved."
+    }
+  ],
+  "metrics": [
+    {
+      "id": "AR.OpenInvoiceAmount",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "AR.OpenCustomerInvoices",
+      "unit": "TransactionCurrency",
+      "definition": "Sum of the amount open now on open customer invoice lines in one transaction currency."
+    },
+    {
+      "id": "AR.OverdueInvoiceAmount",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "AR.OpenCustomerInvoices",
+      "unit": "TransactionCurrency",
+      "definition": "AR.OpenInvoiceAmount for lines whose due date is earlier than the as-of date. A line without a due date is not overdue."
+    },
+    {
+      "id": "AR.OpenInvoiceLineCount",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "AR.OpenCustomerInvoices",
+      "unit": "Count",
+      "definition": "Number of open customer invoice lines included in the amount."
+    }
+  ]
+}

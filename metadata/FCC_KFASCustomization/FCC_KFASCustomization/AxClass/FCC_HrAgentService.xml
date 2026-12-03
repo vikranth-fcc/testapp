@@ -23,71 +23,86 @@ public final class FCC_HrAgentService
 				<Source><![CDATA[
     public FCC_HrAgentProfileResponse getMyProfile(FCC_HrAgentCompanyRequest _request)
     {
-        FCC_HrAgentProfileResponse  response = new FCC_HrAgentProfileResponse();
-        str                         dataAreaId = _request.parmDataAreaId();
-        str                         correlationId = guid2Str(newGuid());
-        HcmWorkerRecId              worker;
-        str                         errorCode = this.checkCompany(dataAreaId);
+        boolean completed;
+        str     correlationId = guid2Str(newGuid());
 
-        if (!errorCode)
+        try
         {
-            [errorCode, worker] = this.authorizeSelf(dataAreaId);
-        }
+            FCC_HrAgentProfileResponse  response = new FCC_HrAgentProfileResponse();
+            str                         dataAreaId = _request.parmDataAreaId();
+            HcmWorkerRecId              worker;
+            str                         errorCode = this.checkCompany(dataAreaId);
 
-        if (!errorCode)
-        {
-            try
+            if (!errorCode)
             {
-                HcmEmployment           employment = FCC_HrAgentData::currentEmployment(worker, dataAreaId);
-                FCC_HrAgentWorkerRow    row = FCC_HrAgentData::workerRow(worker, employment);
-                HcmWorkerRecId          manager = FCC_HrAgentData::managerOfPosition(FCC_HrAgentData::primaryPosition(worker));
+                [errorCode, worker] = this.authorizeSelf(dataAreaId);
+            }
 
-                response.parmPersonnelNumber(row.parmPersonnelNumber());
-                response.parmName(row.parmName());
-                response.parmEmploymentType(row.parmEmploymentType());
-                response.parmEmploymentStartDate(FCC_AgentGuard::toIsoDate(DateTimeUtil::date(employment.ValidFrom)));
-                response.parmDepartmentNumber(row.parmDepartmentNumber());
-                response.parmDepartmentName(row.parmDepartmentName());
-                response.parmPositionId(row.parmPositionId());
-                response.parmPositionDescription(row.parmPositionDescription());
-                response.parmTitle(row.parmTitle());
-
-                if (manager)
+            if (!errorCode)
+            {
+                try
                 {
-                    HcmWorker       managerRecord = HcmWorker::find(manager);
-                    DirPartyTable   party;
+                    HcmEmployment           employment = FCC_HrAgentData::currentEmployment(worker, dataAreaId);
+                    FCC_HrAgentWorkerRow    row = FCC_HrAgentData::workerRow(worker, employment);
+                    HcmWorkerRecId          manager = FCC_HrAgentData::managerOfPosition(FCC_HrAgentData::primaryPosition(worker));
 
-                    select firstonly Name from party
-                        where party.RecId == managerRecord.Person;
+                    response.parmPersonnelNumber(row.parmPersonnelNumber());
+                    response.parmName(row.parmName());
+                    response.parmEmploymentType(row.parmEmploymentType());
+                    response.parmEmploymentStartDate(FCC_AgentGuard::toIsoDate(FCC_HrAgentData::employmentStart(employment)));
+                    response.parmDepartmentNumber(row.parmDepartmentNumber());
+                    response.parmDepartmentName(row.parmDepartmentName());
+                    response.parmPositionId(row.parmPositionId());
+                    response.parmPositionDescription(row.parmPositionDescription());
+                    response.parmTitle(row.parmTitle());
 
-                    response.parmManagerPersonnelNumber(managerRecord.PersonnelNumber);
-                    response.parmManagerName(party.Name);
+                    if (manager)
+                    {
+                        HcmWorker       managerRecord = HcmWorker::find(manager);
+                        DirPartyTable   party;
+
+                        select firstonly Name from party
+                            where party.RecId == managerRecord.Person;
+
+                        response.parmManagerPersonnelNumber(managerRecord.PersonnelNumber);
+                        response.parmManagerName(party.Name);
+                    }
+
+                    response.parmIsComplete(true);
                 }
+                catch (Exception::CLRError)
+                {
+                    this.fail();
+                }
+                catch (Exception::Error)
+                {
+                    this.fail();
+                }
+            }
 
-                response.parmIsComplete(true);
-            }
-            catch (Exception::CLRError)
+            // When the log cannot be written, the call fails and no data is returned.
+            this.writeLog('getMyProfile', dataAreaId,
+                errorCode ? errorCode : 'SUCCESS', errorCode ? 0 : 1, correlationId);
+
+            response.parmErrorCode(errorCode);
+            response.parmErrorMessage(this.errorMessage(errorCode));
+            response.parmCorrelationId(correlationId);
+            response.parmSourceSystem('D365 Human Resources');
+            response.parmRetrievedAtUtc(this.utcNowText());
+            response.parmDataAreaId(errorCode ? '' : dataAreaId);
+
+            completed = true;
+
+            return response;
+        }
+        finally
+        {
+            // Every unexpected exception is logged, whatever its type.
+            if (!completed)
             {
-                this.fail('getMyProfile', dataAreaId, correlationId);
-            }
-            catch (Exception::Error)
-            {
-                this.fail('getMyProfile', dataAreaId, correlationId);
+                this.writeLog('getMyProfile', _request.parmDataAreaId(), 'FAILED', 0, correlationId);
             }
         }
-
-        // When the log cannot be written, the call fails and no data is returned.
-        FCC_AgentAuditLog::record(AgentName, 'getMyProfile', dataAreaId,
-            errorCode ? errorCode : 'SUCCESS', errorCode ? 0 : 1, correlationId);
-
-        response.parmErrorCode(errorCode);
-        response.parmErrorMessage(this.errorMessage(errorCode));
-        response.parmCorrelationId(correlationId);
-        response.parmSourceSystem('D365 Human Resources');
-        response.parmRetrievedAtUtc(this.utcNowText());
-        response.parmDataAreaId(errorCode ? '' : dataAreaId);
-
-        return response;
     }
 
 ]]></Source>
@@ -97,74 +112,89 @@ public final class FCC_HrAgentService
 				<Source><![CDATA[
     public FCC_HrAgentLeaveBalanceResponse getMyLeaveBalances(FCC_HrAgentLeaveBalanceRequest _request)
     {
-        FCC_HrAgentLeaveBalanceResponse response = new FCC_HrAgentLeaveBalanceResponse();
-        str                             dataAreaId = _request.parmDataAreaId();
-        str                             correlationId = guid2Str(newGuid());
-        TransDate                       asOfDate = FCC_AgentGuard::parseIsoDate(_request.parmAsOfDate());
-        HcmWorkerRecId                  worker;
-        str                             errorCode = this.checkCompany(dataAreaId);
+        boolean completed;
+        str     correlationId = guid2Str(newGuid());
 
-        if (!errorCode && asOfDate == dateNull())
+        try
         {
-            errorCode = 'INVALID_PARAMETER';
-        }
+            FCC_HrAgentLeaveBalanceResponse response = new FCC_HrAgentLeaveBalanceResponse();
+            str                             dataAreaId = _request.parmDataAreaId();
+            TransDate                       asOfDate = FCC_AgentGuard::parseIsoDate(_request.parmAsOfDate());
+            HcmWorkerRecId                  worker;
+            str                             errorCode = this.checkCompany(dataAreaId);
 
-        if (!errorCode)
-        {
-            [errorCode, worker] = this.authorizeSelf(dataAreaId);
-        }
-
-        if (!errorCode)
-        {
-            try
+            if (!errorCode && asOfDate == dateNull())
             {
-                changecompany(dataAreaId)
+                errorCode = 'INVALID_PARAMETER';
+            }
+
+            if (!errorCode)
+            {
+                [errorCode, worker] = this.authorizeSelf(dataAreaId);
+            }
+
+            if (!errorCode)
+            {
+                try
                 {
-                    LeaveBankTransaction transaction;
-
-                    while select sum(Amount) from transaction
-                        group by LeaveType
-                        where transaction.Worker          == worker
-                           && transaction.TransactionDate <= asOfDate
+                    changecompany(dataAreaId)
                     {
-                        LeaveType               leaveType = LeaveType::find(transaction.LeaveType);
-                        FCC_HrAgentLeaveBalance balance = new FCC_HrAgentLeaveBalance();
+                        LeaveBankTransaction transaction;
 
-                        balance.parmLeaveTypeId(leaveType.Type);
-                        balance.parmDescription(leaveType.Description);
-                        balance.parmBalance(transaction.Amount);
-                        response.parmItems().addEnd(balance);
+                        while select sum(Amount) from transaction
+                            group by LeaveType
+                            where transaction.Worker          == worker
+                               && transaction.TransactionDate <= asOfDate
+                        {
+                            LeaveType               leaveType = LeaveType::find(transaction.LeaveType);
+                            FCC_HrAgentLeaveBalance balance = new FCC_HrAgentLeaveBalance();
+
+                            balance.parmLeaveTypeId(leaveType.Type);
+                            balance.parmDescription(leaveType.Description);
+                            balance.parmBalance(transaction.Amount);
+                            response.parmItems().addEnd(balance);
+                        }
+
+                        HRMParameters parameters = HRMParameters::find();
+                        response.parmBalanceUnit(enum2Symbol(enumNum(LeaveAmountUnit), enum2int(parameters.LeaveAmountUnit)));
                     }
 
-                    HRMParameters parameters = HRMParameters::find();
-                    response.parmBalanceUnit(enum2Symbol(enumNum(LeaveAmountUnit), enum2int(parameters.LeaveAmountUnit)));
+                    response.parmAsOfDate(_request.parmAsOfDate());
+                    response.parmCalculationBasis('Sum of leave bank transactions of this legal entity dated on or before the as-of date. Pending requests and future accruals are not included. Leave types without transactions are not listed.');
+                    response.parmIsComplete(true);
                 }
+                catch (Exception::CLRError)
+                {
+                    this.fail();
+                }
+                catch (Exception::Error)
+                {
+                    this.fail();
+                }
+            }
 
-                response.parmAsOfDate(_request.parmAsOfDate());
-                response.parmCalculationBasis('Sum of leave bank transactions of this legal entity dated on or before the as-of date. Pending requests and future accruals are not included. Leave types without transactions are not listed.');
-                response.parmIsComplete(true);
-            }
-            catch (Exception::CLRError)
+            this.writeLog('getMyLeaveBalances', dataAreaId,
+                errorCode ? errorCode : 'SUCCESS', response.parmItems().elements(), correlationId);
+
+            response.parmErrorCode(errorCode);
+            response.parmErrorMessage(this.errorMessage(errorCode));
+            response.parmCorrelationId(correlationId);
+            response.parmSourceSystem('D365 Human Resources');
+            response.parmRetrievedAtUtc(this.utcNowText());
+            response.parmDataAreaId(errorCode ? '' : dataAreaId);
+
+            completed = true;
+
+            return response;
+        }
+        finally
+        {
+            // Every unexpected exception is logged, whatever its type.
+            if (!completed)
             {
-                this.fail('getMyLeaveBalances', dataAreaId, correlationId);
-            }
-            catch (Exception::Error)
-            {
-                this.fail('getMyLeaveBalances', dataAreaId, correlationId);
+                this.writeLog('getMyLeaveBalances', _request.parmDataAreaId(), 'FAILED', 0, correlationId);
             }
         }
-
-        FCC_AgentAuditLog::record(AgentName, 'getMyLeaveBalances', dataAreaId,
-            errorCode ? errorCode : 'SUCCESS', response.parmItems().elements(), correlationId);
-
-        response.parmErrorCode(errorCode);
-        response.parmErrorMessage(this.errorMessage(errorCode));
-        response.parmCorrelationId(correlationId);
-        response.parmSourceSystem('D365 Human Resources');
-        response.parmRetrievedAtUtc(this.utcNowText());
-        response.parmDataAreaId(errorCode ? '' : dataAreaId);
-
-        return response;
     }
 
 ]]></Source>
@@ -174,82 +204,97 @@ public final class FCC_HrAgentService
 				<Source><![CDATA[
     public FCC_HrAgentQualificationResponse getMyQualifications(FCC_HrAgentCompanyRequest _request)
     {
-        FCC_HrAgentQualificationResponse    response = new FCC_HrAgentQualificationResponse();
-        str                                 dataAreaId = _request.parmDataAreaId();
-        str                                 correlationId = guid2Str(newGuid());
-        HcmWorkerRecId                      worker;
-        str                                 errorCode = this.checkCompany(dataAreaId);
+        boolean completed;
+        str     correlationId = guid2Str(newGuid());
 
-        if (!errorCode)
+        try
         {
-            [errorCode, worker] = this.authorizeSelf(dataAreaId);
-        }
+            FCC_HrAgentQualificationResponse    response = new FCC_HrAgentQualificationResponse();
+            str                                 dataAreaId = _request.parmDataAreaId();
+            HcmWorkerRecId                      worker;
+            str                                 errorCode = this.checkCompany(dataAreaId);
 
-        if (!errorCode)
+            if (!errorCode)
+            {
+                [errorCode, worker] = this.authorizeSelf(dataAreaId);
+            }
+
+            if (!errorCode)
+            {
+                try
+                {
+                    HcmPersonRecId          person = HcmWorker::find(worker).Person;
+                    HcmPersonSkill          personSkill;
+                    HcmSkill                skill;
+                    HcmPersonCertificate    personCertificate;
+                    HcmCertificateType      certificateType;
+
+                    while select IsCertified from personSkill
+                        where personSkill.Person          == person
+                           && personSkill.RatingLevelType == HRMSkillLevelType::Actual
+                        join SkillId, Description from skill
+                            order by skill.SkillId
+                            where skill.RecId == personSkill.Skill
+                    {
+                        FCC_HrAgentSkill item = new FCC_HrAgentSkill();
+
+                        item.parmSkillId(skill.SkillId);
+                        item.parmDescription(skill.Description);
+                        item.parmIsCertified(personSkill.IsCertified == NoYes::Yes);
+                        response.parmSkills().addEnd(item);
+                    }
+
+                    while select IssueDate, ExpirationDate from personCertificate
+                        where personCertificate.Person == person
+                        join CertificateTypeId, Description from certificateType
+                            order by certificateType.CertificateTypeId
+                            where certificateType.RecId == personCertificate.CertificateType
+                    {
+                        FCC_HrAgentCertificate item = new FCC_HrAgentCertificate();
+
+                        item.parmCertificateTypeId(certificateType.CertificateTypeId);
+                        item.parmDescription(certificateType.Description);
+                        item.parmIssueDate(FCC_AgentGuard::toIsoDate(personCertificate.IssueDate));
+                        item.parmExpirationDate(personCertificate.ExpirationDate == dateMax()
+                            ? '' : FCC_AgentGuard::toIsoDate(personCertificate.ExpirationDate));
+                        response.parmCertificates().addEnd(item);
+                    }
+
+                    response.parmIsComplete(true);
+                }
+                catch (Exception::CLRError)
+                {
+                    this.fail();
+                }
+                catch (Exception::Error)
+                {
+                    this.fail();
+                }
+            }
+
+            this.writeLog('getMyQualifications', dataAreaId,
+                errorCode ? errorCode : 'SUCCESS',
+                response.parmSkills().elements() + response.parmCertificates().elements(), correlationId);
+
+            response.parmErrorCode(errorCode);
+            response.parmErrorMessage(this.errorMessage(errorCode));
+            response.parmCorrelationId(correlationId);
+            response.parmSourceSystem('D365 Human Resources');
+            response.parmRetrievedAtUtc(this.utcNowText());
+            response.parmDataAreaId(errorCode ? '' : dataAreaId);
+
+            completed = true;
+
+            return response;
+        }
+        finally
         {
-            try
+            // Every unexpected exception is logged, whatever its type.
+            if (!completed)
             {
-                HcmPersonRecId          person = HcmWorker::find(worker).Person;
-                HcmPersonSkill          personSkill;
-                HcmSkill                skill;
-                HcmPersonCertificate    personCertificate;
-                HcmCertificateType      certificateType;
-
-                while select IsCertified from personSkill
-                    where personSkill.Person          == person
-                       && personSkill.RatingLevelType == HRMSkillLevelType::Actual
-                    join SkillId, Description from skill
-                        order by skill.SkillId
-                        where skill.RecId == personSkill.Skill
-                {
-                    FCC_HrAgentSkill item = new FCC_HrAgentSkill();
-
-                    item.parmSkillId(skill.SkillId);
-                    item.parmDescription(skill.Description);
-                    item.parmIsCertified(personSkill.IsCertified == NoYes::Yes);
-                    response.parmSkills().addEnd(item);
-                }
-
-                while select IssueDate, ExpirationDate from personCertificate
-                    where personCertificate.Person == person
-                    join CertificateTypeId, Description from certificateType
-                        order by certificateType.CertificateTypeId
-                        where certificateType.RecId == personCertificate.CertificateType
-                {
-                    FCC_HrAgentCertificate item = new FCC_HrAgentCertificate();
-
-                    item.parmCertificateTypeId(certificateType.CertificateTypeId);
-                    item.parmDescription(certificateType.Description);
-                    item.parmIssueDate(FCC_AgentGuard::toIsoDate(personCertificate.IssueDate));
-                    item.parmExpirationDate(personCertificate.ExpirationDate == dateMax()
-                        ? '' : FCC_AgentGuard::toIsoDate(personCertificate.ExpirationDate));
-                    response.parmCertificates().addEnd(item);
-                }
-
-                response.parmIsComplete(true);
-            }
-            catch (Exception::CLRError)
-            {
-                this.fail('getMyQualifications', dataAreaId, correlationId);
-            }
-            catch (Exception::Error)
-            {
-                this.fail('getMyQualifications', dataAreaId, correlationId);
+                this.writeLog('getMyQualifications', _request.parmDataAreaId(), 'FAILED', 0, correlationId);
             }
         }
-
-        FCC_AgentAuditLog::record(AgentName, 'getMyQualifications', dataAreaId,
-            errorCode ? errorCode : 'SUCCESS',
-            response.parmSkills().elements() + response.parmCertificates().elements(), correlationId);
-
-        response.parmErrorCode(errorCode);
-        response.parmErrorMessage(this.errorMessage(errorCode));
-        response.parmCorrelationId(correlationId);
-        response.parmSourceSystem('D365 Human Resources');
-        response.parmRetrievedAtUtc(this.utcNowText());
-        response.parmDataAreaId(errorCode ? '' : dataAreaId);
-
-        return response;
     }
 
 ]]></Source>
@@ -262,65 +307,80 @@ public final class FCC_HrAgentService
     /// </summary>
     public FCC_HrAgentWorkerListResponse getMyDirectReports(FCC_HrAgentCompanyRequest _request)
     {
-        FCC_HrAgentWorkerListResponse   response = new FCC_HrAgentWorkerListResponse();
-        str                             dataAreaId = _request.parmDataAreaId();
-        str                             correlationId = guid2Str(newGuid());
-        HcmWorkerRecId                  manager;
-        str                             errorCode = this.checkCompany(dataAreaId);
+        boolean completed;
+        str     correlationId = guid2Str(newGuid());
 
-        if (!errorCode)
+        try
         {
-            [errorCode, manager] = this.authorizeSelf(dataAreaId);
-        }
+            FCC_HrAgentWorkerListResponse   response = new FCC_HrAgentWorkerListResponse();
+            str                             dataAreaId = _request.parmDataAreaId();
+            HcmWorkerRecId                  manager;
+            str                             errorCode = this.checkCompany(dataAreaId);
 
-        if (!errorCode)
-        {
-            try
+            if (!errorCode)
             {
-                SetEnumerator reports = FCC_HrAgentData::directReports(manager).getEnumerator();
+                [errorCode, manager] = this.authorizeSelf(dataAreaId);
+            }
 
-                response.parmIsComplete(true);
-
-                while (reports.moveNext())
+            if (!errorCode)
+            {
+                try
                 {
-                    HcmWorkerRecId  report = reports.current();
-                    HcmEmployment   employment = FCC_HrAgentData::currentEmployment(report, dataAreaId);
+                    SetEnumerator reports = FCC_HrAgentData::directReports(manager).getEnumerator();
 
-                    if (!employment.RecId)
+                    response.parmIsComplete(true);
+
+                    while (reports.moveNext())
                     {
-                        continue;
-                    }
+                        HcmWorkerRecId  report = reports.current();
+                        HcmEmployment   employment = FCC_HrAgentData::currentEmployment(report, dataAreaId);
 
-                    if (response.parmItems().elements() == MaximumRows)
-                    {
-                        response.parmIsComplete(false);
-                        break;
-                    }
+                        if (!employment.RecId)
+                        {
+                            continue;
+                        }
 
-                    response.parmItems().addEnd(FCC_HrAgentData::workerRow(report, employment));
+                        if (response.parmItems().elements() == MaximumRows)
+                        {
+                            response.parmIsComplete(false);
+                            break;
+                        }
+
+                        response.parmItems().addEnd(FCC_HrAgentData::workerRow(report, employment));
+                    }
+                }
+                catch (Exception::CLRError)
+                {
+                    this.fail();
+                }
+                catch (Exception::Error)
+                {
+                    this.fail();
                 }
             }
-            catch (Exception::CLRError)
+
+            this.writeLog('getMyDirectReports', dataAreaId,
+                errorCode ? errorCode : 'SUCCESS', response.parmItems().elements(), correlationId);
+
+            response.parmErrorCode(errorCode);
+            response.parmErrorMessage(this.errorMessage(errorCode));
+            response.parmCorrelationId(correlationId);
+            response.parmSourceSystem('D365 Human Resources');
+            response.parmRetrievedAtUtc(this.utcNowText());
+            response.parmDataAreaId(errorCode ? '' : dataAreaId);
+
+            completed = true;
+
+            return response;
+        }
+        finally
+        {
+            // Every unexpected exception is logged, whatever its type.
+            if (!completed)
             {
-                this.fail('getMyDirectReports', dataAreaId, correlationId);
-            }
-            catch (Exception::Error)
-            {
-                this.fail('getMyDirectReports', dataAreaId, correlationId);
+                this.writeLog('getMyDirectReports', _request.parmDataAreaId(), 'FAILED', 0, correlationId);
             }
         }
-
-        FCC_AgentAuditLog::record(AgentName, 'getMyDirectReports', dataAreaId,
-            errorCode ? errorCode : 'SUCCESS', response.parmItems().elements(), correlationId);
-
-        response.parmErrorCode(errorCode);
-        response.parmErrorMessage(this.errorMessage(errorCode));
-        response.parmCorrelationId(correlationId);
-        response.parmSourceSystem('D365 Human Resources');
-        response.parmRetrievedAtUtc(this.utcNowText());
-        response.parmDataAreaId(errorCode ? '' : dataAreaId);
-
-        return response;
     }
 
 ]]></Source>
@@ -333,121 +393,136 @@ public final class FCC_HrAgentService
     /// </summary>
     public FCC_HrAgentWorkerListResponse searchEmployees(FCC_HrAgentSearchRequest _request)
     {
-        FCC_HrAgentWorkerListResponse   response = new FCC_HrAgentWorkerListResponse();
-        str                             dataAreaId = _request.parmDataAreaId();
-        str                             correlationId = guid2Str(newGuid());
-        str                             nameContains = _request.parmNameContains();
-        str                             departmentNumber = _request.parmDepartmentNumber();
-        int                             pageSize = _request.parmPageSize();
-        str                             errorCode = this.checkCompany(dataAreaId);
-        OMOperatingUnitNumber           typedDepartment = departmentNumber;
+        boolean completed;
+        str     correlationId = guid2Str(newGuid());
 
-        if (!errorCode
-            && (pageSize < 1 || pageSize > MaximumRows
-                || _request.parmAfterRecId() < 0
-                || !FCC_AgentGuard::isSearchText(nameContains, MaximumNameLength)
-                || !FCC_AgentGuard::isPlainText(departmentNumber, MaximumNameLength)))
+        try
         {
-            errorCode = 'INVALID_PARAMETER';
-        }
+            FCC_HrAgentWorkerListResponse   response = new FCC_HrAgentWorkerListResponse();
+            str                             dataAreaId = _request.parmDataAreaId();
+            str                             nameContains = _request.parmNameContains();
+            str                             departmentNumber = _request.parmDepartmentNumber();
+            int                             pageSize = _request.parmPageSize();
+            str                             errorCode = this.checkCompany(dataAreaId);
+            OMOperatingUnitNumber           typedDepartment = departmentNumber;
 
-        if (!errorCode && !FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrReader), dataAreaId))
-        {
-            errorCode = 'AUTHORIZATION_DENIED';
-        }
-
-        if (!errorCode)
-        {
-            try
+            if (!errorCode
+                && (pageSize < 1 || pageSize > MaximumRows
+                    || _request.parmAfterRecId() < 0
+                    || !FCC_AgentGuard::isSearchText(nameContains, MaximumNameLength)
+                    || !FCC_AgentGuard::isPlainText(departmentNumber, MaximumNameLength)))
             {
-                HcmWorker                   worker;
-                HcmEmployment               employment;
-                CompanyInfoRecId            legalEntity = CompanyInfo::findDataArea(dataAreaId).RecId;
-                DirPartyTable               party;
-                HcmWorkerPrimaryPosition    primary;
-                HcmPositionWorkerAssignment assignment;
-                HcmPositionDetail           detail;
-                OMOperatingUnit             unit;
-                str                         pattern = nameContains ? '*' + nameContains + '*' : '*';
+                errorCode = 'INVALID_PARAMETER';
+            }
 
-                response.parmIsComplete(true);
+            if (!errorCode && !FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrReader), dataAreaId))
+            {
+                errorCode = 'AUTHORIZATION_DENIED';
+            }
 
-                // A department number longer than the field matches nothing; shortening it could match.
-                if (strLen(typedDepartment) == strLen(departmentNumber))
+            if (!errorCode)
+            {
+                try
                 {
-                    if (departmentNumber)
+                    HcmWorker                   worker;
+                    HcmEmployment               employment;
+                    CompanyInfoRecId            legalEntity = CompanyInfo::findDataArea(dataAreaId).RecId;
+                    DirPartyTable               party;
+                    HcmWorkerPrimaryPosition    primary;
+                    HcmPositionWorkerAssignment assignment;
+                    HcmPositionDetail           detail;
+                    OMOperatingUnit             unit;
+                    str                         pattern = nameContains ? '*' + nameContains + '*' : '*';
+
+                    response.parmIsComplete(true);
+
+                    // A department number longer than the field matches nothing; shortening it could match.
+                    if (strLen(typedDepartment) == strLen(departmentNumber))
                     {
-                        while select RecId from worker
-                            order by worker.RecId
-                            where worker.RecId > _request.parmAfterRecId()
-                            join EmploymentType from employment
-                                where employment.Worker      == worker.RecId
-                                   && employment.LegalEntity == legalEntity
-                            exists join party
-                                where party.RecId == worker.Person
-                                   && party.Name like pattern
-                            exists join primary
-                                where primary.Worker == worker.RecId
-                            exists join assignment
-                                where assignment.RecId == primary.PositionAssignment
-                            exists join detail
-                                where detail.Position == assignment.Position
-                            exists join unit
-                                where unit.RecId                 == detail.Department
-                                   && unit.OMOperatingUnitNumber == typedDepartment
+                        if (departmentNumber)
                         {
-                            if (!this.addRow(response, pageSize, worker.RecId, employment))
+                            while select RecId from worker
+                                order by worker.RecId
+                                where worker.RecId > _request.parmAfterRecId()
+                                join EmploymentType from employment
+                                    where employment.Worker      == worker.RecId
+                                       && employment.LegalEntity == legalEntity
+                                exists join party
+                                    where party.RecId == worker.Person
+                                       && party.Name like pattern
+                                exists join primary
+                                    where primary.Worker == worker.RecId
+                                exists join assignment
+                                    where assignment.RecId == primary.PositionAssignment
+                                exists join detail
+                                    where detail.Position == assignment.Position
+                                exists join unit
+                                    where unit.RecId                 == detail.Department
+                                       && unit.OMOperatingUnitNumber == typedDepartment
                             {
-                                break;
+                                if (!this.addRow(response, pageSize, worker.RecId, employment))
+                                {
+                                    break;
+                                }
+                            }
+                        }
+                        else
+                        {
+                            while select RecId from worker
+                                order by worker.RecId
+                                where worker.RecId > _request.parmAfterRecId()
+                                join EmploymentType from employment
+                                    where employment.Worker      == worker.RecId
+                                       && employment.LegalEntity == legalEntity
+                                exists join party
+                                    where party.RecId == worker.Person
+                                       && party.Name like pattern
+                            {
+                                if (!this.addRow(response, pageSize, worker.RecId, employment))
+                                {
+                                    break;
+                                }
                             }
                         }
                     }
-                    else
+
+                    if (response.parmIsComplete())
                     {
-                        while select RecId from worker
-                            order by worker.RecId
-                            where worker.RecId > _request.parmAfterRecId()
-                            join EmploymentType from employment
-                                where employment.Worker      == worker.RecId
-                                   && employment.LegalEntity == legalEntity
-                            exists join party
-                                where party.RecId == worker.Person
-                                   && party.Name like pattern
-                        {
-                            if (!this.addRow(response, pageSize, worker.RecId, employment))
-                            {
-                                break;
-                            }
-                        }
+                        response.parmNextRecId(0);
                     }
                 }
-
-                if (response.parmIsComplete())
+                catch (Exception::CLRError)
                 {
-                    response.parmNextRecId(0);
+                    this.fail();
+                }
+                catch (Exception::Error)
+                {
+                    this.fail();
                 }
             }
-            catch (Exception::CLRError)
+
+            this.writeLog('searchEmployees', dataAreaId,
+                errorCode ? errorCode : 'SUCCESS', response.parmItems().elements(), correlationId);
+
+            response.parmErrorCode(errorCode);
+            response.parmErrorMessage(this.errorMessage(errorCode));
+            response.parmCorrelationId(correlationId);
+            response.parmSourceSystem('D365 Human Resources');
+            response.parmRetrievedAtUtc(this.utcNowText());
+            response.parmDataAreaId(errorCode ? '' : dataAreaId);
+
+            completed = true;
+
+            return response;
+        }
+        finally
+        {
+            // Every unexpected exception is logged, whatever its type.
+            if (!completed)
             {
-                this.fail('searchEmployees', dataAreaId, correlationId);
-            }
-            catch (Exception::Error)
-            {
-                this.fail('searchEmployees', dataAreaId, correlationId);
+                this.writeLog('searchEmployees', _request.parmDataAreaId(), 'FAILED', 0, correlationId);
             }
         }
-
-        FCC_AgentAuditLog::record(AgentName, 'searchEmployees', dataAreaId,
-            errorCode ? errorCode : 'SUCCESS', response.parmItems().elements(), correlationId);
-
-        response.parmErrorCode(errorCode);
-        response.parmErrorMessage(this.errorMessage(errorCode));
-        response.parmCorrelationId(correlationId);
-        response.parmSourceSystem('D365 Human Resources');
-        response.parmRetrievedAtUtc(this.utcNowText());
-        response.parmDataAreaId(errorCode ? '' : dataAreaId);
-
-        return response;
     }
 
 ]]></Source>
@@ -460,88 +535,103 @@ public final class FCC_HrAgentService
     /// </summary>
     public FCC_HrAgentHeadcountResponse getHeadcountByDepartment(FCC_HrAgentCompanyRequest _request)
     {
-        FCC_HrAgentHeadcountResponse    response = new FCC_HrAgentHeadcountResponse();
-        str                             dataAreaId = _request.parmDataAreaId();
-        str                             correlationId = guid2Str(newGuid());
-        str                             errorCode = this.checkCompany(dataAreaId);
+        boolean completed;
+        str     correlationId = guid2Str(newGuid());
 
-        if (!errorCode && !FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrReader), dataAreaId))
+        try
         {
-            errorCode = 'AUTHORIZATION_DENIED';
-        }
+            FCC_HrAgentHeadcountResponse    response = new FCC_HrAgentHeadcountResponse();
+            str                             dataAreaId = _request.parmDataAreaId();
+            str                             errorCode = this.checkCompany(dataAreaId);
 
-        if (!errorCode)
+            if (!errorCode && !FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrReader), dataAreaId))
+            {
+                errorCode = 'AUTHORIZATION_DENIED';
+            }
+
+            if (!errorCode)
+            {
+                try
+                {
+                    HcmEmployment               employment;
+                    CompanyInfoRecId            legalEntity = CompanyInfo::findDataArea(dataAreaId).RecId;
+                    HcmWorkerPrimaryPosition    primary;
+                    HcmPositionWorkerAssignment assignment;
+                    HcmPositionDetail           detail;
+                    Map                         employees = new Map(Types::Int64, Types::Integer);
+                    Map                         contractors = new Map(Types::Int64, Types::Integer);
+                    Set                         departments = new Set(Types::Int64);
+                    int                         total;
+
+                    while select Worker, EmploymentType from employment
+                        where employment.LegalEntity == legalEntity
+                        outer join PositionAssignment from primary
+                            where primary.Worker == employment.Worker
+                        outer join Position from assignment
+                            where assignment.RecId == primary.PositionAssignment
+                        outer join Department from detail
+                            where detail.Position == assignment.Position
+                    {
+                        int64   department = detail.Department;
+                        Map     counts = employment.EmploymentType == HcmEmploymentType::Contractor ? contractors : employees;
+
+                        departments.add(department);
+                        counts.insert(department, (counts.exists(department) ? counts.lookup(department) : 0) + 1);
+                        total++;
+                    }
+
+                    SetEnumerator enumerator = departments.getEnumerator();
+
+                    while (enumerator.moveNext())
+                    {
+                        int64                   department = enumerator.current();
+                        FCC_HrAgentHeadcount    item = new FCC_HrAgentHeadcount();
+                        str                     departmentNumber, departmentName;
+
+                        [departmentNumber, departmentName] = FCC_HrAgentData::department(department);
+                        item.parmDepartmentNumber(departmentNumber);
+                        item.parmDepartmentName(departmentName);
+                        item.parmEmployeeCount(employees.exists(department) ? employees.lookup(department) : 0);
+                        item.parmContractorCount(contractors.exists(department) ? contractors.lookup(department) : 0);
+                        response.parmItems().addEnd(item);
+                    }
+
+                    response.parmTotalHeadcount(total);
+                    response.parmCalculationBasis('Workers with a current employment in the legal entity, counted once each under the department of their primary position. Workers without one have an empty department.');
+                    response.parmIsComplete(true);
+                }
+                catch (Exception::CLRError)
+                {
+                    this.fail();
+                }
+                catch (Exception::Error)
+                {
+                    this.fail();
+                }
+            }
+
+            this.writeLog('getHeadcountByDepartment', dataAreaId,
+                errorCode ? errorCode : 'SUCCESS', response.parmItems().elements(), correlationId);
+
+            response.parmErrorCode(errorCode);
+            response.parmErrorMessage(this.errorMessage(errorCode));
+            response.parmCorrelationId(correlationId);
+            response.parmSourceSystem('D365 Human Resources');
+            response.parmRetrievedAtUtc(this.utcNowText());
+            response.parmDataAreaId(errorCode ? '' : dataAreaId);
+
+            completed = true;
+
+            return response;
+        }
+        finally
         {
-            try
+            // Every unexpected exception is logged, whatever its type.
+            if (!completed)
             {
-                HcmEmployment               employment;
-                CompanyInfoRecId            legalEntity = CompanyInfo::findDataArea(dataAreaId).RecId;
-                HcmWorkerPrimaryPosition    primary;
-                HcmPositionWorkerAssignment assignment;
-                HcmPositionDetail           detail;
-                Map                         employees = new Map(Types::Int64, Types::Integer);
-                Map                         contractors = new Map(Types::Int64, Types::Integer);
-                Set                         departments = new Set(Types::Int64);
-                int                         total;
-
-                while select Worker, EmploymentType from employment
-                    where employment.LegalEntity == legalEntity
-                    outer join PositionAssignment from primary
-                        where primary.Worker == employment.Worker
-                    outer join Position from assignment
-                        where assignment.RecId == primary.PositionAssignment
-                    outer join Department from detail
-                        where detail.Position == assignment.Position
-                {
-                    int64   department = detail.Department;
-                    Map     counts = employment.EmploymentType == HcmEmploymentType::Contractor ? contractors : employees;
-
-                    departments.add(department);
-                    counts.insert(department, (counts.exists(department) ? counts.lookup(department) : 0) + 1);
-                    total++;
-                }
-
-                SetEnumerator enumerator = departments.getEnumerator();
-
-                while (enumerator.moveNext())
-                {
-                    int64                   department = enumerator.current();
-                    FCC_HrAgentHeadcount    item = new FCC_HrAgentHeadcount();
-                    str                     departmentNumber, departmentName;
-
-                    [departmentNumber, departmentName] = FCC_HrAgentData::department(department);
-                    item.parmDepartmentNumber(departmentNumber);
-                    item.parmDepartmentName(departmentName);
-                    item.parmEmployeeCount(employees.exists(department) ? employees.lookup(department) : 0);
-                    item.parmContractorCount(contractors.exists(department) ? contractors.lookup(department) : 0);
-                    response.parmItems().addEnd(item);
-                }
-
-                response.parmTotalHeadcount(total);
-                response.parmCalculationBasis('Workers with a current employment in the legal entity, counted once each under the department of their primary position. Workers without one have an empty department.');
-                response.parmIsComplete(true);
-            }
-            catch (Exception::CLRError)
-            {
-                this.fail('getHeadcountByDepartment', dataAreaId, correlationId);
-            }
-            catch (Exception::Error)
-            {
-                this.fail('getHeadcountByDepartment', dataAreaId, correlationId);
+                this.writeLog('getHeadcountByDepartment', _request.parmDataAreaId(), 'FAILED', 0, correlationId);
             }
         }
-
-        FCC_AgentAuditLog::record(AgentName, 'getHeadcountByDepartment', dataAreaId,
-            errorCode ? errorCode : 'SUCCESS', response.parmItems().elements(), correlationId);
-
-        response.parmErrorCode(errorCode);
-        response.parmErrorMessage(this.errorMessage(errorCode));
-        response.parmCorrelationId(correlationId);
-        response.parmSourceSystem('D365 Human Resources');
-        response.parmRetrievedAtUtc(this.utcNowText());
-        response.parmDataAreaId(errorCode ? '' : dataAreaId);
-
-        return response;
     }
 
 ]]></Source>
@@ -621,6 +711,8 @@ public final class FCC_HrAgentService
                 return 'A legal entity is required.';
             case 'AUTHORIZATION_DENIED':
                 return 'The requested company or data is not available to this user.';
+            case 'EMPLOYEE_NOT_FOUND':
+                return 'No current employee with that personnel number was found in this company.';
             case 'EMPLOYMENT_NOT_FOUND':
                 return 'No current employment in this company is linked to your user.';
         }
@@ -641,12 +733,1103 @@ public final class FCC_HrAgentService
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>writeLog</Name>
+				<Source><![CDATA[
+    // Writes the request log entry with the caller's roles for the company and the risk of the operation.
+    private void writeLog(str _operation, str _dataAreaId, str _outcome, int _rows, str _correlationId)
+    {
+        FCC_AgentAuditLog::record(AgentName, _operation, _dataAreaId, _outcome, _rows, _correlationId,
+            FCC_HrAgentCatalog::rolesText(_dataAreaId), this.riskLevel(_operation));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>riskLevel</Name>
+				<Source><![CDATA[
+    // Medium: the operation can return identifiable data about other people. Low: own data or counts only.
+    private str riskLevel(str _operation)
+    {
+        switch (_operation)
+        {
+            case 'getMyDirectReports', 'getTeamLeaveCalendar', 'getOrganizationChart', 'searchEmployees',
+                 'getEmploymentHistory', 'findCertifiedEmployees', 'getSpanOfControl':
+                return 'Medium';
+        }
+
+        return 'Low';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>fail</Name>
 				<Source><![CDATA[
-    private void fail(str _operation, str _dataAreaId, str _correlationId)
+    // Replaces the error with a message that reveals nothing. The caller logs the failure.
+    private void fail()
     {
-        FCC_AgentAuditLog::record(AgentName, _operation, _dataAreaId, 'FAILED', 0, _correlationId);
         throw error('The HR inquiry failed.');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>getTeamLeaveCalendar</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Leave days of the signed-in manager's direct reports in a date range of at most 92 days.
+    /// Includes requests that are approved, completed, submitted, or in review.
+    /// </summary>
+    public FCC_HrAgentTeamLeaveResponse getTeamLeaveCalendar(FCC_HrAgentTeamLeaveRequest _request)
+    {
+        boolean completed;
+        str     correlationId = guid2Str(newGuid());
+
+        try
+        {
+            FCC_HrAgentTeamLeaveResponse    response = new FCC_HrAgentTeamLeaveResponse();
+            str                             dataAreaId = _request.parmDataAreaId();
+            TransDate                       fromDate = FCC_AgentGuard::parseIsoDate(_request.parmFromDate());
+            TransDate                       toDate = FCC_AgentGuard::parseIsoDate(_request.parmToDate());
+            HcmWorkerRecId                  manager;
+            str                             errorCode = this.checkCompany(dataAreaId);
+
+            if (!errorCode
+                && (fromDate == dateNull() || toDate == dateNull() || toDate < fromDate || toDate - fromDate > 92))
+            {
+                errorCode = 'INVALID_PARAMETER';
+            }
+
+            if (!errorCode)
+            {
+                [errorCode, manager] = this.authorizeSelf(dataAreaId);
+            }
+
+            if (!errorCode)
+            {
+                try
+                {
+                    SetEnumerator reports = FCC_HrAgentData::directReports(manager).getEnumerator();
+
+                    response.parmIsComplete(true);
+
+                    while (reports.moveNext() && response.parmIsComplete())
+                    {
+                        HcmWorkerRecId  report = reports.current();
+
+                        if (!FCC_HrAgentData::currentEmployment(report, dataAreaId).RecId)
+                        {
+                            continue;
+                        }
+
+                        HcmWorker       worker = HcmWorker::find(report);
+                        DirPartyTable   party;
+
+                        select firstonly Name from party
+                            where party.RecId == worker.Person;
+
+                        changecompany(dataAreaId)
+                        {
+                            LeaveRequest        leaveRequest;
+                            LeaveRequestDetail  detail;
+
+                            while select LeaveDate, Amount, LeaveType from detail
+                                order by detail.LeaveDate
+                                where detail.LeaveDate >= fromDate
+                                   && detail.LeaveDate <= toDate
+                                join Status from leaveRequest
+                                    where leaveRequest.RecId  == detail.Request
+                                       && leaveRequest.Worker == report
+                                       && (leaveRequest.Status == LeaveRequestApprovalStatus::Approved
+                                        || leaveRequest.Status == LeaveRequestApprovalStatus::Completed
+                                        || leaveRequest.Status == LeaveRequestApprovalStatus::Submitted
+                                        || leaveRequest.Status == LeaveRequestApprovalStatus::InReview)
+                            {
+                                if (response.parmItems().elements() == MaximumRows)
+                                {
+                                    response.parmIsComplete(false);
+                                    break;
+                                }
+
+                                FCC_HrAgentTeamLeave item = new FCC_HrAgentTeamLeave();
+
+                                item.parmPersonnelNumber(worker.PersonnelNumber);
+                                item.parmName(party.Name);
+                                item.parmLeaveTypeId(LeaveType::find(detail.LeaveType).Type);
+                                item.parmLeaveDate(FCC_AgentGuard::toIsoDate(detail.LeaveDate));
+                                item.parmAmount(detail.Amount);
+                                item.parmStatus(enum2Symbol(enumNum(LeaveRequestApprovalStatus), enum2int(leaveRequest.Status)));
+                                response.parmItems().addEnd(item);
+                            }
+
+                            response.parmBalanceUnit(enum2Symbol(enumNum(LeaveAmountUnit), enum2int(HRMParameters::find().LeaveAmountUnit)));
+                        }
+                    }
+
+                    response.parmCalculationBasis('Leave days dated in the range for people who report directly to you and are employed in this legal entity, from requests that are approved, completed, submitted, or in review. Status shows which. Leave of absence and cancelled, denied, or draft requests are not included.');
+                }
+                catch (Exception::CLRError)
+                {
+                    this.fail();
+                }
+                catch (Exception::Error)
+                {
+                    this.fail();
+                }
+            }
+
+            this.writeLog('getTeamLeaveCalendar', dataAreaId,
+                errorCode ? errorCode : 'SUCCESS', response.parmItems().elements(), correlationId);
+
+            response.parmErrorCode(errorCode);
+            response.parmErrorMessage(this.errorMessage(errorCode));
+            response.parmCorrelationId(correlationId);
+            response.parmSourceSystem('D365 Human Resources');
+            response.parmRetrievedAtUtc(this.utcNowText());
+            response.parmDataAreaId(errorCode ? '' : dataAreaId);
+
+            completed = true;
+
+            return response;
+        }
+        finally
+        {
+            // Every unexpected exception is logged, whatever its type.
+            if (!completed)
+            {
+                this.writeLog('getTeamLeaveCalendar', _request.parmDataAreaId(), 'FAILED', 0, correlationId);
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>getMyPositionHistory</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The positions the signed-in user has held, oldest first.
+    /// </summary>
+    public FCC_HrAgentPositionHistoryResponse getMyPositionHistory(FCC_HrAgentCompanyRequest _request)
+    {
+        boolean completed;
+        str     correlationId = guid2Str(newGuid());
+
+        try
+        {
+            FCC_HrAgentPositionHistoryResponse  response = new FCC_HrAgentPositionHistoryResponse();
+            str                                 dataAreaId = _request.parmDataAreaId();
+            HcmWorkerRecId                      worker;
+            str                                 errorCode = this.checkCompany(dataAreaId);
+
+            if (!errorCode)
+            {
+                [errorCode, worker] = this.authorizeSelf(dataAreaId);
+            }
+
+            if (!errorCode)
+            {
+                try
+                {
+                    HcmPositionWorkerAssignment assignment;
+                    HcmPositionDetail           detail;
+                    utcdatetime                 earliest = DateTimeUtil::newDateTime(mkDate(1, 1, 1900), 0);
+                    utcdatetime                 latest = DateTimeUtil::maxValue();
+
+                    response.parmIsComplete(true);
+
+                    while select validTimeState(earliest, latest)
+                        Position, ValidFrom, ValidTo from assignment
+                        order by assignment.ValidFrom
+                        where assignment.Worker == worker
+                    {
+                        if (response.parmItems().elements() == MaximumRows)
+                        {
+                            response.parmIsComplete(false);
+                            break;
+                        }
+
+                        FCC_HrAgentPositionAssignment item = new FCC_HrAgentPositionAssignment();
+                        str departmentNumber, departmentName;
+
+                        select firstonly detail
+                            where detail.Position == assignment.Position;
+                        [departmentNumber, departmentName] = FCC_HrAgentData::department(detail.Department);
+
+                        item.parmPositionId(HcmPosition::find(assignment.Position).PositionId);
+                        item.parmPositionDescription(detail.Description);
+                        item.parmDepartmentNumber(departmentNumber);
+                        item.parmDepartmentName(departmentName);
+                        item.parmValidFrom(FCC_HrAgentData::dateText(assignment.ValidFrom));
+                        item.parmValidTo(FCC_HrAgentData::dateText(assignment.ValidTo));
+                        response.parmItems().addEnd(item);
+                    }
+
+                    response.parmCalculationBasis('Every position assignment of your worker record, in any company, oldest first. An empty end date means the assignment has no end. Description and department are the position\'s current values, not those at the time.');
+                }
+                catch (Exception::CLRError)
+                {
+                    this.fail();
+                }
+                catch (Exception::Error)
+                {
+                    this.fail();
+                }
+            }
+
+            this.writeLog('getMyPositionHistory', dataAreaId,
+                errorCode ? errorCode : 'SUCCESS', response.parmItems().elements(), correlationId);
+
+            response.parmErrorCode(errorCode);
+            response.parmErrorMessage(this.errorMessage(errorCode));
+            response.parmCorrelationId(correlationId);
+            response.parmSourceSystem('D365 Human Resources');
+            response.parmRetrievedAtUtc(this.utcNowText());
+            response.parmDataAreaId(errorCode ? '' : dataAreaId);
+
+            completed = true;
+
+            return response;
+        }
+        finally
+        {
+            // Every unexpected exception is logged, whatever its type.
+            if (!completed)
+            {
+                this.writeLog('getMyPositionHistory', _request.parmDataAreaId(), 'FAILED', 0, correlationId);
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>getTenureDistribution</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Current workers of one legal entity counted by completed years of service.
+    /// </summary>
+    public FCC_HrAgentTenureResponse getTenureDistribution(FCC_HrAgentCompanyRequest _request)
+    {
+        boolean completed;
+        str     correlationId = guid2Str(newGuid());
+
+        try
+        {
+            FCC_HrAgentTenureResponse   response = new FCC_HrAgentTenureResponse();
+            str                         dataAreaId = _request.parmDataAreaId();
+            str                         errorCode = this.checkCompany(dataAreaId);
+
+            if (!errorCode && !FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrReader), dataAreaId))
+            {
+                errorCode = 'AUTHORIZATION_DENIED';
+            }
+
+            if (!errorCode)
+            {
+                try
+                {
+                    HcmEmployment   employment;
+                    CompanyInfoRecId legalEntity = CompanyInfo::findDataArea(dataAreaId).RecId;
+                    container       labels = ['Under 1 year', '1 to under 3 years', '3 to under 5 years', '5 to under 10 years', '10 years or more'];
+                    int             counts[5];
+                    int             total;
+                    TransDate       today = DateTimeUtil::date(DateTimeUtil::utcNow());
+
+                    while select RecId, Worker, LegalEntity, ValidFrom from employment
+                        where employment.LegalEntity == legalEntity
+                    {
+                        int years = FCC_HrAgentData::completedYears(FCC_HrAgentData::employmentStart(employment), today);
+                        int bucket = years < 1 ? 1 : years < 3 ? 2 : years < 5 ? 3 : years < 10 ? 4 : 5;
+
+                        counts[bucket]++;
+                        total++;
+                    }
+
+                    for (int bucket = 1; bucket <= 5; bucket++)
+                    {
+                        FCC_HrAgentTenureBucket item = new FCC_HrAgentTenureBucket();
+
+                        item.parmLabel(conPeek(labels, bucket));
+                        item.parmEmployeeCount(counts[bucket]);
+                        response.parmItems().addEnd(item);
+                    }
+
+                    response.parmTotalHeadcount(total);
+                    response.parmCalculationBasis('Current employments in the legal entity, by whole years of unbroken employment to today. Employees and contractors are both counted. Employment before a gap is not added.');
+                    response.parmIsComplete(true);
+                }
+                catch (Exception::CLRError)
+                {
+                    this.fail();
+                }
+                catch (Exception::Error)
+                {
+                    this.fail();
+                }
+            }
+
+            this.writeLog('getTenureDistribution', dataAreaId,
+                errorCode ? errorCode : 'SUCCESS', response.parmItems().elements(), correlationId);
+
+            response.parmErrorCode(errorCode);
+            response.parmErrorMessage(this.errorMessage(errorCode));
+            response.parmCorrelationId(correlationId);
+            response.parmSourceSystem('D365 Human Resources');
+            response.parmRetrievedAtUtc(this.utcNowText());
+            response.parmDataAreaId(errorCode ? '' : dataAreaId);
+
+            completed = true;
+
+            return response;
+        }
+        finally
+        {
+            // Every unexpected exception is logged, whatever its type.
+            if (!completed)
+            {
+                this.writeLog('getTenureDistribution', _request.parmDataAreaId(), 'FAILED', 0, correlationId);
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>getWorkforceMovement</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Hires, exits, headcount, and exit rate of one legal entity for a past period of up to 366 days.
+    /// </summary>
+    public FCC_HrAgentMovementResponse getWorkforceMovement(FCC_HrAgentPeriodRequest _request)
+    {
+        boolean completed;
+        str     correlationId = guid2Str(newGuid());
+
+        try
+        {
+            FCC_HrAgentMovementResponse response = new FCC_HrAgentMovementResponse();
+            str dataAreaId = _request.parmDataAreaId();
+            str errorCode = this.checkCompany(dataAreaId);
+            TransDate fromDate = FCC_AgentGuard::parseIsoDate(_request.parmFromDate());
+            TransDate toDate = FCC_AgentGuard::parseIsoDate(_request.parmToDate());
+            TransDate today = DateTimeUtil::date(DateTimeUtil::utcNow());
+
+            if (!errorCode
+                && (fromDate == dateNull() || toDate == dateNull() || toDate < fromDate || toDate > today || toDate - fromDate > 365))
+            {
+                errorCode = 'INVALID_PARAMETER';
+            }
+
+            if (!errorCode && !FCC_HrAgentCatalog::mayRead('AGG', dataAreaId))
+            {
+                errorCode = 'AUTHORIZATION_DENIED';
+            }
+
+            if (!errorCode)
+            {
+                try
+                {
+                    CompanyInfoRecId legalEntity = CompanyInfo::findDataArea(dataAreaId).RecId;
+
+                    response.parmIsComplete(true);
+                    HcmEmployment   employment;
+                    utcdatetime     earliest = DateTimeUtil::newDateTime(mkDate(1, 1, 1900), 0);
+                    utcdatetime     latest = DateTimeUtil::maxValue();
+                    Map             hiresByMonth = new Map(Types::Integer, Types::Integer);
+                    Map             exitsByMonth = new Map(Types::Integer, Types::Integer);
+                    Set             opening = new Set(Types::Int64);
+                    Set             closing = new Set(Types::Int64);
+                    int             hires;
+                    int             exits;
+
+                    while select validTimeState(earliest, latest) Worker, ValidFrom, ValidTo from employment
+                        where employment.LegalEntity == legalEntity
+                    {
+                        TransDate startDate = DateTimeUtil::date(employment.ValidFrom);
+                        TransDate endDate = DateTimeUtil::date(employment.ValidTo);
+
+                        if (startDate <= fromDate && endDate >= fromDate)
+                        {
+                            opening.add(employment.Worker);
+                        }
+
+                        if (startDate <= toDate && endDate >= toDate)
+                        {
+                            closing.add(employment.Worker);
+                        }
+
+                        // A record that continues an earlier one, or is continued by a later one, is a change, not a hire or exit.
+                        if (startDate >= fromDate && startDate <= toDate
+                            && !FCC_HrAgentData::isEmployedOn(employment.Worker, legalEntity, startDate - 1))
+                        {
+                            int key = year(startDate) * 100 + mthOfYr(startDate);
+                            hiresByMonth.insert(key, (hiresByMonth.exists(key) ? hiresByMonth.lookup(key) : 0) + 1);
+                            hires++;
+                        }
+
+                        if (endDate >= fromDate && endDate <= toDate && endDate < today
+                            && !FCC_HrAgentData::isEmployedOn(employment.Worker, legalEntity, endDate + 1))
+                        {
+                            int key = year(endDate) * 100 + mthOfYr(endDate);
+                            exitsByMonth.insert(key, (exitsByMonth.exists(key) ? exitsByMonth.lookup(key) : 0) + 1);
+                            exits++;
+                        }
+                    }
+
+                    for (TransDate monthStart = mkDate(1, mthOfYr(fromDate), year(fromDate));
+                        monthStart <= toDate;
+                        monthStart = nextMth(monthStart))
+                    {
+                        int key = year(monthStart) * 100 + mthOfYr(monthStart);
+                        FCC_HrAgentMovementMonth item = new FCC_HrAgentMovementMonth();
+
+                        item.parmMonth(subStr(FCC_AgentGuard::toIsoDate(monthStart), 1, 7));
+                        item.parmHires(hiresByMonth.exists(key) ? hiresByMonth.lookup(key) : 0);
+                        item.parmExits(exitsByMonth.exists(key) ? exitsByMonth.lookup(key) : 0);
+                        response.parmItems().addEnd(item);
+                    }
+
+                    real average = (opening.elements() + closing.elements()) / 2.0;
+
+                    response.parmOpeningHeadcount(opening.elements());
+                    response.parmClosingHeadcount(closing.elements());
+                    response.parmHires(hires);
+                    response.parmExits(exits);
+                    response.parmExitRatePercent(average ? decRound(exits * 100 / average, 2) : 0);
+                    response.parmCalculationBasis('Opening and closing headcount are workers employed on the first and last day. An exit is an employment that ended in the period, before today, with no employment in the company the next day; a hire is one that started with none the day before. Exit rate is exits divided by the average of opening and closing headcount, for the period, not annualized. All exits count, whatever the reason. Draft definition.');
+                }
+                catch (Exception::CLRError)
+                {
+                    this.fail();
+                }
+                catch (Exception::Error)
+                {
+                    this.fail();
+                }
+            }
+
+            this.writeLog('getWorkforceMovement', dataAreaId,
+                errorCode ? errorCode : 'SUCCESS', response.parmItems().elements(), correlationId);
+
+            response.parmErrorCode(errorCode);
+            response.parmErrorMessage(this.errorMessage(errorCode));
+            response.parmCorrelationId(correlationId);
+            response.parmSourceSystem('D365 Human Resources');
+            response.parmRetrievedAtUtc(this.utcNowText());
+            response.parmDataAreaId(errorCode ? '' : dataAreaId);
+
+            completed = true;
+
+            return response;
+        }
+        finally
+        {
+            // Every unexpected exception is logged, whatever its type.
+            if (!completed)
+            {
+                this.writeLog('getWorkforceMovement', _request.parmDataAreaId(), 'FAILED', 0, correlationId);
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>getOrganizationChart</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// People below a worker in the line hierarchy, up to three levels. Without a personnel number the root is the signed-in user; another root needs the HR reader role.
+    /// </summary>
+    public FCC_HrAgentOrgResponse getOrganizationChart(FCC_HrAgentOrgRequest _request)
+    {
+        boolean completed;
+        str     correlationId = guid2Str(newGuid());
+
+        try
+        {
+            FCC_HrAgentOrgResponse response = new FCC_HrAgentOrgResponse();
+            str dataAreaId = _request.parmDataAreaId();
+            str errorCode = this.checkCompany(dataAreaId);
+            str personnelNumber = _request.parmPersonnelNumber();
+            HcmWorkerRecId root;
+
+            if (!errorCode
+                && (_request.parmDepth() < 1 || _request.parmDepth() > 3 || !FCC_AgentGuard::isPlainText(personnelNumber, 100)))
+            {
+                errorCode = 'INVALID_PARAMETER';
+            }
+
+            if (!errorCode && !personnelNumber)
+            {
+                [errorCode, root] = this.authorizeSelf(dataAreaId);
+            }
+            else if (!errorCode)
+            {
+                if (!FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrReader), dataAreaId))
+                {
+                    errorCode = 'AUTHORIZATION_DENIED';
+                }
+                else
+                {
+                    root = FCC_HrAgentData::employedWorker(personnelNumber, dataAreaId);
+                    errorCode = root ? '' : 'EMPLOYEE_NOT_FOUND';
+                }
+            }
+
+            if (!errorCode)
+            {
+                try
+                {
+                    CompanyInfoRecId legalEntity = CompanyInfo::findDataArea(dataAreaId).RecId;
+
+                    response.parmIsComplete(true);
+                    Set     visited = new Set(Types::Int64);
+                    List    currentLevel = new List(Types::Container);
+
+                    visited.add(root);
+                    currentLevel.addEnd([root, '']);
+
+                    for (int depth = 0; depth <= _request.parmDepth() && currentLevel.elements() && response.parmIsComplete(); depth++)
+                    {
+                        List            nextLevel = new List(Types::Container);
+                        ListEnumerator  people = currentLevel.getEnumerator();
+
+                        while (people.moveNext())
+                        {
+                            HcmWorkerRecId  worker;
+                            str             managerNumber;
+                            [worker, managerNumber] = people.current();
+
+                            HcmEmployment employment = FCC_HrAgentData::currentEmployment(worker, dataAreaId);
+
+                            if (!employment.RecId)
+                            {
+                                continue;
+                            }
+
+                            if (response.parmItems().elements() == MaximumRows)
+                            {
+                                response.parmIsComplete(false);
+                                break;
+                            }
+
+                            FCC_HrAgentWorkerRow row = FCC_HrAgentData::workerRow(worker, employment);
+                            FCC_HrAgentOrgNode node = new FCC_HrAgentOrgNode();
+
+                            node.parmLevel(depth);
+                            node.parmPersonnelNumber(row.parmPersonnelNumber());
+                            node.parmName(row.parmName());
+                            node.parmPositionId(row.parmPositionId());
+                            node.parmPositionDescription(row.parmPositionDescription());
+                            node.parmManagerPersonnelNumber(managerNumber);
+                            response.parmItems().addEnd(node);
+
+                            if (depth < _request.parmDepth())
+                            {
+                                SetEnumerator reports = FCC_HrAgentData::directReports(worker).getEnumerator();
+
+                                while (reports.moveNext())
+                                {
+                                    HcmWorkerRecId report = reports.current();
+
+                                    if (!visited.in(report))
+                                    {
+                                        visited.add(report);
+                                        nextLevel.addEnd([report, row.parmPersonnelNumber()]);
+                                    }
+                                }
+                            }
+                        }
+
+                        currentLevel = nextLevel;
+                    }
+
+                    response.parmCalculationBasis('Current line hierarchy of positions. Level 0 is the starting person. People not employed in this company, and everyone below them, are left out.');
+                }
+                catch (Exception::CLRError)
+                {
+                    this.fail();
+                }
+                catch (Exception::Error)
+                {
+                    this.fail();
+                }
+            }
+
+            this.writeLog('getOrganizationChart', dataAreaId,
+                errorCode ? errorCode : 'SUCCESS', response.parmItems().elements(), correlationId);
+
+            response.parmErrorCode(errorCode);
+            response.parmErrorMessage(this.errorMessage(errorCode));
+            response.parmCorrelationId(correlationId);
+            response.parmSourceSystem('D365 Human Resources');
+            response.parmRetrievedAtUtc(this.utcNowText());
+            response.parmDataAreaId(errorCode ? '' : dataAreaId);
+
+            completed = true;
+
+            return response;
+        }
+        finally
+        {
+            // Every unexpected exception is logged, whatever its type.
+            if (!completed)
+            {
+                this.writeLog('getOrganizationChart', _request.parmDataAreaId(), 'FAILED', 0, correlationId);
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>getSkillInventory</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Number of current workers recorded with each actual skill.
+    /// </summary>
+    public FCC_HrAgentSkillInventoryResponse getSkillInventory(FCC_HrAgentCompanyRequest _request)
+    {
+        boolean completed;
+        str     correlationId = guid2Str(newGuid());
+
+        try
+        {
+            FCC_HrAgentSkillInventoryResponse response = new FCC_HrAgentSkillInventoryResponse();
+            str dataAreaId = _request.parmDataAreaId();
+            str errorCode = this.checkCompany(dataAreaId);
+
+            if (!errorCode && !FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrReader), dataAreaId))
+            {
+                errorCode = 'AUTHORIZATION_DENIED';
+            }
+
+            if (!errorCode)
+            {
+                try
+                {
+                    CompanyInfoRecId legalEntity = CompanyInfo::findDataArea(dataAreaId).RecId;
+
+                    response.parmIsComplete(true);
+                    HcmPersonSkill  personSkill;
+                    HcmWorker       worker;
+                    HcmEmployment   employment;
+                    HcmSkill        skill;
+                    Set             seen = new Set(Types::String);
+                    Set             seenCertified = new Set(Types::String);
+                    Map             workers = new Map(Types::Int64, Types::Integer);
+                    Map             certified = new Map(Types::Int64, Types::Integer);
+
+                    while select Person, Skill, IsCertified from personSkill
+                        where personSkill.RatingLevelType == HRMSkillLevelType::Actual
+                        exists join worker
+                            where worker.Person == personSkill.Person
+                        exists join employment
+                            where employment.Worker      == worker.RecId
+                               && employment.LegalEntity == legalEntity
+                    {
+                        int64   skillRecId = personSkill.Skill;
+                        str     key = strFmt('%1:%2', personSkill.Skill, personSkill.Person);
+
+                        if (!seen.in(key))
+                        {
+                            seen.add(key);
+                            workers.insert(skillRecId, (workers.exists(skillRecId) ? workers.lookup(skillRecId) : 0) + 1);
+                        }
+
+                        if (personSkill.IsCertified == NoYes::Yes && !seenCertified.in(key))
+                        {
+                            seenCertified.add(key);
+                            certified.insert(skillRecId, (certified.exists(skillRecId) ? certified.lookup(skillRecId) : 0) + 1);
+                        }
+                    }
+
+                    while select RecId, SkillId, Description from skill
+                        order by skill.SkillId
+                    {
+                        int64 skillRecId = skill.RecId;
+
+                        if (!workers.exists(skillRecId))
+                        {
+                            continue;
+                        }
+
+                        if (response.parmItems().elements() == MaximumRows)
+                        {
+                            response.parmIsComplete(false);
+                            break;
+                        }
+
+                        FCC_HrAgentSkillCount item = new FCC_HrAgentSkillCount();
+
+                        item.parmSkillId(skill.SkillId);
+                        item.parmDescription(skill.Description);
+                        item.parmWorkerCount(workers.lookup(skillRecId));
+                        item.parmCertifiedCount(certified.exists(skillRecId) ? certified.lookup(skillRecId) : 0);
+                        response.parmItems().addEnd(item);
+                    }
+
+                    response.parmCalculationBasis('Current workers of the company with a recorded actual skill, each counted once per skill. Skills nobody holds are not listed. This is a count of records, not a gap against requirements.');
+                }
+                catch (Exception::CLRError)
+                {
+                    this.fail();
+                }
+                catch (Exception::Error)
+                {
+                    this.fail();
+                }
+            }
+
+            this.writeLog('getSkillInventory', dataAreaId,
+                errorCode ? errorCode : 'SUCCESS', response.parmItems().elements(), correlationId);
+
+            response.parmErrorCode(errorCode);
+            response.parmErrorMessage(this.errorMessage(errorCode));
+            response.parmCorrelationId(correlationId);
+            response.parmSourceSystem('D365 Human Resources');
+            response.parmRetrievedAtUtc(this.utcNowText());
+            response.parmDataAreaId(errorCode ? '' : dataAreaId);
+
+            completed = true;
+
+            return response;
+        }
+        finally
+        {
+            // Every unexpected exception is logged, whatever its type.
+            if (!completed)
+            {
+                this.writeLog('getSkillInventory', _request.parmDataAreaId(), 'FAILED', 0, correlationId);
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>findCertifiedEmployees</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Current workers of one legal entity holding a certificate type.
+    /// </summary>
+    public FCC_HrAgentCertifiedResponse findCertifiedEmployees(FCC_HrAgentCertificateRequest _request)
+    {
+        boolean completed;
+        str     correlationId = guid2Str(newGuid());
+
+        try
+        {
+            FCC_HrAgentCertifiedResponse response = new FCC_HrAgentCertifiedResponse();
+            str dataAreaId = _request.parmDataAreaId();
+            str errorCode = this.checkCompany(dataAreaId);
+            str certificateTypeId = _request.parmCertificateTypeId();
+            HcmCertificateTypeId typedId = certificateTypeId;
+
+            if (!errorCode && (!certificateTypeId || !FCC_AgentGuard::isPlainText(certificateTypeId, 100)))
+            {
+                errorCode = 'INVALID_PARAMETER';
+            }
+
+            if (!errorCode && !FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrReader), dataAreaId))
+            {
+                errorCode = 'AUTHORIZATION_DENIED';
+            }
+
+            if (!errorCode)
+            {
+                try
+                {
+                    CompanyInfoRecId legalEntity = CompanyInfo::findDataArea(dataAreaId).RecId;
+
+                    response.parmIsComplete(true);
+                    HcmPersonCertificate    personCertificate;
+                    HcmCertificateType      certificateType;
+                    HcmWorker               worker;
+                    HcmEmployment           employment;
+
+                    // A value longer than the field matches nothing.
+                    if (strLen(typedId) == strLen(certificateTypeId))
+                    {
+                        while select IssueDate, ExpirationDate from personCertificate
+                            join RecId, PersonnelNumber from worker
+                                order by worker.PersonnelNumber
+                                where worker.Person == personCertificate.Person
+                            exists join certificateType
+                                where certificateType.RecId             == personCertificate.CertificateType
+                                   && certificateType.CertificateTypeId == typedId
+                            exists join employment
+                                where employment.Worker      == worker.RecId
+                                   && employment.LegalEntity == legalEntity
+                        {
+                            if (response.parmItems().elements() == MaximumRows)
+                            {
+                                response.parmIsComplete(false);
+                                break;
+                            }
+
+                            FCC_HrAgentCertifiedWorker item = new FCC_HrAgentCertifiedWorker();
+
+                            item.parmPersonnelNumber(worker.PersonnelNumber);
+                            item.parmName(FCC_HrAgentData::nameOf(worker.RecId));
+                            item.parmIssueDate(FCC_AgentGuard::toIsoDate(personCertificate.IssueDate));
+                            item.parmExpirationDate(personCertificate.ExpirationDate == dateMax()
+                                ? '' : FCC_AgentGuard::toIsoDate(personCertificate.ExpirationDate));
+                            response.parmItems().addEnd(item);
+                        }
+                    }
+
+                    response.parmCalculationBasis('Every certificate record of the type held by current workers, including expired ones. Check the expiry date.');
+                }
+                catch (Exception::CLRError)
+                {
+                    this.fail();
+                }
+                catch (Exception::Error)
+                {
+                    this.fail();
+                }
+            }
+
+            this.writeLog('findCertifiedEmployees', dataAreaId,
+                errorCode ? errorCode : 'SUCCESS', response.parmItems().elements(), correlationId);
+
+            response.parmErrorCode(errorCode);
+            response.parmErrorMessage(this.errorMessage(errorCode));
+            response.parmCorrelationId(correlationId);
+            response.parmSourceSystem('D365 Human Resources');
+            response.parmRetrievedAtUtc(this.utcNowText());
+            response.parmDataAreaId(errorCode ? '' : dataAreaId);
+
+            completed = true;
+
+            return response;
+        }
+        finally
+        {
+            // Every unexpected exception is logged, whatever its type.
+            if (!completed)
+            {
+                this.writeLog('findCertifiedEmployees', _request.parmDataAreaId(), 'FAILED', 0, correlationId);
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>getEmploymentHistory</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Employment records of one worker in the legal entity, for HR users.
+    /// </summary>
+    public FCC_HrAgentEmploymentHistoryResponse getEmploymentHistory(FCC_HrAgentWorkerRequest _request)
+    {
+        boolean completed;
+        str     correlationId = guid2Str(newGuid());
+
+        try
+        {
+            FCC_HrAgentEmploymentHistoryResponse response = new FCC_HrAgentEmploymentHistoryResponse();
+            str dataAreaId = _request.parmDataAreaId();
+            str errorCode = this.checkCompany(dataAreaId);
+            str personnelNumber = _request.parmPersonnelNumber();
+            HcmWorkerRecId worker;
+
+            if (!errorCode && (!personnelNumber || !FCC_AgentGuard::isPlainText(personnelNumber, 100)))
+            {
+                errorCode = 'INVALID_PARAMETER';
+            }
+
+            if (!errorCode && !FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrReader), dataAreaId))
+            {
+                errorCode = 'AUTHORIZATION_DENIED';
+            }
+
+            if (!errorCode)
+            {
+                worker = FCC_HrAgentData::employedWorker(personnelNumber, dataAreaId);
+                errorCode = worker ? '' : 'EMPLOYEE_NOT_FOUND';
+            }
+
+            if (!errorCode)
+            {
+                try
+                {
+                    CompanyInfoRecId legalEntity = CompanyInfo::findDataArea(dataAreaId).RecId;
+
+                    response.parmIsComplete(true);
+                    HcmEmployment   employment;
+                    utcdatetime     earliest = DateTimeUtil::newDateTime(mkDate(1, 1, 1900), 0);
+                    utcdatetime     latest = DateTimeUtil::maxValue();
+
+                    response.parmPersonnelNumber(HcmWorker::find(worker).PersonnelNumber);
+                    response.parmName(FCC_HrAgentData::nameOf(worker));
+
+                    while select validTimeState(earliest, latest) EmploymentType, ValidFrom, ValidTo from employment
+                        order by employment.ValidFrom
+                        where employment.Worker      == worker
+                           && employment.LegalEntity == legalEntity
+                    {
+                        if (response.parmItems().elements() == MaximumRows)
+                        {
+                            response.parmIsComplete(false);
+                            break;
+                        }
+
+                        FCC_HrAgentEmploymentPeriod item = new FCC_HrAgentEmploymentPeriod();
+
+                        item.parmEmploymentType(enum2Symbol(enumNum(HcmEmploymentType), enum2int(employment.EmploymentType)));
+                        item.parmValidFrom(FCC_HrAgentData::dateText(employment.ValidFrom));
+                        item.parmValidTo(FCC_HrAgentData::dateText(employment.ValidTo));
+                        response.parmItems().addEnd(item);
+                    }
+
+                    response.parmCalculationBasis('Employment records of a currently employed worker in this company only, oldest first. Reasons for changes are not returned.');
+                }
+                catch (Exception::CLRError)
+                {
+                    this.fail();
+                }
+                catch (Exception::Error)
+                {
+                    this.fail();
+                }
+            }
+
+            this.writeLog('getEmploymentHistory', dataAreaId,
+                errorCode ? errorCode : 'SUCCESS', response.parmItems().elements(), correlationId);
+
+            response.parmErrorCode(errorCode);
+            response.parmErrorMessage(this.errorMessage(errorCode));
+            response.parmCorrelationId(correlationId);
+            response.parmSourceSystem('D365 Human Resources');
+            response.parmRetrievedAtUtc(this.utcNowText());
+            response.parmDataAreaId(errorCode ? '' : dataAreaId);
+
+            completed = true;
+
+            return response;
+        }
+        finally
+        {
+            // Every unexpected exception is logged, whatever its type.
+            if (!completed)
+            {
+                this.writeLog('getEmploymentHistory', _request.parmDataAreaId(), 'FAILED', 0, correlationId);
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>getSpanOfControl</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Direct report counts of the managers of one legal entity.
+    /// </summary>
+    public FCC_HrAgentSpanResponse getSpanOfControl(FCC_HrAgentCompanyRequest _request)
+    {
+        boolean completed;
+        str     correlationId = guid2Str(newGuid());
+
+        try
+        {
+            FCC_HrAgentSpanResponse response = new FCC_HrAgentSpanResponse();
+            str dataAreaId = _request.parmDataAreaId();
+            str errorCode = this.checkCompany(dataAreaId);
+
+            if (!errorCode && !FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrReader), dataAreaId))
+            {
+                errorCode = 'AUTHORIZATION_DENIED';
+            }
+
+            if (!errorCode)
+            {
+                try
+                {
+                    CompanyInfoRecId legalEntity = CompanyInfo::findDataArea(dataAreaId).RecId;
+
+                    response.parmIsComplete(true);
+                    HcmEmployment   employment;
+                    int             managers;
+                    int             reportTotal;
+
+                    while select Worker from employment
+                        order by employment.Worker
+                        where employment.LegalEntity == legalEntity
+                    {
+                        SetEnumerator reports = FCC_HrAgentData::directReports(employment.Worker).getEnumerator();
+                        int reportCount = 0;
+
+                        while (reports.moveNext())
+                        {
+                            if (FCC_HrAgentData::currentEmployment(reports.current(), dataAreaId).RecId)
+                            {
+                                reportCount++;
+                            }
+                        }
+
+                        if (!reportCount)
+                        {
+                            continue;
+                        }
+
+                        managers++;
+                        reportTotal += reportCount;
+
+                        if (response.parmItems().elements() == MaximumRows)
+                        {
+                            response.parmIsComplete(false);
+                            continue;
+                        }
+
+                        FCC_HrAgentSpan item = new FCC_HrAgentSpan();
+
+                        item.parmPersonnelNumber(HcmWorker::find(employment.Worker).PersonnelNumber);
+                        item.parmName(FCC_HrAgentData::nameOf(employment.Worker));
+                        item.parmDirectReportCount(reportCount);
+                        response.parmItems().addEnd(item);
+                    }
+
+                    response.parmManagerCount(managers);
+                    response.parmAverageDirectReports(managers ? decRound(reportTotal / managers, 2) : 0);
+                    response.parmCalculationBasis('A manager is a current worker of the company with at least one direct report employed in it, from the line hierarchy. Count and average cover all managers; the list holds at most 100.');
+                }
+                catch (Exception::CLRError)
+                {
+                    this.fail();
+                }
+                catch (Exception::Error)
+                {
+                    this.fail();
+                }
+            }
+
+            this.writeLog('getSpanOfControl', dataAreaId,
+                errorCode ? errorCode : 'SUCCESS', response.parmItems().elements(), correlationId);
+
+            response.parmErrorCode(errorCode);
+            response.parmErrorMessage(this.errorMessage(errorCode));
+            response.parmCorrelationId(correlationId);
+            response.parmSourceSystem('D365 Human Resources');
+            response.parmRetrievedAtUtc(this.utcNowText());
+            response.parmDataAreaId(errorCode ? '' : dataAreaId);
+
+            completed = true;
+
+            return response;
+        }
+        finally
+        {
+            // Every unexpected exception is logged, whatever its type.
+            if (!completed)
+            {
+                this.writeLog('getSpanOfControl', _request.parmDataAreaId(), 'FAILED', 0, correlationId);
+            }
+        }
     }
 
 ]]></Source>

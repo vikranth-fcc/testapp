@@ -137,7 +137,10 @@ public class ContractTests
         var request = direct["definitions"]![definition]!["properties"]!["_request"]!;
 
         Assert.NotNull(direct["paths"]![$"/{tool}"]!["post"]);
-        Assert.Equal(3, direct["paths"]!.AsObject().Count);
+        // The exact set, so that an added action fails here until it is reviewed.
+        Assert.Equal(
+            new[] { "/getFinancialCloseStatus", "/getOverdueVendorInvoices", "/runFinancialQuery", "/summarizeVendorAging", "/summarizeVendorBalances" },
+            direct["paths"]!.AsObject().Select(p => p.Key).Order(StringComparer.Ordinal));
 
         // The direct path pages by position instead of a token, and its service ranks.
         var expected = Names(Contracts["definitions"]![tool]!["properties"]!["input"]!["properties"]!)

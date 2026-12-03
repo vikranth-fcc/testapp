@@ -11,7 +11,7 @@ This is the entry point for the repository's documentation. It explains what the
 | Finance Agent | Read-only Copilot Studio agent for vendor invoice questions, calling a D365 custom service | Running in development through the direct connector |
 | Finance Assistant | The same agent inside the D365 screen | Deployed to development; live test in progress |
 | Finance Intelligence | Wider program; first catalogued payables query | Deployed to development; not offered to the agent |
-| HR Agent | Second agent, same flow: read-only HR inquiries | Backend source compiled; not deployed |
+| HR Agent | Second agent, same flow: HR data, reports, documents, requests | Backend source compiled; not deployed |
 | Azure API | .NET API for the production option | Built and unit tested; not deployed |
 | Earlier customizations | Vendor request, RFQ, and lookup objects in the same model | Not documented; [security findings](services/security.md#findings-in-earlier-model-objects) |
 
@@ -29,22 +29,27 @@ testapp/
 │   ├── connector/                  Two connector definitions: D365 direct and API
 │   ├── api/                        .NET 10: core library, Azure Functions app, tests
 │   ├── contracts/                  Schema of the catalogued query
-│   ├── semantic-model/             Draft payables metric definitions
+│   ├── semantic-model/             Draft payables and receivables metric definitions
 │   ├── assets/                     Source artwork of the Finance Assistant
+│   ├── assistant-text/             Draft window translations (Arabic, Hindi, Telugu, Malayalam, English)
 │   └── assistant-tests/            Browser tests of the Finance Assistant
 ├── hr-agent/
+│   ├── assets/                     Source artwork of the HR Assistant
 │   └── connector/                  HR Agent direct connector definition
 ├── metadata/                       X++ source of the FCC_KFASCustomization model
 ├── scripts/
 │   ├── sync-model.ps1              Copies model source between the package store and Git
-│   ├── build-assistant-images.ps1  Makes the Finance Assistant images used by D365
+│   ├── build-assistant-images.ps1  Makes the assistant images used by D365
+│   ├── patch-hr-chest-label.py     Copies the HR chest label onto the two HR frames that lack it
+│   ├── build-assistant-text.py     Checks the draft window translations and writes them into the assistant script
 │   └── build-semantic-catalog.py   Generates the semantic catalog class
 ├── CONTRIBUTING.md                 Contribution standards summary
 └── .github/docs/                   All documentation (this folder)
     ├── README.md                   This index
     ├── (core documents)            Architecture, specification, design, data model, configuration,
     │                               deployment, troubleshooting, release notes, handoff
-    ├── finance-agent/              Finance Agent and Finance Assistant: design, setup, testing, release
+    ├── finance-agent/              Finance Agent and Finance Assistant: design, setup, testing, release,
+    │                               consultant priorities and workbook
     ├── finance-intelligence/       Charter, architecture, and capability map of the wider program
     ├── hr-agent/                   HR Agent: requirements, design, contracts, instructions
     ├── modules/                    Finance, Procurement, Inventory, Sales, Production, HR
@@ -129,6 +134,10 @@ The full rules are in the [engineering rules](standards/engineering.md) and [CON
 | [assistant.md](finance-agent/assistant.md) | The Finance Assistant inside D365: access, setup, security, tests |
 | [testing-and-release.md](finance-agent/testing-and-release.md) | Tests, governance, pilot, completion criteria |
 | [future-scope.md](finance-agent/future-scope.md) | Wider scenarios, rules for new tools and write operations |
+| [priority-agents.md](finance-agent/priority-agents.md) | Consultant feedback of 2026-12-02: AP invoice, bank reconciliation, AR collection; gap analysis and decisions |
+| [consultant-workbook.md](finance-agent/consultant-workbook.md) | The workbook of 2026-12-02 stored in full (all four sheets, one hidden): priorities, opportunity register, standard D365 process, 12 AI scenarios; possibly AI-generated starting hypothesis (see its provenance note); **desired, not built** |
+| [review-feedback.md](finance-agent/review-feedback.md) | Response to the 2026-12-01 review, **accepted order and progress** |
+| [review-original.md](finance-agent/review-original.md) | The review as received |
 
 ### Finance Intelligence program — `finance-intelligence/`
 
@@ -144,6 +153,9 @@ The full rules are in the [engineering rules](standards/engineering.md) and [CON
 |---|---|
 | [overview.md](hr-agent/overview.md) | **Start here:** design, status, requirement coverage, your next steps, open decisions |
 | [requirements.md](hr-agent/requirements.md) | Requirements as received |
+| [coverage.md](hr-agent/coverage.md) | Self-assessment of the 40 requirement areas |
+| [playbooks.md](hr-agent/playbooks.md) | Prompt templates, formats, quick actions, measures |
+| [agent-setup.md](hr-agent/agent-setup.md) | Connector, agent, flows, and policy library setup |
 | [tool-contracts.md](hr-agent/tool-contracts.md) | Operations, errors, calculation rules |
 | [instructions.md](hr-agent/instructions.md) | Copilot Studio instructions |
 
@@ -175,6 +187,8 @@ The full rules are in the [engineering rules](standards/engineering.md) and [CON
 | [engineering.md](standards/engineering.md) | Engineering rules, testing, code review, deployment process, PR standards |
 | [documentation.md](standards/documentation.md) | Where documentation goes and how it stays in sync |
 | [agent-blueprint.md](standards/agent-blueprint.md) | The common flow every agent follows |
+| [language-support.md](standards/language-support.md) | Arabic, Malayalam, Hindi, Telugu, and English in the chat window: requirements, state, open decisions |
+| [agent-common-instructions.md](standards/agent-common-instructions.md) | The voice block pasted first into every agent: positive, Gulf Arabic, with scope and security taking precedence |
 | [agent-roles.md](standards/agent-roles.md) | Solution architect, functional consultant, developer, integration, release roles |
 
 ### Prompts — `prompts/`
@@ -222,7 +236,7 @@ Every response includes `dataAreaId`, `retrievedAtUtc`, and `isComplete`; the AP
 
 - The agent has not been retested with the [combined instructions](finance-agent/instructions.md).
 - The Finance Assistant has no verified live answer yet.
-- The direct connector path has no audit record; the API path is not deployed.
+- The direct connector path logs requests in D365 (DEV) but has no log viewing or retention rule; the API path is not deployed.
 - The earlier objects in the model are not documented and have [security findings](services/security.md#findings-in-earlier-model-objects).
 - The HR Agent is not deployed or tested, and its requirements text is [incomplete](hr-agent/requirements.md).
 - Environment topology, versions, and named owners are **TBD**.

@@ -12,6 +12,8 @@
 | 4 | Assist with financial reporting | **Partially implemented**: one report, open vendor invoice aging | `summarizeVendorAging` in X++, the API, both connectors | API and X++ tests pass; deployed to DEV. Author confirms live verification in DEV (2026-11-30); results not captured here |
 | 5 | Highlight unusual transaction patterns | **Not implemented** | No rule, history query, or threshold | Decisions U-1 to U-7 |
 
+Financial close status (`getFinancialCloseStatus`) is also deployed to DEV 2026-12-01; tests passed: tasks of the period close workspace, with a Draft definition.
+
 Items in [the tool contracts](tool-contracts.md) that have no schema, such as `getExpenseSummary`, are ideas, not features.
 
 ## 2. What the implemented figures mean

@@ -1,0 +1,697 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentTable</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// A result table of one HR dataset: columns, rows, chart points, basis, and completeness.
+/// </summary>
+internal final class FCC_HrAgentTable
+{
+    str         title;
+    str         basis;
+    container   columns;
+    List        rows;
+    List        points;
+    int         maximumRows;
+    boolean     truncated;
+    int         sortColumn;
+    boolean     sortDescending;
+    boolean     concentrationRisk;
+    str         seriesName;
+    List        declaredRisks;
+    List        declaredTrends;
+    List        declaredKpis;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    public void new(str _title, str _basis, container _columns, int _maximumRows = 5000)
+    {
+        title = _title;
+        basis = _basis;
+        columns = _columns;
+        maximumRows = _maximumRows;
+        rows = new List(Types::Container);
+        points = new List(Types::Container);
+        declaredRisks = new List(Types::String);
+        declaredTrends = new List(Types::String);
+        declaredKpis = new List(Types::Container);
+        sortColumn = 1;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addRow</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Adds a row of values in column order. Returns false, and marks the table incomplete, when it is full.
+    /// </summary>
+    public boolean addRow(container _values)
+    {
+        if (rows.elements() >= maximumRows)
+        {
+            truncated = true;
+            return false;
+        }
+
+        rows.addEnd(_values);
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addPoint</Name>
+				<Source><![CDATA[
+    public void addPoint(str _label, real _value)
+    {
+        points.addEnd([_label, _value]);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>title</Name>
+				<Source><![CDATA[
+    public str title()
+    {
+        return title;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>basis</Name>
+				<Source><![CDATA[
+    public str basis()
+    {
+        return basis;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>columns</Name>
+				<Source><![CDATA[
+    public container columns()
+    {
+        return columns;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>rows</Name>
+				<Source><![CDATA[
+    public List rows()
+    {
+        return rows;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>points</Name>
+				<Source><![CDATA[
+    public List points()
+    {
+        return points;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isComplete</Name>
+				<Source><![CDATA[
+    public boolean isComplete()
+    {
+        return !truncated;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>cellText</Name>
+				<Source><![CDATA[
+    public static str cellText(anytype _value)
+    {
+        switch (typeOf(_value))
+        {
+            case Types::UtcDateTime:
+                utcdatetime moment = _value;
+                return moment == DateTimeUtil::minValue() ? '' : FCC_HrAgentData::dateText(moment);
+            case Types::Date:
+                TransDate day = _value;
+                // The last representable day means that there is no end.
+                return day >= mkDate(31, 12, 2154) || day == dateMax() ? '' : FCC_AgentGuard::toIsoDate(day);
+            case Types::Real:
+                return num2Str(_value, 0, 2, 1, 0);
+            case Types::Integer:
+            case Types::Int64:
+                return int642Str(_value);
+        }
+
+        return _value;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>insights</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Facts computed from the table. No causes, predictions, or opinions.
+    /// </summary>
+    public List insights()
+    {
+        List            result = new List(Types::String);
+        ListEnumerator  enumerator = points.getEnumerator();
+        real            total;
+        real            highest;
+        str             highestLabel;
+
+        result.addEnd(strFmt('%1 row(s) in this result.', rows.elements()));
+
+        while (enumerator.moveNext())
+        {
+            str     label;
+            real    value;
+            [label, value] = enumerator.current();
+
+            total += value;
+
+            if (!highestLabel || value > highest)
+            {
+                highest = value;
+                highestLabel = label;
+            }
+        }
+
+        if (points.elements() && total)
+        {
+            result.addEnd(strFmt('Largest group: %1 with %2, %3 percent of %4.',
+                highestLabel, num2Str(highest, 0, 2, 1, 0), num2Str(highest * 100 / total, 0, 1, 1, 0), num2Str(total, 0, 2, 1, 0)));
+        }
+
+        if (!this.isComplete())
+        {
+            result.addEnd('The result is incomplete: more rows exist than were returned.');
+        }
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sortBy</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sets the column, starting at 1, by which reports that sort rows order them.
+    /// </summary>
+    public void sortBy(int _column, boolean _descending = false)
+    {
+        sortColumn = _column;
+        sortDescending = _descending;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>keepOrder</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Keeps the rows in the order they were added, for results whose order carries meaning.
+    /// </summary>
+    public void keepOrder()
+    {
+        sortColumn = 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sortDescription</Name>
+				<Source><![CDATA[
+    public str sortDescription()
+    {
+        if (!sortColumn || sortColumn > conLen(columns))
+        {
+            return 'Order of the data source';
+        }
+
+        str column = conPeek(columns, sortColumn);
+
+        return column + (sortDescending ? ', descending' : ', ascending');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sortKey</Name>
+				<Source><![CDATA[
+    // A text that orders like the value: empty first, then numbers, then text. ISO dates order as text.
+    private static str sortKey(anytype _value)
+    {
+        str text;
+
+        switch (typeOf(_value))
+        {
+            case Types::Real:
+            case Types::Integer:
+            case Types::Int64:
+                real number = any2Real(_value);
+                text = num2Str(number + 1000000000000.0, 0, 4, 1, 0);
+                text = '1' + strRep('0', 24 - strLen(text)) + text;
+                break;
+            default:
+                str value = FCC_HrAgentTable::cellText(_value);
+                text = value ? '2' + strLwr(subStr(value, 1, 200)) : '0';
+        }
+
+        return text + strRep(' ', 201 - strLen(text));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sortedRows</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The rows in the declared sort order.
+    /// </summary>
+    public List sortedRows()
+    {
+        if (!sortColumn || sortColumn > conLen(columns))
+        {
+            return rows;
+        }
+
+        Map             ordered = new Map(Types::String, Types::Container);
+        ListEnumerator  enumerator = rows.getEnumerator();
+        int             position;
+
+        while (enumerator.moveNext())
+        {
+            container   row = enumerator.current();
+            str         sequence = int2Str(position);
+
+            ordered.insert(FCC_HrAgentTable::sortKey(conPeek(row, sortColumn)) + strRep('0', 10 - strLen(sequence)) + sequence, row);
+            position++;
+        }
+
+        // A map of integers enumerates in key order; negative keys reverse the rows for a descending sort.
+        Map             numbered = new Map(Types::Integer, Types::Container);
+        MapEnumerator   sorted = ordered.getEnumerator();
+        int             rank;
+
+        while (sorted.moveNext())
+        {
+            rank++;
+            numbered.insert(sortDescending ? -rank : rank, sorted.currentValue());
+        }
+
+        List            result = new List(Types::Container);
+        MapEnumerator   output = numbered.getEnumerator();
+
+        while (output.moveNext())
+        {
+            result.addEnd(output.currentValue());
+        }
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>markConcentration</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Declares that the chart points are groups of one population, so a dominant group is stated as a risk.
+    /// </summary>
+    public void markConcentration()
+    {
+        concentrationRisk = true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>markSeries</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Declares that the chart points are periods of the named measure, with labels that sort by time.
+    /// </summary>
+    public void markSeries(str _measure)
+    {
+        seriesName = _measure;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addRisk</Name>
+				<Source><![CDATA[
+    public void addRisk(str _statement)
+    {
+        declaredRisks.addEnd(_statement);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addTrend</Name>
+				<Source><![CDATA[
+    public void addTrend(str _statement)
+    {
+        declaredTrends.addEnd(_statement);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addKpi</Name>
+				<Source><![CDATA[
+    public void addKpi(str _label, anytype _value)
+    {
+        declaredKpis.addEnd([_label, _value]);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>columnIndex</Name>
+				<Source><![CDATA[
+    private int columnIndex(str _name)
+    {
+        for (int i = 1; i <= conLen(columns); i++)
+        {
+            if (conPeek(columns, i) == _name)
+            {
+                return i;
+            }
+        }
+
+        return 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>risks</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Risk statements from fixed rules on the data of this result. No causes, predictions, or opinions.
+    /// </summary>
+    public List risks()
+    {
+        List            result = new List(Types::String);
+        ListEnumerator  declared = declaredRisks.getEnumerator();
+        int             overdueColumn = this.columnIndex('Overdue');
+        int             riskColumn = this.columnIndex('Risk');
+        int             expiresColumn = this.columnIndex('Expires');
+        int             factorColumn = this.columnIndex('Actual factor');
+        int             balanceColumn = this.columnIndex('Balance');
+        TransDate       today = DateTimeUtil::date(DateTimeUtil::utcNow());
+        ListEnumerator  enumerator = rows.getEnumerator();
+        int             overdue, high, medium, expired, expiring, unrated, negative;
+
+        while (declared.moveNext())
+        {
+            result.addEnd(declared.current());
+        }
+
+        while (enumerator.moveNext())
+        {
+            container row = enumerator.current();
+
+            if (overdueColumn && FCC_HrAgentTable::cellText(conPeek(row, overdueColumn)) == 'Yes')
+            {
+                overdue++;
+            }
+
+            if (riskColumn)
+            {
+                str level = FCC_HrAgentTable::cellText(conPeek(row, riskColumn));
+
+                high += subStr(level, 1, 4) == 'HIGH' ? 1 : 0;
+                medium += subStr(level, 1, 6) == 'MEDIUM' ? 1 : 0;
+            }
+
+            if (expiresColumn)
+            {
+                TransDate expires = FCC_AgentGuard::parseIsoDate(FCC_HrAgentTable::cellText(conPeek(row, expiresColumn)));
+
+                if (expires != dateNull() && expires < today)
+                {
+                    expired++;
+                }
+                else if (expires != dateNull() && expires - today <= 90)
+                {
+                    expiring++;
+                }
+            }
+
+            if (factorColumn && FCC_HrAgentTable::cellText(conPeek(row, factorColumn)) == 'None')
+            {
+                unrated++;
+            }
+
+            if (balanceColumn && typeOf(conPeek(row, balanceColumn)) == Types::Real)
+            {
+                real balance = conPeek(row, balanceColumn);
+                negative += balance < 0 ? 1 : 0;
+            }
+        }
+
+        if (overdue)
+        {
+            result.addEnd(strFmt('%1 of %2 row(s) are overdue.', overdue, rows.elements()));
+        }
+
+        if (high)
+        {
+            result.addEnd(strFmt('%1 row(s) are marked HIGH by the rule stated in the basis.', high));
+        }
+
+        if (medium)
+        {
+            result.addEnd(strFmt('%1 row(s) are marked MEDIUM by the rule stated in the basis.', medium));
+        }
+
+        if (expired)
+        {
+            result.addEnd(strFmt('%1 certificate record(s) have already expired.', expired));
+        }
+
+        if (expiring)
+        {
+            result.addEnd(strFmt('%1 certificate record(s) expire within 90 days.', expiring));
+        }
+
+        if (unrated)
+        {
+            result.addEnd(strFmt('%1 target skill(s) have no actual rating recorded.', unrated));
+        }
+
+        if (negative)
+        {
+            result.addEnd(strFmt('%1 leave balance(s) are below zero.', negative));
+        }
+
+        if (concentrationRisk && points.elements() > 1)
+        {
+            ListEnumerator  groups = points.getEnumerator();
+            real            total, highest;
+            str             highestLabel;
+
+            while (groups.moveNext())
+            {
+                str     label;
+                real    value;
+                [label, value] = groups.current();
+
+                total += value;
+
+                if (value > highest)
+                {
+                    highest = value;
+                    highestLabel = label;
+                }
+            }
+
+            if (total > 0 && highest * 2 >= total)
+            {
+                result.addEnd(strFmt('Concentration: %1 holds %2 percent of the total.',
+                    highestLabel, num2Str(highest * 100 / total, 0, 1, 1, 0)));
+            }
+        }
+
+        if (!result.elements())
+        {
+            result.addEnd('The fixed checks applied to this report found no risk to state. This does not show that there is none.');
+        }
+
+        if (!this.isComplete())
+        {
+            result.addEnd('The result is incomplete, so these statements cover only the returned rows.');
+        }
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>trends</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Trend statements from the periods of this result. A result without periods says that there is no trend.
+    /// </summary>
+    public List trends()
+    {
+        List            result = new List(Types::String);
+        ListEnumerator  declared = declaredTrends.getEnumerator();
+
+        while (declared.moveNext())
+        {
+            result.addEnd(declared.current());
+        }
+
+        if (seriesName && points.elements() > 1)
+        {
+            Map             periods = new Map(Types::String, Types::Real);
+            ListEnumerator  enumerator = points.getEnumerator();
+
+            while (enumerator.moveNext())
+            {
+                str     label;
+                real    value;
+                [label, value] = enumerator.current();
+                periods.insert(label, value);
+            }
+
+            MapEnumerator   ordered = periods.getEnumerator();
+            str             firstLabel, lastLabel, highestLabel;
+            real            firstValue, lastValue, highest;
+
+            while (ordered.moveNext())
+            {
+                lastLabel = ordered.currentKey();
+                lastValue = ordered.currentValue();
+
+                if (!firstLabel)
+                {
+                    firstLabel = lastLabel;
+                    firstValue = lastValue;
+                }
+
+                if (!highestLabel || lastValue > highest)
+                {
+                    highestLabel = lastLabel;
+                    highest = lastValue;
+                }
+            }
+
+            str direction = lastValue > firstValue ? 'higher' : (lastValue < firstValue ? 'lower' : 'unchanged');
+
+            result.addEnd(strFmt('%1: %2 in %3 and %4 in %5; the last compared with the first is %6. The first and last periods may be partial.',
+                seriesName, num2Str(firstValue, 0, 2, 1, 0), firstLabel, num2Str(lastValue, 0, 2, 1, 0), lastLabel, direction));
+            result.addEnd(strFmt('%1: highest %2 in %3.', seriesName, num2Str(highest, 0, 2, 1, 0), highestLabel));
+        }
+        else if (seriesName)
+        {
+            result.addEnd('No trend: fewer than two periods have values.');
+        }
+
+        if (!result.elements())
+        {
+            result.addEnd('No trend: this report does not compare periods.');
+        }
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>kpis</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Key figures of the result as label and value pairs.
+    /// </summary>
+    public List kpis()
+    {
+        List            result = new List(Types::Container);
+        ListEnumerator  declared = declaredKpis.getEnumerator();
+        int             recordCount = rows.elements();
+
+        result.addEnd(['Records', recordCount]);
+
+        while (declared.moveNext())
+        {
+            result.addEnd(declared.current());
+        }
+
+        if (points.elements())
+        {
+            ListEnumerator  enumerator = points.getEnumerator();
+            real            total, highest, lowest;
+            int             counted;
+
+            while (enumerator.moveNext())
+            {
+                str     label;
+                real    value;
+                [label, value] = enumerator.current();
+
+                total += value;
+                highest = counted ? max(highest, value) : value;
+                lowest = counted ? min(lowest, value) : value;
+                counted++;
+            }
+
+            real average = decRound(total / counted, 2);
+
+            result.addEnd([seriesName ? 'Periods charted' : 'Groups charted', counted]);
+            result.addEnd(['Total of charted values', total]);
+            result.addEnd(['Average charted value', average]);
+            result.addEnd(['Highest charted value', highest]);
+            result.addEnd(['Lowest charted value', lowest]);
+        }
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>confidence</Name>
+				<Source><![CDATA[
+    public str confidence()
+    {
+        if (!rows.elements())
+        {
+            return 'LOW: no matching records, so nothing can be concluded.';
+        }
+
+        if (!this.isComplete())
+        {
+            return 'LOW: only part of the records were returned.';
+        }
+
+        return rows.elements() < 5
+            ? 'MEDIUM: all matching records are included, but there are very few of them.'
+            : 'MEDIUM: all matching records are included; data quality in D365 was not checked.';
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

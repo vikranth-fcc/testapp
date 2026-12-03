@@ -1,0 +1,43 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentWorkerRequest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// One worker of a legal entity.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentWorkerRequest
+{
+    str dataAreaId;
+    str personnelNumber;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmDataAreaId</Name>
+				<Source><![CDATA[
+    [DataMember('dataAreaId')]
+    public str parmDataAreaId(str _dataAreaId = dataAreaId)
+    {
+        dataAreaId = _dataAreaId;
+        return dataAreaId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPersonnelNumber</Name>
+				<Source><![CDATA[
+    [DataMember('personnelNumber')]
+    public str parmPersonnelNumber(str _personnelNumber = personnelNumber)
+    {
+        personnelNumber = _personnelNumber;
+        return personnelNumber;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

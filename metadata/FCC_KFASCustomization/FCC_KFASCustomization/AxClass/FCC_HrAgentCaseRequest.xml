@@ -1,0 +1,69 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentCaseRequest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// A new HR request.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentCaseRequest
+{
+    str dataAreaId;
+    str category;
+    str subject;
+    str details;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmDataAreaId</Name>
+				<Source><![CDATA[
+    [DataMember('dataAreaId')]
+    public str parmDataAreaId(str _dataAreaId = dataAreaId)
+    {
+        dataAreaId = _dataAreaId;
+        return dataAreaId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCategory</Name>
+				<Source><![CDATA[
+    [DataMember('category')]
+    public str parmCategory(str _category = category)
+    {
+        category = _category;
+        return category;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmSubject</Name>
+				<Source><![CDATA[
+    [DataMember('subject')]
+    public str parmSubject(str _subject = subject)
+    {
+        subject = _subject;
+        return subject;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDetails</Name>
+				<Source><![CDATA[
+    [DataMember('details')]
+    public str parmDetails(str _details = details)
+    {
+        details = _details;
+        return details;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -1,6 +1,6 @@
 # Technical Design
 
-> Status: **Draft**, 2026-12-01. The Finance Agent runs in the development environment through the **direct connector**. The Azure API is built and unit tested but **not deployed**. Nothing is approved for production.
+> Status: **Draft**, 2026-12-03. The Finance Agent runs in the development environment through the **direct connector**. The Azure API is built and unit tested but **not deployed**. Nothing is approved for production.
 >
 > Items marked **Author review** need confirmation.
 
@@ -13,13 +13,13 @@
 | Component | Technology | Location | Status |
 |---|---|---|---|
 | Finance Agent | Microsoft Copilot Studio custom agent | Power Platform environment | Published (2026-11-30); core tests passed in Copilot Studio |
-| Direct connector | OpenAPI 2.0, `Finance Agent D365 Direct` | `finance-agent/connector/finance-agent-d365-direct.swagger.json` | Connector tests passed |
+| Direct connector | OpenAPI 2.0, `Finance Agent D365 Direct`; five actions (three vendor, close status, catalogued query) | `finance-agent/connector/finance-agent-d365-direct.swagger.json` | Connector tests passed for the first three; the definition with five actions is not imported yet |
 | Finance Agent service | X++ custom service `FCC_FinanceAgentService` | Model `FCC_KFASCustomization` (USR) | Deployed; 29 X++ tests passed |
 | Finance Assistant | X++ extensible control and browser script | Same model | Deployed; **live test in progress** |
-| Catalogued query | X++ custom service `FCC_FinIntelligenceService` | Same model | Deployed; 11 X++ tests passed; **not offered to the agent** |
+| Catalogued query | X++ custom service `FCC_FinIntelligenceService` | Same model | Deployed; 18 X++ tests passed (2026-12-01); **not offered to the agent** |
 | System of record | D365 Finance | Non-production cloud-hosted environment | Test company `USMF` |
 
-The [HR Agent](hr-agent/overview.md) service (`FCC_HrAgentService`) uses the same pattern. It is compiled from source and **not deployed**.
+The [HR Agent](hr-agent/overview.md) services (`FCC_HrAgentService`, `FCC_HrAgentCatalogService`) use the same pattern. The catalogue service checks a dataset audience, builds a table, and returns pages or a CSV, HTML, Excel, or PDF file; it also keeps an HR request queue. Compiled from source and **not deployed**.
 
 ### 1.2 Built, not deployed
 
@@ -66,6 +66,7 @@ sequenceDiagram
 | `getOverdueVendorInvoices` | Overdue open invoice lines, paged |
 | `summarizeVendorBalances` | Top vendors by open invoice amount |
 | `summarizeVendorAging` | Open invoice amounts by days past due |
+| `getFinancialCloseStatus` (deployed to DEV 2026-12-01; tests passed) | Tasks of active period close projects: counts, past due, next tasks. Reads `LedgerPeriodCloseProjectTask`, `LedgerPeriodCloseProject`, `LedgerPeriodCloseArea`; the model now references **ApplicationWorkspaces** |
 
 Field mapping: [data model](data-model.md#3-contract-mapping). Inputs and outputs: [overview](finance-agent/overview.md#24-service-operations).
 
@@ -87,23 +88,44 @@ Field mapping: [data model](data-model.md#3-contract-mapping). Inputs and output
 
 ### 2.4 Known gaps against the API path
 
-No audit record or correlation ID from this solution, no signed paging, no separate reply checks, and no retry. Use with test data and test users. Closing these gaps, or deploying the API, is a decision to take before production (**Author review**).
+In DEV (since 2026-12-01) each call to them, including refusals and failures, writes the shared `FCC_AgentAuditLog` with a correlation ID that is not returned to the caller, and no data is returned if the log cannot be written. There is no signed paging, no separate reply checks, and no retry. Use with test data and test users. Closing these gaps, or deploying the API, is a decision to take before production (**Author review**).
 
 ## 3. Finance Assistant inside D365
 
 The D365 home page adds the `FCC_FinanceAssistantControl` control by Chain of Command. The browser signs the user in and talks to the published agent through the Microsoft 365 Agents SDK client. It calls no new D365 operation: the agent uses the same service through its tools. Flow, setup, security, and limits: [the Finance Assistant](finance-agent/assistant.md).
 
+The same control serves the [HR Assistant](hr-agent/overview.md#hr-assistant-inside-d365) through a per-agent profile ([blueprint](standards/agent-blueprint.md#5-assistant-inside-d365-one-shared-control)); not deployed in this form.
+
 ## 4. Catalogued query
 
-`POST /api/services/FCC_FinanceAgentServiceGroup/FCC_FinIntelligenceService/runFinancialQuery` with `{"_request": {...}}`.
+`POST /api/services/FCC_FinanceAgentServiceGroup/FCC_FinIntelligenceService/runFinancialQuery` with `{"_request": {...}}`. The connector reaches it through a pass-through with the same name in `FCC_FinanceAgentService` (deployed to DEV 2026-12-01), so one connector carries every action; the query service still validates, authorizes, and writes the one log record.
 
-It validates the request, authorizes the company, runs the query in X++, writes `FCC_FinAuditLog`, and returns rows, totals, metric definitions, and a correlation ID. No data is returned if the log cannot be written. All metric definitions are **Draft**. Contract: `finance-agent/contracts/run-financial-query.schema.json`. Not yet called over HTTP. Design: [Finance Intelligence architecture](finance-intelligence/architecture.md#built-so-far).
+It validates the request, authorizes the company, runs the query in X++, writes `FCC_AgentAuditLog`, and returns rows, totals, metric definitions, and a correlation ID. No data is returned if the log cannot be written. All metric definitions are **Draft**.
+
+Receivables (`AR.OpenCustomerInvoices`, deployed to DEV 2026-12-01): groupings `InvoiceLine`, `Customer`, and `AgingBucket`; filter `customerAccounts`; rows carry `customerAccount` and `customerName`. Invoice lines also carry `disputeStatus` from the standard `CustDispute` (`None` when there is no record), and the optional filter `disputeScope` (`Undisputed` leaves out lines whose dispute status is `Disputed`; `DisputedOnly` returns only those) applies to receivables invoice lines only and is rejected elsewhere; a promise to pay is not a dispute (deployed to DEV 2026-12-02). A line counts when it has an invoice number and a positive open amount. Accounts or groupings of the other domain are rejected. The shared engine holds paging, ranking, and buckets of the open-item datasets; a subclass per domain reads the tables.
+
+**Purchase review** (step B; deployed to DEV 2026-12-03; X++ tests pass; not yet called over HTTP). Five datasets, each with one grouping, handled by `FCC_FinApReviewEngine` instead of the open-item engines:
+
+| Dataset (grouping) | Returns | Window applies to | Extra filters |
+|---|---|---|---|
+| `AP.PurchaseOrderLines` (`PurchaseOrderLine`) | Lines not cancelled, with received and posted invoiced quantity | Order creation date (UTC) | `purchaseOrder` |
+| `AP.ProductReceipts` (`ReceiptLine`) | Receipt lines | Receipt date | `purchaseOrder` |
+| `AP.VendorInvoices` (`Invoice`) | Invoice headers, amount excluding tax | Invoice date; a pending invoice without one: date entered (UTC), flagged `MissingInvoiceDate` | `invoiceStatus` (required) |
+| `AP.InvoiceMatching` (`MatchLine`) | Only invoice lines with a flag (AP-02), including every line of an undated pending invoice | As for vendor invoices | `invoiceStatus` (required), `purchaseOrder` |
+| `AP.DuplicateInvoices` (`DuplicateCandidate`) | Only invoices that a duplicate rule flags (AP-03) | As for vendor invoices, for the examined invoice | `invoiceStatus` (required), `duplicateWindowDays` (0 = 7, at most 31) |
+
+All need `fromDate` (at most 366 days before `asOfDate`), a currency, `top` 1 to 100, and accept at most one vendor account. Minimum amount, overdue, dispute, bucket, and customer values are rejected; the four purchase review values are rejected for the open-item datasets. Pages continue by `RecId` of the listed record, or of the invoice line or header examined. The listing datasets count and then read one page; matching and duplicates examine every record of the window on every call, report checked records in `totalInvoiceLineCount` and flagged ones in `matchedRowCount`, and read related records line by line (**performance not measured**).
+
+Flags (`FCC_FinApReviewRules`, no tolerance, compared to four decimals): `NoPurchaseOrderLine`, `CurrencyDiffersFromOrder` (prices are then not compared), `NoReceiptRecorded`, `QuantityAboveReceived` (only when something was received), `QuantityAboveOrdered`, `PriceDiffersFromOrder` (per purchase unit; discounts and charges are not compared). Invoiced quantity is the posted quantity of the order line as recorded now, plus the pending line's own quantity; other pending invoices and other lines of the same pending invoice are not added. Duplicates: `SameInvoiceNumber` (same vendor and number: another pending or posted invoice, or a posted vendor credit transaction without an invoice journal, such as a journal entry; any date and currency) and `SameAmountNearDate` (same vendor, currency, and amount excluding tax to two decimals, not zero, different number, dates within the window). An undated pending invoice cannot match by the near rule; `MissingInvoiceDate` alone does not make it a candidate. The related invoice shown is the first exact one, otherwise the first near one, with its number, status (`Pending`, `Posted`, or `PostedTransaction`), date, currency, and amount (excluding tax, except for `PostedTransaction`, which includes it). A flag is a review item, never a conclusion ([BR-15](functional-specification.md#5-business-rules)).
+
+Contract: `finance-agent/contracts/run-financial-query.schema.json`. Not yet called over HTTP. Design: [Finance Intelligence architecture](finance-intelligence/architecture.md#built-so-far).
 
 ## 5. X++ design
 
 - The model `FCC_KFASCustomization` is in the USR layer. It uses extensions only, never overlayering.
-- The Finance Agent service contains no insert, update, or delete. The model's writes for these features are the request log (`FCC_FinAuditLog`) and the assistant settings (`FCC_FinanceAssistantParameters`). The HR Agent service writes only its request log (`FCC_AgentAuditLog`); its [processing and rules](hr-agent/overview.md#security-and-privacy) are documented with the agent. The model references the Leave module for it.
-- Security: role `FCC_FinanceAgentReader` → duty `FCC_FinanceAgentInquireDuty` → privileges `FCC_FinanceAgentInquire` and `FCC_FinPayablesInquire`.
+- The model references the `ProcessAutomation` package, which the standard pending vendor invoice table needs (added and deployed 2026-12-03 for the purchase review).
+- The Finance Agent service writes only the request log and changes no business data. The model's writes for these features are the shared request log (`FCC_AgentAuditLog`) and the assistant settings (`FCC_FinanceAssistantParameters`). The HR Agent writes only its request log (`FCC_AgentAuditLog`) and HR requests (`FCC_HrAgentCase`); its [processing and rules](hr-agent/overview.md#security-and-privacy) are documented with the agent. The model references the Leave module for it.
+- Security: role `FCC_FinanceAgentReader` → duty `FCC_FinanceAgentInquireDuty` → privileges `FCC_FinanceAgentInquire` and `FCC_FinPayablesInquire`. Receivables: role `FCC_FinReceivablesReader` → duty `FCC_FinReceivablesInquireDuty` → privilege `FCC_FinReceivablesInquire`. Purchase review: role `FCC_FinApReviewReader` → duty `FCC_FinApReviewInquireDuty` → privilege `FCC_FinApReviewInquire`.
 - Objects: [data model](data-model.md#1-custom-objects).
 - Known limit: the role check does not follow parent roles that include `FCC_FinanceAgentReader`.
 - **Author review:** verify how organization-hierarchy role restrictions appear to the check, and how the platform's service-operation permission check behaves when the user's default company is outside the role's companies.
@@ -169,8 +191,9 @@ A missing delegated scope returns 403. D365 HTTP 500 and unusable responses map 
 | Path | Available |
 |---|---|
 | Direct connector | Copilot Studio activity and D365 telemetry only |
-| Catalogued query | `FCC_FinAuditLog` |
-| HR Agent (not deployed) | `FCC_AgentAuditLog` |
+| Catalogued query | `FCC_AgentAuditLog` |
+| Three Finance Agent operations | `FCC_AgentAuditLog` |
+| HR Agent | `FCC_AgentAuditLog` |
 | API (not deployed) | `FinanceAgentAudit` log entries; correlation ID sent to D365 as `x-ms-client-request-id`, which the X++ service does not log |
 
 For the API: send telemetry to Application Insights (**Author review:** workspace), and alert on error rate, authorization-denial spikes, timeouts, and incomplete data.

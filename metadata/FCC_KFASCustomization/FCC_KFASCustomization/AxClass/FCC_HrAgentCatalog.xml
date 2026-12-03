@@ -1,0 +1,171 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentCatalog</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The published HR datasets and who may read each one. A dataset not listed here does not exist.
+/// </summary>
+internal final class FCC_HrAgentCatalog
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>audience</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Audience of a dataset: SELF, TEAM, HR, AGG (HR or executive), PAY, COMP, or REC. Empty when unknown.
+    /// </summary>
+    public static str audience(str _datasetId)
+    {
+        switch (_datasetId)
+        {
+            case 'MY_PAYSTATEMENTS', 'MY_COMPENSATION', 'MY_BENEFITS', 'MY_TRAINING', 'MY_GOALS', 'MY_PERFORMANCE_JOURNAL',
+                 'MY_CONTACTS', 'MY_BANK_ACCOUNTS', 'MY_EDUCATION', 'MY_EXPERIENCE', 'MY_ASSETS', 'MY_PERSONAL_DETAILS',
+                 'MY_EMERGENCY_CONTACTS', 'MY_TAX_INFORMATION', 'MY_JOB_REQUIREMENTS', 'COURSE_CATALOGUE':
+                return 'SELF';
+
+            case 'TEAM_SKILLS', 'TEAM_CERTIFICATIONS', 'TEAM_GOALS', 'TEAM_TRAINING':
+                return 'TEAM';
+
+            case 'EMPLOYEE_MASTER', 'CONTACT_DIRECTORY', 'NEW_HIRES', 'EXITS', 'TRANSFERS', 'TRAINING_COMPLIANCE',
+                 'CERTIFICATION_EXPIRY', 'SKILL_GAP', 'LEAVE_BALANCES', 'SUCCESSION_RISK', 'OPEN_POSITIONS', 'AGENT_USAGE',
+                 'EMPLOYEE_PROFILE', 'ORGANIZATION_TREE', 'AGE_DISTRIBUTION':
+                return 'HR';
+
+            case 'HEADCOUNT_BY_DEPARTMENT', 'HEADCOUNT_BY_LOCATION', 'TENURE', 'WORKFORCE_MOVEMENT', 'SKILL_INVENTORY',
+                 'DIVERSITY', 'HR_REQUEST_TRENDS':
+                return 'AGG';
+
+            case 'PAYROLL_SUMMARY':
+                return 'PAY';
+
+            case 'COMPENSATION_SUMMARY':
+                return 'COMP';
+
+            case 'OPEN_REQUISITIONS', 'HIRING_PIPELINE', 'CANDIDATE_SKILLS':
+                return 'REC';
+        }
+
+        return '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>mayRead</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// True when the current user may read data of the audience in the company.
+    /// </summary>
+    public static boolean mayRead(str _audience, str _dataAreaId)
+    {
+        switch (_audience)
+        {
+            case 'SELF', 'TEAM':
+                return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentSelfService), _dataAreaId);
+            case 'HR':
+                return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrReader), _dataAreaId);
+            case 'AGG':
+                return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrReader), _dataAreaId)
+                    || FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentExecutive), _dataAreaId);
+            case 'PAY':
+                return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentPayroll), _dataAreaId);
+            case 'COMP':
+                return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentCompensation), _dataAreaId);
+            case 'REC':
+                return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentRecruiter), _dataAreaId);
+        }
+
+        return false;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>rolesText</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The roles of the current user for the company as one comma-separated text, for the request log.
+    /// Empty when the value is not a company ID.
+    /// </summary>
+    public static str rolesText(str _dataAreaId)
+    {
+        str result;
+
+        if (FCC_AgentGuard::isCompanyId(_dataAreaId))
+        {
+            container held = FCC_HrAgentCatalog::rolesOf(_dataAreaId);
+
+            for (int i = 1; i <= conLen(held); i++)
+            {
+                result += (i > 1 ? ',' : '') + conPeek(held, i);
+            }
+        }
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>rolesOf</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// HR Agent roles the current user holds for the company. System administrators hold all.
+    /// </summary>
+    public static container rolesOf(str _dataAreaId)
+    {
+        container result;
+
+        if (FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentSelfService), _dataAreaId))
+        {
+            result += 'Employee';
+
+            HcmWorkerRecId worker = FCC_HrAgentData::workerOfUser(curUserId());
+
+            if (worker && FCC_HrAgentData::directReports(worker).elements())
+            {
+                result += 'Manager';
+            }
+        }
+
+        if (FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrReader), _dataAreaId))
+        {
+            result += 'HRReader';
+        }
+
+        if (FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentCaseOwner), _dataAreaId))
+        {
+            result += 'HRBusinessPartner';
+        }
+
+        if (FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentRecruiter), _dataAreaId))
+        {
+            result += 'Recruiter';
+        }
+
+        if (FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentPayroll), _dataAreaId))
+        {
+            result += 'Payroll';
+        }
+
+        if (FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentCompensation), _dataAreaId))
+        {
+            result += 'Compensation';
+        }
+
+        if (FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentExecutive), _dataAreaId))
+        {
+            result += 'Executive';
+        }
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

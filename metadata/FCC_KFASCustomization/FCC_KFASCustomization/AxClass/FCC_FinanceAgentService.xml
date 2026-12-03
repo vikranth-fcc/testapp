@@ -4,7 +4,8 @@
 	<SourceCode>
 		<Declaration><![CDATA[
 /// <summary>
-/// Read-only vendor invoice inquiries for the Finance Agent. Nothing in this class writes data.
+/// Read-only vendor invoice inquiries for the Finance Agent. The only write is the request log:
+/// every call is recorded, and no data is returned when it cannot be.
 /// </summary>
 /// <remarks>
 /// Amounts reflect what is open now (VendTransOpen). The as-of date only decides what is overdue.
@@ -18,6 +19,7 @@ public final class FCC_FinanceAgentService
     private const int MaxTop = 100;
     private const int MaxBuckets = 6;
     private const int MaxBucketDays = 3650;
+    private const int MaxCloseTasks = 100;
 }
 ]]></Declaration>
 		<Methods>
@@ -25,6 +27,310 @@ public final class FCC_FinanceAgentService
 				<Name>getOverdueVendorInvoices</Name>
 				<Source><![CDATA[
     public FCC_FinanceAgentOverdueInvoicesResponse getOverdueVendorInvoices(FCC_FinanceAgentOverdueInvoicesRequest _request)
+    {
+        FCC_FinanceAgentOverdueInvoicesResponse response;
+
+        try
+        {
+            response = this.findOverdueVendorInvoices(_request);
+        }
+        catch (Exception::CLRError)
+        {
+            this.logCall('getOverdueVendorInvoices', _request.parmDataAreaId(), 'FAILED', 0);
+            throw error('The inquiry failed.');
+        }
+        catch (Exception::Error)
+        {
+            this.logCall('getOverdueVendorInvoices', _request.parmDataAreaId(), 'FAILED', 0);
+            throw error('The inquiry failed.');
+        }
+
+        str errorCode = response.parmErrorCode();
+
+        // When the log cannot be written, the call fails and no data is returned.
+        this.logCall('getOverdueVendorInvoices', _request.parmDataAreaId(), errorCode ? errorCode : 'SUCCESS',
+            errorCode ? 0 : response.parmItems().elements());
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>summarizeVendorBalances</Name>
+				<Source><![CDATA[
+    public FCC_FinanceAgentVendorBalancesResponse summarizeVendorBalances(FCC_FinanceAgentVendorBalancesRequest _request)
+    {
+        FCC_FinanceAgentVendorBalancesResponse response;
+
+        try
+        {
+            response = this.rankVendorBalances(_request);
+        }
+        catch (Exception::CLRError)
+        {
+            this.logCall('summarizeVendorBalances', _request.parmDataAreaId(), 'FAILED', 0);
+            throw error('The inquiry failed.');
+        }
+        catch (Exception::Error)
+        {
+            this.logCall('summarizeVendorBalances', _request.parmDataAreaId(), 'FAILED', 0);
+            throw error('The inquiry failed.');
+        }
+
+        str errorCode = response.parmErrorCode();
+
+        // When the log cannot be written, the call fails and no data is returned.
+        this.logCall('summarizeVendorBalances', _request.parmDataAreaId(), errorCode ? errorCode : 'SUCCESS',
+            errorCode ? 0 : response.parmItems().elements());
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>summarizeVendorAging</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Open vendor invoice lines of one currency by days past due. The caller chooses the bucket
+    /// limits. This is not net payables, not a historical balance, and not a financial statement.
+    /// </summary>
+    public FCC_FinanceAgentVendorAgingResponse summarizeVendorAging(FCC_FinanceAgentVendorAgingRequest _request)
+    {
+        FCC_FinanceAgentVendorAgingResponse response;
+
+        try
+        {
+            response = this.ageVendorInvoices(_request);
+        }
+        catch (Exception::CLRError)
+        {
+            this.logCall('summarizeVendorAging', _request.parmDataAreaId(), 'FAILED', 0);
+            throw error('The inquiry failed.');
+        }
+        catch (Exception::Error)
+        {
+            this.logCall('summarizeVendorAging', _request.parmDataAreaId(), 'FAILED', 0);
+            throw error('The inquiry failed.');
+        }
+
+        str errorCode = response.parmErrorCode();
+
+        // When the log cannot be written, the call fails and no data is returned.
+        this.logCall('summarizeVendorAging', _request.parmDataAreaId(), errorCode ? errorCode : 'SUCCESS',
+            errorCode ? 0 : response.parmItems().elements());
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>getFinancialCloseStatus</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Status of the tasks of the active financial period close projects of one company, from the
+    /// standard period close workspace. It lists tasks, never people, and decides nothing about the close.
+    /// </summary>
+    public FCC_FinCloseStatusResponse getFinancialCloseStatus(FCC_FinCloseStatusRequest _request)
+    {
+        FCC_FinCloseStatusResponse response;
+
+        try
+        {
+            response = this.readCloseStatus(_request);
+        }
+        catch (Exception::CLRError)
+        {
+            this.logCall('getFinancialCloseStatus', _request.parmDataAreaId(), 'FAILED', 0);
+            throw error('The inquiry failed.');
+        }
+        catch (Exception::Error)
+        {
+            this.logCall('getFinancialCloseStatus', _request.parmDataAreaId(), 'FAILED', 0);
+            throw error('The inquiry failed.');
+        }
+
+        str errorCode = response.parmErrorCode();
+
+        // When the log cannot be written, the call fails and no data is returned.
+        this.logCall('getFinancialCloseStatus', _request.parmDataAreaId(), errorCode ? errorCode : 'SUCCESS',
+            errorCode ? 0 : response.parmTasks().elements());
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readCloseStatus</Name>
+				<Source><![CDATA[
+    private FCC_FinCloseStatusResponse readCloseStatus(FCC_FinCloseStatusRequest _request)
+    {
+        FCC_FinCloseStatusResponse  response = new FCC_FinCloseStatusResponse();
+        str                         companyId = _request.parmDataAreaId();
+        TransDate                   asOfDate  = FCC_FinanceAgentGuard::parseIsoDate(_request.parmAsOfDate());
+        boolean                     openOnly  = _request.parmOpenOnly();
+        int                         top       = _request.parmTop();
+        LedgerPeriodCloseProjectTask task;
+        LedgerPeriodCloseProject    project;
+        LedgerPeriodCloseArea       area;
+        utcdatetime                 noDate = DateTimeUtil::minValue();
+
+        response.parmDataAreaId(companyId);
+        response.parmRetrievedAtUtc(DateTimeUtil::toStr(DateTimeUtil::utcNow()) + 'Z');
+
+        if (!companyId)
+        {
+            response.parmErrorCode('COMPANY_CONTEXT_REQUIRED');
+            response.parmErrorMessage('A legal entity is required.');
+            return response;
+        }
+
+        if (!FCC_FinanceAgentGuard::isCompanyId(companyId)
+            || asOfDate == dateNull()
+            || top < 1 || top > MaxCloseTasks)
+        {
+            response.parmErrorCode('INVALID_PARAMETER');
+            response.parmErrorMessage('One or more request values are invalid.');
+            return response;
+        }
+
+        if (!FCC_FinanceAgentGuard::canReadCompany(companyId))
+        {
+            response.parmErrorCode('AUTHORIZATION_DENIED');
+            response.parmErrorMessage('The requested company or data is not available to this user.');
+            return response;
+        }
+
+        // Past due means due before the start of the as-of day, in the time zone of the user.
+        utcdatetime dueLimit = DateTimeUtil::newDateTime(asOfDate, 0, DateTimeUtil::getUserPreferredTimeZone());
+
+        while select count(RecId) from task
+            group by Status
+            where task.Company == companyId
+            exists join project
+                where project.RecId == task.Project
+                   && project.IsProjectComplete == NoYes::No
+        {
+            int statusCount = int642int(task.RecId);
+
+            switch (task.Status)
+            {
+                case LedgerPeriodCloseTaskStatus::NotStarted:
+                    response.parmNotStartedCount(statusCount);
+                    break;
+                case LedgerPeriodCloseTaskStatus::InProgress:
+                    response.parmInProgressCount(statusCount);
+                    break;
+                case LedgerPeriodCloseTaskStatus::Complete:
+                    response.parmCompleteCount(statusCount);
+                    break;
+            }
+        }
+
+        select count(RecId) from task
+            where task.Company       == companyId
+               && task.Status        != LedgerPeriodCloseTaskStatus::Complete
+               && task.DueDateTime   != noDate
+               && task.DueDateTime   <  dueLimit
+            exists join project
+                where project.RecId == task.Project
+                   && project.IsProjectComplete == NoYes::No;
+        response.parmOverdueCount(int642int(task.RecId));
+
+        select count(RecId) from project
+            where project.IsProjectComplete == NoYes::No
+            exists join task
+                where task.Project == project.RecId
+                   && task.Company == companyId;
+        response.parmProjectCount(int642int(project.RecId));
+
+        int total = response.parmNotStartedCount() + response.parmInProgressCount() + response.parmCompleteCount();
+        int matched = openOnly ? response.parmNotStartedCount() + response.parmInProgressCount() : total;
+
+        List tasks = new List(Types::Class);
+
+        while select task
+            order by DueDateTime, RecId
+            where task.Company == companyId
+               && (!openOnly || task.Status != LedgerPeriodCloseTaskStatus::Complete)
+            join Name from project
+                where project.RecId == task.Project
+                   && project.IsProjectComplete == NoYes::No
+            outer join Name from area
+                where area.RecId == task.Area
+        {
+            if (tasks.elements() == top)
+            {
+                break;
+            }
+
+            FCC_FinCloseTask item = new FCC_FinCloseTask();
+            boolean hasDue = task.DueDateTime != noDate;
+            TransDate dueDate = hasDue
+                ? DateTimeUtil::date(DateTimeUtil::applyTimeZoneOffset(task.DueDateTime, DateTimeUtil::getUserPreferredTimeZone()))
+                : dateNull();
+            boolean overdue = task.Status != LedgerPeriodCloseTaskStatus::Complete && hasDue && task.DueDateTime < dueLimit;
+
+            item.parmProjectName(project.Name);
+            item.parmTaskName(task.Name);
+            item.parmAreaName(area.Name);
+            item.parmStatus(enum2Symbol(enumNum(LedgerPeriodCloseTaskStatus), task.Status));
+            item.parmDueDate(FCC_FinanceAgentGuard::toIsoDate(dueDate));
+            item.parmCompletedDate(task.CompletedDateTime == noDate ? '' : FCC_FinanceAgentGuard::toIsoDate(
+                DateTimeUtil::date(DateTimeUtil::applyTimeZoneOffset(task.CompletedDateTime, DateTimeUtil::getUserPreferredTimeZone()))));
+            item.parmIsOverdue(overdue);
+            item.parmDaysOverdue(overdue ? max(0, asOfDate - dueDate) : 0);
+            tasks.addEnd(item);
+        }
+
+        response.parmSourceSystem('D365 Finance');
+        response.parmAsOfDate(_request.parmAsOfDate());
+        response.parmDefinitionStatus('Draft');
+        response.parmCalculationBasis('Tasks of the active (not complete) financial period close projects of the company, '
+            + 'from the period close workspace. Past due means a due date before the as-of date and a status other than Complete. '
+            + 'Names tasks, never people. It does not say whether the books can be closed. Draft definition that no finance owner has approved.');
+        response.parmTotalTaskCount(total);
+        response.parmMatchedTaskCount(matched);
+        response.parmTasks(tasks);
+        response.parmIsComplete(tasks.elements() == matched);
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>runFinancialQuery</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The catalogued payables and receivables query, offered here so that one connector carries every
+    /// Finance Agent action. It adds nothing: <c>FCC_FinIntelligenceService</c> validates the request,
+    /// authorizes the dataset for the company, runs the query, and writes the one log record.
+    /// </summary>
+    public FCC_FinQueryResponse runFinancialQuery(FCC_FinQueryRequest _request)
+    {
+        return new FCC_FinIntelligenceService().runFinancialQuery(_request);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>logCall</Name>
+				<Source><![CDATA[
+    private void logCall(str _operation, str _companyRequested, str _outcome, int _returnedRows)
+    {
+        FCC_FinAuditLog::appendEntry(_operation, _companyRequested, _outcome, _returnedRows, guid2Str(newGuid()));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>findOverdueVendorInvoices</Name>
+				<Source><![CDATA[
+    private FCC_FinanceAgentOverdueInvoicesResponse findOverdueVendorInvoices(FCC_FinanceAgentOverdueInvoicesRequest _request)
     {
         FCC_FinanceAgentOverdueInvoicesResponse response = new FCC_FinanceAgentOverdueInvoicesResponse();
         response.parmDataAreaId(_request.parmDataAreaId());
@@ -125,9 +431,9 @@ public final class FCC_FinanceAgentService
 ]]></Source>
 			</Method>
 			<Method>
-				<Name>summarizeVendorBalances</Name>
+				<Name>rankVendorBalances</Name>
 				<Source><![CDATA[
-    public FCC_FinanceAgentVendorBalancesResponse summarizeVendorBalances(FCC_FinanceAgentVendorBalancesRequest _request)
+    private FCC_FinanceAgentVendorBalancesResponse rankVendorBalances(FCC_FinanceAgentVendorBalancesRequest _request)
     {
         FCC_FinanceAgentVendorBalancesResponse response = new FCC_FinanceAgentVendorBalancesResponse();
         response.parmDataAreaId(_request.parmDataAreaId());
@@ -260,13 +566,9 @@ public final class FCC_FinanceAgentService
 ]]></Source>
 			</Method>
 			<Method>
-				<Name>summarizeVendorAging</Name>
+				<Name>ageVendorInvoices</Name>
 				<Source><![CDATA[
-    /// <summary>
-    /// Open vendor invoice lines of one currency by days past due. The caller chooses the bucket
-    /// limits. This is not net payables, not a historical balance, and not a financial statement.
-    /// </summary>
-    public FCC_FinanceAgentVendorAgingResponse summarizeVendorAging(FCC_FinanceAgentVendorAgingRequest _request)
+    private FCC_FinanceAgentVendorAgingResponse ageVendorInvoices(FCC_FinanceAgentVendorAgingRequest _request)
     {
         FCC_FinanceAgentVendorAgingResponse response = new FCC_FinanceAgentVendorAgingResponse();
         str             companyId    = _request.parmDataAreaId();

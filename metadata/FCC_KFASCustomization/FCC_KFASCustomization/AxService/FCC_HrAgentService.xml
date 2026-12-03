@@ -29,5 +29,41 @@
 			<Name>getHeadcountByDepartment</Name>
 			<Method>getHeadcountByDepartment</Method>
 		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>getTeamLeaveCalendar</Name>
+			<Method>getTeamLeaveCalendar</Method>
+		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>getMyPositionHistory</Name>
+			<Method>getMyPositionHistory</Method>
+		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>getTenureDistribution</Name>
+			<Method>getTenureDistribution</Method>
+		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>getOrganizationChart</Name>
+			<Method>getOrganizationChart</Method>
+		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>getWorkforceMovement</Name>
+			<Method>getWorkforceMovement</Method>
+		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>getSkillInventory</Name>
+			<Method>getSkillInventory</Method>
+		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>findCertifiedEmployees</Name>
+			<Method>findCertifiedEmployees</Method>
+		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>getEmploymentHistory</Name>
+			<Method>getEmploymentHistory</Method>
+		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>getSpanOfControl</Name>
+			<Method>getSpanOfControl</Method>
+		</AxServiceOperation>
 	</ServiceOperations>
 </AxService>

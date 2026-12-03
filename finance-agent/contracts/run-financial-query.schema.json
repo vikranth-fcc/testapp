@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "runFinancialQuery",
-  "description": "Read-only catalogued payables query of the D365 service FCC_FinIntelligenceService. The HTTP body is {\"_request\": <input>}. Errors arrive as errorCode with HTTP 200.",
+  "description": "Read-only catalogued payables, receivables, and purchase invoice review query of the D365 service FCC_FinIntelligenceService. The HTTP body is {\"_request\": <input>}. Errors arrive as errorCode with HTTP 200.",
   "$defs": {
     "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
     "input": {
@@ -9,30 +9,72 @@
       "additionalProperties": false,
       "required": ["datasetId", "groupBy", "dataAreaId", "asOfDate", "currencyCode"],
       "properties": {
-        "datasetId": { "const": "AP.OpenVendorInvoices" },
-        "groupBy": { "enum": ["InvoiceLine", "Vendor", "AgingBucket"] },
+        "datasetId": { "enum": ["AP.OpenVendorInvoices", "AR.OpenCustomerInvoices", "AP.PurchaseOrderLines", "AP.ProductReceipts", "AP.VendorInvoices", "AP.InvoiceMatching", "AP.DuplicateInvoices"] },
+        "groupBy": { "enum": ["InvoiceLine", "Vendor", "Customer", "AgingBucket", "PurchaseOrderLine", "ReceiptLine", "Invoice", "MatchLine", "DuplicateCandidate"] },
         "dataAreaId": { "type": "string", "pattern": "^[A-Za-z0-9]{1,5}$" },
         "asOfDate": { "$ref": "#/$defs/date" },
         "currencyCode": { "type": "string", "pattern": "^[A-Z]{3}$" },
         "overdueOnly": { "type": "boolean", "default": false },
+        "disputeScope": { "enum": ["", "All", "Undisputed", "DisputedOnly"], "description": "Receivables dataset with groupBy InvoiceLine only. Undisputed leaves out lines whose standard customer dispute has status Disputed; DisputedOnly returns only those." },
+        "fromDate": { "type": "string", "pattern": "^$|^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "Purchase review datasets only, required there: first date of the window that ends on asOfDate, at most 366 days before it." },
+        "invoiceStatus": { "enum": ["", "Pending", "Posted"], "description": "Required for AP.VendorInvoices, AP.InvoiceMatching, and AP.DuplicateInvoices; empty elsewhere." },
+        "purchaseOrder": { "type": "string", "pattern": "^$|^[A-Za-z0-9][A-Za-z0-9_./-]{0,19}$", "description": "AP.PurchaseOrderLines, AP.ProductReceipts, and AP.InvoiceMatching only." },
+        "duplicateWindowDays": { "type": "integer", "minimum": 0, "maximum": 31, "description": "AP.DuplicateInvoices only: days between invoice dates for the near rule. 0 means 7." },
         "minimumOutstandingAmount": { "type": "number", "minimum": 0, "description": "Inclusive, per invoice line. 0 means no minimum." },
-        "vendorAccounts": { "type": "array", "maxItems": 100, "items": { "type": "string", "minLength": 1, "maxLength": 40 } },
+        "vendorAccounts": { "description": "Payables and purchase review datasets only; at most one for the review datasets.", "type": "array", "maxItems": 100, "items": { "type": "string", "minLength": 1, "maxLength": 40 } },
+        "customerAccounts": { "description": "Receivables dataset only.", "type": "array", "maxItems": 100, "items": { "type": "string", "minLength": 1, "maxLength": 40 } },
         "bucketDays": { "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "integer", "minimum": 1, "maximum": 3650 }, "description": "Increasing. Chosen by the user; there is no default." },
-        "top": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Vendors to return, or the page size for invoice lines." },
+        "top": { "type": "integer", "minimum": 1, "maximum": 100, "description": "Vendors or customers to return, or the page size for invoice lines and purchase review rows." },
         "afterRecId": { "type": "integer", "minimum": 0 }
       },
       "allOf": [
         {
-          "if": { "properties": { "groupBy": { "const": "InvoiceLine" } }, "required": ["groupBy"] },
-          "then": { "required": ["top"], "properties": { "vendorAccounts": { "maxItems": 1 }, "bucketDays": false } }
+          "if": { "properties": { "datasetId": { "const": "AP.OpenVendorInvoices" } }, "required": ["datasetId"] },
+          "then": { "properties": { "groupBy": { "enum": ["InvoiceLine", "Vendor", "AgingBucket"] }, "customerAccounts": { "maxItems": 0 } } }
         },
         {
-          "if": { "properties": { "groupBy": { "const": "Vendor" } }, "required": ["groupBy"] },
+          "if": { "properties": { "datasetId": { "const": "AR.OpenCustomerInvoices" } }, "required": ["datasetId"] },
+          "then": { "properties": { "groupBy": { "enum": ["InvoiceLine", "Customer", "AgingBucket"] }, "vendorAccounts": { "maxItems": 0 } } }
+        },
+        {
+          "if": { "properties": { "groupBy": { "const": "InvoiceLine" } }, "required": ["groupBy"] },
+          "then": { "required": ["top"], "properties": { "vendorAccounts": { "maxItems": 1 }, "customerAccounts": { "maxItems": 1 }, "bucketDays": false } }
+        },
+        {
+          "if": { "properties": { "groupBy": { "enum": ["Vendor", "Customer"] } }, "required": ["groupBy"] },
           "then": { "required": ["top"], "properties": { "bucketDays": false, "afterRecId": { "const": 0 } } }
         },
         {
           "if": { "properties": { "groupBy": { "const": "AgingBucket" } }, "required": ["groupBy"] },
-          "then": { "required": ["bucketDays"], "properties": { "vendorAccounts": { "maxItems": 1 }, "top": false, "afterRecId": { "const": 0 }, "overdueOnly": { "const": false } } }
+          "then": { "required": ["bucketDays"], "properties": { "vendorAccounts": { "maxItems": 1 }, "customerAccounts": { "maxItems": 1 }, "top": false, "afterRecId": { "const": 0 }, "overdueOnly": { "const": false } } }
+        },
+        {
+          "if": { "properties": { "datasetId": { "const": "AP.PurchaseOrderLines" } }, "required": ["datasetId"] },
+          "then": { "required": ["fromDate", "top"], "properties": { "groupBy": { "const": "PurchaseOrderLine" }, "invoiceStatus": { "const": "" }, "duplicateWindowDays": { "const": 0 }, "fromDate": { "$ref": "#/$defs/date" } } }
+        },
+        {
+          "if": { "properties": { "datasetId": { "const": "AP.ProductReceipts" } }, "required": ["datasetId"] },
+          "then": { "required": ["fromDate", "top"], "properties": { "groupBy": { "const": "ReceiptLine" }, "invoiceStatus": { "const": "" }, "duplicateWindowDays": { "const": 0 }, "fromDate": { "$ref": "#/$defs/date" } } }
+        },
+        {
+          "if": { "properties": { "datasetId": { "const": "AP.VendorInvoices" } }, "required": ["datasetId"] },
+          "then": { "required": ["fromDate", "top", "invoiceStatus"], "properties": { "groupBy": { "const": "Invoice" }, "invoiceStatus": { "enum": ["Pending", "Posted"] }, "purchaseOrder": { "const": "" }, "duplicateWindowDays": { "const": 0 }, "fromDate": { "$ref": "#/$defs/date" } } }
+        },
+        {
+          "if": { "properties": { "datasetId": { "const": "AP.InvoiceMatching" } }, "required": ["datasetId"] },
+          "then": { "required": ["fromDate", "top", "invoiceStatus"], "properties": { "groupBy": { "const": "MatchLine" }, "invoiceStatus": { "enum": ["Pending", "Posted"] }, "duplicateWindowDays": { "const": 0 }, "fromDate": { "$ref": "#/$defs/date" } } }
+        },
+        {
+          "if": { "properties": { "datasetId": { "const": "AP.DuplicateInvoices" } }, "required": ["datasetId"] },
+          "then": { "required": ["fromDate", "top", "invoiceStatus"], "properties": { "groupBy": { "const": "DuplicateCandidate" }, "invoiceStatus": { "enum": ["Pending", "Posted"] }, "purchaseOrder": { "const": "" }, "fromDate": { "$ref": "#/$defs/date" } } }
+        },
+        {
+          "if": { "properties": { "datasetId": { "enum": ["AP.PurchaseOrderLines", "AP.ProductReceipts", "AP.VendorInvoices", "AP.InvoiceMatching", "AP.DuplicateInvoices"] } }, "required": ["datasetId"] },
+          "then": { "properties": { "vendorAccounts": { "maxItems": 1 }, "customerAccounts": { "maxItems": 0 }, "bucketDays": false, "overdueOnly": { "const": false }, "minimumOutstandingAmount": { "const": 0 }, "disputeScope": { "enum": ["", "All"] } } }
+        },
+        {
+          "if": { "properties": { "datasetId": { "enum": ["AP.OpenVendorInvoices", "AR.OpenCustomerInvoices"] } }, "required": ["datasetId"] },
+          "then": { "properties": { "fromDate": { "const": "" }, "invoiceStatus": { "const": "" }, "purchaseOrder": { "const": "" }, "duplicateWindowDays": { "const": 0 } } }
         }
       ]
     },
@@ -54,14 +96,38 @@
       "properties": {
         "vendorAccount": { "type": "string" },
         "vendorName": { "type": "string" },
+        "customerAccount": { "type": "string" },
+        "customerName": { "type": "string" },
         "invoiceNumber": { "type": "string" },
         "invoiceDate": { "type": "string" },
         "dueDate": { "type": "string" },
         "daysPastDue": { "type": "integer" },
+        "disputeStatus": { "type": "string", "description": "Receivables invoice lines: status of the standard customer dispute, None when there is none." },
         "bucketCategory": { "enum": ["", "NoDueDate", "NotDue", "PastDue", "PastDueOpenEnded"] },
         "fromDaysPastDue": { "type": "integer" },
         "toDaysPastDue": { "type": "integer" },
         "rank": { "type": "integer" },
+        "purchaseOrderNumber": { "type": "string" },
+        "lineNumber": { "type": "integer", "description": "Purchase order line number, whole part." },
+        "itemId": { "type": "string" },
+        "packingSlipId": { "type": "string", "description": "Product receipt number." },
+        "receiptDate": { "type": "string" },
+        "purchaseLineStatus": { "type": "string" },
+        "invoiceStatus": { "enum": ["", "Pending", "Posted"] },
+        "quantity": { "type": "number", "description": "Quantity of the receipt line or invoice line, in the purchase unit." },
+        "orderedQuantity": { "type": "number" },
+        "receivedQuantity": { "type": "number", "description": "All product receipts of the order line, as recorded now." },
+        "invoicedQuantity": { "type": "number", "description": "All posted invoice lines of the order line, as recorded now; for a pending line, plus its own quantity." },
+        "unitPrice": { "type": "number", "description": "Order price per purchase unit." },
+        "invoiceUnitPrice": { "type": "number", "description": "Invoice price per purchase unit." },
+        "lineAmount": { "type": "number", "description": "Order or invoice line amount; for an invoice header row, the amount excluding tax." },
+        "flags": { "type": "string", "pattern": "^$|^(MissingInvoiceDate|NoPurchaseOrderLine|CurrencyDiffersFromOrder|NoReceiptRecorded|QuantityAboveReceived|QuantityAboveOrdered|PriceDiffersFromOrder|SameInvoiceNumber|SameAmountNearDate)(,(NoPurchaseOrderLine|CurrencyDiffersFromOrder|NoReceiptRecorded|QuantityAboveReceived|QuantityAboveOrdered|PriceDiffersFromOrder|SameInvoiceNumber|SameAmountNearDate))*$", "description": "Review flags, comma separated. A flag names a rule; it is never a conclusion." },
+        "relatedInvoiceNumber": { "type": "string" },
+        "relatedInvoiceStatus": { "enum": ["", "Pending", "Posted", "PostedTransaction"], "description": "PostedTransaction: a posted vendor transaction without a vendor invoice journal, such as a journal entry." },
+        "relatedInvoiceDate": { "type": "string" },
+        "relatedInvoiceAmount": { "type": "number", "description": "Excludes tax, except for PostedTransaction, where it includes tax." },
+        "relatedCurrencyCode": { "type": "string" },
+        "relatedInvoiceCount": { "type": "integer", "description": "Other invoices that either duplicate rule points to." },
         "outstandingAmount": { "type": "number" },
         "invoiceLineCount": { "type": "integer" }
       }
@@ -84,10 +150,10 @@
         "calculationBasis": { "type": "string" },
         "metrics": { "type": "array", "items": { "$ref": "#/$defs/metric" } },
         "rows": { "type": "array", "maxItems": 100, "items": { "$ref": "#/$defs/row" } },
-        "totalOutstandingAmount": { "type": "number", "description": "Every matching line, not only the rows returned." },
-        "totalInvoiceLineCount": { "type": "integer" },
-        "matchedRowCount": { "type": "integer", "description": "Rows that match before the top limit or paging." },
-        "isComplete": { "type": "boolean", "description": "False only when further invoice line pages exist." },
+        "totalOutstandingAmount": { "type": "number", "description": "Every matching line, not only the rows returned. Always 0 for the purchase review datasets, which have no open amount." },
+        "totalInvoiceLineCount": { "type": "integer", "description": "Matching lines. Purchase review listings: matching records. Matching and duplicates: lines or invoices checked." },
+        "matchedRowCount": { "type": "integer", "description": "Rows that match before the top limit or paging. Matching and duplicates: flagged lines or invoices." },
+        "isComplete": { "type": "boolean", "description": "False only when further pages exist." },
         "nextRecId": { "type": "integer" }
       }
     }

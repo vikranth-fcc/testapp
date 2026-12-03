@@ -1,0 +1,653 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentRenderer</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Writes HR tables and letters as CSV, HTML, Excel, or PDF files. Content comes only from the tables given.
+/// </summary>
+internal final class FCC_HrAgentRenderer
+{
+    private const int LinesPerPage = 50;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>csvValue</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// A CSV value. Text that a spreadsheet would run as a formula is prefixed with an apostrophe.
+    /// </summary>
+    public static str csvValue(str _value)
+    {
+        str value = _value;
+
+        // Also a leading line feed and the full-width forms of = + - @.
+        if (System.Text.RegularExpressions.Regex::IsMatch(value, '^[=+@\\t\\r\\n\\uFF1D\\uFF0B\\uFF0D\\uFF20-]')
+            && !System.Text.RegularExpressions.Regex::IsMatch(value, '^-?[0-9]+(\\.[0-9]+)?\\z'))
+        {
+            value = '\'' + value;
+        }
+
+        return '"' + strReplace(value, '"', '""') + '"';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>csvLine</Name>
+				<Source><![CDATA[
+    private static str csvLine(container _values)
+    {
+        str line;
+
+        for (int i = 1; i <= conLen(_values); i++)
+        {
+            line += (i > 1 ? ',' : '') + FCC_HrAgentRenderer::csvValue(FCC_HrAgentTable::cellText(conPeek(_values, i)));
+        }
+
+        return line + '\r\n';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>csv</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Raw data only, as UTF-8 with a byte order mark.
+    /// </summary>
+    public static str csv(FCC_HrAgentTable _table)
+    {
+        System.Text.StringBuilder   builder = new System.Text.StringBuilder();
+        ListEnumerator              rows = _table.rows().getEnumerator();
+
+        builder.Append(FCC_HrAgentRenderer::csvLine(_table.columns()));
+
+        while (rows.moveNext())
+        {
+            builder.Append(FCC_HrAgentRenderer::csvLine(rows.current()));
+        }
+
+        System.Text.UTF8Encoding    encoding = new System.Text.UTF8Encoding(true);
+        System.IO.MemoryStream      stream = new System.IO.MemoryStream();
+        var                         preamble = encoding.GetPreamble();
+        var                         bytes = encoding.GetBytes(builder.ToString());
+
+        stream.Write(preamble, 0, preamble.get_Length());
+        stream.Write(bytes, 0, bytes.get_Length());
+
+        return System.Convert::ToBase64String(stream.ToArray());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>encode</Name>
+				<Source><![CDATA[
+    private static str encode(str _value)
+    {
+        return System.Net.WebUtility::HtmlEncode(_value);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>base64Utf8</Name>
+				<Source><![CDATA[
+    private static str base64Utf8(str _text)
+    {
+        return System.Convert::ToBase64String(System.Text.Encoding::get_UTF8().GetBytes(_text));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>htmlList</Name>
+				<Source><![CDATA[
+    private static void htmlList(System.Text.StringBuilder _builder, str _heading, List _statements)
+    {
+        ListEnumerator enumerator = _statements.getEnumerator();
+
+        _builder.Append('<h2>' + FCC_HrAgentRenderer::encode(_heading) + '</h2><ul>');
+
+        while (enumerator.moveNext())
+        {
+            _builder.Append('<li>' + FCC_HrAgentRenderer::encode(enumerator.current()) + '</li>');
+        }
+
+        _builder.Append('</ul>');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>html</Name>
+				<Source><![CDATA[
+    public static str html(FCC_HrAgentTable _table, str _dataAreaId, str _generatedAt)
+    {
+        System.Text.StringBuilder   builder = new System.Text.StringBuilder();
+        container                   columns = _table.columns();
+        ListEnumerator              rows = _table.rows().getEnumerator();
+        ListEnumerator              insights = _table.insights().getEnumerator();
+
+        builder.Append('<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>' + FCC_HrAgentRenderer::encode(_table.title())
+            + '</title><style>body{font-family:Segoe UI,Arial,sans-serif;margin:24px}table{border-collapse:collapse}th,td{border:1px solid #ccc;padding:4px 8px;text-align:left}th{background:#f2f2f2}</style></head><body>');
+        builder.Append('<h1>' + FCC_HrAgentRenderer::encode(_table.title()) + '</h1>');
+        builder.Append('<p>Company ' + FCC_HrAgentRenderer::encode(_dataAreaId) + '. Generated ' + _generatedAt + '. Source: D365.</p>');
+        builder.Append('<h2>Key insights</h2><ul>');
+
+        while (insights.moveNext())
+        {
+            builder.Append('<li>' + FCC_HrAgentRenderer::encode(insights.current()) + '</li>');
+        }
+
+        builder.Append('</ul>');
+        FCC_HrAgentRenderer::htmlList(builder, 'Trends', _table.trends());
+        FCC_HrAgentRenderer::htmlList(builder, 'Risks', _table.risks());
+        builder.Append('<p>Confidence ' + FCC_HrAgentRenderer::encode(_table.confidence()) + '</p><table><tr>');
+
+        for (int i = 1; i <= conLen(columns); i++)
+        {
+            builder.Append('<th>' + FCC_HrAgentRenderer::encode(conPeek(columns, i)) + '</th>');
+        }
+
+        builder.Append('</tr>');
+
+        while (rows.moveNext())
+        {
+            container row = rows.current();
+            builder.Append('<tr>');
+
+            for (int i = 1; i <= conLen(row); i++)
+            {
+                builder.Append('<td>' + FCC_HrAgentRenderer::encode(FCC_HrAgentTable::cellText(conPeek(row, i))) + '</td>');
+            }
+
+            builder.Append('</tr>');
+        }
+
+        builder.Append('</table><h2>Basis and limits</h2><p>' + FCC_HrAgentRenderer::encode(_table.basis()) + '</p></body></html>');
+
+        return FCC_HrAgentRenderer::base64Utf8(builder.ToString());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>setCell</Name>
+				<Source><![CDATA[
+    private static void setCell(OfficeOpenXml.ExcelWorksheet _sheet, int _row, int _column, anytype _value)
+    {
+        var cell = _sheet.get_Cells().get_Item(_row, _column);
+
+        // Text is stored as a value, never as a formula.
+        switch (typeOf(_value))
+        {
+            case Types::Real:
+                System.Double number = any2Real(_value);
+                cell.set_Value(number);
+                break;
+            case Types::Integer:
+                int whole = _value;
+                cell.set_Value(whole);
+                break;
+            default:
+                str text = FCC_HrAgentTable::cellText(_value);
+                cell.set_Value(text);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>section</Name>
+				<Source><![CDATA[
+    // Writes a heading and one statement per row. Returns the first free row.
+    private static int section(OfficeOpenXml.ExcelWorksheet _sheet, int _row, str _heading, List _statements)
+    {
+        ListEnumerator  enumerator = _statements.getEnumerator();
+        int             rowNumber = _row;
+
+        FCC_HrAgentRenderer::setCell(_sheet, rowNumber, 1, _heading);
+
+        while (enumerator.moveNext())
+        {
+            rowNumber++;
+            FCC_HrAgentRenderer::setCell(_sheet, rowNumber, 1, enumerator.current());
+        }
+
+        return rowNumber + 1;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>excel</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Workbook with Summary (key figures, insights, trends, risks), sorted Details, Charts, and Metadata
+    /// sheets, filter, data bars, chart, and a pivot table.
+    /// </summary>
+    public static str excel(FCC_HrAgentTable _table, str _dataAreaId, str _generatedAt)
+    {
+        System.IO.MemoryStream          stream = new System.IO.MemoryStream();
+        OfficeOpenXml.ExcelPackage      package = new OfficeOpenXml.ExcelPackage();
+        var                             sheets = package.get_Workbook().get_Worksheets();
+        OfficeOpenXml.ExcelWorksheet    summary = sheets.Add('Summary');
+        OfficeOpenXml.ExcelWorksheet    details = sheets.Add('Details');
+        OfficeOpenXml.ExcelWorksheet    charts = sheets.Add('Charts');
+        OfficeOpenXml.ExcelWorksheet    metadata = sheets.Add('Metadata');
+        container                       columns = _table.columns();
+        ListEnumerator                  rows = _table.sortedRows().getEnumerator();
+        ListEnumerator                  kpis = _table.kpis().getEnumerator();
+        ListEnumerator                  points = _table.points().getEnumerator();
+        int                             rowNumber = 1;
+
+        FCC_HrAgentRenderer::setCell(summary, 1, 1, _table.title());
+        FCC_HrAgentRenderer::setCell(summary, 3, 1, 'Key figures');
+        rowNumber = 4;
+
+        while (kpis.moveNext())
+        {
+            container   kpi = kpis.current();
+            str         kpiName = conPeek(kpi, 1);
+
+            FCC_HrAgentRenderer::setCell(summary, rowNumber, 1, kpiName);
+            FCC_HrAgentRenderer::setCell(summary, rowNumber, 2, conPeek(kpi, 2));
+            rowNumber++;
+        }
+
+        FCC_HrAgentRenderer::setCell(summary, rowNumber, 1, 'Confidence');
+        FCC_HrAgentRenderer::setCell(summary, rowNumber, 2, _table.confidence());
+        rowNumber = FCC_HrAgentRenderer::section(summary, rowNumber + 2, 'Key insights', _table.insights());
+        rowNumber = FCC_HrAgentRenderer::section(summary, rowNumber + 1, 'Trends', _table.trends());
+        FCC_HrAgentRenderer::section(summary, rowNumber + 1, 'Risks', _table.risks());
+
+        for (int i = 1; i <= conLen(columns); i++)
+        {
+            FCC_HrAgentRenderer::setCell(details, 1, i, conPeek(columns, i));
+        }
+
+        rowNumber = 1;
+
+        while (rows.moveNext())
+        {
+            container row = rows.current();
+            rowNumber++;
+
+            for (int i = 1; i <= conLen(row); i++)
+            {
+                FCC_HrAgentRenderer::setCell(details, rowNumber, i, conPeek(row, i));
+            }
+        }
+
+        var data = details.get_Cells().get_Item(1, 1, rowNumber, conLen(columns));
+        data.set_AutoFilter(true);
+        details.get_Cells().get_Item(1, 1, 1, conLen(columns)).get_Style().get_Font().set_Bold(true);
+
+        FCC_HrAgentRenderer::setCell(charts, 1, 1, 'Group');
+        FCC_HrAgentRenderer::setCell(charts, 1, 2, 'Value');
+        int pointRow = 1;
+
+        while (points.moveNext())
+        {
+            str     label;
+            real    value;
+            [label, value] = points.current();
+            pointRow++;
+            FCC_HrAgentRenderer::setCell(charts, pointRow, 1, label);
+            FCC_HrAgentRenderer::setCell(charts, pointRow, 2, value);
+        }
+
+        if (pointRow > 1)
+        {
+            charts.get_ConditionalFormatting().AddDatabar(
+                new OfficeOpenXml.ExcelAddress(strFmt('B2:B%1', pointRow)), System.Drawing.Color::get_SteelBlue());
+
+            var chart = charts.get_Drawings().AddChart('HrChart', OfficeOpenXml.Drawing.Chart.eChartType::ColumnClustered);
+            chart.get_Series().Add(strFmt('B2:B%1', pointRow), strFmt('A2:A%1', pointRow));
+            chart.SetPosition(1, 0, 3, 0);
+            chart.SetSize(720, 360);
+
+            // The pivot table totals the chart values by group.
+            var pivotSheet = sheets.Add('Pivot');
+            var pivot = pivotSheet.get_PivotTables().Add(pivotSheet.get_Cells().get_Item(1, 1),
+                charts.get_Cells().get_Item(1, 1, pointRow, 2), 'HrPivot');
+            pivot.get_RowFields().Add(pivot.get_Fields().get_Item(0));
+            pivot.get_DataFields().Add(pivot.get_Fields().get_Item(1));
+        }
+
+        FCC_HrAgentRenderer::setCell(metadata, 1, 1, 'Company');
+        FCC_HrAgentRenderer::setCell(metadata, 1, 2, _dataAreaId);
+        FCC_HrAgentRenderer::setCell(metadata, 2, 1, 'Generated (UTC)');
+        FCC_HrAgentRenderer::setCell(metadata, 2, 2, _generatedAt);
+        FCC_HrAgentRenderer::setCell(metadata, 3, 1, 'Data source');
+        FCC_HrAgentRenderer::setCell(metadata, 3, 2, 'Dynamics 365');
+        FCC_HrAgentRenderer::setCell(metadata, 4, 1, 'Basis and limits');
+        FCC_HrAgentRenderer::setCell(metadata, 4, 2, _table.basis());
+        FCC_HrAgentRenderer::setCell(metadata, 5, 1, 'Complete');
+        FCC_HrAgentRenderer::setCell(metadata, 5, 2, _table.isComplete() ? 'Yes' : 'No');
+        FCC_HrAgentRenderer::setCell(metadata, 6, 1, 'Details sorted by');
+        FCC_HrAgentRenderer::setCell(metadata, 6, 2, _table.sortDescription());
+
+        package.SaveAs(stream);
+        str result = System.Convert::ToBase64String(stream.ToArray());
+        package.Dispose();
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>pdfText</Name>
+				<Source><![CDATA[
+    // PDF text: Latin-1 only, with string delimiters escaped.
+    private static str pdfText(str _value)
+    {
+        str value = System.Text.RegularExpressions.Regex::Replace(_value, '[^\\x20-\\x7E\\xA0-\\xFF]', '?');
+
+        value = strReplace(value, '\\', '\\\\');
+        value = strReplace(value, '(', '\\(');
+
+        return strReplace(value, ')', '\\)');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>wrap</Name>
+				<Source><![CDATA[
+    private static void wrap(List _lines, str _text, int _width = 95)
+    {
+        str remaining = _text;
+
+        while (strLen(remaining) > _width)
+        {
+            int cut = _width;
+
+            while (cut > 1 && subStr(remaining, cut, 1) != ' ')
+            {
+                cut--;
+            }
+
+            if (cut == 1)
+            {
+                cut = _width;
+            }
+
+            _lines.addEnd(subStr(remaining, 1, cut));
+            remaining = subStr(remaining, cut + 1, strLen(remaining) - cut);
+        }
+
+        _lines.addEnd(remaining);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>barChart</Name>
+				<Source><![CDATA[
+    private static str barChart(FCC_HrAgentTable _table)
+    {
+        ListEnumerator  points = _table.points().getEnumerator();
+        real            highest;
+        str             content;
+        int             y = 760;
+        int             shown;
+
+        while (points.moveNext())
+        {
+            str     label;
+            real    value;
+            [label, value] = points.current();
+            highest = max(highest, value);
+        }
+
+        if (!highest)
+        {
+            return '';
+        }
+
+        content = 'BT /F1 14 Tf 50 800 Td (Chart) Tj ET\n';
+        points = _table.points().getEnumerator();
+
+        while (points.moveNext() && shown < 30)
+        {
+            str     label;
+            real    value;
+            [label, value] = points.current();
+            int     width = any2Int(250 * max(value, 0) / highest);
+
+            content += strFmt('BT /F1 8 Tf 50 %1 Td (%2) Tj ET\n', y, FCC_HrAgentRenderer::pdfText(subStr(label, 1, 38)));
+            content += strFmt('0.27 0.51 0.71 rg 240 %1 %2 9 re f 0 0 0 rg\n', y - 1, width);
+            content += strFmt('BT /F1 8 Tf %1 %2 Td (%3) Tj ET\n', 246 + width, y, num2Str(value, 0, 2, 1, 0));
+            y -= 22;
+            shown++;
+        }
+
+        return content;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>pdfDocument</Name>
+				<Source><![CDATA[
+    private static str pdfDocument(List _pages)
+    {
+        System.Text.StringBuilder   document = new System.Text.StringBuilder();
+        List                        offsets = new List(Types::Integer);
+        int                         pageCount = _pages.elements();
+        ListEnumerator              pages = _pages.getEnumerator();
+        str                         kids;
+
+        for (int i = 0; i < pageCount; i++)
+        {
+            kids += strFmt('%1 0 R ', 4 + i * 2);
+        }
+
+        document.Append('%PDF-1.4\n');
+        offsets.addEnd(document.get_Length());
+        document.Append('1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n');
+        offsets.addEnd(document.get_Length());
+        document.Append('2 0 obj\n<< /Type /Pages /Kids [' + kids + '] /Count ' + int2Str(pageCount) + ' >>\nendobj\n');
+        offsets.addEnd(document.get_Length());
+        document.Append('3 0 obj\n<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>\nendobj\n');
+
+        int number = 4;
+
+        while (pages.moveNext())
+        {
+            str content = pages.current();
+
+            offsets.addEnd(document.get_Length());
+            document.Append(int2Str(number) + ' 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R >> >> /Contents '
+                + int2Str(number + 1) + ' 0 R >>\nendobj\n');
+            offsets.addEnd(document.get_Length());
+            document.Append(int2Str(number + 1) + ' 0 obj\n<< /Length ' + int2Str(strLen(content)) + ' >>\nstream\n' + content + 'endstream\nendobj\n');
+            number += 2;
+        }
+
+        int             start = document.get_Length();
+        ListEnumerator  positions = offsets.getEnumerator();
+
+        document.Append('xref\n0 ' + int2Str(number) + '\n0000000000 65535 f \n');
+
+        while (positions.moveNext())
+        {
+            int position = positions.current();
+            document.Append(strRep('0', 10 - strLen(int2Str(position))) + int2Str(position) + ' 00000 n \n');
+        }
+
+        document.Append('trailer\n<< /Size ' + int2Str(number) + ' /Root 1 0 R >>\nstartxref\n' + int2Str(start) + '\n%%EOF\n');
+
+        return System.Convert::ToBase64String(
+            System.Text.Encoding::GetEncoding('iso-8859-1').GetBytes(document.ToString()));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>textPages</Name>
+				<Source><![CDATA[
+    private static List textPages(List _lines)
+    {
+        List            pages = new List(Types::String);
+        ListEnumerator  lines = _lines.getEnumerator();
+        str             content;
+        int             line;
+
+        while (lines.moveNext())
+        {
+            content += strFmt('BT /F1 10 Tf 50 %1 Td (%2) Tj ET\n', 800 - line * 15, FCC_HrAgentRenderer::pdfText(lines.current()));
+            line++;
+
+            if (line == LinesPerPage)
+            {
+                pages.addEnd(content);
+                content = '';
+                line = 0;
+            }
+        }
+
+        if (content || !pages.elements())
+        {
+            pages.addEnd(content);
+        }
+
+        return pages;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addTableText</Name>
+				<Source><![CDATA[
+    private static void addTableText(List _lines, FCC_HrAgentTable _table)
+    {
+        container       columns = _table.columns();
+        ListEnumerator  rows = _table.rows().getEnumerator();
+
+        _lines.addEnd('');
+        FCC_HrAgentRenderer::wrap(_lines, _table.title());
+
+        if (!_table.rows().elements())
+        {
+            _lines.addEnd('No records.');
+        }
+
+        while (rows.moveNext())
+        {
+            container   row = rows.current();
+            str         text;
+
+            for (int i = 1; i <= conLen(row); i++)
+            {
+                text += (i > 1 ? ' | ' : '') + conPeek(columns, i) + ': ' + FCC_HrAgentTable::cellText(conPeek(row, i));
+            }
+
+            FCC_HrAgentRenderer::wrap(_lines, text);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addStatements</Name>
+				<Source><![CDATA[
+    private static void addStatements(List _lines, str _heading, List _statements)
+    {
+        ListEnumerator enumerator = _statements.getEnumerator();
+
+        _lines.addEnd('');
+        _lines.addEnd(_heading);
+
+        while (enumerator.moveNext())
+        {
+            FCC_HrAgentRenderer::wrap(_lines, '- ' + enumerator.current());
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>pdf</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Report with title, summary, insights, risks and next steps, chart, tables, date, and sources.
+    /// </summary>
+    public static str pdf(FCC_HrAgentTable _table, str _dataAreaId, str _generatedAt)
+    {
+        List            lines = new List(Types::String);
+        ListEnumerator  insights = _table.insights().getEnumerator();
+
+        lines.addEnd(_table.title());
+        lines.addEnd('Company: ' + _dataAreaId + '    Generated (UTC): ' + _generatedAt);
+        lines.addEnd('Data source: Dynamics 365');
+        lines.addEnd('');
+        lines.addEnd('Executive summary and data overview');
+
+        while (insights.moveNext())
+        {
+            FCC_HrAgentRenderer::wrap(lines, '- ' + insights.current());
+        }
+
+        FCC_HrAgentRenderer::wrap(lines, 'Confidence ' + _table.confidence());
+        FCC_HrAgentRenderer::addStatements(lines, 'Trends', _table.trends());
+        FCC_HrAgentRenderer::addStatements(lines, 'Risks', _table.risks());
+        lines.addEnd('');
+        lines.addEnd('Recommendations');
+        FCC_HrAgentRenderer::wrap(lines, '- Verify the figures against D365 before acting, and have HR review any decision about people.');
+        FCC_HrAgentRenderer::wrap(lines, '- Basis and limits: ' + _table.basis());
+        FCC_HrAgentRenderer::addTableText(lines, _table);
+
+        List    pages = FCC_HrAgentRenderer::textPages(lines);
+        str     chart = FCC_HrAgentRenderer::barChart(_table);
+
+        if (chart)
+        {
+            pages.addEnd(chart);
+        }
+
+        return FCC_HrAgentRenderer::pdfDocument(pages);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>letter</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// A letter or packet: heading lines followed by tables.
+    /// </summary>
+    public static str letter(List _paragraphs, List _tables)
+    {
+        List            lines = new List(Types::String);
+        ListEnumerator  paragraphs = _paragraphs.getEnumerator();
+
+        while (paragraphs.moveNext())
+        {
+            FCC_HrAgentRenderer::wrap(lines, paragraphs.current());
+        }
+
+        if (_tables)
+        {
+            ListEnumerator tables = _tables.getEnumerator();
+
+            while (tables.moveNext())
+            {
+                FCC_HrAgentTable table = tables.current();
+                FCC_HrAgentRenderer::addTableText(lines, table);
+            }
+        }
+
+        return FCC_HrAgentRenderer::pdfDocument(FCC_HrAgentRenderer::textPages(lines));
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

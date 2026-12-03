@@ -1,0 +1,43 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentCertificateRequest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Holders of one certificate type.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentCertificateRequest
+{
+    str dataAreaId;
+    str certificateTypeId;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmDataAreaId</Name>
+				<Source><![CDATA[
+    [DataMember('dataAreaId')]
+    public str parmDataAreaId(str _dataAreaId = dataAreaId)
+    {
+        dataAreaId = _dataAreaId;
+        return dataAreaId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCertificateTypeId</Name>
+				<Source><![CDATA[
+    [DataMember('certificateTypeId')]
+    public str parmCertificateTypeId(str _certificateTypeId = certificateTypeId)
+    {
+        certificateTypeId = _certificateTypeId;
+        return certificateTypeId;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

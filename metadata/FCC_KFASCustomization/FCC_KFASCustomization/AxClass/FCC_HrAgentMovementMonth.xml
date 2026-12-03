@@ -1,0 +1,56 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentMovementMonth</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Hires and exits of one month.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentMovementMonth
+{
+    str month;
+    int hires;
+    int exits;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmMonth</Name>
+				<Source><![CDATA[
+    [DataMember('month')]
+    public str parmMonth(str _month = month)
+    {
+        month = _month;
+        return month;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmHires</Name>
+				<Source><![CDATA[
+    [DataMember('hires')]
+    public int parmHires(int _hires = hires)
+    {
+        hires = _hires;
+        return hires;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmExits</Name>
+				<Source><![CDATA[
+    [DataMember('exits')]
+    public int parmExits(int _exits = exits)
+    {
+        exits = _exits;
+        return exits;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

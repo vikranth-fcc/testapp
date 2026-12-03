@@ -4,23 +4,47 @@
 	<SourceCode>
 		<Declaration><![CDATA[
 /// <summary>
-/// One result row: an invoice line, a vendor, or an aging bucket. Unused values stay empty.
+/// One result row: an invoice line, a vendor or customer, an aging bucket, or a purchase review item. Unused values stay empty.
 /// </summary>
 [DataContractAttribute]
 public final class FCC_FinQueryRow
 {
     str vendorAccount;
     str vendorName;
+    str customerAccount;
+    str customerName;
     str invoiceNumber;
     str invoiceDate;
     str dueDate;
     int daysPastDue;
+    str disputeStatus;
     str bucketCategory;
     int fromDaysPastDue;
     int toDaysPastDue;
     int rank;
     real outstandingAmount;
     int invoiceLineCount;
+    str purchaseOrderNumber;
+    int lineNumber;
+    str itemId;
+    str packingSlipId;
+    str receiptDate;
+    str purchaseLineStatus;
+    str invoiceStatus;
+    real quantity;
+    real orderedQuantity;
+    real receivedQuantity;
+    real invoicedQuantity;
+    real unitPrice;
+    real invoiceUnitPrice;
+    real lineAmount;
+    str flags;
+    str relatedInvoiceNumber;
+    str relatedInvoiceStatus;
+    int relatedInvoiceCount;
+    str relatedInvoiceDate;
+    real relatedInvoiceAmount;
+    str relatedCurrencyCode;
 }
 ]]></Declaration>
 		<Methods>
@@ -44,6 +68,30 @@ public final class FCC_FinQueryRow
     {
         vendorName = _vendorName;
         return vendorName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCustomerAccount</Name>
+				<Source><![CDATA[
+    [DataMember('customerAccount')]
+    public str parmCustomerAccount(str _customerAccount = customerAccount)
+    {
+        customerAccount = _customerAccount;
+        return customerAccount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCustomerName</Name>
+				<Source><![CDATA[
+    [DataMember('customerName')]
+    public str parmCustomerName(str _customerName = customerName)
+    {
+        customerName = _customerName;
+        return customerName;
     }
 
 ]]></Source>
@@ -92,6 +140,21 @@ public final class FCC_FinQueryRow
     {
         daysPastDue = _daysPastDue;
         return daysPastDue;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDisputeStatus</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Receivables invoice lines: the status of the standard customer dispute (None when there is no dispute).
+    /// </summary>
+    [DataMember('disputeStatus')]
+    public str parmDisputeStatus(str _disputeStatus = disputeStatus)
+    {
+        disputeStatus = _disputeStatus;
+        return disputeStatus;
     }
 
 ]]></Source>
@@ -164,6 +227,258 @@ public final class FCC_FinQueryRow
     {
         invoiceLineCount = _invoiceLineCount;
         return invoiceLineCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPurchaseOrderNumber</Name>
+				<Source><![CDATA[
+    [DataMember('purchaseOrderNumber')]
+    public str parmPurchaseOrderNumber(str _purchaseOrderNumber = purchaseOrderNumber)
+    {
+        purchaseOrderNumber = _purchaseOrderNumber;
+        return purchaseOrderNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmLineNumber</Name>
+				<Source><![CDATA[
+    [DataMember('lineNumber')]
+    public int parmLineNumber(int _lineNumber = lineNumber)
+    {
+        lineNumber = _lineNumber;
+        return lineNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmItemId</Name>
+				<Source><![CDATA[
+    [DataMember('itemId')]
+    public str parmItemId(str _itemId = itemId)
+    {
+        itemId = _itemId;
+        return itemId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPackingSlipId</Name>
+				<Source><![CDATA[
+    [DataMember('packingSlipId')]
+    public str parmPackingSlipId(str _packingSlipId = packingSlipId)
+    {
+        packingSlipId = _packingSlipId;
+        return packingSlipId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmReceiptDate</Name>
+				<Source><![CDATA[
+    [DataMember('receiptDate')]
+    public str parmReceiptDate(str _receiptDate = receiptDate)
+    {
+        receiptDate = _receiptDate;
+        return receiptDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPurchaseLineStatus</Name>
+				<Source><![CDATA[
+    [DataMember('purchaseLineStatus')]
+    public str parmPurchaseLineStatus(str _purchaseLineStatus = purchaseLineStatus)
+    {
+        purchaseLineStatus = _purchaseLineStatus;
+        return purchaseLineStatus;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmInvoiceStatus</Name>
+				<Source><![CDATA[
+    [DataMember('invoiceStatus')]
+    public str parmInvoiceStatus(str _invoiceStatus = invoiceStatus)
+    {
+        invoiceStatus = _invoiceStatus;
+        return invoiceStatus;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmQuantity</Name>
+				<Source><![CDATA[
+    [DataMember('quantity')]
+    public real parmQuantity(real _quantity = quantity)
+    {
+        quantity = _quantity;
+        return quantity;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmOrderedQuantity</Name>
+				<Source><![CDATA[
+    [DataMember('orderedQuantity')]
+    public real parmOrderedQuantity(real _orderedQuantity = orderedQuantity)
+    {
+        orderedQuantity = _orderedQuantity;
+        return orderedQuantity;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmReceivedQuantity</Name>
+				<Source><![CDATA[
+    [DataMember('receivedQuantity')]
+    public real parmReceivedQuantity(real _receivedQuantity = receivedQuantity)
+    {
+        receivedQuantity = _receivedQuantity;
+        return receivedQuantity;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmInvoicedQuantity</Name>
+				<Source><![CDATA[
+    [DataMember('invoicedQuantity')]
+    public real parmInvoicedQuantity(real _invoicedQuantity = invoicedQuantity)
+    {
+        invoicedQuantity = _invoicedQuantity;
+        return invoicedQuantity;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmUnitPrice</Name>
+				<Source><![CDATA[
+    [DataMember('unitPrice')]
+    public real parmUnitPrice(real _unitPrice = unitPrice)
+    {
+        unitPrice = _unitPrice;
+        return unitPrice;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmInvoiceUnitPrice</Name>
+				<Source><![CDATA[
+    [DataMember('invoiceUnitPrice')]
+    public real parmInvoiceUnitPrice(real _invoiceUnitPrice = invoiceUnitPrice)
+    {
+        invoiceUnitPrice = _invoiceUnitPrice;
+        return invoiceUnitPrice;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmLineAmount</Name>
+				<Source><![CDATA[
+    [DataMember('lineAmount')]
+    public real parmLineAmount(real _lineAmount = lineAmount)
+    {
+        lineAmount = _lineAmount;
+        return lineAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmFlags</Name>
+				<Source><![CDATA[
+    [DataMember('flags')]
+    public str parmFlags(str _flags = flags)
+    {
+        flags = _flags;
+        return flags;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRelatedInvoiceNumber</Name>
+				<Source><![CDATA[
+    [DataMember('relatedInvoiceNumber')]
+    public str parmRelatedInvoiceNumber(str _relatedInvoiceNumber = relatedInvoiceNumber)
+    {
+        relatedInvoiceNumber = _relatedInvoiceNumber;
+        return relatedInvoiceNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRelatedInvoiceStatus</Name>
+				<Source><![CDATA[
+    [DataMember('relatedInvoiceStatus')]
+    public str parmRelatedInvoiceStatus(str _relatedInvoiceStatus = relatedInvoiceStatus)
+    {
+        relatedInvoiceStatus = _relatedInvoiceStatus;
+        return relatedInvoiceStatus;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRelatedInvoiceCount</Name>
+				<Source><![CDATA[
+    [DataMember('relatedInvoiceCount')]
+    public int parmRelatedInvoiceCount(int _relatedInvoiceCount = relatedInvoiceCount)
+    {
+        relatedInvoiceCount = _relatedInvoiceCount;
+        return relatedInvoiceCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRelatedInvoiceDate</Name>
+				<Source><![CDATA[
+    [DataMember('relatedInvoiceDate')]
+    public str parmRelatedInvoiceDate(str _relatedInvoiceDate = relatedInvoiceDate)
+    {
+        relatedInvoiceDate = _relatedInvoiceDate;
+        return relatedInvoiceDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRelatedInvoiceAmount</Name>
+				<Source><![CDATA[
+    [DataMember('relatedInvoiceAmount')]
+    public real parmRelatedInvoiceAmount(real _relatedInvoiceAmount = relatedInvoiceAmount)
+    {
+        relatedInvoiceAmount = _relatedInvoiceAmount;
+        return relatedInvoiceAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRelatedCurrencyCode</Name>
+				<Source><![CDATA[
+    [DataMember('relatedCurrencyCode')]
+    public str parmRelatedCurrencyCode(str _relatedCurrencyCode = relatedCurrencyCode)
+    {
+        relatedCurrencyCode = _relatedCurrencyCode;
+        return relatedCurrencyCode;
     }
 
 ]]></Source>

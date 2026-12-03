@@ -1,0 +1,37 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxService xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentCatalogService</Name>
+	<Class>FCC_HrAgentCatalogService</Class>
+	<Description>HR Agent catalogued data, reports, documents, and requests</Description>
+	<ExternalName>FCC_HrAgentCatalogService</ExternalName>
+	<ServiceOperations>
+		<AxServiceOperation>
+			<Name>getMyRoles</Name>
+			<Method>getMyRoles</Method>
+		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>getHrData</Name>
+			<Method>getHrData</Method>
+		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>generateHrReport</Name>
+			<Method>generateHrReport</Method>
+		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>generateHrDocument</Name>
+			<Method>generateHrDocument</Method>
+		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>submitHrRequest</Name>
+			<Method>submitHrRequest</Method>
+		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>getHrRequests</Name>
+			<Method>getHrRequests</Method>
+		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>decideHrRequest</Name>
+			<Method>decideHrRequest</Method>
+		</AxServiceOperation>
+	</ServiceOperations>
+</AxService>

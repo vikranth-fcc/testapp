@@ -1,5 +1,7 @@
 # Integration Services
 
+> Status: **Draft**, 2026-12-03.
+
 ## Principles
 
 Use standard D365 Data Entities, OData, business events, Dual-write, and DMF before custom APIs. Use Azure Integration Services for orchestration, transformation, routing, retries, monitoring, and dead-letter handling. D365 is the system of record for ERP transactions. Integrations never write directly to the database.
@@ -27,10 +29,32 @@ Every interface needs an entry here before it goes to UAT.
 | INT-004 | Finance Agent: open vendor invoice aging (API) | D365 → Agent | Custom connector → Azure Function → custom service | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Built, not deployed |
 | INT-005 | Finance Assistant: chat from D365 | D365 browser ↔ Agent | Microsoft 365 Agents SDK client → published Copilot Studio agent | On demand | Entra ID OAuth 2.0, delegated (`CopilotStudio.Copilots.Invoke`) | **Author review** | Deployed to DEV; live test in progress |
 | INT-006 | Finance Assistant: voice dictation | D365 browser → browser vendor speech service | Browser speech recognition | On demand, when allowed | Managed by the browser | **Author review** | Deployed to DEV; off until allowed |
-| INT-007 | Finance Intelligence: catalogued payables query | D365 → Agent | Custom service (not yet in a connector) | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Deployed to DEV; not yet called over HTTP |
-| INT-008 | HR Agent: six read-only HR inquiries ([contract](../hr-agent/tool-contracts.md)) | D365 → Agent | Custom connector → custom service | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Source built; not deployed |
+| INT-007 | Finance Intelligence: catalogued query (payables, receivables, purchase invoice review) | D365 → Agent | Custom service, reached through the direct connector pass-through | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Deployed to DEV; not yet called over HTTP. The tenant connector needs a re-import |
+| INT-008 | HR Agent: data, files, documents, and requests ([contract](../hr-agent/tool-contracts.md)) | D365 ↔ Agent | Custom connector → custom services | On demand | Entra ID OAuth 2.0, delegated | **Author review** | Source built; not deployed. File download in chat needs a flow |
+| INT-009 | HR Assistant: chat from D365 | D365 browser ↔ Agent | Shared assistant control, as INT-005 | On demand | Entra ID OAuth 2.0, delegated (`CopilotStudio.Copilots.Invoke`) | **Author review** | Source built; not deployed |
 
 No other interfaces have been confirmed. The candidate external systems listed in [architecture.md](../architecture.md#external-systems) need discovery.
+
+## Illustrative integration approaches from the consultant workbook
+
+**Illustrative and desired; nothing here is built or confirmed.** These are the consultant's suggestions (workbook sheet 4, column "D365 integration approach (illustrative)"), kept here so the interface designer sees them. None is an interface yet, so none has an INT entry above; each needs one, with the [specification template](#interface-specification-template), before UAT. Full scenario rows: [consultant workbook](../finance-agent/consultant-workbook.md#5-sheet-4-ai-scenarios). IDs carry the `WB-` prefix.
+
+| Scenario | Approach suggested by the workbook | Reads / writes | Fit with the [principles](#principles) |
+|---|---|---|---|
+| WB-AP-01 | Document intake + approved invoice automation/API or staging integration; do not write directly to production tables | Reads documents; writes a draft or staging record | Needs a write design. The reader sits outside D365 as a working default ([P-3](../finance-agent/priority-agents.md#5-decisions)) |
+| WB-AP-02 | Read D365 data via supported entities/APIs; create draft through supported business process integration | Reads; writes a draft | Read part exists in DEV as typed read-only datasets; the draft needs a write design |
+| WB-AP-03 | Query vendor invoice history and staging records; integrate duplicate alert into invoice work queue | Reads; writes an alert | Read part exists in DEV; the work-queue alert needs a write design |
+| WB-PAY-01 | Read open vendor transactions and proposal output; payment remains in D365 workflow and bank approval chain | Reads only | Fits; needs a proposal source ([gap](../finance-agent/priority-agents.md#2-gap-analysis)) |
+| WB-AR-01 | Read customer transactions and collection data; create activity/draft via supported integration | Reads; writes an activity or draft | Read part exists (receivables dataset); the activity needs a write design |
+| WB-AR-02 | Bank import and customer payment journal integration; AI produces match suggestions | Reads bank and remittance data; suggestions only | Fits if the agent only suggests; the journal stays with the accountant |
+| WB-BANK-01 | Use advanced bank reconciliation data/results or supported entities; do not bypass reconciliation process | Reads only | Fits; depends on which reconciliation feature is on ([P-6](../finance-agent/priority-agents.md#5-decisions)) |
+| WB-GL-01 | Journal staging / supported data entities / workflow integration; preserve D365 validation and workflow | Reads journals; may write to staging | Review fits as read-only; staging needs a write design |
+| WB-CLOSE-01 | Financial period close workspace data or controlled task register; Teams/email notifications | Reads; sends notifications | Reading fits (a close status operation exists); notifications are outbound and need approval, event pattern preferred over polling |
+| WB-BUD-01 | Read budget control and ledger reporting data; create alerts/report only | Reads; alerts and report | Reading fits; alerts are outbound; business events could trigger them |
+| WB-FA-01 | Read asset data and ledger postings; provide review queue | Reads only | Fits; the review queue lives outside D365 or needs a write design |
+| WB-INV-01 | Read close and settlement results; link to standard inventory close process | Reads only | Fits |
+
+The workbook states the same limits in several cells: do not write directly to production tables, do not bypass the reconciliation process, preserve D365 validation and workflow, and keep payment inside the D365 workflow and bank approval chain. They agree with the principle that integrations never write to the database directly. **Author review:** which interface pattern (custom connector, data entity, business event, staging) is chosen per scenario; none has been decided.
 
 ## Interface specification template
 

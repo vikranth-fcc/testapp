@@ -65,7 +65,7 @@ The model descriptor references the **Leave** module, added for the HR Agent.
 | Test user | Entra ID user with a Finance license, created manually in **System administration → Users**. The UPN is not stored in the repo |
 | Security role | The existing read-only finance role plus **Finance Agent reader** (`FCC_FinanceAgentReader`), both restricted to `USMF`. Finance Agent reader is assigned in DEV (confirmed 2026-12-01). **Author review:** record the existing role name |
 
-HR Agent (not yet configured in any environment): roles **HR Agent employee** and **HR Agent HR reader**, assigned per legal entity; each employee user must be linked to a worker.
+HR Agent (not yet configured in any environment): [seven roles](hr-agent/overview.md#roles), assigned per legal entity; employee users must be linked to a worker.
 
 ### 2.1 Finance Assistant
 
@@ -78,6 +78,10 @@ Entered in **System administration → Finance Assistant setup** and stored in `
 | Directory (tenant) ID | Sign-in tenant |
 | Application (client) ID | `Finance Assistant` app registration |
 | Agent connection string | From the agent's app channel; must be on `*.environment.api.powerplatform.com` |
+
+### 2.2 HR Assistant (not configured)
+
+**System administration → HR Assistant setup**, stored in `FCC_HrAssistantParameters`: tenant ID, client ID, agent connection string, enabled, dictation. Needs its own single-page app registration (a separate one is recommended) with redirect URI `https://<D365 address>/resources/html/FCC_HrAssistantAuth.htm` and delegated `CopilotStudio.Copilots.Invoke`; no secret. Do not record values here.
 
 ## 3. Azure / API (not deployed)
 
@@ -107,7 +111,7 @@ Page size (100) is fixed in code. `finance-agent/api/src/FinanceAgent.Functions/
 |---|---|
 | Environment | Default Power Platform environment |
 | Custom connector name | `Finance Agent D365 Direct` |
-| Connector actions | `getOverdueVendorInvoices`, `summarizeVendorBalances`, `summarizeVendorAging` |
+| Connector actions | `getOverdueVendorInvoices`, `summarizeVendorBalances`, `summarizeVendorAging`; `getFinancialCloseStatus` and `runFinancialQuery` after the updated definition is imported |
 | Connector auth | OAuth 2.0, Microsoft Entra ID, delegated; managed identity credential; resource = D365 URL |
 | Agent name | `Finance Agent` |
 | Agent state | Published (2026-11-30) |
@@ -116,7 +120,7 @@ Page size (100) is fixed in code. `finance-agent/api/src/FinanceAgent.Functions/
 
 Setup steps: [direct setup](finance-agent/direct-setup.md).
 
-HR Agent (planned, nothing created): custom connector `HR Agent D365 Direct` from `hr-agent/connector/`, same authentication pattern; agent `HR Agent` with [its instructions](hr-agent/instructions.md). **Author review:** reuse the connector app registration or create one per agent.
+HR Agent (planned, nothing created): custom connector `HR Agent D365 Direct` from `hr-agent/connector/`, same authentication pattern; agent `HR Agent` with [its instructions](hr-agent/instructions.md), [playbooks](hr-agent/playbooks.md) as knowledge, and a flow that turns `contentBase64` into a downloadable file (not built). **Author review:** reuse the connector app registration or create one per agent.
 
 ### 4.2 Production option: API connector (not deployed)
 

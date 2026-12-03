@@ -1,6 +1,6 @@
 # Deployment Guide
 
-> Status: **Draft**, 2026-12-01. This turns the process in the [engineering rules](standards/engineering.md#deployment-process) into executable steps for the X++ model, the Finance Agent, the Finance Assistant, and the catalogued query. Only development has been deployed. Steps marked **Author review** depend on pipeline or environment details that are not yet recorded.
+> Status: **Draft**, 2026-12-03. This turns the process in the [engineering rules](standards/engineering.md#deployment-process) into executable steps for the X++ model, the Finance Agent, the Finance Assistant, and the catalogued query. Only development has been deployed. Steps marked **Author review** depend on pipeline or environment details that are not yet recorded.
 
 ## 1. Promotion path
 
@@ -105,7 +105,7 @@ Rollback: clear **Show the assistant to finance users**. Nothing else changes in
 ### 4.7 Finance Intelligence query
 
 1. Run `python scripts/build-semantic-catalog.py --check`.
-2. Build, then synchronize the table `FCC_FinAuditLog` and the security objects `FCC_FinPayablesInquire` and `FCC_FinanceAgentInquireDuty` (and the role `FCC_FinanceAgentReader`).
+2. Build, then synchronize the table `FCC_AgentAuditLog` (Finance writes to it from 2026-12-02; `FCC_FinAuditLog` stays for older rows) and the security objects `FCC_FinPayablesInquire` and `FCC_FinanceAgentInquireDuty` (and the role `FCC_FinanceAgentReader`).
 3. Run `FCC_FinQueryEngineTest` and the earlier Finance Agent tests.
 4. Compare one company's results with the three existing operations.
 
@@ -113,17 +113,40 @@ After the table synchronization, confirm that the table has all its columns, inc
 
 Rollback: remove the privilege from the duty and redeploy. The log table can stay.
 
-### 4.8 HR Agent
+**Receivables dataset** (deployed to DEV 2026-12-01): needs `FCC_AgentGuard`, which its access check uses, and a security synchronization of `FCC_FinReceivablesInquire`, `FCC_FinReceivablesInquireDuty`, and `FCC_FinReceivablesReader`. Run `FCC_FinReceivablesQueryTest` and `FCC_FinQueryEngineTest`. Assign the role only to test users, then compare figures with D365 customer inquiries. Rollback: restore the model backup.
+
+**Purchase invoice review datasets** (deployed to DEV 2026-12-03; 70 of 70 X++ tests passed): the model descriptor gains the `ProcessAutomation` reference, so copy the descriptor with the model files. Copy `FCC_FinApReview*` classes and security objects and the changed `FCC_FinQuery*`, `FCC_FinSecurityGate`, and `FCC_FinSemanticCatalog` classes, build, synchronize `FCC_FinApReviewInquire`, `FCC_FinApReviewInquireDuty`, and `FCC_FinApReviewReader`, restart, and run `FCC_FinApReviewTest`, `FCC_FinQueryEngineTest`, and `FCC_FinReceivablesQueryTest`. Then re-import the connector and assign the role only to test users. Compare one order, one receipt, and a few invoices with D365, and time a matching and a duplicate request over a large window. In DEV the order was: back up `bin`, `XppMetadata`, model source, and descriptor; stop the batch service and IIS Express; copy the files; `xppc` into the package store; `SyncEngine.exe -syncmode=partialsecurity`; start both. Rollback: restore the model backup, including the descriptor.
+
+**Request logging of the three Finance Agent operations** (deployed to DEV 2026-12-01; since 2026-12-02 in the shared `FCC_AgentAuditLog`). After one agent call, confirm its log record. Rollback: restore the model backup.
+
+### 4.8 Deploying part of the model
+
+Used in DEV on 2026-12-01 to deploy Finance changes while the HR Agent stays out.
+
+1. Confirm that every file the package store holds differently is an older committed version.
+2. Compile a temporary copy of the package store source with only the chosen files over it.
+3. Back up `bin`, `XppMetadata`, `Descriptor`, the model source, and the web files to be replaced.
+4. Stop the batch service and the web server. On this VM the web server is **IIS Express** (application pool `Dynamics365`); the Windows web service is stopped.
+5. Copy the files, compile with `xppc.exe` into the model's `bin`, and synchronize the changed security objects.
+6. Copy changed resource files to `WebRoot\Resources`, restart both services, and run the X++ tests.
+
+The close status adds a model reference (`ApplicationWorkspaces`), so its deployment (2026-12-01) also updated the model descriptor in the package store. The descriptor also carries the **Leave** reference of the HR Agent, which is harmless without HR objects.
+
+Left out on 2026-12-01: all `FCC_Hr*` objects, `FCC_AgentAuditLog`, the system administration menu extension, and the assistant page file, which loads the HR files. These still differ between Git and DEV.
+
+### 4.9 HR Agent
 
 Not yet performed. Development first.
 
 1. `.\scripts\sync-model.ps1 Import -WhatIf`, then `Import`.
 2. Build the model (it now references **Leave**).
-3. Synchronize the table `FCC_AgentAuditLog` and the security objects `FCC_HrAgentSelfInquire`, `FCC_HrAgentDirectoryInquire`, `FCC_HrAgentSelfDuty`, `FCC_HrAgentDirectoryDuty`, `FCC_HrAgentSelfService`, `FCC_HrAgentHrReader`.
-4. Run `FCC_HrAgentServiceTest` and the existing model tests.
+3. Synchronize the tables `FCC_AgentAuditLog`, `FCC_HrAgentCase`, and `FCC_HrAssistantParameters`, the four `FCC_HrAgent*Inquire` privileges, four `FCC_HrAgent*Duty` duties, and seven `FCC_HrAgent*` roles.
+4. Run `FCC_HrAgentServiceTest`, `FCC_HrAgentCatalogServiceTest`, `FCC_HrAssistantTest`, and the existing model tests.
 5. Assign the roles per company to test users linked to workers.
-6. Compare each operation with the D365 HR pages for one company, including a denied company and a user without a role.
+6. Compare each operation and dataset with the D365 HR pages for one company, open one file of each format, and try a denied company, a user without a role, and a self-decision.
 7. Import `hr-agent/connector/hr-agent-d365-direct.swagger.json`, replacing the host and tenant placeholders only in the portal, following [direct setup](finance-agent/direct-setup.md).
-8. Create the agent, paste [the instructions](hr-agent/instructions.md), keep every tool on end-user credentials, and share only with test users.
+8. Create the agent, paste [the instructions](hr-agent/instructions.md), add the playbooks as knowledge, build the file-download flow, keep every tool on end-user credentials, and share only with test users.
 
-Rollback: unpublish the agent, remove the role assignments, and redeploy the previous package. The log table can stay.
+HR Assistant: also synchronize the table `FCC_HrAssistantParameters`, deploy **all** assistant objects together (the shared page file loads the HR files), copy resource files with both the `FCC_FinanceAssistant` and `FCC_HrAssistant` prefixes after a command-line build, run `FCC_HrAssistantTest`, register the app, enter the settings, and repeat the [Finance Assistant live tests](finance-agent/assistant.md#live-tests-still-to-do).
+
+Rollback: clear the HR Assistant setting, unpublish the agent, remove the role assignments, and redeploy the previous package. The log table can stay.

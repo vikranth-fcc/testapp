@@ -1,7 +1,7 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <AxSecurityPrivilege xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
 	<Name>FCC_FinanceAgentInquire</Name>
-	<Description>Call the read-only Finance Agent service operations</Description>
+	<Description>Call the read-only Finance Agent service operations, including the close status</Description>
 	<Label>Inquire vendor invoices through the Finance Agent</Label>
 	<DirectAccessPermissions />
 	<EntryPoints>
@@ -34,6 +34,17 @@
 				<Read>Allow</Read>
 			</Grant>
 			<ObjectChildName>summarizeVendorAging</ObjectChildName>
+			<ObjectName>FCC_FinanceAgentService</ObjectName>
+			<ObjectType>ServiceOperation</ObjectType>
+			<Forms />
+		</AxSecurityEntryPointReference>
+		<AxSecurityEntryPointReference>
+			<Name>getFinancialCloseStatus</Name>
+			<Grant>
+				<Invoke>Allow</Invoke>
+				<Read>Allow</Read>
+			</Grant>
+			<ObjectChildName>getFinancialCloseStatus</ObjectChildName>
 			<ObjectName>FCC_FinanceAgentService</ObjectName>
 			<ObjectType>ServiceOperation</ObjectType>
 			<Forms />

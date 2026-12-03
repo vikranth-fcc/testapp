@@ -301,6 +301,162 @@ internal final class FCC_HrAgentServiceTest extends SysTestCase
 
 ]]></Source>
 			</Method>
+			<Method>
+				<Name>place</Name>
+				<Source><![CDATA[
+    // Puts a worker in a new position and returns the position.
+    private HcmPositionRecId place(HcmWorkerRecId _worker, str _positionId)
+    {
+        HcmPosition                 position;
+        HcmPositionWorkerAssignment assignment;
+
+        position.PositionId = _positionId;
+        position.doInsert();
+
+        assignment.Position = position.RecId;
+        assignment.Worker = _worker;
+        assignment.ValidFrom = DateTimeUtil::newDateTime(mkDate(1, 1, 2024), 0);
+        assignment.ValidTo = DateTimeUtil::maxValue();
+        assignment.doInsert();
+
+        return position.RecId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>reportsTo</Name>
+				<Source><![CDATA[
+    private void reportsTo(HcmPositionRecId _position, HcmPositionRecId _parent)
+    {
+        HcmPositionHierarchy hierarchy;
+
+        hierarchy.Position = _position;
+        hierarchy.ParentPosition = _parent;
+        hierarchy.PositionHierarchyType = HcmPositionHierarchyType::lineHierarchyType();
+        hierarchy.ValidFrom = DateTimeUtil::newDateTime(mkDate(1, 1, 2024), 0);
+        hierarchy.ValidTo = DateTimeUtil::maxValue();
+        hierarchy.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>directReportsAndManagerFollowTheLineHierarchy</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void directReportsAndManagerFollowTheLineHierarchy()
+    {
+        HcmWorkerRecId manager = this.employee('FCCHR-M', 'Fcchr Manager');
+        HcmWorkerRecId report = this.employee('FCCHR-R', 'Fcchr Report');
+        HcmPositionRecId managerPosition = this.place(manager, 'FCCHR-P1');
+        HcmPositionRecId reportPosition = this.place(report, 'FCCHR-P2');
+
+        this.reportsTo(reportPosition, managerPosition);
+        this.assertEquals(manager, FCC_HrAgentData::managerOfPosition(reportPosition));
+        this.assertEquals(0, FCC_HrAgentData::managerOfPosition(managerPosition));
+
+        this.linkCurrentUser(manager);
+
+        FCC_HrAgentWorkerListResponse response = new FCC_HrAgentService().getMyDirectReports(this.company());
+        ListEnumerator items = response.parmItems().getEnumerator();
+        items.moveNext();
+        FCC_HrAgentWorkerRow row = items.current();
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals(1, response.parmItems().elements());
+        this.assertEquals('FCCHR-R', row.parmPersonnelNumber());
+
+        this.linkCurrentUser(report);
+        this.assertEquals(0, new FCC_HrAgentService().getMyDirectReports(this.company()).parmItems().elements());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>positionHistoryListsOnlyTheCallersAssignments</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void positionHistoryListsOnlyTheCallersAssignments()
+    {
+        HcmWorkerRecId mine = this.employee('FCCHR-1', 'Fcchr Alpha');
+        HcmWorkerRecId other = this.employee('FCCHR-2', 'Fcchr Beta');
+
+        this.place(mine, 'FCCHR-P1');
+        this.place(other, 'FCCHR-P2');
+        this.linkCurrentUser(mine);
+
+        FCC_HrAgentPositionHistoryResponse response = new FCC_HrAgentService().getMyPositionHistory(this.company());
+        ListEnumerator items = response.parmItems().getEnumerator();
+        items.moveNext();
+        FCC_HrAgentPositionAssignment item = items.current();
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals(1, response.parmItems().elements());
+        this.assertEquals('FCCHR-P1', item.parmPositionId());
+        this.assertEquals('2024-01-01', item.parmValidFrom());
+        this.assertEquals('', item.parmValidTo());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>teamLeaveRejectsBadRangesAndNeedsEmployment</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void teamLeaveRejectsBadRangesAndNeedsEmployment()
+    {
+        FCC_HrAgentTeamLeaveRequest request = new FCC_HrAgentTeamLeaveRequest();
+        FCC_HrAgentService service = new FCC_HrAgentService();
+
+        request.parmDataAreaId(curext());
+        request.parmFromDate('2025-03-01');
+        request.parmToDate('2025-02-01');
+        this.assertEquals('INVALID_PARAMETER', service.getTeamLeaveCalendar(request).parmErrorCode());
+
+        request.parmToDate('2025-12-31');
+        this.assertEquals('INVALID_PARAMETER', service.getTeamLeaveCalendar(request).parmErrorCode());
+
+        request.parmToDate('2025-03-31');
+        this.linkCurrentUser(0);
+        this.assertEquals('EMPLOYMENT_NOT_FOUND', service.getTeamLeaveCalendar(request).parmErrorCode());
+
+        this.linkCurrentUser(this.employee('FCCHR-1', 'Fcchr Alpha'));
+        FCC_HrAgentTeamLeaveResponse response = service.getTeamLeaveCalendar(request);
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals(0, response.parmItems().elements());
+        this.assertTrue(response.parmIsComplete());
+
+        this.removeRoles();
+        this.assertEquals('AUTHORIZATION_DENIED', service.getTeamLeaveCalendar(request).parmErrorCode());
+        this.assertEquals('AUTHORIZATION_DENIED', service.getMyPositionHistory(this.company()).parmErrorCode());
+        this.assertEquals('AUTHORIZATION_DENIED', service.getTenureDistribution(this.company()).parmErrorCode());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tenureTotalsMatchHeadcountAndYearsAreWholeYears</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void tenureTotalsMatchHeadcountAndYearsAreWholeYears()
+    {
+        FCC_HrAgentService service = new FCC_HrAgentService();
+        FCC_HrAgentTenureResponse before = service.getTenureDistribution(this.company());
+
+        this.employee('FCCHR-1', 'Fcchr Alpha');
+
+        FCC_HrAgentTenureResponse after = service.getTenureDistribution(this.company());
+
+        this.assertEquals(before.parmTotalHeadcount() + 1, after.parmTotalHeadcount());
+        this.assertEquals(5, after.parmItems().elements());
+        this.assertEquals(after.parmTotalHeadcount(), service.getHeadcountByDepartment(this.company()).parmTotalHeadcount());
+        this.assertEquals(0, FCC_HrAgentData::completedYears(mkDate(15, 6, 2024), mkDate(14, 6, 2025)));
+        this.assertEquals(1, FCC_HrAgentData::completedYears(mkDate(15, 6, 2024), mkDate(15, 6, 2025)));
+    }
+
+]]></Source>
+			</Method>
 		</Methods>
 	</SourceCode>
 </AxClass>

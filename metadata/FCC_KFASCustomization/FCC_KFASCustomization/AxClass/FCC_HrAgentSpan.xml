@@ -1,0 +1,56 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentSpan</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Direct reports of one manager.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentSpan
+{
+    str personnelNumber;
+    str name;
+    int directReportCount;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmPersonnelNumber</Name>
+				<Source><![CDATA[
+    [DataMember('personnelNumber')]
+    public str parmPersonnelNumber(str _personnelNumber = personnelNumber)
+    {
+        personnelNumber = _personnelNumber;
+        return personnelNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmName</Name>
+				<Source><![CDATA[
+    [DataMember('name')]
+    public str parmName(str _name = name)
+    {
+        name = _name;
+        return name;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDirectReportCount</Name>
+				<Source><![CDATA[
+    [DataMember('directReportCount')]
+    public int parmDirectReportCount(int _directReportCount = directReportCount)
+    {
+        directReportCount = _directReportCount;
+        return directReportCount;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

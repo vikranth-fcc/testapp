@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxSecurityDuty xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinReceivablesInquireDuty</Name>
+	<Description>Inquire into customer invoices through the Finance Agent</Description>
+	<Label>Inquire into Finance Agent customer data</Label>
+	<Privileges>
+		<AxSecurityPrivilegeReference>
+			<Name>FCC_FinReceivablesInquire</Name>
+		</AxSecurityPrivilegeReference>
+	</Privileges>
+</AxSecurityDuty>

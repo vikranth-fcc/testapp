@@ -1,0 +1,827 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentPersonalData</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Datasets about the signed-in user, and about a manager's direct reports.
+/// </summary>
+/// <remarks>
+/// Callers authorize first and pass the worker linked to the signed-in user.
+/// </remarks>
+internal final class FCC_HrAgentPersonalData
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>payStatements</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable payStatements(HcmWorkerRecId _worker, str _dataAreaId)
+    {
+        FCC_HrAgentTable table = new FCC_HrAgentTable('My pay statements',
+            'Posted pay statements of D365 payroll in this company, newest first. Payroll run in another system is not included. The payslip document is not returned.',
+            ['Pay statement', 'Payment date', 'Gross', 'Net', 'Reversed']);
+
+        table.sortBy(2, true);
+
+        changecompany(_dataAreaId)
+        {
+            PayrollPayStatement statement;
+
+            while select statement
+                order by statement.PaymentDate desc
+                where statement.Worker       == _worker
+                   && statement.PostedStatus == PayrollPayStatementPostedStatus::Posted
+            {
+                table.addRow([statement.DocumentNumber, statement.PaymentDate,
+                    statement.GrossAccountingCurrencyAmount, statement.NetAccountingCurrencyAmount,
+                    statement.IsReversed == NoYes::Yes ? 'Yes' : 'No']);
+            }
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>compensation</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable compensation(HcmWorkerRecId _worker, str _dataAreaId)
+    {
+        FCC_HrAgentTable table = new FCC_HrAgentTable('My fixed compensation',
+            'Fixed compensation records of this company, including past ones. Variable awards are not included.',
+            ['Plan', 'Pay rate', 'Currency', 'Pay frequency', 'From', 'To']);
+
+        table.sortBy(5);
+
+        changecompany(_dataAreaId)
+        {
+            HRMCompFixedEmpl pay;
+
+            while select PlanId, PayRate, CurrencyCode, PayFrequencyId, ValidFrom, ValidTo from pay
+                order by pay.ValidFrom
+                where pay.Worker == _worker
+            {
+                table.addRow([pay.PlanId, pay.PayRate, pay.CurrencyCode, pay.PayFrequencyId,
+                    FCC_HrAgentTable::cellText(pay.ValidFrom), FCC_HrAgentTable::cellText(pay.ValidTo)]);
+            }
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>benefits</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable benefits(HcmWorkerRecId _worker)
+    {
+        FCC_HrAgentTable            table = new FCC_HrAgentTable('My benefit enrollments',
+            'Current benefit enrollments recorded in D365 Human Resources. Benefits administered elsewhere are not included.',
+            ['Benefit', 'Description', 'From', 'To']);
+        HcmWorkerEnrolledBenefit    enrollment;
+        HcmBenefit                  benefit;
+        HcmBenefitPlan              plan;
+
+        while select ValidFrom, ValidTo from enrollment
+            where enrollment.Worker == _worker
+            join BenefitId, BenefitPlan from benefit
+                where benefit.RecId == enrollment.Benefit
+            join Description from plan
+                where plan.RecId == benefit.BenefitPlan
+        {
+            table.addRow([benefit.BenefitId, plan.Description,
+                FCC_HrAgentData::dateText(enrollment.ValidFrom), FCC_HrAgentData::dateText(enrollment.ValidTo)]);
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addTraining</Name>
+				<Source><![CDATA[
+    public static void addTraining(FCC_HrAgentTable _table, HcmWorkerRecId _worker, str _dataAreaId, container _prefix)
+    {
+        HcmPersonRecId person = HcmWorker::find(_worker).Person;
+
+        changecompany(_dataAreaId)
+        {
+            HRMCourseAttendee   attendee;
+            HRMCourseTable      course;
+
+            while select status, IsRequired, DueDate from attendee
+                where attendee.Person == person
+                join hrmCourseId, description from course
+                    where course.hrmCourseId == attendee.hrmCourseId
+            {
+                _table.addRow(_prefix + [course.hrmCourseId, course.description,
+                    enum2Symbol(enumNum(HRMCourseAttendeeStatus), enum2int(attendee.status)),
+                    attendee.IsRequired == HrmCourseAttendeeIsRequired::Required ? 'Required' : 'Optional', FCC_HrAgentTable::cellText(attendee.DueDate)]);
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addGoals</Name>
+				<Source><![CDATA[
+    public static void addGoals(FCC_HrAgentTable _table, HcmWorkerRecId _worker, container _prefix)
+    {
+        HcmGoal goal;
+
+        while select goal
+            order by goal.StartDate
+            where goal.Worker == _worker
+        {
+            _table.addRow(_prefix + [goal.Description,
+                enum2Symbol(enumNum(HRMGoalStatus), enum2int(goal.Status)), goal.StartDate, goal.EndDate,
+                goal.PercentComplete]);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addSkills</Name>
+				<Source><![CDATA[
+    public static void addSkills(FCC_HrAgentTable _table, HcmWorkerRecId _worker, container _prefix)
+    {
+        HcmPersonSkill  personSkill;
+        HcmSkill        skill;
+        HcmPersonRecId  person = HcmWorker::find(_worker).Person;
+
+        while select RatingLevelType, IsCertified, RatingLevel from personSkill
+            where personSkill.Person == person
+            join SkillId, Description from skill
+                order by skill.SkillId
+                where skill.RecId == personSkill.Skill
+        {
+            _table.addRow(_prefix + [skill.SkillId, skill.Description,
+                enum2Symbol(enumNum(HRMSkillLevelType), enum2int(personSkill.RatingLevelType)),
+                personSkill.IsCertified == NoYes::Yes ? 'Yes' : 'No']);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addCertificates</Name>
+				<Source><![CDATA[
+    public static void addCertificates(FCC_HrAgentTable _table, HcmWorkerRecId _worker, container _prefix)
+    {
+        HcmPersonCertificate    held;
+        HcmCertificateType      type;
+        HcmPersonRecId          person = HcmWorker::find(_worker).Person;
+
+        while select IssueDate, ExpirationDate from held
+            where held.Person == person
+            join CertificateTypeId, Description from type
+                order by type.CertificateTypeId
+                where type.RecId == held.CertificateType
+        {
+            _table.addRow(_prefix + [type.CertificateTypeId, type.Description, held.IssueDate,
+                held.ExpirationDate == dateMax() ? '' : FCC_AgentGuard::toIsoDate(held.ExpirationDate)]);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>performanceJournal</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable performanceJournal(HcmWorkerRecId _worker)
+    {
+        FCC_HrAgentTable    table = new FCC_HrAgentTable('My performance journal',
+            'Performance journal entries about you that you own or that are shared with you. Entries a manager keeps unshared are not returned. These are notes, not ratings.',
+            ['Title', 'Started', 'Completed', 'Development task']);
+        HcmPerfJournal      journal;
+        HcmPersonRecId      person = HcmWorker::find(_worker).Person;
+
+        table.sortBy(2);
+
+        while select Title, StartedDate, CompletedDate, IsDevelopmentTask from journal
+            order by journal.StartedDate
+            where journal.Person == person
+               && (journal.Owner == HcmPerfManagerEmployee::Employee
+                || journal.Share == NoYes::Yes)
+        {
+            table.addRow([journal.Title, FCC_HrAgentTable::cellText(journal.StartedDate),
+                FCC_HrAgentTable::cellText(journal.CompletedDate), journal.IsDevelopmentTask == NoYes::Yes ? 'Yes' : 'No']);
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>contacts</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable contacts(HcmWorkerRecId _worker)
+    {
+        FCC_HrAgentTable            table = new FCC_HrAgentTable('My addresses and contact details',
+            'Addresses and electronic contacts of your global address book record.',
+            ['Kind', 'Value', 'Primary', 'Private']);
+        DirPartyRecId               party = HcmWorker::find(_worker).Person;
+        DirPartyLocation            partyLocation;
+        LogisticsElectronicAddress  electronic;
+        LogisticsPostalAddress      postal;
+
+        while select IsPrimary, IsPrivate from partyLocation
+            where partyLocation.Party == party
+            join Address from postal
+                where postal.Location == partyLocation.Location
+        {
+            table.addRow(['Postal address', strReplace(postal.Address, '\n', ', '),
+                partyLocation.IsPrimary ? 'Yes' : 'No', partyLocation.IsPrivate ? 'Yes' : 'No']);
+        }
+
+        while select IsPrivate from partyLocation
+            where partyLocation.Party == party
+            join Type, Locator, IsPrimary from electronic
+                where electronic.Location == partyLocation.Location
+        {
+            table.addRow([enum2Symbol(enumNum(LogisticsElectronicAddressMethodType), enum2int(electronic.Type)),
+                electronic.Locator, electronic.IsPrimary ? 'Yes' : 'No', partyLocation.IsPrivate ? 'Yes' : 'No']);
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>mask</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Shows only the last four characters of an identifier.
+    /// </summary>
+    public static str mask(str _value)
+    {
+        return strLen(_value) > 4 ? '****' + subStr(_value, strLen(_value) - 3, 4) : (_value ? '****' : '');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>bankAccounts</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable bankAccounts(HcmWorkerRecId _worker)
+    {
+        FCC_HrAgentTable        table = new FCC_HrAgentTable('My bank accounts',
+            'Your bank accounts. Account numbers and IBAN are masked to the last four characters.',
+            ['Account ID', 'Name', 'Account number', 'IBAN']);
+        HcmWorkerBankAccount    account;
+
+        while select AccountId, Name, AccountNum, BankIBAN from account
+            where account.Worker == _worker
+        {
+            table.addRow([account.AccountId, account.Name,
+                FCC_HrAgentPersonalData::mask(account.AccountNum), FCC_HrAgentPersonalData::mask(account.BankIBAN)]);
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>education</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable education(HcmWorkerRecId _worker)
+    {
+        FCC_HrAgentTable        table = new FCC_HrAgentTable('My education', 'Education recorded on your person record.',
+            ['Level', 'Discipline', 'Institution', 'From', 'To']);
+        HcmPersonEducation      record;
+        HcmPersonRecId          person = HcmWorker::find(_worker).Person;
+
+        table.sortBy(4);
+
+        while select record
+            order by record.StartDate
+            where record.Person == person
+        {
+            HcmEducationLevel       level;
+            HcmEducationDiscipline  discipline;
+            HcmEducationInstitution institution;
+
+            select firstonly Description from level where level.RecId == record.EducationLevel;
+            select firstonly Description from discipline where discipline.RecId == record.EducationDiscipline;
+            select firstonly Description from institution where institution.RecId == record.EducationInstitution;
+
+            table.addRow([level.Description, discipline.Description, institution.Description, record.StartDate, record.EndDate]);
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>experience</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable experience(HcmWorkerRecId _worker)
+    {
+        FCC_HrAgentTable                    table = new FCC_HrAgentTable('My professional experience',
+            'Earlier employment recorded on your person record.', ['Employer', 'Position', 'From', 'To']);
+        HcmPersonProfessionalExperience     record;
+        HcmPersonRecId                      person = HcmWorker::find(_worker).Person;
+
+        table.sortBy(3);
+
+        while select EmployerName, EmployerPosition, StartDate, EndDate from record
+            order by record.StartDate
+            where record.Person == person
+        {
+            table.addRow([record.EmployerName, record.EmployerPosition, record.StartDate, record.EndDate]);
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>assets</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable assets(HcmWorkerRecId _worker)
+    {
+        FCC_HrAgentTable    table = new FCC_HrAgentTable('Items on loan to me', 'Loaned items recorded in Human Resources.',
+            ['Item', 'Description', 'Serial number', 'From', 'Due back', 'Returned']);
+        HcmPersonLoan       loan;
+        HcmLoanItem         item;
+        HcmPersonRecId      person = HcmWorker::find(_worker).Person;
+
+        while select StartDate, ScheduledReturnDate, ActualReturnDate from loan
+            where loan.Person == person
+            join LoanItemId, Description, LoanSerialNumber from item
+                where item.RecId == loan.Loan
+        {
+            table.addRow([item.LoanItemId, item.Description, item.LoanSerialNumber, loan.StartDate,
+                FCC_HrAgentTable::cellText(loan.ScheduledReturnDate), loan.ActualReturnDate]);
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>personalDetails</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable personalDetails(HcmWorkerRecId _worker)
+    {
+        FCC_HrAgentTable            table = new FCC_HrAgentTable('My personal details',
+            'Selected fields of your own person record. Protected characteristics are not returned.', ['Field', 'Value']);
+        HcmWorker                   worker = HcmWorker::find(_worker);
+        HcmPersonPrivateDetails     details;
+
+        select firstonly BirthDate from details
+            where details.Person == worker.Person;
+
+        table.keepOrder();
+        table.addRow(['Name', FCC_HrAgentData::nameOf(_worker)]);
+        table.addRow(['Personnel number', worker.PersonnelNumber]);
+        table.addRow(['Birth date', FCC_HrAgentTable::cellText(details.BirthDate)]);
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>emergencyContacts</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The worker's own emergency contacts. The kind of relationship is not returned, because it can
+    /// reveal marital status.
+    /// </summary>
+    public static FCC_HrAgentTable emergencyContacts(HcmWorkerRecId _worker)
+    {
+        FCC_HrAgentTable                table = new FCC_HrAgentTable('My emergency contacts',
+            'Personal contacts you have marked as primary or secondary emergency contact, with their phone numbers and e-mail addresses. The kind of relationship is not returned. Private details of a contact who is also a worker are left out.',
+            ['Priority', 'Name', 'Phone', 'E-mail']);
+        DirPartyRecId                   person = HcmWorker::find(_worker).Person;
+        HcmEmergencyContactRelationship emergency;
+        HcmPersonalContactRelationship  personal;
+        DirPartyRelationship            relationship;
+
+        table.keepOrder();
+
+        while select PrimarySecondary from emergency
+            order by emergency.PrimarySecondary
+            join RecId from personal
+                where personal.RecId       == emergency.PersonalContactRelationship
+                   && personal.WorkerParty == person
+            join ParentParty, ChildParty from relationship
+                where relationship.RecId == personal.PartyRelationship
+        {
+            // The relationship can be recorded in either direction.
+            DirPartyRecId               other = relationship.ParentParty == person ? relationship.ChildParty : relationship.ParentParty;
+            DirPartyTable               party;
+            HcmWorker                   otherWorker;
+            DirPartyLocation            partyLocation;
+            LogisticsElectronicAddress  electronic;
+            str                         phones, emails;
+
+            select firstonly Name from party
+                where party.RecId == other;
+
+            select firstonly RecId from otherWorker
+                where otherWorker.Person == other;
+
+            while select IsPrivate from partyLocation
+                where partyLocation.Party == other
+                join Type, Locator, IsPrivate from electronic
+                    where electronic.Location == partyLocation.Location
+                       && (electronic.Type == LogisticsElectronicAddressMethodType::Email
+                        || electronic.Type == LogisticsElectronicAddressMethodType::Phone)
+            {
+                if (otherWorker.RecId && (partyLocation.IsPrivate == NoYes::Yes || electronic.IsPrivate == NoYes::Yes))
+                {
+                    continue;
+                }
+
+                if (electronic.Type == LogisticsElectronicAddressMethodType::Phone)
+                {
+                    phones += (phones ? ', ' : '') + electronic.Locator;
+                }
+                else
+                {
+                    emails += (emails ? ', ' : '') + electronic.Locator;
+                }
+            }
+
+            table.addRow([enum2Symbol(enumNum(HcmPrimarySecondary), enum2int(emergency.PrimarySecondary)), party.Name, phones, emails]);
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>taxInformation</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The worker's own payroll tax setup. Identity numbers and tax code parameters, such as filing
+    /// status, are never read.
+    /// </summary>
+    public static FCC_HrAgentTable taxInformation(HcmWorkerRecId _worker)
+    {
+        FCC_HrAgentTable        table = new FCC_HrAgentTable('My payroll tax setup',
+            'Tax codes and tax regions assigned to your worker record in D365 payroll. Tax and identity numbers, filing status, allowances, and other tax code parameters are not read. Tax data kept in another payroll system is not included.',
+            ['Kind', 'Code or region', 'Country or region', 'Tax type', 'Employer tax', 'Resident region now']);
+        PayrollWorkerTaxCode    workerCode;
+        PayrollTaxCode          taxCode;
+        PayrollWorkerTaxRegion  workerRegion;
+        PayrollTaxRegion        region;
+        LogisticsLocation       location;
+
+        while select RecId from workerCode
+            where workerCode.Worker == _worker
+            join Code, CountryRegionId, Type, IsEmployerTax from taxCode
+                order by taxCode.Code
+                where taxCode.RecId == workerCode.PayrollTaxCode
+        {
+            table.addRow(['Tax code', taxCode.Code, taxCode.CountryRegionId,
+                enum2Symbol(enumNum(PayrollTaxCodeType), enum2int(taxCode.Type)),
+                taxCode.IsEmployerTax == NoYes::Yes ? 'Yes' : 'No', '']);
+        }
+
+        while select RecId from workerRegion
+            where workerRegion.Worker == _worker
+            join RecId from region
+                where region.RecId == workerRegion.TaxRegion
+            join Description from location
+                where location.RecId == region.LogisticsLocation
+        {
+            PayrollWorkerResidentTaxRegion resident;
+
+            select firstonly RecId from resident
+                where resident.Worker          == _worker
+                   && resident.WorkerTaxRegion == workerRegion.RecId;
+
+            table.addRow(['Tax region', location.Description, '', '', '', resident.RecId ? 'Yes' : 'No']);
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>jobRequirements</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Skills and certificates recorded as preferred for the job of the worker's primary position,
+    /// compared with the worker's records.
+    /// </summary>
+    public static FCC_HrAgentTable jobRequirements(HcmWorkerRecId _worker)
+    {
+        FCC_HrAgentTable            table = new FCC_HrAgentTable('Preferred skills and certificates of my job',
+            'Skills and certificates recorded as preferred for the job of your primary position, compared with your latest actual skill rating and your certificates. Preferences are not mandatory requirements, and this is not a competency rating.',
+            ['Kind', 'Item', 'Description', 'Importance', 'Preferred factor', 'Your factor', 'Status']);
+        HcmPersonRecId              person = HcmWorker::find(_worker).Person;
+        HcmPositionRecId            position = FCC_HrAgentData::primaryPosition(_worker);
+        HcmPositionDetail           detail;
+        HcmJobPreferredSkill        preferredSkill;
+        HcmSkill                    skill;
+        HcmJobPreferredCertificate  preferredCertificate;
+        HcmCertificateType          certificateType;
+        TransDate                   today = DateTimeUtil::date(DateTimeUtil::utcNow());
+        int                         notMet;
+
+        table.keepOrder();
+
+        if (position)
+        {
+            select firstonly Job from detail
+                where detail.Position == position;
+        }
+
+        if (!detail.Job)
+        {
+            return table;
+        }
+
+        while select Skill, RatingLevel, Importance from preferredSkill
+            where preferredSkill.Job == detail.Job
+            join SkillId, Description from skill
+                order by skill.SkillId
+                where skill.RecId == preferredSkill.Skill
+        {
+            HcmRatingLevel  preferredLevel;
+            HcmPersonSkill  actual;
+            HcmRatingLevel  actualLevel;
+            str             status;
+
+            select firstonly Factor from preferredLevel
+                where preferredLevel.RecId == preferredSkill.RatingLevel;
+
+            select firstonly RecId, RatingLevel from actual
+                order by actual.RatingLevelDate desc
+                where actual.Person          == person
+                   && actual.Skill           == preferredSkill.Skill
+                   && actual.RatingLevelType == HRMSkillLevelType::Actual;
+
+            select firstonly Factor from actualLevel
+                where actualLevel.RecId == actual.RatingLevel;
+
+            if (!actual.RecId)
+            {
+                status = 'Not recorded';
+            }
+            else
+            {
+                status = actualLevel.Factor < preferredLevel.Factor ? 'Below preferred' : 'Met';
+            }
+
+            notMet += status == 'Met' ? 0 : 1;
+
+            table.addRow(['Skill', skill.SkillId, skill.Description,
+                enum2Symbol(enumNum(HRMSkillImportance), enum2int(preferredSkill.Importance)),
+                preferredLevel.RecId ? int2Str(any2Int(preferredLevel.Factor)) : '',
+                actualLevel.RecId ? int2Str(any2Int(actualLevel.Factor)) : '', status]);
+        }
+
+        while select CertificateType, Importance from preferredCertificate
+            where preferredCertificate.Job == detail.Job
+            join CertificateTypeId, Description from certificateType
+                order by certificateType.CertificateTypeId
+                where certificateType.RecId == preferredCertificate.CertificateType
+        {
+            HcmPersonCertificate    held;
+            str                     status = 'Not recorded';
+
+            while select ExpirationDate from held
+                where held.Person          == person
+                   && held.CertificateType == preferredCertificate.CertificateType
+            {
+                if (held.ExpirationDate == dateNull() || held.ExpirationDate >= today)
+                {
+                    status = 'Met';
+                    break;
+                }
+
+                status = 'Expired';
+            }
+
+            notMet += status == 'Met' ? 0 : 1;
+
+            table.addRow(['Certificate', certificateType.CertificateTypeId, certificateType.Description,
+                enum2Symbol(enumNum(HRMSkillImportance), enum2int(preferredCertificate.Importance)), '', '', status]);
+        }
+
+        if (notMet)
+        {
+            table.addRisk(strFmt('%1 preferred skill(s) or certificate(s) of the job are not met or not recorded.', notMet));
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>courseCatalogue</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Open courses of the company with the skills and certificates recorded for their course type.
+    /// A filter keeps courses whose ID, description, type, skills, or certificates contain the text.
+    /// </summary>
+    public static FCC_HrAgentTable courseCatalogue(str _dataAreaId, str _filter)
+    {
+        FCC_HrAgentTable    table = new FCC_HrAgentTable('Course catalogue',
+            'Courses of this company with status open or reopened, with the skills and certificates recorded on their course type. Check the dates and sign-up deadline. Nobody is registered and no course is ranked or recommended by D365.',
+            ['Course', 'Description', 'Course type', 'Starts', 'Ends', 'Sign-up deadline', 'Virtual', 'Skills', 'Certificates']);
+        str                 wanted = strLwr(_filter);
+
+        changecompany(_dataAreaId)
+        {
+            HRMCourseTable course;
+
+            while select course
+                order by course.hrmCourseId
+                where course.status == HRMCourseTableStatus::Open
+                   || course.status == HRMCourseTableStatus::Reopen
+            {
+                HcmCourseType                   courseType;
+                HcmCourseTypeSkillProfile       skillProfile;
+                HcmSkill                        skill;
+                HcmCourseTypeCertificateProfile certificateProfile;
+                HcmCertificateType              certificateType;
+                str                             skills, certificates;
+
+                select firstonly CourseTypeId, Description from courseType
+                    where courseType.RecId == course.CourseType;
+
+                while select RecId from skillProfile
+                    where skillProfile.CourseType == course.CourseType
+                       && course.CourseType       != 0
+                    join SkillId from skill
+                        order by skill.SkillId
+                        where skill.RecId == skillProfile.Skill
+                {
+                    skills += (skills ? ', ' : '') + skill.SkillId;
+                }
+
+                while select RecId from certificateProfile
+                    where certificateProfile.CourseType == course.CourseType
+                       && course.CourseType             != 0
+                    join CertificateTypeId from certificateType
+                        order by certificateType.CertificateTypeId
+                        where certificateType.RecId == certificateProfile.CertificateType
+                {
+                    certificates += (certificates ? ', ' : '') + certificateType.CertificateTypeId;
+                }
+
+                str searched = strLwr(course.hrmCourseId + '|' + course.description + '|' + courseType.CourseTypeId + '|'
+                    + courseType.Description + '|' + skills + '|' + certificates);
+
+                if (wanted && !strScan(searched, wanted, 1, strLen(searched)))
+                {
+                    continue;
+                }
+
+                if (!table.addRow([course.hrmCourseId, course.description, courseType.CourseTypeId,
+                        FCC_HrAgentTable::cellText(course.startDateTime), FCC_HrAgentTable::cellText(course.endDateTime),
+                        FCC_HrAgentTable::cellText(course.lastDateOfSignUp), course.IsVirtual ? 'Yes' : 'No', skills, certificates]))
+                {
+                    break;
+                }
+            }
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>team</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// One dataset across the manager's direct reports who are employed in the company.
+    /// </summary>
+    public static FCC_HrAgentTable team(str _datasetId, HcmWorkerRecId _manager, str _dataAreaId)
+    {
+        FCC_HrAgentTable table;
+
+        switch (_datasetId)
+        {
+            case 'TEAM_SKILLS':
+                table = new FCC_HrAgentTable('Team skills', 'Recorded actual and target skills of direct reports.',
+                    ['Personnel number', 'Name', 'Skill', 'Description', 'Rating type', 'Certified']);
+                break;
+            case 'TEAM_CERTIFICATIONS':
+                table = new FCC_HrAgentTable('Team certifications', 'Certificates of direct reports, including expired ones.',
+                    ['Personnel number', 'Name', 'Certificate', 'Description', 'Issued', 'Expires']);
+                break;
+            case 'TEAM_GOALS':
+                table = new FCC_HrAgentTable('Team goals', 'Goals of direct reports with their recorded status. Not a performance rating.',
+                    ['Personnel number', 'Name', 'Goal', 'Status', 'Start', 'End', 'Percent complete']);
+                break;
+            default:
+                table = new FCC_HrAgentTable('Team training', 'Course registrations of direct reports in this company.',
+                    ['Personnel number', 'Name', 'Course', 'Description', 'Status', 'Required', 'Due']);
+        }
+
+        SetEnumerator reports = FCC_HrAgentData::directReports(_manager).getEnumerator();
+
+        while (reports.moveNext())
+        {
+            HcmWorkerRecId report = reports.current();
+
+            if (!FCC_HrAgentData::currentEmployment(report, _dataAreaId).RecId)
+            {
+                continue;
+            }
+
+            container who = [HcmWorker::find(report).PersonnelNumber, FCC_HrAgentData::nameOf(report)];
+
+            switch (_datasetId)
+            {
+                case 'TEAM_SKILLS':
+                    FCC_HrAgentPersonalData::addSkills(table, report, who);
+                    break;
+                case 'TEAM_CERTIFICATIONS':
+                    FCC_HrAgentPersonalData::addCertificates(table, report, who);
+                    break;
+                case 'TEAM_GOALS':
+                    FCC_HrAgentPersonalData::addGoals(table, report, who);
+                    break;
+                default:
+                    FCC_HrAgentPersonalData::addTraining(table, report, _dataAreaId, who);
+            }
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>build</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable build(str _datasetId, HcmWorkerRecId _worker, str _dataAreaId, str _filter = '')
+    {
+        FCC_HrAgentTable table;
+
+        switch (_datasetId)
+        {
+            case 'MY_EMERGENCY_CONTACTS':
+                return FCC_HrAgentPersonalData::emergencyContacts(_worker);
+            case 'MY_TAX_INFORMATION':
+                return FCC_HrAgentPersonalData::taxInformation(_worker);
+            case 'MY_JOB_REQUIREMENTS':
+                return FCC_HrAgentPersonalData::jobRequirements(_worker);
+            case 'COURSE_CATALOGUE':
+                return FCC_HrAgentPersonalData::courseCatalogue(_dataAreaId, _filter);
+            case 'MY_PAYSTATEMENTS':
+                return FCC_HrAgentPersonalData::payStatements(_worker, _dataAreaId);
+            case 'MY_COMPENSATION':
+                return FCC_HrAgentPersonalData::compensation(_worker, _dataAreaId);
+            case 'MY_BENEFITS':
+                return FCC_HrAgentPersonalData::benefits(_worker);
+            case 'MY_TRAINING':
+                table = new FCC_HrAgentTable('My training', 'Your course registrations in this company.',
+                    ['Course', 'Description', 'Status', 'Required', 'Due']);
+                FCC_HrAgentPersonalData::addTraining(table, _worker, _dataAreaId, conNull());
+                return table;
+            case 'MY_GOALS':
+                table = new FCC_HrAgentTable('My goals', 'Your goals and their recorded status.',
+                    ['Goal', 'Status', 'Start', 'End', 'Percent complete']);
+                table.sortBy(3);
+                FCC_HrAgentPersonalData::addGoals(table, _worker, conNull());
+                return table;
+            case 'MY_PERFORMANCE_JOURNAL':
+                return FCC_HrAgentPersonalData::performanceJournal(_worker);
+            case 'MY_CONTACTS':
+                return FCC_HrAgentPersonalData::contacts(_worker);
+            case 'MY_BANK_ACCOUNTS':
+                return FCC_HrAgentPersonalData::bankAccounts(_worker);
+            case 'MY_EDUCATION':
+                return FCC_HrAgentPersonalData::education(_worker);
+            case 'MY_EXPERIENCE':
+                return FCC_HrAgentPersonalData::experience(_worker);
+            case 'MY_ASSETS':
+                return FCC_HrAgentPersonalData::assets(_worker);
+            case 'MY_PERSONAL_DETAILS':
+                return FCC_HrAgentPersonalData::personalDetails(_worker);
+        }
+
+        return FCC_HrAgentPersonalData::team(_datasetId, _worker, _dataAreaId);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

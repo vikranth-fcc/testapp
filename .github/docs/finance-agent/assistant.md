@@ -4,6 +4,8 @@
 
 **Contents:** [What users see](#1-what-users-see) · [Dictation](#dictation) · [Who sees it](#2-who-sees-it) · [How it works](#3-how-it-works) · [Setup](#4-setup) · [Security](#5-security) · [Testing](#6-testing) · [Limitations](#7-limitations-and-open-items)
 
+> **Shared control** (2026-12-01): this control and script now also serve the [HR Assistant](../hr-agent/overview.md#hr-assistant-inside-d365). Finance object names, settings, and wording are unchanged, but the shared script, style sheet, and page file changed, so **repeat the Finance live tests after the next deployment**. The page file loads HR files, so deploy all assistant objects together. An open window sits above both buttons; the HR button moves aside if they would overlap.
+
 ## 1. What users see
 
 The **Finance Assistant** is a round button on the D365 screen, at first in the bottom right corner. Selecting it opens a chat window with an animated robot.
@@ -12,6 +14,9 @@ The **Finance Assistant** is a round button on the D365 screen, at first in the 
 |---|---|
 | Drag the button, or the window's title bar | Moves it. The position is remembered in that browser |
 | Focus the button or title bar and press the arrow keys | Moves it by 10 pixels (40 with **Shift**) |
+| Drag the grip in the window's top left corner | Resizes the window, between 320 × 420 and the size of the browser. The size is remembered in that browser. Files published to DEV 2026-12-01; not yet tried there |
+| Double-click the grip | Returns to the standard size |
+| Focus the grip and press the arrow keys | Resizes by 20 pixels (80 with **Shift**); left and up make it larger |
 | Select the button | Opens the window. The first time, the user selects **Sign in** |
 | **Overdue invoices**, **Top balances**, **Aging** | Writes an editable question for the current company, its accounting currency, and today's date. Nothing is sent until the user sends it. Aging leaves the day limits to the user (BR-14) |
 | **New chat** | Clears the window and starts a new conversation |
@@ -23,14 +28,13 @@ The **Finance Assistant** is a round button on the D365 screen, at first in the 
 
 | Language | Code |
 |---|---|
-| Arabic (Kuwait), **the default** | `ar-KW` |
-| Arabic (Saudi Arabia) | `ar-SA` |
-| Arabic (UAE, Dubai) | `ar-AE` |
+| Arabic, **the default** (one choice, no region) | `ar` |
 | Hindi | `hi-IN` |
 | Telugu | `te-IN` |
+| Malayalam | `ml-IN` |
 | English (the browser's own variety, else US) | `en-*` |
 
-- The default is the user's last choice; else the browser's own Arabic variety; else Arabic (Kuwait).
+- The default is the user's last choice; else Malayalam when the browser lists it before any Arabic; else Arabic. All language requirements are in [language support](../standards/language-support.md).
 - The words appear in the question box. **Nothing is sent until the user selects Send**, so that company codes, amounts, and dates can be checked.
 - Dictation stops on **Stop**, typing, sending, choosing a suggestion or language, **New chat**, closing the window, or leaving the browser tab.
 - Arabic text is shown right to left.
@@ -62,6 +66,8 @@ A downloaded file holds finance data outside D365. **Author review:** data-prote
 | The user is typing | Looks at the user and blinks |
 | Waiting for the agent | Thinking, with moving dots |
 | Answer received | Laughing for a moment |
+
+In a window the user has made short, the picture becomes smaller and gives its room to the conversation during a chat.
 
 Animation stops while the window is closed or the browser tab is hidden. When the device asks for reduced motion, the picture changes only between situations.
 
@@ -188,7 +194,7 @@ A guest user whose D365 network alias differs from their sign-in name cannot sig
 | Test | How | Result (2026-11-30) |
 |---|---|---|
 | X++ compile | Isolated compile of the model | 0 errors |
-| Widget, dragging, animation, rendering, dictation, file downloads, sign-in rules | `finance-agent/assistant-tests/test_widget.py` in Microsoft Edge, with simulated agent and speech services | 96 checks passed |
+| Widget, dragging, animation, rendering, dictation, file downloads, sign-in rules | `finance-agent/assistant-tests/test_widget.py` in Microsoft Edge, with simulated agent and speech services | 178 checks passed for both profiles, including resizing (2026-12-01) |
 | Real Copilot Studio client and sign-in libraries | Same script, against a simulated endpoint; no real sign-in | Included above |
 | X++ rules | `FCC_FinanceAssistantTest` in DEV | 5 of 5 passed |
 
@@ -205,13 +211,14 @@ python finance-agent/assistant-tests/test_widget.py
 - [ ] Overdue, balance, aging, denial, and write-refusal questions give the same answers as in Copilot Studio.
 - [ ] A user without **Finance Agent reader** gets a denial.
 - [ ] The browser console shows no blocked requests (content security policy, pop-ups).
-- [ ] With dictation allowed: each of the six languages is written correctly from a real microphone, and the agent answers correctly.
+- [ ] With dictation allowed: each of the five choices is written correctly from a real microphone, and the agent answers correctly.
 
 ## 7. Limitations and open items
 
 - No agent answer has been verified in the live assistant yet.
+- Long answers are hard to read in the window; see the [plan](instructions.md#3-plan-for-long-answers).
 - Forms, sign-in cards, and connection requests from the agent cannot be completed in the window.
 - Only the public Power Platform cloud is accepted.
 - Settings apply to all companies.
-- Screen texts are English only and are not yet D365 labels. Dictation accepts six languages.
-- **Author review:** approve the name "Finance Assistant" and the use of Microsoft and Dynamics 365 logos in the artwork.
+- Screen texts are English only and are not yet D365 labels. Dictation accepts five choices. Draft translations of the window are being prepared ([language support](../standards/language-support.md), LN-09). Not in the script yet.
+- The use of Microsoft and Dynamics 365 logos in the artwork was approved by the author (2026-12-02). **Author review:** approve the name "Finance Assistant".

@@ -1,0 +1,94 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAssistantAccess</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Decides who sees the HR Assistant and whether its settings are usable.
+/// Seeing the assistant grants no data access: the agent's tools check security again.
+/// </summary>
+internal final class FCC_HrAssistantAccess
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>hasHrAccess</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// True for a system administrator, and for a user with an enabled and currently valid
+    /// assignment of any role whose name starts with FCC_HrAgent, in any company.
+    /// </summary>
+    public static boolean hasHrAccess(UserId _userId = curUserId())
+    {
+        SecurityRole        securityRole;
+        SecurityUserRole    securityUserRole;
+        utcdatetime         utcNow = DateTimeUtil::utcNow();
+
+        if (_userId == curUserId() && isSystemAdministrator())
+        {
+            return true;
+        }
+
+        while select AotName from securityRole
+            where securityRole.AotName like 'FCC_HrAgent*'
+            exists join securityUserRole
+                where securityUserRole.SecurityRole     == securityRole.RecId
+                   && securityUserRole.User             == _userId
+                   && securityUserRole.AssignmentStatus == RoleAssignmentStatus::Enabled
+                   && securityUserRole.ValidFrom        <= utcNow
+                   && (securityUserRole.ValidTo == DateTimeUtil::minValue() || securityUserRole.ValidTo > utcNow)
+        {
+            // The underscore in the search pattern can stand for any character.
+            if (strStartsWith(securityRole.AotName, 'FCC_HrAgent'))
+            {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>roleList</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The current user's HR Agent roles in the company, separated by commas, as the HR Agent
+    /// reports them. They only select the suggested questions.
+    /// </summary>
+    public static str roleList(str _dataAreaId)
+    {
+        container   roles = FCC_HrAgentCatalog::rolesOf(_dataAreaId);
+        str         result;
+        int         i;
+
+        for (i = 1; i <= conLen(roles); i++)
+        {
+            result += (result ? ',' : '') + conPeek(roles, i);
+        }
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isComplete</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The identifiers and the agent address follow the same rules as for every assistant.
+    /// </summary>
+    public static boolean isComplete(FCC_HrAssistantParameters _parameters)
+    {
+        return FCC_FinanceAssistantAccess::isGuid(_parameters.TenantId)
+            && FCC_FinanceAssistantAccess::isGuid(_parameters.ClientId)
+            && FCC_FinanceAssistantAccess::isAgentUrl(_parameters.AgentUrl);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

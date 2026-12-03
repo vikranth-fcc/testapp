@@ -1,0 +1,95 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentOrgNode</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// One person in an organization chart.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentOrgNode
+{
+    int level;
+    str personnelNumber;
+    str name;
+    str positionId;
+    str positionDescription;
+    str managerPersonnelNumber;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmLevel</Name>
+				<Source><![CDATA[
+    [DataMember('level')]
+    public int parmLevel(int _level = level)
+    {
+        level = _level;
+        return level;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPersonnelNumber</Name>
+				<Source><![CDATA[
+    [DataMember('personnelNumber')]
+    public str parmPersonnelNumber(str _personnelNumber = personnelNumber)
+    {
+        personnelNumber = _personnelNumber;
+        return personnelNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmName</Name>
+				<Source><![CDATA[
+    [DataMember('name')]
+    public str parmName(str _name = name)
+    {
+        name = _name;
+        return name;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPositionId</Name>
+				<Source><![CDATA[
+    [DataMember('positionId')]
+    public str parmPositionId(str _positionId = positionId)
+    {
+        positionId = _positionId;
+        return positionId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPositionDescription</Name>
+				<Source><![CDATA[
+    [DataMember('positionDescription')]
+    public str parmPositionDescription(str _positionDescription = positionDescription)
+    {
+        positionDescription = _positionDescription;
+        return positionDescription;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmManagerPersonnelNumber</Name>
+				<Source><![CDATA[
+    [DataMember('managerPersonnelNumber')]
+    public str parmManagerPersonnelNumber(str _managerPersonnelNumber = managerPersonnelNumber)
+    {
+        managerPersonnelNumber = _managerPersonnelNumber;
+        return managerPersonnelNumber;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

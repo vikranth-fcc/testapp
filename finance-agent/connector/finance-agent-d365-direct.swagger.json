@@ -2,7 +2,7 @@
   "swagger": "2.0",
   "info": {
     "title": "Finance Agent D365 Direct",
-    "description": "Read-only Dynamics 365 Finance vendor invoice inquiries for the signed-in user, called directly on D365.",
+    "description": "Read-only Dynamics 365 Finance vendor and customer invoice inquiries and financial close status for the signed-in user, called directly on D365.",
     "version": "1.0"
   },
   "host": "REPLACE-WITH-D365-HOST",
@@ -54,6 +54,56 @@
         "description": "Totals of one company's open vendor invoice lines in one currency, in days-past-due buckets chosen by the user. Always ask the user for the bucket limits; never choose them. Amounts are what is open now. Credit notes and payments are excluded, so this is not net payables, not a historical balance and not a financial statement. Check errorCode first.",
         "parameters": [{"name": "body", "in": "body", "required": true, "schema": {"$ref": "#/definitions/AgingBody"}}],
         "responses": { "200": { "description": "Aging buckets", "schema": { "$ref": "#/definitions/AgingResponse" } } }
+      }
+    },
+    "/getFinancialCloseStatus": {
+      "post": {
+        "operationId": "getFinancialCloseStatus",
+        "summary": "Financial close status",
+        "description": "Counts and lists the tasks of the active financial period close projects of one company, from the period close workspace: not started, in progress, complete, and past due. It names tasks, never people, and does not say whether the books can be closed. Check errorCode first. Tell the user that the definition is a draft.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/CloseBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Counts and tasks, or an error code",
+            "schema": {
+              "$ref": "#/definitions/CloseResponse"
+            }
+          }
+        }
+      }
+    },
+    "/runFinancialQuery": {
+      "post": {
+        "operationId": "runFinancialQuery",
+        "summary": "Query open vendor or customer invoices",
+        "description": "One query for payables and receivables. Pick the dataset, the grouping, one company, one currency, and an as-of date. Check errorCode first. Totals cover every matching line, not only the rows returned. If isComplete is false for InvoiceLine, call again with the same inputs and afterRecId set to nextRecId. Definitions marked Draft must be described as draft.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/QueryBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rows and totals, or an error code",
+            "schema": {
+              "$ref": "#/definitions/QueryResponse"
+            }
+          }
+        }
       }
     }
   },
@@ -195,6 +245,538 @@
         },
         "totalOutstandingAmount": { "type": "number", "format": "float" },
         "totalInvoiceLineCount": { "type": "integer", "format": "int32" }
+      }
+    },
+    "CloseBody": {
+      "type": "object",
+      "required": [
+        "_request"
+      ],
+      "properties": {
+        "_request": {
+          "type": "object",
+          "required": [
+            "dataAreaId",
+            "asOfDate",
+            "top"
+          ],
+          "properties": {
+            "dataAreaId": {
+              "type": "string",
+              "maxLength": 5,
+              "x-ms-summary": "Company",
+              "description": "Legal entity ID, for example USMF. One company only."
+            },
+            "asOfDate": {
+              "type": "string",
+              "x-ms-summary": "As-of date",
+              "description": "Format yyyy-MM-dd. A task is past due when its due date is earlier than this date."
+            },
+            "openOnly": {
+              "type": "boolean",
+              "default": false,
+              "x-ms-summary": "Open tasks only",
+              "description": "True to list only tasks that are not complete."
+            },
+            "top": {
+              "type": "integer",
+              "format": "int32",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 10,
+              "x-ms-summary": "Number of tasks",
+              "description": "How many tasks to list, 1 to 100, earliest due date first."
+            }
+          }
+        }
+      }
+    },
+    "CloseResponse": {
+      "type": "object",
+      "properties": {
+        "errorCode": {
+          "type": "string",
+          "description": "Empty on success."
+        },
+        "errorMessage": {
+          "type": "string"
+        },
+        "dataAreaId": {
+          "type": "string"
+        },
+        "asOfDate": {
+          "type": "string"
+        },
+        "retrievedAtUtc": {
+          "type": "string"
+        },
+        "sourceSystem": {
+          "type": "string"
+        },
+        "definitionStatus": {
+          "type": "string",
+          "description": "Draft means no finance owner has approved the definition. Say so."
+        },
+        "calculationBasis": {
+          "type": "string",
+          "description": "What the figures are and are not. Include it in the answer."
+        },
+        "projectCount": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Active close projects that have tasks for the company."
+        },
+        "totalTaskCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "notStartedCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "inProgressCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "completeCount": {
+          "type": "integer",
+          "format": "int32"
+        },
+        "overdueCount": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Tasks that are not complete and due before the as-of date."
+        },
+        "matchedTaskCount": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Tasks that match before the limit."
+        },
+        "isComplete": {
+          "type": "boolean",
+          "description": "False when more tasks match than were listed."
+        },
+        "tasks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "projectName": {
+                "type": "string"
+              },
+              "taskName": {
+                "type": "string"
+              },
+              "areaName": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "description": "NotStarted, InProgress, or Complete."
+              },
+              "dueDate": {
+                "type": "string"
+              },
+              "completedDate": {
+                "type": "string"
+              },
+              "isOverdue": {
+                "type": "boolean"
+              },
+              "daysOverdue": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          }
+        }
+      }
+    },
+    "QueryBody": {
+      "type": "object",
+      "required": [
+        "_request"
+      ],
+      "properties": {
+        "_request": {
+          "type": "object",
+          "required": [
+            "datasetId",
+            "groupBy",
+            "dataAreaId",
+            "asOfDate",
+            "currencyCode"
+          ],
+          "properties": {
+            "datasetId": {
+              "x-ms-summary": "Dataset",
+              "description": "AP.OpenVendorInvoices: open vendor invoices. AR.OpenCustomerInvoices: open customer invoices. Purchase review: AP.PurchaseOrderLines, AP.ProductReceipts, AP.VendorInvoices, AP.InvoiceMatching, AP.DuplicateInvoices.",
+              "enum": [
+                "AP.OpenVendorInvoices",
+                "AR.OpenCustomerInvoices",
+                "AP.PurchaseOrderLines",
+                "AP.ProductReceipts",
+                "AP.VendorInvoices",
+                "AP.InvoiceMatching",
+                "AP.DuplicateInvoices"
+              ]
+            },
+            "groupBy": {
+              "enum": [
+                "InvoiceLine",
+                "Vendor",
+                "Customer",
+                "AgingBucket",
+                "PurchaseOrderLine",
+                "ReceiptLine",
+                "Invoice",
+                "MatchLine",
+                "DuplicateCandidate"
+              ],
+              "x-ms-summary": "Group by",
+              "description": "InvoiceLine lists invoice lines. Vendor (payables) or Customer (receivables) ranks accounts by open amount. AgingBucket gives amounts by days past due. Each purchase review dataset has one grouping, in this order: PurchaseOrderLine, ReceiptLine, Invoice, MatchLine, DuplicateCandidate."
+            },
+            "dataAreaId": {
+              "type": "string",
+              "pattern": "^[A-Za-z0-9]{1,5}$",
+              "x-ms-summary": "Company",
+              "description": "Legal entity ID, for example USMF. One company only."
+            },
+            "asOfDate": {
+              "$ref": "#/$defs/date",
+              "x-ms-summary": "As-of date",
+              "description": "Format yyyy-MM-dd. It decides what is overdue; it does not reconstruct past balances."
+            },
+            "currencyCode": {
+              "type": "string",
+              "pattern": "^[A-Z]{3}$",
+              "x-ms-summary": "Currency",
+              "description": "Three-letter upper-case transaction currency."
+            },
+            "overdueOnly": {
+              "type": "boolean",
+              "default": false,
+              "x-ms-summary": "Overdue only",
+              "description": "True to include only lines due before the as-of date. Not allowed for AgingBucket."
+            },
+            "disputeScope": {
+              "type": "string",
+              "enum": ["", "All", "Undisputed", "DisputedOnly"],
+              "x-ms-summary": "Dispute filter",
+              "description": "Customer invoices with grouping InvoiceLine only. Undisputed leaves out lines with an open customer dispute; DisputedOnly returns only those lines."
+            },
+            "fromDate": {
+              "type": "string",
+              "x-ms-summary": "From date",
+              "description": "Purchase review datasets only, required there. Format yyyy-MM-dd; at most 366 days before the as-of date."
+            },
+            "invoiceStatus": {
+              "type": "string",
+              "enum": ["", "Pending", "Posted"],
+              "x-ms-summary": "Invoice status",
+              "description": "Pending or Posted. Required for AP.VendorInvoices, AP.InvoiceMatching, AP.DuplicateInvoices; empty elsewhere."
+            },
+            "purchaseOrder": {
+              "type": "string",
+              "maxLength": 20,
+              "x-ms-summary": "Purchase order",
+              "description": "One purchase order number. AP.PurchaseOrderLines, AP.ProductReceipts, AP.InvoiceMatching only."
+            },
+            "duplicateWindowDays": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 31,
+              "x-ms-summary": "Duplicate window (days)",
+              "description": "AP.DuplicateInvoices only: days between invoice dates for the near rule, 1 to 31. 0 means 7."
+            },
+            "minimumOutstandingAmount": {
+              "type": "number",
+              "minimum": 0,
+              "x-ms-summary": "Minimum amount",
+              "description": "Inclusive, per invoice line. 0 means no minimum."
+            },
+            "vendorAccounts": {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "x-ms-summary": "Vendor accounts",
+              "description": "Payables and purchase review datasets only. Up to 100 for Vendor; otherwise one account."
+            },
+            "customerAccounts": {
+              "type": "array",
+              "maxItems": 100,
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 40
+              },
+              "x-ms-summary": "Customer accounts",
+              "description": "Receivables dataset only. One account for InvoiceLine and AgingBucket, up to 100 for Customer."
+            },
+            "bucketDays": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 6,
+              "items": {
+                "type": "integer",
+                "minimum": 1,
+                "maximum": 3650
+              },
+              "x-ms-summary": "Bucket limits",
+              "description": "AgingBucket only. 1 to 6 increasing day limits chosen by the user. No default."
+            },
+            "top": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "x-ms-summary": "Number of rows",
+              "description": "InvoiceLine and purchase review: page size. Vendor or Customer: how many accounts. 1 to 100. Not allowed for AgingBucket."
+            },
+            "afterRecId": {
+              "type": "integer",
+              "minimum": 0,
+              "x-ms-summary": "Continue after",
+              "description": "InvoiceLine and purchase review only. 0 for the first page, then the nextRecId of the previous page, unchanged."
+            }
+          }
+        }
+      }
+    },
+    "QueryResponse": {
+      "type": "object",
+      "properties": {
+        "errorCode": {
+          "type": "string",
+          "description": "Empty on success."
+        },
+        "errorMessage": {
+          "type": "string"
+        },
+        "correlationId": {
+          "type": "string"
+        },
+        "sourceSystem": {
+          "type": "string"
+        },
+        "datasetId": {
+          "type": "string"
+        },
+        "groupBy": {
+          "type": "string"
+        },
+        "dataAreaId": {
+          "type": "string"
+        },
+        "asOfDate": {
+          "type": "string"
+        },
+        "currencyCode": {
+          "type": "string"
+        },
+        "retrievedAtUtc": {
+          "type": "string"
+        },
+        "definitionStatus": {
+          "type": "string",
+          "description": "Draft means no finance owner has approved the definition. Say so."
+        },
+        "calculationBasis": {
+          "type": "string",
+          "description": "What the figures are and are not. Include it in the answer."
+        },
+        "metrics": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "version": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "status": {
+                "type": "string"
+              },
+              "unit": {
+                "type": "string"
+              },
+              "definition": {
+                "type": "string"
+              }
+            }
+          }
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "vendorAccount": {
+                "type": "string"
+              },
+              "vendorName": {
+                "type": "string"
+              },
+              "customerAccount": {
+                "type": "string"
+              },
+              "customerName": {
+                "type": "string"
+              },
+              "invoiceNumber": {
+                "type": "string"
+              },
+              "invoiceDate": {
+                "type": "string"
+              },
+              "dueDate": {
+                "type": "string"
+              },
+              "daysPastDue": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "disputeStatus": {
+                "type": "string",
+                "description": "Customer invoice lines: status of the standard customer dispute, None when there is none."
+              },
+              "bucketCategory": {},
+              "fromDaysPastDue": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "toDaysPastDue": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "rank": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "purchaseOrderNumber": {
+                "type": "string"
+              },
+              "lineNumber": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "itemId": {
+                "type": "string"
+              },
+              "packingSlipId": {
+                "type": "string",
+                "description": "Product receipt number."
+              },
+              "receiptDate": {
+                "type": "string"
+              },
+              "purchaseLineStatus": {
+                "type": "string"
+              },
+              "invoiceStatus": {
+                "type": "string",
+                "description": "Pending or Posted."
+              },
+              "quantity": {
+                "type": "number",
+                "format": "float",
+                "description": "Quantity of the receipt line or invoice line."
+              },
+              "orderedQuantity": {
+                "type": "number",
+                "format": "float"
+              },
+              "receivedQuantity": {
+                "type": "number",
+                "format": "float",
+                "description": "All product receipts of the order line."
+              },
+              "invoicedQuantity": {
+                "type": "number",
+                "format": "float",
+                "description": "Posted invoiced quantity of the order line; for a pending line, plus its own."
+              },
+              "unitPrice": {
+                "type": "number",
+                "format": "float",
+                "description": "Order price per purchase unit."
+              },
+              "invoiceUnitPrice": {
+                "type": "number",
+                "format": "float",
+                "description": "Invoice price per purchase unit."
+              },
+              "lineAmount": {
+                "type": "number",
+                "format": "float",
+                "description": "Line amount, or invoice amount excluding tax."
+              },
+              "flags": {
+                "type": "string",
+                "description": "Review flags, comma separated. A review item, never a conclusion."
+              },
+              "relatedInvoiceNumber": {
+                "type": "string"
+              },
+              "relatedInvoiceStatus": {
+                "type": "string",
+                "description": "Pending, Posted, or PostedTransaction (such as a journal entry)."
+              },
+              "relatedInvoiceDate": {
+                "type": "string"
+              },
+              "relatedInvoiceAmount": {
+                "type": "number",
+                "format": "float",
+                "description": "Excludes tax, except for PostedTransaction, where it includes tax."
+              },
+              "relatedCurrencyCode": {
+                "type": "string"
+              },
+              "relatedInvoiceCount": {
+                "type": "integer",
+                "format": "int32"
+              },
+              "outstandingAmount": {
+                "type": "number",
+                "format": "float"
+              },
+              "invoiceLineCount": {
+                "type": "integer",
+                "format": "int32"
+              }
+            }
+          }
+        },
+        "totalOutstandingAmount": {
+          "type": "number",
+          "format": "float",
+          "description": "Every matching line, not only the rows returned. 0 for the purchase review datasets."
+        },
+        "totalInvoiceLineCount": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Matching lines. Matching and duplicates: lines or invoices checked."
+        },
+        "matchedRowCount": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Rows that match before the limit or paging. Matching and duplicates: flagged ones."
+        },
+        "isComplete": {
+          "type": "boolean",
+          "description": "False only when more pages exist."
+        },
+        "nextRecId": {
+          "type": "integer",
+          "format": "int64"
+        }
       }
     }
   }

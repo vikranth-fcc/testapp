@@ -49,6 +49,39 @@
 			<ObjectType>ServiceOperation</ObjectType>
 			<Forms />
 		</AxSecurityEntryPointReference>
+		<AxSecurityEntryPointReference>
+			<Name>getTeamLeaveCalendar</Name>
+			<Grant>
+				<Invoke>Allow</Invoke>
+				<Read>Allow</Read>
+			</Grant>
+			<ObjectChildName>getTeamLeaveCalendar</ObjectChildName>
+			<ObjectName>FCC_HrAgentService</ObjectName>
+			<ObjectType>ServiceOperation</ObjectType>
+			<Forms />
+		</AxSecurityEntryPointReference>
+		<AxSecurityEntryPointReference>
+			<Name>getMyPositionHistory</Name>
+			<Grant>
+				<Invoke>Allow</Invoke>
+				<Read>Allow</Read>
+			</Grant>
+			<ObjectChildName>getMyPositionHistory</ObjectChildName>
+			<ObjectName>FCC_HrAgentService</ObjectName>
+			<ObjectType>ServiceOperation</ObjectType>
+			<Forms />
+		</AxSecurityEntryPointReference>
+		<AxSecurityEntryPointReference>
+			<Name>getOrganizationChart</Name>
+			<Grant>
+				<Invoke>Allow</Invoke>
+				<Read>Allow</Read>
+			</Grant>
+			<ObjectChildName>getOrganizationChart</ObjectChildName>
+			<ObjectName>FCC_HrAgentService</ObjectName>
+			<ObjectType>ServiceOperation</ObjectType>
+			<Forms />
+		</AxSecurityEntryPointReference>
 	</EntryPoints>
 	<FormControlOverrides />
 </AxSecurityPrivilege>

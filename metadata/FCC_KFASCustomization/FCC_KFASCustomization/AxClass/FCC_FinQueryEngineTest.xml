@@ -142,9 +142,9 @@ internal final class FCC_FinQueryEngineTest extends SysTestCase
 			<Method>
 				<Name>logged</Name>
 				<Source><![CDATA[
-    private FCC_FinAuditLog logged(FCC_FinQueryResponse _response)
+    private FCC_AgentAuditLog logged(FCC_FinQueryResponse _response)
     {
-        FCC_FinAuditLog log;
+        FCC_AgentAuditLog log;
 
         select firstonly log
             where log.CorrelationId == _response.parmCorrelationId();
@@ -391,12 +391,12 @@ internal final class FCC_FinQueryEngineTest extends SysTestCase
         this.sample();
 
         FCC_FinQueryResponse response = this.query(this.request('Vendor', 2));
-        FCC_FinAuditLog log = this.logged(response);
+        FCC_AgentAuditLog log = this.logged(response);
 
         this.assertEquals('SUCCESS', log.Outcome);
         this.assertEquals(curUserId(), log.RequestedBy);
         this.assertEquals(2, log.ReturnedRows);
-        this.assertEquals('AP.OpenInvoiceAmount@1;AP.OpenInvoiceLineCount@1;', log.MetricVersions);
+        this.assertTrue(strScan(log.Detail, 'Metrics=AP.OpenInvoiceAmount@1;AP.OpenInvoiceLineCount@1;', 1, strLen(log.Detail)) > 0);
     }
 
 ]]></Source>

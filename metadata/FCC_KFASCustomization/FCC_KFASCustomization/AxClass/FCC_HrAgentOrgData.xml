@@ -1,0 +1,1571 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentOrgData</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Company-wide HR datasets: employee master, movement, compliance, talent, pay, and recruiting.
+/// </summary>
+/// <remarks>
+/// Callers authorize the audience of the dataset first.
+/// </remarks>
+internal final class FCC_HrAgentOrgData
+{
+    // Groups smaller than this are not shown in sensitive aggregates.
+    private const int MinimumGroup = 5;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>workers</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Current workers of the company.
+    /// </summary>
+    public static List workers(str _dataAreaId)
+    {
+        HcmEmployment       employment;
+        CompanyInfoRecId    legalEntity = CompanyInfo::findDataArea(_dataAreaId).RecId;
+        List                result = new List(Types::Int64);
+
+        while select Worker from employment
+            order by employment.Worker
+            where employment.LegalEntity == legalEntity
+        {
+            result.addEnd(employment.Worker);
+        }
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>employeeMaster</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable employeeMaster(str _dataAreaId, str _filter)
+    {
+        FCC_HrAgentTable table = new FCC_HrAgentTable('Employee master',
+            'Current workers of the company with directory, position, manager, location, and start date. A filter keeps rows whose name, department, position, title, or location contains the text.',
+            ['Personnel number', 'Name', 'Type', 'Department', 'Position', 'Title', 'Location', 'Manager', 'Employment start']);
+        ListEnumerator  enumerator = FCC_HrAgentOrgData::workers(_dataAreaId).getEnumerator();
+        str             wanted = strLwr(_filter);
+
+        while (enumerator.moveNext())
+        {
+            HcmWorkerRecId          worker = enumerator.current();
+            HcmEmployment           employment = FCC_HrAgentData::currentEmployment(worker, _dataAreaId);
+            FCC_HrAgentWorkerRow    row = FCC_HrAgentData::workerRow(worker, employment);
+            str                     location = HcmWorker::find(worker).officeLocation();
+
+            if (wanted && !strScan(strLwr(row.parmName() + '|' + row.parmDepartmentName() + '|' + row.parmDepartmentNumber()
+                    + '|' + row.parmPositionDescription() + '|' + row.parmTitle() + '|' + location), wanted, 1, 2000))
+            {
+                continue;
+            }
+
+            HcmWorkerRecId manager = FCC_HrAgentData::managerOfPosition(FCC_HrAgentData::primaryPosition(worker));
+
+            if (!table.addRow([row.parmPersonnelNumber(), row.parmName(), row.parmEmploymentType(), row.parmDepartmentName(),
+                    row.parmPositionDescription(), row.parmTitle(), location, manager ? FCC_HrAgentData::nameOf(manager) : '',
+                    FCC_HrAgentData::employmentStart(employment)]))
+            {
+                break;
+            }
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>contactDirectory</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable contactDirectory(str _dataAreaId, str _filter)
+    {
+        FCC_HrAgentTable table = new FCC_HrAgentTable('Employee contact directory',
+            'Business (neither private nor home) e-mail addresses and phone numbers of current workers.',
+            ['Personnel number', 'Name', 'Kind', 'Contact']);
+        ListEnumerator              enumerator = FCC_HrAgentOrgData::workers(_dataAreaId).getEnumerator();
+        DirPartyLocation            partyLocation;
+        LogisticsElectronicAddress  electronic;
+
+        while (enumerator.moveNext() && table.isComplete())
+        {
+            HcmWorker   worker = HcmWorker::find(enumerator.current());
+            str         name = FCC_HrAgentData::nameOf(worker.RecId);
+
+            if (_filter && !strScan(strLwr(name), strLwr(_filter), 1, strLen(name)))
+            {
+                continue;
+            }
+
+            while select RecId from partyLocation
+                where partyLocation.Party     == worker.Person
+                   && partyLocation.IsPrivate  == NoYes::No
+                   && partyLocation.IsRoleHome == NoYes::No
+                join Type, Locator from electronic
+                    where electronic.Location  == partyLocation.Location
+                       && electronic.IsPrivate == NoYes::No
+                       && (electronic.Type == LogisticsElectronicAddressMethodType::Email
+                        || electronic.Type == LogisticsElectronicAddressMethodType::Phone)
+            {
+                table.addRow([worker.PersonnelNumber, name,
+                    enum2Symbol(enumNum(LogisticsElectronicAddressMethodType), enum2int(electronic.Type)), electronic.Locator]);
+            }
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>countInto</Name>
+				<Source><![CDATA[
+    private static void countInto(Map _map, str _key, real _value = 1)
+    {
+        _map.insert(_key, (_map.exists(_key) ? _map.lookup(_key) : 0.0) + _value);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>headcount</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable headcount(str _datasetId, str _dataAreaId)
+    {
+        boolean             byLocation = _datasetId == 'HEADCOUNT_BY_LOCATION';
+        FCC_HrAgentTable    table = new FCC_HrAgentTable(byLocation ? 'Headcount by office location' : 'Headcount by department',
+            'Current workers, counted once under their ' + (byLocation ? 'recorded office location.' : 'primary position department.'),
+            [byLocation ? 'Location' : 'Department', 'Headcount']);
+        Map                 counts = new Map(Types::String, Types::Real);
+        List                population = FCC_HrAgentOrgData::workers(_dataAreaId);
+        ListEnumerator      enumerator = population.getEnumerator();
+
+        while (enumerator.moveNext())
+        {
+            HcmWorkerRecId  worker = enumerator.current();
+            str             bucket;
+
+            if (byLocation)
+            {
+                bucket = HcmWorker::find(worker).officeLocation();
+            }
+            else
+            {
+                bucket = FCC_HrAgentData::workerRow(worker, FCC_HrAgentData::currentEmployment(worker, _dataAreaId)).parmDepartmentName();
+            }
+
+            FCC_HrAgentOrgData::countInto(counts, bucket ? bucket : '(not recorded)');
+        }
+
+        FCC_HrAgentOrgData::fromCounts(table, counts, 0);
+        table.markConcentration();
+        table.addKpi('Workers', population.elements());
+
+        if (counts.exists('(not recorded)'))
+        {
+            real unrecorded = counts.lookup('(not recorded)');
+
+            table.addRisk(strFmt('%1 worker(s) have no recorded %2.', any2Int(unrecorded),
+                byLocation ? 'office location' : 'department'));
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>fromCounts</Name>
+				<Source><![CDATA[
+    // Adds one row and chart point per group. Groups below the minimum are merged when a minimum is given.
+    private static void fromCounts(FCC_HrAgentTable _table, Map _counts, int _minimum)
+    {
+        MapEnumerator   enumerator = _counts.getEnumerator();
+        int             hidden;
+
+        _table.sortBy(2, true);
+
+        while (enumerator.moveNext())
+        {
+            real value = enumerator.currentValue();
+
+            if (_minimum && value < _minimum)
+            {
+                hidden++;
+                continue;
+            }
+
+            _table.addRow([enumerator.currentKey(), any2Int(value)]);
+            _table.addPoint(enumerator.currentKey(), value);
+        }
+
+        if (hidden)
+        {
+            _table.addRow([strFmt('%1 group(s) below %2 people, withheld to protect individuals', hidden, _minimum), '']);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>diversity</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable diversity(str _dataAreaId)
+    {
+        FCC_HrAgentTable    table = new FCC_HrAgentTable('Diversity: recorded gender',
+            'Aggregate counts of the gender recorded on current workers. Groups under 5 people are withheld. For representation reporting only, never for decisions about people.',
+            ['Recorded gender', 'Headcount']);
+        Map                 counts = new Map(Types::String, Types::Real);
+        ListEnumerator      enumerator = FCC_HrAgentOrgData::workers(_dataAreaId).getEnumerator();
+        int                 population;
+
+        while (enumerator.moveNext())
+        {
+            HcmPersonPrivateDetails details;
+            HcmPersonRecId          person = HcmWorker::find(enumerator.current()).Person;
+
+            select firstonly Gender from details
+                where details.Person == person;
+
+            FCC_HrAgentOrgData::countInto(counts, enum2Symbol(enumNum(HcmPersonGender), enum2int(details.Gender)));
+            population++;
+        }
+
+        // One withheld group could be derived from the total, so then nothing is broken down.
+        MapEnumerator   groups = counts.getEnumerator();
+        boolean         small;
+
+        while (groups.moveNext())
+        {
+            real value = groups.currentValue();
+            small = small || value < MinimumGroup;
+        }
+
+        if (small)
+        {
+            table.addRow(['Withheld: at least one group has fewer than 5 people', '']);
+        }
+        else
+        {
+            FCC_HrAgentOrgData::fromCounts(table, counts, MinimumGroup);
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>employmentEvents</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable employmentEvents(str _datasetId, str _dataAreaId, TransDate _from, TransDate _to)
+    {
+        boolean             hires = _datasetId == 'NEW_HIRES';
+        FCC_HrAgentTable    table = new FCC_HrAgentTable(hires ? 'New hires' : 'Exits',
+            hires ? 'Employments that started in the period with none the day before.'
+                  : 'Employments that ended in the period, before today, with none the day after. Reasons are not returned.',
+            ['Personnel number', 'Name', 'Employment type', hires ? 'Start date' : 'End date']);
+        CompanyInfoRecId    legalEntity = CompanyInfo::findDataArea(_dataAreaId).RecId;
+        HcmEmployment       employment;
+        utcdatetime         earliest = DateTimeUtil::newDateTime(mkDate(1, 1, 1900), 0);
+        utcdatetime         latest = DateTimeUtil::maxValue();
+        TransDate           today = DateTimeUtil::date(DateTimeUtil::utcNow());
+
+        table.sortBy(4);
+
+        while select validTimeState(earliest, latest) Worker, EmploymentType, ValidFrom, ValidTo from employment
+            order by employment.ValidFrom
+            where employment.LegalEntity == legalEntity
+        {
+            TransDate   day = DateTimeUtil::date(hires ? employment.ValidFrom : employment.ValidTo);
+
+            if (day < _from || day > _to || (!hires && day >= today)
+                || FCC_HrAgentData::isEmployedOn(employment.Worker, legalEntity, hires ? day - 1 : day + 1))
+            {
+                continue;
+            }
+
+            table.addRow([HcmWorker::find(employment.Worker).PersonnelNumber, FCC_HrAgentData::nameOf(employment.Worker),
+                enum2Symbol(enumNum(HcmEmploymentType), enum2int(employment.EmploymentType)), day]);
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>transfers</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable transfers(str _dataAreaId, TransDate _from, TransDate _to)
+    {
+        FCC_HrAgentTable    table = new FCC_HrAgentTable('Position transfers',
+            'Position assignments of current workers that started in the period, while employed in this company that day and the day before, and that follow an earlier assignment begun while employed here. Includes any change of position.',
+            ['Personnel number', 'Name', 'From position', 'To position', 'Date']);
+        ListEnumerator      enumerator = FCC_HrAgentOrgData::workers(_dataAreaId).getEnumerator();
+        utcdatetime         earliest = DateTimeUtil::newDateTime(mkDate(1, 1, 1900), 0);
+        utcdatetime         latest = DateTimeUtil::maxValue();
+        CompanyInfoRecId    legalEntity = CompanyInfo::findDataArea(_dataAreaId).RecId;
+
+        while (enumerator.moveNext())
+        {
+            HcmWorkerRecId              worker = enumerator.current();
+            HcmPositionWorkerAssignment assignment;
+            HcmPositionRecId            previous = 0;
+
+            while select validTimeState(earliest, latest) Position, ValidFrom from assignment
+                order by assignment.ValidFrom
+                where assignment.Worker == worker
+            {
+                TransDate day = DateTimeUtil::date(assignment.ValidFrom);
+
+                // Assignments begun outside an employment in this company belong to another company.
+                if (!FCC_HrAgentData::isEmployedOn(worker, legalEntity, day))
+                {
+                    continue;
+                }
+
+                if (previous && previous != assignment.Position && day >= _from && day <= _to
+                    && FCC_HrAgentData::isEmployedOn(worker, legalEntity, day - 1))
+                {
+                    table.addRow([HcmWorker::find(worker).PersonnelNumber, FCC_HrAgentData::nameOf(worker),
+                        HcmPosition::find(previous).PositionId, HcmPosition::find(assignment.Position).PositionId, day]);
+                }
+
+                previous = assignment.Position;
+            }
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>trainingCompliance</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable trainingCompliance(str _dataAreaId)
+    {
+        FCC_HrAgentTable    table = new FCC_HrAgentTable('Required training not completed',
+            'Required course registrations of current workers that are not completed, passed, cancelled, or dropped. Overdue means the due date has passed.',
+            ['Personnel number', 'Name', 'Course', 'Status', 'Due', 'Overdue']);
+        ListEnumerator      enumerator = FCC_HrAgentOrgData::workers(_dataAreaId).getEnumerator();
+        TransDate           today = DateTimeUtil::date(DateTimeUtil::utcNow());
+        real                overdue;
+        real                open;
+
+        while (enumerator.moveNext())
+        {
+            HcmWorker worker = HcmWorker::find(enumerator.current());
+
+            changecompany(_dataAreaId)
+            {
+                HRMCourseAttendee attendee;
+
+                while select hrmCourseId, status, DueDate from attendee
+                    where attendee.Person     == worker.Person
+                       && attendee.IsRequired == HrmCourseAttendeeIsRequired::Required
+                       && attendee.status     != HRMCourseAttendeeStatus::Completed
+                       && attendee.status     != HRMCourseAttendeeStatus::Passed
+                       && attendee.status     != HRMCourseAttendeeStatus::Cancelled
+                       && attendee.status     != HRMCourseAttendeeStatus::DropOut
+                {
+                    TransDate   due = DateTimeUtil::date(attendee.DueDate);
+                    boolean     late = due != dateNull() && due < today;
+
+                    if (late)
+                    {
+                        overdue++;
+                    }
+                    else
+                    {
+                        open++;
+                    }
+
+                    table.addRow([worker.PersonnelNumber, FCC_HrAgentData::nameOf(worker.RecId), attendee.hrmCourseId,
+                        enum2Symbol(enumNum(HRMCourseAttendeeStatus), enum2int(attendee.status)), due, late ? 'Yes' : 'No']);
+                }
+            }
+        }
+
+        table.addPoint('Overdue', overdue);
+        table.addPoint('Not yet due', open);
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>certificationExpiry</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable certificationExpiry(str _dataAreaId, TransDate _from, TransDate _to)
+    {
+        FCC_HrAgentTable    table = new FCC_HrAgentTable('Certificates expiring',
+            'Certificates of current workers with an expiry date in the period.',
+            ['Personnel number', 'Name', 'Certificate', 'Expires']);
+        ListEnumerator      enumerator = FCC_HrAgentOrgData::workers(_dataAreaId).getEnumerator();
+
+        table.sortBy(4);
+
+        while (enumerator.moveNext())
+        {
+            HcmWorker               worker = HcmWorker::find(enumerator.current());
+            HcmPersonCertificate    held;
+            HcmCertificateType      type;
+
+            while select ExpirationDate from held
+                where held.Person         == worker.Person
+                   && held.ExpirationDate >= _from
+                   && held.ExpirationDate <= _to
+                join CertificateTypeId from type
+                    where type.RecId == held.CertificateType
+            {
+                table.addRow([worker.PersonnelNumber, FCC_HrAgentData::nameOf(worker.RecId), type.CertificateTypeId, held.ExpirationDate]);
+            }
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>skillInventory</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable skillInventory(str _dataAreaId)
+    {
+        FCC_HrAgentTable    table = new FCC_HrAgentTable('Skill inventory',
+            'Current workers with each recorded actual skill.', ['Skill', 'Workers']);
+        Map                 counts = new Map(Types::String, Types::Real);
+        ListEnumerator      enumerator = FCC_HrAgentOrgData::workers(_dataAreaId).getEnumerator();
+
+        while (enumerator.moveNext())
+        {
+            HcmPersonRecId  person = HcmWorker::find(enumerator.current()).Person;
+            Set             held = new Set(Types::String);
+            HcmPersonSkill  personSkill;
+            HcmSkill        skill;
+
+            while select RecId from personSkill
+                where personSkill.Person          == person
+                   && personSkill.RatingLevelType == HRMSkillLevelType::Actual
+                join SkillId from skill
+                    where skill.RecId == personSkill.Skill
+            {
+                if (!held.in(skill.SkillId))
+                {
+                    held.add(skill.SkillId);
+                    FCC_HrAgentOrgData::countInto(counts, skill.SkillId);
+                }
+            }
+        }
+
+        FCC_HrAgentOrgData::fromCounts(table, counts, 0);
+
+        MapEnumerator   totals = counts.getEnumerator();
+        int             single;
+
+        while (totals.moveNext())
+        {
+            real holders = totals.currentValue();
+            single += holders == 1 ? 1 : 0;
+        }
+
+        if (single)
+        {
+            table.addRisk(strFmt('%1 skill(s) are recorded for only one worker.', single));
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>skillGap</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable skillGap(str _dataAreaId)
+    {
+        FCC_HrAgentTable    table = new FCC_HrAgentTable('Skill gaps against recorded targets',
+            'Target skill ratings of current workers where the latest actual rating factor is lower or missing. Only recorded targets are compared.',
+            ['Personnel number', 'Name', 'Skill', 'Target factor', 'Actual factor']);
+        ListEnumerator      enumerator = FCC_HrAgentOrgData::workers(_dataAreaId).getEnumerator();
+        Map                 counts = new Map(Types::String, Types::Real);
+
+        while (enumerator.moveNext())
+        {
+            HcmWorker       worker = HcmWorker::find(enumerator.current());
+            HcmPersonSkill  target;
+            HcmSkill        skill;
+            HcmRatingLevel  targetLevel;
+
+            while select Skill from target
+                where target.Person          == worker.Person
+                   && target.RatingLevelType == HRMSkillLevelType::Target
+                join SkillId from skill
+                    where skill.RecId == target.Skill
+                join Factor from targetLevel
+                    where targetLevel.RecId == target.RatingLevel
+            {
+                HcmPersonSkill  actual;
+                HcmRatingLevel  actualLevel;
+
+                select firstonly RecId from actual
+                    order by actual.RatingLevelDate desc
+                    where actual.Person          == worker.Person
+                       && actual.Skill           == target.Skill
+                       && actual.RatingLevelType == HRMSkillLevelType::Actual
+                    join Factor from actualLevel
+                        where actualLevel.RecId == actual.RatingLevel;
+
+                if (!actual.RecId || actualLevel.Factor < targetLevel.Factor)
+                {
+                    table.addRow([worker.PersonnelNumber, FCC_HrAgentData::nameOf(worker.RecId), skill.SkillId,
+                        any2Int(targetLevel.Factor), actual.RecId ? int2Str(any2Int(actualLevel.Factor)) : 'None']);
+                    FCC_HrAgentOrgData::countInto(counts, skill.SkillId);
+                }
+            }
+        }
+
+        MapEnumerator groups = counts.getEnumerator();
+
+        while (groups.moveNext())
+        {
+            table.addPoint(groups.currentKey(), groups.currentValue());
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>leaveBalances</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable leaveBalances(str _dataAreaId, TransDate _asOf)
+    {
+        FCC_HrAgentTable    table = new FCC_HrAgentTable('Leave balances',
+            'Sum of leave bank transactions of this company up to the as-of date, per current worker and leave type. Pending requests and future accruals are excluded.',
+            ['Personnel number', 'Name', 'Leave type', 'Balance']);
+        ListEnumerator      enumerator = FCC_HrAgentOrgData::workers(_dataAreaId).getEnumerator();
+
+        while (enumerator.moveNext() && table.isComplete())
+        {
+            HcmWorker   worker = HcmWorker::find(enumerator.current());
+            str         name = FCC_HrAgentData::nameOf(worker.RecId);
+
+            changecompany(_dataAreaId)
+            {
+                LeaveBankTransaction transaction;
+
+                while select sum(Amount) from transaction
+                    group by LeaveType
+                    where transaction.Worker          == worker.RecId
+                       && transaction.TransactionDate <= _asOf
+                {
+                    table.addRow([worker.PersonnelNumber, name, LeaveType::find(transaction.LeaveType).Type, transaction.Amount]);
+                }
+            }
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>companyDepartments</Name>
+				<Source><![CDATA[
+    // Positions that exist now in departments where the company's workers hold primary positions.
+    private static Set companyDepartments(str _dataAreaId)
+    {
+        ListEnumerator  enumerator = FCC_HrAgentOrgData::workers(_dataAreaId).getEnumerator();
+        Set             departments = new Set(Types::Int64);
+
+        while (enumerator.moveNext())
+        {
+            HcmPositionRecId    position = FCC_HrAgentData::primaryPosition(enumerator.current());
+            HcmPositionDetail   detail;
+
+            if (position)
+            {
+                select firstonly Department from detail
+                    where detail.Position == position;
+
+                if (detail.Department)
+                {
+                    departments.add(detail.Department);
+                }
+            }
+        }
+
+        return departments;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>holderName</Name>
+				<Source><![CDATA[
+    // The name of a position holder is shown only when the holder is employed in the company.
+    private static str holderName(HcmWorkerRecId _worker, str _dataAreaId)
+    {
+        if (!_worker)
+        {
+            return '(vacant)';
+        }
+
+        return FCC_HrAgentData::currentEmployment(_worker, _dataAreaId).RecId
+            ? FCC_HrAgentData::nameOf(_worker) : '(held outside this company)';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>vacancies</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable vacancies(str _datasetId, str _dataAreaId, str _filter)
+    {
+        boolean             succession = _datasetId == 'SUCCESSION_RISK';
+        FCC_HrAgentTable    table = new FCC_HrAgentTable(succession ? 'Leadership coverage risk' : 'Open positions',
+            succession
+                ? 'Positions that have positions reporting to them and are vacant, or are held with nobody in a reporting position who could be considered. D365 holds no succession plan here; this is a coverage indicator, not a successor choice.'
+                : 'Active positions with no current worker, in departments where this company has workers.',
+            succession
+                ? ['Position', 'Description', 'Holder', 'Reporting positions', 'Filled reporting positions', 'Risk']
+                : ['Position', 'Description', 'Department']);
+        SetEnumerator       departments = FCC_HrAgentOrgData::companyDepartments(_dataAreaId).getEnumerator();
+        HcmPositionHierarchyTypeRecId line = HcmPositionHierarchyType::lineHierarchyType();
+
+        while (departments.moveNext())
+        {
+            int64               department = departments.current();
+            str                 departmentNumber, departmentName;
+            HcmPositionDetail   detail;
+            HcmPositionDuration duration;
+            HcmPosition         position;
+
+            [departmentNumber, departmentName] = FCC_HrAgentData::department(department);
+
+            if (_filter && !strScan(strLwr(departmentName + '|' + departmentNumber), strLwr(_filter), 1, 500))
+            {
+                continue;
+            }
+
+            while select Description from detail
+                where detail.Department == department
+                join RecId, PositionId from position
+                    where position.RecId == detail.Position
+                exists join duration
+                    where duration.Position == position.RecId
+            {
+                HcmPositionWorkerAssignment holder;
+
+                select firstonly Worker from holder
+                    where holder.Position == position.RecId;
+
+                if (!succession)
+                {
+                    if (!holder.Worker)
+                    {
+                        table.addRow([position.PositionId, detail.Description, departmentName]);
+                    }
+
+                    continue;
+                }
+
+                HcmPositionHierarchy    below;
+                int                     reporting;
+                int                     filled;
+
+                while select Position from below
+                    where below.ParentPosition        == position.RecId
+                       && below.PositionHierarchyType == line
+                {
+                    HcmPositionWorkerAssignment assigned;
+
+                    select firstonly RecId from assigned
+                        where assigned.Position == below.Position;
+
+                    reporting++;
+                    filled += assigned.RecId ? 1 : 0;
+                }
+
+                if (reporting && (!holder.Worker || !filled))
+                {
+                    table.addRow([position.PositionId, detail.Description,
+                        FCC_HrAgentOrgData::holderName(holder.Worker, _dataAreaId), reporting, filled,
+                        holder.Worker ? 'MEDIUM: no filled reporting position' : 'HIGH: leadership position vacant']);
+                }
+            }
+        }
+
+        if (!succession && table.rows().elements())
+        {
+            int open = table.rows().elements();
+
+            table.addRisk(strFmt('%1 active position(s) have no current worker.', open));
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>payrollSummary</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable payrollSummary(str _dataAreaId, TransDate _from, TransDate _to)
+    {
+        FCC_HrAgentTable table = new FCC_HrAgentTable('Payroll summary',
+            'Posted, not reversed D365 pay statements by payment date, totals in accounting currency. Dates paying fewer than 5 distinct workers are withheld.',
+            ['Payment date', 'Statements', 'Gross', 'Net']);
+        Map     dates = new Map(Types::Date, Types::Container);
+        real    grossTotal, netTotal;
+
+        table.markSeries('Gross pay');
+
+        changecompany(_dataAreaId)
+        {
+            PayrollPayStatement statement;
+
+            while select count(RecId), sum(GrossAccountingCurrencyAmount), sum(NetAccountingCurrencyAmount) from statement
+                group by PaymentDate, Worker
+                where statement.PostedStatus == PayrollPayStatementPostedStatus::Posted
+                   && statement.IsReversed   == NoYes::No
+                   && statement.PaymentDate  >= _from
+                   && statement.PaymentDate  <= _to
+            {
+                int     workerCount, statements;
+                real    gross, net;
+
+                if (dates.exists(statement.PaymentDate))
+                {
+                    [workerCount, statements, gross, net] = dates.lookup(statement.PaymentDate);
+                }
+
+                dates.insert(statement.PaymentDate, [workerCount + 1, statements + any2Int(statement.RecId),
+                    gross + statement.GrossAccountingCurrencyAmount, net + statement.NetAccountingCurrencyAmount]);
+            }
+        }
+
+        MapEnumerator enumerator = dates.getEnumerator();
+
+        while (enumerator.moveNext())
+        {
+            TransDate   paymentDate = enumerator.currentKey();
+            int         workerCount, statements;
+            real        gross, net;
+            [workerCount, statements, gross, net] = enumerator.currentValue();
+
+            if (workerCount < MinimumGroup)
+            {
+                table.addRow([paymentDate, 'Withheld', '', '']);
+                continue;
+            }
+
+            table.addRow([paymentDate, statements, gross, net]);
+            table.addPoint(FCC_AgentGuard::toIsoDate(paymentDate), gross);
+            grossTotal += gross;
+            netTotal += net;
+        }
+
+        // Totals cover the shown dates only, so a withheld date cannot be derived from them.
+        table.addKpi('Gross of shown dates', grossTotal);
+        table.addKpi('Net of shown dates', netTotal);
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>compensationSummary</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable compensationSummary(str _dataAreaId)
+    {
+        FCC_HrAgentTable table = new FCC_HrAgentTable('Compensation and workforce cost summary',
+            'Current fixed compensation of current workers by plan, currency, and pay frequency: distinct people, average, and total pay rate, using the latest current record of each person in a group. Lowest and highest rates are not returned. Rates of different frequencies are not comparable and are not annualized. Groups under 5 people are withheld.',
+            ['Plan', 'Currency', 'Frequency', 'People', 'Average', 'Total']);
+
+        changecompany(_dataAreaId)
+        {
+            HRMCompFixedEmpl    pay;
+            TransDate           today = DateTimeUtil::date(DateTimeUtil::utcNow());
+            Map                 groups = new Map(Types::String, Types::Container);
+            Set                 members = new Set(Types::String);
+
+            while select PlanId, CurrencyCode, PayFrequencyId, PayRate, ValidFrom, ValidTo, Worker from pay
+                order by pay.ValidFrom desc
+            {
+                // A record that starts and ends on the same day was replaced before it applied.
+                if (pay.ValidFrom > today || pay.ValidTo < today || pay.ValidFrom == pay.ValidTo
+                    || !FCC_HrAgentData::currentEmployment(pay.Worker, _dataAreaId).RecId)
+                {
+                    continue;
+                }
+
+                str     key = strFmt('%1|%2|%3', pay.PlanId, pay.CurrencyCode, pay.PayFrequencyId);
+                str     member = key + '|' + int642Str(pay.Worker);
+                int     people = 0;
+                real    total = 0;
+                str     plan = pay.PlanId, currency = pay.CurrencyCode, frequency = pay.PayFrequencyId;
+
+                if (members.in(member))
+                {
+                    continue;
+                }
+
+                members.add(member);
+
+                if (groups.exists(key))
+                {
+                    [plan, currency, frequency, people, total] = groups.lookup(key);
+                }
+
+                groups.insert(key, [plan, currency, frequency, people + 1, total + pay.PayRate]);
+            }
+
+            MapEnumerator enumerator = groups.getEnumerator();
+
+            while (enumerator.moveNext())
+            {
+                str     plan, currency, frequency;
+                int     people;
+                real    total;
+                [plan, currency, frequency, people, total] = enumerator.currentValue();
+
+                if (people < MinimumGroup)
+                {
+                    table.addRow([plan, currency, frequency, 'Withheld', '', '']);
+                    continue;
+                }
+
+                table.addRow([plan, currency, frequency, people, decRound(total / people, 2), total]);
+            }
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>recruiting</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable recruiting(str _datasetId, str _dataAreaId, str _filter)
+    {
+        FCC_HrAgentTable table;
+
+        changecompany(_dataAreaId)
+        {
+            HRMRecruitingTable  project;
+            HRMApplication      application;
+
+            if (_datasetId == 'OPEN_REQUISITIONS')
+            {
+                table = new FCC_HrAgentTable('Open requisitions', 'Recruitment projects that are planned or started in this company.',
+                    ['Recruitment project', 'Description', 'Status', 'Openings', 'Applications', 'Estimated start']);
+
+                int unapplied;
+
+                while select project
+                    order by project.hrmRecruitingId
+                    where project.status == HRMRecruitingStatus::Planned
+                       || project.status == HRMRecruitingStatus::Started
+                {
+                    select count(RecId) from application
+                        where application.hrmRecruitingId == project.hrmRecruitingId;
+
+                    table.addRow([project.hrmRecruitingId, project.description,
+                        enum2Symbol(enumNum(HRMRecruitingStatus), enum2int(project.status)), project.qty,
+                        any2Int(application.RecId), project.EstimatedStartDate]);
+                    table.addPoint(project.hrmRecruitingId, any2Int(application.RecId));
+                    unapplied += any2Int(application.RecId) ? 0 : 1;
+                }
+
+                if (unapplied)
+                {
+                    table.addRisk(strFmt('%1 open recruitment project(s) have no applications.', unapplied));
+                }
+            }
+            else
+            {
+                table = new FCC_HrAgentTable('Hiring pipeline',
+                    'Applications per recruitment project and status. Offer tracking is limited to these statuses.',
+                    ['Recruitment project', 'Application status', 'Applications']);
+
+                while select count(RecId) from application
+                    group by hrmRecruitingId, status
+                {
+                    if (_filter && application.hrmRecruitingId != _filter)
+                    {
+                        continue;
+                    }
+
+                    str status = enum2Symbol(enumNum(HRMApplicationStatus), enum2int(application.status));
+
+                    table.addRow([application.hrmRecruitingId, status, any2Int(application.RecId)]);
+                    table.addPoint(application.hrmRecruitingId + ' ' + status, any2Int(application.RecId));
+                }
+            }
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>candidateSkills</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Job-related facts of the applicants of one recruitment project. No ranking, rating, or personal characteristics.
+    /// </summary>
+    public static FCC_HrAgentTable candidateSkills(str _dataAreaId, str _recruitingId)
+    {
+        FCC_HrAgentTable table = new FCC_HrAgentTable('Candidate qualifications',
+            'Recorded skills, certificates, and experience employers of applicants of one recruitment project, ordered by application number. No scores are calculated and no protected characteristics are read. A person decides.',
+            ['Application', 'Name', 'Status', 'Skills', 'Certificates', 'Employers']);
+
+        changecompany(_dataAreaId)
+        {
+            HRMApplication  application;
+            HcmApplicant    applicant;
+
+            while select hrmApplicationId, status from application
+                order by application.hrmApplicationId
+                where application.hrmRecruitingId == _recruitingId
+                join Person from applicant
+                    where applicant.RecId == application.Applicant
+            {
+                HcmPersonSkill                  personSkill;
+                HcmSkill                        skill;
+                HcmPersonCertificate            held;
+                HcmCertificateType              type;
+                HcmPersonProfessionalExperience experience;
+                DirPartyTable                   party;
+                str                             skills, certificates, employers;
+
+                select firstonly Name from party
+                    where party.RecId == applicant.Person;
+
+                while select RecId from personSkill
+                    where personSkill.Person          == applicant.Person
+                       && personSkill.RatingLevelType == HRMSkillLevelType::Actual
+                    join SkillId from skill
+                        where skill.RecId == personSkill.Skill
+                {
+                    skills += (skills ? ', ' : '') + skill.SkillId;
+                }
+
+                while select RecId from held
+                    where held.Person == applicant.Person
+                    join CertificateTypeId from type
+                        where type.RecId == held.CertificateType
+                {
+                    certificates += (certificates ? ', ' : '') + type.CertificateTypeId;
+                }
+
+                while select EmployerName from experience
+                    where experience.Person == applicant.Person
+                {
+                    employers += (employers ? ', ' : '') + experience.EmployerName;
+                }
+
+                table.addRow([application.hrmApplicationId, party.Name,
+                    enum2Symbol(enumNum(HRMApplicationStatus), enum2int(application.status)), skills, certificates, employers]);
+            }
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>agentUsage</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable agentUsage(str _dataAreaId, TransDate _from, TransDate _to)
+    {
+        FCC_HrAgentTable    table = new FCC_HrAgentTable('HR Agent usage',
+            'Calls recorded by the HR Agent in this company, by operation and outcome. Question text is not stored.',
+            ['Operation', 'Outcome', 'Calls']);
+        FCC_AgentAuditLog   log;
+        utcdatetime         start = DateTimeUtil::newDateTime(_from, 0);
+        utcdatetime         end = DateTimeUtil::newDateTime(_to, 86399);
+
+        while select count(RecId) from log
+            group by Operation, Outcome
+            where log.Agent            == 'HR'
+               && log.CompanyRequested == _dataAreaId
+               && log.CreatedDateTime  >= start
+               && log.CreatedDateTime  <= end
+        {
+            table.addRow([log.Operation, log.Outcome, any2Int(log.RecId)]);
+            table.addPoint(log.Operation + ' ' + log.Outcome, any2Int(log.RecId));
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>requestTrends</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable requestTrends(str _dataAreaId, TransDate _from, TransDate _to)
+    {
+        FCC_HrAgentTable    table = new FCC_HrAgentTable('HR request and escalation trends',
+            'HR Agent requests created in whole calendar months by category and status. High-risk categories are only shown as one total, and only when it is at least 5. Counts only.',
+            ['Category', 'Status', 'Requests']);
+        FCC_HrAgentCase     hrCase;
+        utcdatetime         start = DateTimeUtil::newDateTime(_from, 0);
+        utcdatetime         end = DateTimeUtil::newDateTime(_to, 86399);
+        int                 sensitive;
+
+        while select count(RecId) from hrCase
+            group by Category, Status, RiskLevel
+            where hrCase.Company          == _dataAreaId
+               && hrCase.CreatedDateTime  >= start
+               && hrCase.CreatedDateTime  <= end
+        {
+            int requests = any2Int(hrCase.RecId);
+
+            // Counts of sensitive matters by category or status could identify the people involved.
+            if (hrCase.RiskLevel == 'High')
+            {
+                sensitive += requests;
+                continue;
+            }
+
+            table.addRow([hrCase.Category, hrCase.Status, requests]);
+            table.addPoint(hrCase.Category + ' ' + hrCase.Status, requests);
+        }
+
+        if (sensitive >= MinimumGroup)
+        {
+            table.addRow(['Sensitive categories', '', sensitive]);
+            table.addPoint('Sensitive categories', sensitive);
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tenure</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable tenure(str _dataAreaId)
+    {
+        FCC_HrAgentTable    table = new FCC_HrAgentTable('Tenure distribution',
+            'Whole years of unbroken employment in the company to today.', ['Years of service', 'Headcount']);
+        ListEnumerator      enumerator = FCC_HrAgentOrgData::workers(_dataAreaId).getEnumerator();
+        TransDate           today = DateTimeUtil::date(DateTimeUtil::utcNow());
+        container           labels = ['Under 1 year', '1 to under 3 years', '3 to under 5 years', '5 to under 10 years', '10 years or more'];
+        int                 counts[5];
+
+        while (enumerator.moveNext())
+        {
+            HcmEmployment   employment = FCC_HrAgentData::currentEmployment(enumerator.current(), _dataAreaId);
+            int             years = FCC_HrAgentData::completedYears(FCC_HrAgentData::employmentStart(employment), today);
+            int             bucket = years < 1 ? 1 : years < 3 ? 2 : years < 5 ? 3 : years < 10 ? 4 : 5;
+
+            counts[bucket]++;
+        }
+
+        table.keepOrder();
+
+        for (int i = 1; i <= 5; i++)
+        {
+            table.addRow([conPeek(labels, i), counts[i]]);
+            table.addPoint(conPeek(labels, i), counts[i]);
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>movement</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable movement(str _dataAreaId, TransDate _from, TransDate _to)
+    {
+        FCC_HrAgentTable            table = new FCC_HrAgentTable('Hires, exits, and attrition', '', ['Month', 'Hires', 'Exits']);
+        FCC_HrAgentPeriodRequest    request = new FCC_HrAgentPeriodRequest();
+
+        request.parmDataAreaId(_dataAreaId);
+        request.parmFromDate(FCC_AgentGuard::toIsoDate(_from));
+        request.parmToDate(FCC_AgentGuard::toIsoDate(_to));
+
+        FCC_HrAgentMovementResponse response = new FCC_HrAgentService().getWorkforceMovement(request);
+
+        if (response.parmErrorCode())
+        {
+            throw error(response.parmErrorMessage());
+        }
+
+        ListEnumerator months = response.parmItems().getEnumerator();
+
+        while (months.moveNext())
+        {
+            FCC_HrAgentMovementMonth month = months.current();
+
+            table.addRow([month.parmMonth(), month.parmHires(), month.parmExits()]);
+            table.addPoint(month.parmMonth(), month.parmExits());
+        }
+
+        int     opening = response.parmOpeningHeadcount();
+        int     closing = response.parmClosingHeadcount();
+        int     hired = response.parmHires();
+        int     left = response.parmExits();
+        real    exitRate = response.parmExitRatePercent();
+
+        table.keepOrder();
+        table.markSeries('Exits');
+        table.addKpi('Opening headcount', opening);
+        table.addKpi('Closing headcount', closing);
+        table.addKpi('Hires', hired);
+        table.addKpi('Exits', left);
+        table.addKpi('Exit rate percent (period)', exitRate);
+        table.addTrend(strFmt('Headcount was %1 on the first day and %2 on the last day of the period.', opening, closing));
+
+        if (left > hired)
+        {
+            table.addRisk(strFmt('Exits (%1) exceeded hires (%2) in the period.', left, hired));
+        }
+
+        table.addRow(['Period total', response.parmHires(), response.parmExits()]);
+        table.addRow([strFmt('Headcount %1 to %2, exit rate %3 percent', response.parmOpeningHeadcount(),
+            response.parmClosingHeadcount(), num2Str(response.parmExitRatePercent(), 0, 2, 1, 0)), '', '']);
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>ageDistribution</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable ageDistribution(str _dataAreaId)
+    {
+        FCC_HrAgentTable    table = new FCC_HrAgentTable('Demographics: age bands',
+            'Aggregate counts of current workers by completed years of age from the recorded birth date. When any band, including not recorded, has 1 to 4 people, nothing is broken down. For representation reporting only, never for decisions about people.',
+            ['Age band', 'Headcount']);
+        ListEnumerator      enumerator = FCC_HrAgentOrgData::workers(_dataAreaId).getEnumerator();
+        TransDate           today = DateTimeUtil::date(DateTimeUtil::utcNow());
+        container           labels = ['Under 25', '25 to 34', '35 to 44', '45 to 54', '55 or older', 'Not recorded'];
+        int                 counts[6];
+        boolean             small;
+
+        table.keepOrder();
+
+        while (enumerator.moveNext())
+        {
+            HcmPersonPrivateDetails details;
+            HcmPersonRecId          person = HcmWorker::find(enumerator.current()).Person;
+            int                     bucket = 6;
+
+            select firstonly BirthDate from details
+                where details.Person == person;
+
+            if (details.BirthDate != dateNull())
+            {
+                int years = FCC_HrAgentData::completedYears(details.BirthDate, today);
+                bucket = years < 25 ? 1 : years < 35 ? 2 : years < 45 ? 3 : years < 55 ? 4 : 5;
+            }
+
+            counts[bucket]++;
+        }
+
+        for (int i = 1; i <= 6; i++)
+        {
+            small = small || (counts[i] > 0 && counts[i] < MinimumGroup);
+        }
+
+        // One withheld band could be derived from the total, so then nothing is broken down.
+        if (small)
+        {
+            table.addRow(['Withheld: at least one band has fewer than 5 people', '']);
+            return table;
+        }
+
+        for (int i = 1; i <= 6; i++)
+        {
+            if (counts[i])
+            {
+                table.addRow([conPeek(labels, i), counts[i]]);
+                table.addPoint(conPeek(labels, i), counts[i]);
+            }
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>organizationTree</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// All current workers of the company in reporting order: each person is followed by the people below them.
+    /// </summary>
+    public static FCC_HrAgentTable organizationTree(str _dataAreaId)
+    {
+        FCC_HrAgentTable    table = new FCC_HrAgentTable('Organization tree',
+            'Current workers of the company placed under the holder of the position above their primary position in the line hierarchy. Level 0 has no such manager employed in the company. Rows are in tree order, with people under one manager ordered by personnel number. Reporting through other than the primary position is not shown.',
+            ['Level', 'Personnel number', 'Name', 'Position', 'Department', 'Manager number', 'Manager']);
+        ListEnumerator      enumerator = FCC_HrAgentOrgData::workers(_dataAreaId).getEnumerator();
+        Map                 byNumber = new Map(Types::String, Types::Int64);
+        Map                 children = new Map(Types::Int64, Types::Class);
+        Map                 levels = new Map(Types::Integer, Types::Integer);
+        Set                 employed = new Set(Types::Int64);
+        Set                 visited = new Set(Types::Int64);
+        int64               top = 0;
+        int                 unplaced;
+
+        table.keepOrder();
+
+        while (enumerator.moveNext())
+        {
+            int64 current = enumerator.current();
+
+            employed.add(current);
+            byNumber.insert(HcmWorker::find(current).PersonnelNumber, current);
+        }
+
+        MapEnumerator ordered = byNumber.getEnumerator();
+
+        while (ordered.moveNext())
+        {
+            int64 worker = ordered.currentValue();
+            int64 manager = FCC_HrAgentData::managerOfPosition(FCC_HrAgentData::primaryPosition(worker));
+
+            if (manager == worker || !employed.in(manager))
+            {
+                manager = top;
+            }
+
+            if (!children.exists(manager))
+            {
+                children.insert(manager, new List(Types::Int64));
+            }
+
+            List below = children.lookup(manager);
+            below.addEnd(worker);
+        }
+
+        if (children.exists(top))
+        {
+            List            roots = children.lookup(top);
+            ListEnumerator  root = roots.getEnumerator();
+
+            while (root.moveNext())
+            {
+                FCC_HrAgentOrgData::addBranch(table, _dataAreaId, children, visited, levels, root.current(), 0, '', '');
+            }
+
+            if (roots.elements() > 1)
+            {
+                int rootCount = roots.elements();
+
+                table.addRisk(strFmt('%1 people have no manager employed in this company in the line hierarchy.', rootCount));
+            }
+        }
+
+        // People in or below a reporting loop are never reached from the top.
+        MapEnumerator remaining = byNumber.getEnumerator();
+
+        while (remaining.moveNext())
+        {
+            int64 worker = remaining.currentValue();
+
+            if (!visited.in(worker))
+            {
+                FCC_HrAgentWorkerRow row = FCC_HrAgentData::workerRow(worker, FCC_HrAgentData::currentEmployment(worker, _dataAreaId));
+
+                table.addRow(['Not placed', row.parmPersonnelNumber(), row.parmName(), row.parmPositionDescription(),
+                    row.parmDepartmentName(), '', '']);
+                unplaced++;
+            }
+        }
+
+        if (unplaced)
+        {
+            table.addRisk(strFmt('%1 people are in or below a reporting loop and are not placed in the tree.', unplaced));
+        }
+
+        MapEnumerator perLevel = levels.getEnumerator();
+
+        while (perLevel.moveNext())
+        {
+            int level = perLevel.currentKey();
+            int people = perLevel.currentValue();
+
+            table.addPoint(strFmt('Level %1', level), people);
+        }
+
+        int workerCount = employed.elements();
+        int managerCount = children.elements() - (children.exists(top) ? 1 : 0);
+        int levelCount = levels.elements();
+
+        table.addKpi('Workers', workerCount);
+        table.addKpi('Managers', managerCount);
+        table.addKpi('Levels', levelCount);
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addBranch</Name>
+				<Source><![CDATA[
+    private static void addBranch(
+        FCC_HrAgentTable    _table,
+        str                 _dataAreaId,
+        Map                 _children,
+        Set                 _visited,
+        Map                 _levels,
+        int64               _worker,
+        int                 _level,
+        str                 _managerNumber,
+        str                 _managerName)
+    {
+        if (_visited.in(_worker))
+        {
+            return;
+        }
+
+        _visited.add(_worker);
+        _levels.insert(_level, (_levels.exists(_level) ? _levels.lookup(_level) : 0) + 1);
+
+        FCC_HrAgentWorkerRow row = FCC_HrAgentData::workerRow(_worker, FCC_HrAgentData::currentEmployment(_worker, _dataAreaId));
+
+        _table.addRow([_level, row.parmPersonnelNumber(), row.parmName(), row.parmPositionDescription(),
+            row.parmDepartmentName(), _managerNumber, _managerName]);
+
+        if (_children.exists(_worker))
+        {
+            List            below = _children.lookup(_worker);
+            ListEnumerator  enumerator = below.getEnumerator();
+
+            while (enumerator.moveNext())
+            {
+                FCC_HrAgentOrgData::addBranch(_table, _dataAreaId, _children, _visited, _levels, enumerator.current(),
+                    _level + 1, row.parmPersonnelNumber(), row.parmName());
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>employeeProfile</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Job-related profile of one worker currently employed in the company, for HR readers. No pay,
+    /// private, or protected data is read.
+    /// </summary>
+    public static FCC_HrAgentTable employeeProfile(str _dataAreaId, str _personnelNumber)
+    {
+        FCC_HrAgentTable    table = new FCC_HrAgentTable('Employee profile',
+            'Directory, position, office location, manager, employment status, service, actual skills, certificates, career history, and training of one current worker. Employment records are those of this company, and position history is limited to assignments that began during one of them; position descriptions are current values. Training is that of this company. No pay, benefit, private, or protected data is returned.',
+            ['Section', 'Item', 'Detail', 'From', 'To']);
+        HcmWorkerRecId      worker = FCC_HrAgentData::employedWorker(_personnelNumber, _dataAreaId);
+
+        table.keepOrder();
+
+        if (!worker)
+        {
+            return table;
+        }
+
+        HcmEmployment           employment = FCC_HrAgentData::currentEmployment(worker, _dataAreaId);
+        FCC_HrAgentWorkerRow    row = FCC_HrAgentData::workerRow(worker, employment);
+        HcmWorkerRecId          manager = FCC_HrAgentData::managerOfPosition(FCC_HrAgentData::primaryPosition(worker));
+        HcmWorker               record = HcmWorker::find(worker);
+        HcmPersonRecId          person = record.Person;
+        TransDate               started = FCC_HrAgentData::employmentStart(employment);
+        TransDate               today = DateTimeUtil::date(DateTimeUtil::utcNow());
+        str                     since = FCC_AgentGuard::toIsoDate(started);
+        int                     service = FCC_HrAgentData::completedYears(started, today);
+
+        table.addRow(['Directory', 'Personnel number', row.parmPersonnelNumber(), '', '']);
+        table.addRow(['Directory', 'Name', row.parmName(), '', '']);
+        table.addRow(['Position', 'Position', row.parmPositionId(), '', '']);
+        table.addRow(['Position', 'Description', row.parmPositionDescription(), '', '']);
+        table.addRow(['Position', 'Title', row.parmTitle(), '', '']);
+        table.addRow(['Position', 'Department', row.parmDepartmentName(), '', '']);
+        table.addRow(['Location', 'Office location', record.officeLocation(), '', '']);
+        table.addRow(['Manager', manager ? HcmWorker::find(manager).PersonnelNumber : '',
+            manager ? FCC_HrAgentData::nameOf(manager) : '', '', '']);
+        table.addRow(['Status', 'Currently employed', row.parmEmploymentType(), since, '']);
+        table.addRow(['Service', 'Completed years of unbroken employment', int2Str(service), since, '']);
+
+        HcmPersonSkill  personSkill;
+        HcmSkill        skill;
+        Set             skills = new Set(Types::String);
+
+        while select IsCertified from personSkill
+            order by personSkill.RatingLevelDate desc
+            where personSkill.Person          == person
+               && personSkill.RatingLevelType == HRMSkillLevelType::Actual
+            join SkillId, Description from skill
+                where skill.RecId == personSkill.Skill
+        {
+            if (!skills.in(skill.SkillId))
+            {
+                skills.add(skill.SkillId);
+                table.addRow(['Skill', skill.SkillId,
+                    skill.Description + (personSkill.IsCertified == NoYes::Yes ? ' (certified)' : ''), '', '']);
+            }
+        }
+
+        HcmPersonCertificate    held;
+        HcmCertificateType      certificateType;
+
+        while select IssueDate, ExpirationDate from held
+            where held.Person == person
+            join CertificateTypeId, Description from certificateType
+                order by certificateType.CertificateTypeId
+                where certificateType.RecId == held.CertificateType
+        {
+            table.addRow(['Certificate', certificateType.CertificateTypeId, certificateType.Description,
+                FCC_AgentGuard::toIsoDate(held.IssueDate),
+                held.ExpirationDate == dateMax() ? '' : FCC_AgentGuard::toIsoDate(held.ExpirationDate)]);
+        }
+
+        utcdatetime         earliest = DateTimeUtil::newDateTime(mkDate(1, 1, 1900), 0);
+        utcdatetime         latest = DateTimeUtil::maxValue();
+        CompanyInfoRecId    legalEntity = CompanyInfo::findDataArea(_dataAreaId).RecId;
+        HcmEmployment       period;
+
+        while select validTimeState(earliest, latest) EmploymentType, ValidFrom, ValidTo from period
+            order by period.ValidFrom
+            where period.Worker      == worker
+               && period.LegalEntity == legalEntity
+        {
+            table.addRow(['Career history', 'Employment',
+                enum2Symbol(enumNum(HcmEmploymentType), enum2int(period.EmploymentType)),
+                FCC_HrAgentData::dateText(period.ValidFrom), FCC_HrAgentData::dateText(period.ValidTo)]);
+        }
+
+        HcmPositionWorkerAssignment assignment;
+
+        while select validTimeState(earliest, latest) Position, ValidFrom, ValidTo from assignment
+            order by assignment.ValidFrom
+            where assignment.Worker == worker
+        {
+            if (FCC_HrAgentData::isEmployedOn(worker, legalEntity, DateTimeUtil::date(assignment.ValidFrom)))
+            {
+                HcmPositionDetail detail;
+
+                select firstonly Description from detail
+                    where detail.Position == assignment.Position;
+
+                table.addRow(['Career history', 'Position ' + HcmPosition::find(assignment.Position).PositionId, detail.Description,
+                    FCC_HrAgentData::dateText(assignment.ValidFrom), FCC_HrAgentData::dateText(assignment.ValidTo)]);
+            }
+        }
+
+        HcmPersonProfessionalExperience experience;
+
+        while select EmployerName, EmployerPosition, StartDate, EndDate from experience
+            order by experience.StartDate
+            where experience.Person == person
+        {
+            table.addRow(['Career history', 'Earlier employer ' + experience.EmployerName, experience.EmployerPosition,
+                FCC_HrAgentTable::cellText(experience.StartDate), FCC_HrAgentTable::cellText(experience.EndDate)]);
+        }
+
+        changecompany(_dataAreaId)
+        {
+            HRMCourseAttendee   attendee;
+            HRMCourseTable      course;
+
+            while select status, IsRequired, DueDate from attendee
+                where attendee.Person == person
+                join hrmCourseId, description from course
+                    where course.hrmCourseId == attendee.hrmCourseId
+            {
+                table.addRow(['Training', course.hrmCourseId, strFmt('%1 (%2, %3)', course.description,
+                    enum2Symbol(enumNum(HRMCourseAttendeeStatus), enum2int(attendee.status)),
+                    attendee.IsRequired == HrmCourseAttendeeIsRequired::Required ? 'Required' : 'Optional'),
+                    '', FCC_HrAgentTable::cellText(attendee.DueDate)]);
+            }
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>build</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable build(str _datasetId, str _dataAreaId, TransDate _from, TransDate _to, str _filter)
+    {
+        switch (_datasetId)
+        {
+            case 'EMPLOYEE_MASTER':
+                return FCC_HrAgentOrgData::employeeMaster(_dataAreaId, _filter);
+            case 'CONTACT_DIRECTORY':
+                return FCC_HrAgentOrgData::contactDirectory(_dataAreaId, _filter);
+            case 'NEW_HIRES', 'EXITS':
+                return FCC_HrAgentOrgData::employmentEvents(_datasetId, _dataAreaId, _from, _to);
+            case 'TRANSFERS':
+                return FCC_HrAgentOrgData::transfers(_dataAreaId, _from, _to);
+            case 'TRAINING_COMPLIANCE':
+                return FCC_HrAgentOrgData::trainingCompliance(_dataAreaId);
+            case 'CERTIFICATION_EXPIRY':
+                return FCC_HrAgentOrgData::certificationExpiry(_dataAreaId, _from, _to);
+            case 'SKILL_GAP':
+                return FCC_HrAgentOrgData::skillGap(_dataAreaId);
+            case 'LEAVE_BALANCES':
+                return FCC_HrAgentOrgData::leaveBalances(_dataAreaId, _to);
+            case 'SUCCESSION_RISK', 'OPEN_POSITIONS':
+                return FCC_HrAgentOrgData::vacancies(_datasetId, _dataAreaId, _filter);
+            case 'AGENT_USAGE':
+                return FCC_HrAgentOrgData::agentUsage(_dataAreaId, _from, _to);
+            case 'HEADCOUNT_BY_DEPARTMENT', 'HEADCOUNT_BY_LOCATION':
+                return FCC_HrAgentOrgData::headcount(_datasetId, _dataAreaId);
+            case 'TENURE':
+                return FCC_HrAgentOrgData::tenure(_dataAreaId);
+            case 'WORKFORCE_MOVEMENT':
+                return FCC_HrAgentOrgData::movement(_dataAreaId, _from, _to);
+            case 'SKILL_INVENTORY':
+                return FCC_HrAgentOrgData::skillInventory(_dataAreaId);
+            case 'DIVERSITY':
+                return FCC_HrAgentOrgData::diversity(_dataAreaId);
+            case 'HR_REQUEST_TRENDS':
+                return FCC_HrAgentOrgData::requestTrends(_dataAreaId, _from, _to);
+            case 'PAYROLL_SUMMARY':
+                return FCC_HrAgentOrgData::payrollSummary(_dataAreaId, _from, _to);
+            case 'COMPENSATION_SUMMARY':
+                return FCC_HrAgentOrgData::compensationSummary(_dataAreaId);
+            case 'CANDIDATE_SKILLS':
+                return FCC_HrAgentOrgData::candidateSkills(_dataAreaId, _filter);
+            case 'EMPLOYEE_PROFILE':
+                return FCC_HrAgentOrgData::employeeProfile(_dataAreaId, _filter);
+            case 'ORGANIZATION_TREE':
+                return FCC_HrAgentOrgData::organizationTree(_dataAreaId);
+            case 'AGE_DISTRIBUTION':
+                return FCC_HrAgentOrgData::ageDistribution(_dataAreaId);
+        }
+
+        return FCC_HrAgentOrgData::recruiting(_datasetId, _dataAreaId, _filter);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

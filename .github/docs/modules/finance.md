@@ -38,4 +38,4 @@ Prefer configuration, workflows, posting profiles, number sequences, financial d
 
 ## In this repository
 
-The [Finance Agent](../finance-agent/overview.md) reads open vendor invoices; the [catalogued query](../finance-intelligence/architecture.md#built-so-far) covers payables. Objects: [data model](../data-model.md#1-custom-objects).
+The [Finance Agent](../finance-agent/overview.md) reads open vendor invoices; the [catalogued query](../finance-intelligence/architecture.md#built-so-far) covers payables and receivables (deployed to DEV; not offered to the agent) and, in DEV since 2026-12-03, [purchase invoice review](../finance-agent/priority-agents.md#7-build-step-b-ap-invoice-review-deployed-to-dev) over purchase orders, product receipts, and vendor invoices. Objects: [data model](../data-model.md#1-custom-objects).

@@ -1,0 +1,102 @@
+{
+  "domain": "AccountsPayableReview",
+  "datasets": [
+    {
+      "id": "AP.PurchaseOrderLines",
+      "version": 1,
+      "status": "Draft",
+      "grain": "One purchase order line that is not cancelled, of an order created in the date window",
+      "source": "PurchLine joined to PurchTable; received quantity from VendPackingSlipTrans and invoiced quantity from VendInvoiceTrans, both by InventTransId",
+      "groupings": [
+        "PurchaseOrderLine"
+      ],
+      "basis": "Lines of purchase orders of every purchase type created from the from-date to the as-of date (UTC), in one order currency, with the price per purchase unit, with the quantity received on product receipts and the quantity invoiced on posted vendor invoices. Read only. Quantities are in the purchase unit of the line. Not a commitment or accrual report, not reconciled to the general ledger. Draft definitions that no finance owner has approved."
+    },
+    {
+      "id": "AP.ProductReceipts",
+      "version": 1,
+      "status": "Draft",
+      "grain": "One product receipt line dated in the date window",
+      "source": "VendPackingSlipTrans joined to VendPackingSlipJour and PurchTable",
+      "groupings": [
+        "ReceiptLine"
+      ],
+      "basis": "Product receipt lines dated from the from-date to the as-of date, for purchase orders in one currency. Read only. Quantities are in the purchase unit of the line. Corrections to a receipt appear as their own lines. The vendor filter is the order account. Draft definitions that no finance owner has approved."
+    },
+    {
+      "id": "AP.VendorInvoices",
+      "version": 1,
+      "status": "Draft",
+      "grain": "One vendor invoice, either pending or posted, dated in the date window",
+      "source": "Pending: VendInvoiceInfoTable with Ordering Invoice and the sum of VendInvoiceInfoLine amounts. Posted: VendInvoiceJour",
+      "groupings": [
+        "Invoice"
+      ],
+      "basis": "Vendor invoices dated from the from-date to the as-of date, in one transaction currency, either pending (not yet posted) or posted, never both in one request. The vendor filter is the invoice account. A pending invoice without an invoice date is placed in the window by the date it was entered (UTC) and flagged MissingInvoiceDate. The amount excludes tax. For a pending invoice it is the sum of its lines and excludes header charges. Not open items, not a payment status, not reconciled to the general ledger. Draft definitions that no finance owner has approved."
+    },
+    {
+      "id": "AP.InvoiceMatching",
+      "version": 1,
+      "status": "Draft",
+      "grain": "One pending or posted vendor invoice line that has at least one review flag",
+      "source": "VendInvoiceInfoLine or VendInvoiceTrans compared with PurchLine and VendPackingSlipTrans by InventTransId",
+      "groupings": [
+        "MatchLine"
+      ],
+      "basis": "Review flags on vendor invoice lines dated from the from-date to the as-of date. A flag names the rule and shows the numbers compared; it is not a conclusion that the invoice is wrong. Prices are compared per purchase unit; discounts and charges are not compared. Received and posted invoiced quantities are as recorded now; for a pending line its own quantity is added, and other pending invoices are not. A pending invoice without an invoice date is placed by the date it was entered (UTC), and each of its lines is returned flagged MissingInvoiceDate. Every difference is flagged, because no tolerance is read from the D365 invoice matching policy yet. Only flagged lines are returned. Draft definitions that no finance owner has approved."
+    },
+    {
+      "id": "AP.DuplicateInvoices",
+      "version": 1,
+      "status": "Draft",
+      "grain": "One pending or posted vendor invoice with at least one possible duplicate",
+      "source": "VendInvoiceInfoTable and VendInvoiceJour compared with each other and with themselves",
+      "groupings": [
+        "DuplicateCandidate"
+      ],
+      "basis": "Review flags on vendor invoices dated from the from-date to the as-of date. Exact (SameInvoiceNumber): same vendor and invoice number as another pending or posted invoice, or a posted vendor credit transaction such as a journal entry, of any date and currency. Near (SameAmountNearDate): same vendor, currency, and amount excluding tax, a different invoice number, and an invoice date within the window of days. A flag is a review item that names the rule and the other invoice; it is not a conclusion that the invoice is a duplicate. The other invoice is shown with its date, amount, and currency; the amount excludes tax, except for a posted transaction, where it includes tax. A pending invoice without an invoice date is examined by the date it was entered (UTC). Draft definitions that no finance owner has approved."
+    }
+  ],
+  "metrics": [
+    {
+      "id": "AP.PurchaseOrderLineCount",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "AP.PurchaseOrderLines",
+      "unit": "Count",
+      "definition": "Number of purchase order lines that match the filters."
+    },
+    {
+      "id": "AP.ProductReceiptLineCount",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "AP.ProductReceipts",
+      "unit": "Count",
+      "definition": "Number of product receipt lines that match the filters."
+    },
+    {
+      "id": "AP.VendorInvoiceCount",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "AP.VendorInvoices",
+      "unit": "Count",
+      "definition": "Number of pending or posted vendor invoices that match the filters."
+    },
+    {
+      "id": "AP.MatchFlaggedLineCount",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "AP.InvoiceMatching",
+      "unit": "Count",
+      "definition": "Number of vendor invoice lines with at least one review flag. The total of lines checked is returned beside it."
+    },
+    {
+      "id": "AP.DuplicateFlaggedInvoiceCount",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "AP.DuplicateInvoices",
+      "unit": "Count",
+      "definition": "Number of vendor invoices with at least one possible duplicate. The total of invoices checked is returned beside it."
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentDocumentRequest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// A document type and, when needed, a personnel or application number.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentDocumentRequest
+{
+    str dataAreaId;
+    str documentType;
+    str reference;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmDataAreaId</Name>
+				<Source><![CDATA[
+    [DataMember('dataAreaId')]
+    public str parmDataAreaId(str _dataAreaId = dataAreaId)
+    {
+        dataAreaId = _dataAreaId;
+        return dataAreaId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDocumentType</Name>
+				<Source><![CDATA[
+    [DataMember('documentType')]
+    public str parmDocumentType(str _documentType = documentType)
+    {
+        documentType = _documentType;
+        return documentType;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmReference</Name>
+				<Source><![CDATA[
+    [DataMember('reference')]
+    public str parmReference(str _reference = reference)
+    {
+        reference = _reference;
+        return reference;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

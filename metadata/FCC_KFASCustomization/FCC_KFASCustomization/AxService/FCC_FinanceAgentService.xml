@@ -20,5 +20,15 @@
 			<EnableIdempotence>Yes</EnableIdempotence>
 			<Method>summarizeVendorAging</Method>
 		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>getFinancialCloseStatus</Name>
+			<EnableIdempotence>Yes</EnableIdempotence>
+			<Method>getFinancialCloseStatus</Method>
+		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>runFinancialQuery</Name>
+			<EnableIdempotence>Yes</EnableIdempotence>
+			<Method>runFinancialQuery</Method>
+		</AxServiceOperation>
 	</ServiceOperations>
 </AxService>

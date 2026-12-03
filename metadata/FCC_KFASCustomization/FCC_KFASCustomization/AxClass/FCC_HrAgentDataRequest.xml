@@ -1,0 +1,108 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentDataRequest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// A catalogued dataset, optionally filtered; format applies to reports.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentDataRequest
+{
+    str dataAreaId;
+    str datasetId;
+    str fromDate;
+    str toDate;
+    str filter;
+    int pageNumber;
+    str format;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmDataAreaId</Name>
+				<Source><![CDATA[
+    [DataMember('dataAreaId')]
+    public str parmDataAreaId(str _dataAreaId = dataAreaId)
+    {
+        dataAreaId = _dataAreaId;
+        return dataAreaId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDatasetId</Name>
+				<Source><![CDATA[
+    [DataMember('datasetId')]
+    public str parmDatasetId(str _datasetId = datasetId)
+    {
+        datasetId = _datasetId;
+        return datasetId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmFromDate</Name>
+				<Source><![CDATA[
+    [DataMember('fromDate')]
+    public str parmFromDate(str _fromDate = fromDate)
+    {
+        fromDate = _fromDate;
+        return fromDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmToDate</Name>
+				<Source><![CDATA[
+    [DataMember('toDate')]
+    public str parmToDate(str _toDate = toDate)
+    {
+        toDate = _toDate;
+        return toDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmFilter</Name>
+				<Source><![CDATA[
+    [DataMember('filter')]
+    public str parmFilter(str _filter = filter)
+    {
+        filter = _filter;
+        return filter;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPageNumber</Name>
+				<Source><![CDATA[
+    [DataMember('pageNumber')]
+    public int parmPageNumber(int _pageNumber = pageNumber)
+    {
+        pageNumber = _pageNumber;
+        return pageNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmFormat</Name>
+				<Source><![CDATA[
+    [DataMember('format')]
+    public str parmFormat(str _format = format)
+    {
+        format = _format;
+        return format;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

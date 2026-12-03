@@ -1,0 +1,172 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentSpanResponse</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Span of control.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentSpanResponse
+{
+    str errorCode;
+    str errorMessage;
+    str correlationId;
+    str sourceSystem;
+    str retrievedAtUtc;
+    str dataAreaId;
+    boolean isComplete;
+    str calculationBasis;
+    int managerCount;
+    real averageDirectReports;
+    List items;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    public void new()
+    {
+        items = new List(Types::Class);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmErrorCode</Name>
+				<Source><![CDATA[
+    [DataMember('errorCode')]
+    public str parmErrorCode(str _errorCode = errorCode)
+    {
+        errorCode = _errorCode;
+        return errorCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmErrorMessage</Name>
+				<Source><![CDATA[
+    [DataMember('errorMessage')]
+    public str parmErrorMessage(str _errorMessage = errorMessage)
+    {
+        errorMessage = _errorMessage;
+        return errorMessage;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCorrelationId</Name>
+				<Source><![CDATA[
+    [DataMember('correlationId')]
+    public str parmCorrelationId(str _correlationId = correlationId)
+    {
+        correlationId = _correlationId;
+        return correlationId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmSourceSystem</Name>
+				<Source><![CDATA[
+    [DataMember('sourceSystem')]
+    public str parmSourceSystem(str _sourceSystem = sourceSystem)
+    {
+        sourceSystem = _sourceSystem;
+        return sourceSystem;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRetrievedAtUtc</Name>
+				<Source><![CDATA[
+    [DataMember('retrievedAtUtc')]
+    public str parmRetrievedAtUtc(str _retrievedAtUtc = retrievedAtUtc)
+    {
+        retrievedAtUtc = _retrievedAtUtc;
+        return retrievedAtUtc;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDataAreaId</Name>
+				<Source><![CDATA[
+    [DataMember('dataAreaId')]
+    public str parmDataAreaId(str _dataAreaId = dataAreaId)
+    {
+        dataAreaId = _dataAreaId;
+        return dataAreaId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmIsComplete</Name>
+				<Source><![CDATA[
+    [DataMember('isComplete')]
+    public boolean parmIsComplete(boolean _isComplete = isComplete)
+    {
+        isComplete = _isComplete;
+        return isComplete;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCalculationBasis</Name>
+				<Source><![CDATA[
+    [DataMember('calculationBasis')]
+    public str parmCalculationBasis(str _calculationBasis = calculationBasis)
+    {
+        calculationBasis = _calculationBasis;
+        return calculationBasis;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmManagerCount</Name>
+				<Source><![CDATA[
+    [DataMember('managerCount')]
+    public int parmManagerCount(int _managerCount = managerCount)
+    {
+        managerCount = _managerCount;
+        return managerCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAverageDirectReports</Name>
+				<Source><![CDATA[
+    [DataMember('averageDirectReports')]
+    public real parmAverageDirectReports(real _averageDirectReports = averageDirectReports)
+    {
+        averageDirectReports = _averageDirectReports;
+        return averageDirectReports;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmItems</Name>
+				<Source><![CDATA[
+    [DataMember('items'),
+        AifCollectionType('_items', Types::Class, classStr(FCC_HrAgentSpan)),
+        AifCollectionType('return', Types::Class, classStr(FCC_HrAgentSpan))]
+    public List parmItems(List _items = items)
+    {
+        items = _items;
+        return items;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

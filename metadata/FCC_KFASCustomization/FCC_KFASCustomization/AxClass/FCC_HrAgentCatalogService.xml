@@ -1,0 +1,1102 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentCatalogService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Catalogued HR data, reports, documents, roles, and HR requests. Every call is validated,
+/// authorized per legal entity, and logged. HR master data is never changed.
+/// </summary>
+public final class FCC_HrAgentCatalogService
+{
+    private const int PageRows = 100;
+    private const str SensitiveCategories = '|EmployeeRelations|Compliance|CompensationDispute|Investigation|Termination|';
+    private str loadError;
+    private str failedOperation;
+    private const str Categories = '|LeaveRequest|LeaveCancellation|PersonalDataUpdate|BankUpdate|TaxUpdate|Reimbursement|EmploymentLetter|HiringRequest|InterviewScheduling|PolicyClarification|EmployeeRelations|Compliance|CompensationDispute|Investigation|Termination|Other|';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>getMyRoles</Name>
+				<Source><![CDATA[
+    public FCC_HrAgentRolesResponse getMyRoles(FCC_HrAgentCompanyRequest _request)
+    {
+        boolean completed;
+        int     entryLevel = appl.ttsLevel();
+
+        try
+        {
+            FCC_HrAgentRolesResponse    response = new FCC_HrAgentRolesResponse();
+            str                         dataAreaId = _request.parmDataAreaId();
+            str                         errorCode = this.checkCompany(dataAreaId);
+
+            if (!errorCode)
+            {
+                container roles = FCC_HrAgentCatalog::rolesOf(dataAreaId);
+
+                for (int i = 1; i <= conLen(roles); i++)
+                {
+                    str role = conPeek(roles, i);
+                    response.parmRoles().addEnd(role);
+                }
+
+                if (!conLen(roles))
+                {
+                    errorCode = 'AUTHORIZATION_DENIED';
+                }
+            }
+
+            this.complete(response, 'getMyRoles', dataAreaId, errorCode, response.parmRoles().elements());
+
+            completed = true;
+
+            return response;
+        }
+        finally
+        {
+            // Every unexpected exception is logged, whatever its type.
+            if (!completed)
+            {
+                this.logFailed('getMyRoles', _request.parmDataAreaId(), entryLevel);
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>load</Name>
+				<Source><![CDATA[
+    // Validates the request, authorizes the dataset, and builds it. Sets loadError when it does not.
+    private FCC_HrAgentTable load(FCC_HrAgentDataRequest _request)
+    {
+        str                 dataAreaId = _request.parmDataAreaId();
+        str                 datasetId = _request.parmDatasetId();
+        str                 filter = _request.parmFilter();
+        str                 errorCode = this.checkCompany(dataAreaId);
+        str                 audience = FCC_HrAgentCatalog::audience(datasetId);
+        TransDate           today = DateTimeUtil::date(DateTimeUtil::utcNow());
+        boolean             wholeMonths = datasetId == 'HR_REQUEST_TRENDS';
+        TransDate           toDate = _request.parmToDate() ? FCC_AgentGuard::parseIsoDate(_request.parmToDate())
+                                : (wholeMonths ? FCC_HrAgentData::lastMonthEnd(today) : today);
+        TransDate           fromDate;
+        FCC_HrAgentTable    table;
+
+        if (_request.parmFromDate())
+        {
+            fromDate = FCC_AgentGuard::parseIsoDate(_request.parmFromDate());
+        }
+        else if (toDate != dateNull())
+        {
+            // The default period is a year: twelve whole months, or the 365 days to the last day.
+            fromDate = wholeMonths ? prevYr(toDate + 1) : toDate - 365;
+        }
+
+        if (!errorCode
+            && (!audience || toDate == dateNull() || fromDate == dateNull() || fromDate > toDate || toDate - fromDate > 365
+                || !FCC_AgentGuard::isPlainText(filter, 100)
+                || (datasetId == 'WORKFORCE_MOVEMENT' && toDate > today)
+                || (wholeMonths && (dayOfMth(fromDate) != 1 || dayOfMth(toDate + 1) != 1 || toDate >= today))
+                || ((datasetId == 'CANDIDATE_SKILLS' || datasetId == 'EMPLOYEE_PROFILE') && !filter)))
+        {
+            errorCode = 'INVALID_PARAMETER';
+        }
+
+        if (!errorCode && !FCC_HrAgentCatalog::mayRead(audience, dataAreaId))
+        {
+            errorCode = 'AUTHORIZATION_DENIED';
+        }
+
+        if (!errorCode && (audience == 'SELF' || audience == 'TEAM'))
+        {
+            HcmWorkerRecId worker = FCC_HrAgentData::workerOfUser(curUserId());
+
+            if (!worker || !FCC_HrAgentData::currentEmployment(worker, dataAreaId).RecId)
+            {
+                errorCode = 'EMPLOYMENT_NOT_FOUND';
+            }
+            else
+            {
+                table = FCC_HrAgentPersonalData::build(datasetId, worker, dataAreaId, filter);
+            }
+        }
+        else if (!errorCode && datasetId == 'EMPLOYEE_PROFILE' && !FCC_HrAgentData::employedWorker(filter, dataAreaId))
+        {
+            // Checked only after authorization, so personnel numbers cannot be probed.
+            errorCode = 'EMPLOYEE_NOT_FOUND';
+        }
+        else if (!errorCode)
+        {
+            table = FCC_HrAgentOrgData::build(datasetId, dataAreaId, fromDate, toDate, filter);
+        }
+
+        loadError = errorCode;
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>getHrData</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// One page of a catalogued dataset.
+    /// </summary>
+    public FCC_HrAgentDataResponse getHrData(FCC_HrAgentDataRequest _request)
+    {
+        boolean completed;
+        int     entryLevel = appl.ttsLevel();
+
+        try
+        {
+            FCC_HrAgentDataResponse response = new FCC_HrAgentDataResponse();
+            str                     dataAreaId = _request.parmDataAreaId();
+            str                     operation = 'getHrData:' + FCC_HrAgentCatalog::audience(_request.parmDatasetId()) + ':'
+                                        + (FCC_HrAgentCatalog::audience(_request.parmDatasetId()) ? _request.parmDatasetId() : '');
+            failedOperation = operation;
+            int                     page = _request.parmPageNumber() ? _request.parmPageNumber() : 1;
+            str                     errorCode;
+            FCC_HrAgentTable        table;
+
+            try
+            {
+                if (page < 1)
+                {
+                    errorCode = 'INVALID_PARAMETER';
+                }
+                else
+                {
+                    table = this.load(_request);
+                    errorCode = loadError;
+                }
+
+                if (!errorCode)
+                {
+                    container       columns = table.columns();
+                    ListEnumerator  rows = table.rows().getEnumerator();
+                    ListEnumerator  insights = table.insights().getEnumerator();
+                    int             position;
+
+                    for (int i = 1; i <= conLen(columns); i++)
+                    {
+                        str column = conPeek(columns, i);
+                        response.parmColumns().addEnd(column);
+                    }
+
+                    while (rows.moveNext())
+                    {
+                        position++;
+
+                        if (position <= (page - 1) * PageRows || position > page * PageRows)
+                        {
+                            continue;
+                        }
+
+                        container           values = rows.current();
+                        FCC_HrAgentDataRow  row = new FCC_HrAgentDataRow();
+
+                        for (int i = 1; i <= conLen(values); i++)
+                        {
+                            str text = FCC_HrAgentTable::cellText(conPeek(values, i));
+                            row.parmValues().addEnd(text);
+                        }
+
+                        response.parmRows().addEnd(row);
+                    }
+
+                    while (insights.moveNext())
+                    {
+                        response.parmInsights().addEnd(insights.current());
+                    }
+
+                    response.parmDatasetId(_request.parmDatasetId());
+                    response.parmTitle(table.title());
+                    response.parmCalculationBasis(table.basis());
+                    response.parmConfidence(table.confidence());
+                    response.parmTotalRows(table.rows().elements());
+                    response.parmHasMorePages(table.rows().elements() > page * PageRows);
+                    response.parmIsComplete(table.isComplete() && !response.parmHasMorePages());
+                }
+            }
+            catch (Exception::CLRError)
+            {
+                this.fail();
+            }
+            catch (Exception::Error)
+            {
+                this.fail();
+            }
+
+            this.complete(response, operation, dataAreaId, errorCode, response.parmRows().elements());
+
+            completed = true;
+
+            return response;
+        }
+        finally
+        {
+            // Every unexpected exception is logged, whatever its type.
+            if (!completed)
+            {
+                this.logFailed(failedOperation, _request.parmDataAreaId(), entryLevel);
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>generateHrReport</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// A catalogued dataset as a CSV, HTML, Excel, or PDF file.
+    /// </summary>
+    public FCC_HrAgentFileResponse generateHrReport(FCC_HrAgentDataRequest _request)
+    {
+        boolean completed;
+        int     entryLevel = appl.ttsLevel();
+
+        try
+        {
+            FCC_HrAgentFileResponse response = new FCC_HrAgentFileResponse();
+            str                     dataAreaId = _request.parmDataAreaId();
+            str                     format = _request.parmFormat();
+            str                     operation = 'report:' + (FCC_HrAgentCatalog::audience(_request.parmDatasetId()) ? _request.parmDatasetId() : '');
+            failedOperation = operation;
+            str                     errorCode;
+            FCC_HrAgentTable        table;
+            int                     records;
+
+            try
+            {
+                if (format != 'CSV' && format != 'HTML' && format != 'XLSX' && format != 'PDF')
+                {
+                    errorCode = 'INVALID_PARAMETER';
+                }
+                else
+                {
+                    table = this.load(_request);
+                    errorCode = loadError;
+                }
+
+                if (!errorCode)
+                {
+                    str             generatedAt = this.utcNowText();
+                    ListEnumerator  insights = table.insights().getEnumerator();
+
+                    switch (format)
+                    {
+                        case 'CSV':
+                            response.parmContentBase64(FCC_HrAgentRenderer::csv(table));
+                            response.parmContentType('text/csv');
+                            break;
+                        case 'HTML':
+                            response.parmContentBase64(FCC_HrAgentRenderer::html(table, dataAreaId, generatedAt));
+                            response.parmContentType('text/html');
+                            break;
+                        case 'XLSX':
+                            response.parmContentBase64(FCC_HrAgentRenderer::excel(table, dataAreaId, generatedAt));
+                            response.parmContentType('application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+                            break;
+                        default:
+                            response.parmContentBase64(FCC_HrAgentRenderer::pdf(table, dataAreaId, generatedAt));
+                            response.parmContentType('application/pdf');
+                    }
+
+                    while (insights.moveNext())
+                    {
+                        response.parmInsights().addEnd(insights.current());
+                    }
+
+                    records = table.rows().elements();
+                    response.parmFileName(strLwr(_request.parmDatasetId()) + '-' + dataAreaId + '.' + strLwr(format));
+                    response.parmRecordCount(records);
+                    response.parmConfidence(table.confidence());
+                    response.parmCalculationBasis(table.basis());
+                    response.parmIsComplete(table.isComplete());
+                }
+            }
+            catch (Exception::CLRError)
+            {
+                this.fail();
+            }
+            catch (Exception::Error)
+            {
+                this.fail();
+            }
+
+            this.complete(response, operation, dataAreaId, errorCode, records);
+
+            completed = true;
+
+            return response;
+        }
+        finally
+        {
+            // Every unexpected exception is logged, whatever its type.
+            if (!completed)
+            {
+                this.logFailed(failedOperation, _request.parmDataAreaId(), entryLevel);
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>generateHrDocument</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// A draft HR document as PDF, filled only with D365 records.
+    /// </summary>
+    public FCC_HrAgentFileResponse generateHrDocument(FCC_HrAgentDocumentRequest _request)
+    {
+        boolean completed;
+        int     entryLevel = appl.ttsLevel();
+        failedOperation = 'document';
+
+        try
+        {
+            FCC_HrAgentFileResponse response = new FCC_HrAgentFileResponse();
+            str                     dataAreaId = _request.parmDataAreaId();
+            str                     type = _request.parmDocumentType();
+            str                     reference = _request.parmReference();
+            str                     errorCode = this.checkCompany(dataAreaId);
+            str                     operation = 'document';
+            List                    paragraphs = new List(Types::String);
+            List                    tables = new List(Types::Class);
+
+            // A known document type is logged even when the request is denied.
+            switch (type)
+            {
+                case 'EMPLOYMENT_VERIFICATION', 'TRAINING_SUMMARY', 'PERFORMANCE_SUMMARY', 'MANAGER_REVIEW',
+                     'PROMOTION_PACKET', 'OFFER_LETTER', 'EXECUTIVE_BRIEFING':
+                    operation = 'document:' + type;
+                    break;
+            }
+
+            failedOperation = operation;
+
+            try
+            {
+                if (!errorCode && !FCC_AgentGuard::isPlainText(reference, 100))
+                {
+                    errorCode = 'INVALID_PARAMETER';
+                }
+
+                if (!errorCode)
+                {
+                    TransDate       today = DateTimeUtil::date(DateTimeUtil::utcNow());
+                    HcmWorkerRecId  self = FCC_HrAgentData::workerOfUser(curUserId());
+                    boolean         selfAllowed = self && FCC_HrAgentCatalog::mayRead('SELF', dataAreaId)
+                                        && FCC_HrAgentData::currentEmployment(self, dataAreaId).RecId;
+
+                    switch (type)
+                    {
+                        case 'EMPLOYMENT_VERIFICATION':
+                            HcmWorkerRecId subject = self;
+
+                            if (reference)
+                            {
+                                if (!FCC_HrAgentCatalog::mayRead('HR', dataAreaId))
+                                {
+                                    errorCode = 'AUTHORIZATION_DENIED';
+                                    break;
+                                }
+
+                                subject = FCC_HrAgentData::employedWorker(reference, dataAreaId);
+                            }
+                            else if (!selfAllowed)
+                            {
+                                errorCode = 'EMPLOYMENT_NOT_FOUND';
+                                break;
+                            }
+
+                            if (!subject)
+                            {
+                                errorCode = 'EMPLOYEE_NOT_FOUND';
+                                break;
+                            }
+
+                            HcmEmployment           employment = FCC_HrAgentData::currentEmployment(subject, dataAreaId);
+                            FCC_HrAgentWorkerRow    row = FCC_HrAgentData::workerRow(subject, employment);
+                            CompanyInfo             company = CompanyInfo::findDataArea(dataAreaId);
+
+                            paragraphs.addEnd('DRAFT - not valid until reviewed and signed by HR');
+                            paragraphs.addEnd('');
+                            paragraphs.addEnd('Employment verification');
+                            paragraphs.addEnd('Date: ' + FCC_AgentGuard::toIsoDate(today));
+                            paragraphs.addEnd('');
+                            paragraphs.addEnd(strFmt('This confirms that %1 (personnel number %2) is currently employed by %3 as %4.',
+                                row.parmName(), row.parmPersonnelNumber(), company.name(),
+                                row.parmPositionDescription() ? row.parmPositionDescription() : row.parmEmploymentType()));
+                            paragraphs.addEnd('Current employment started: ' + FCC_AgentGuard::toIsoDate(FCC_HrAgentData::employmentStart(employment)));
+                            paragraphs.addEnd('Salary information is not included.');
+                            paragraphs.addEnd('');
+                            paragraphs.addEnd('Authorized signature: ______________________');
+                            break;
+
+                        case 'TRAINING_SUMMARY', 'PERFORMANCE_SUMMARY':
+                            if (!selfAllowed)
+                            {
+                                errorCode = 'AUTHORIZATION_DENIED';
+                                break;
+                            }
+
+                            paragraphs.addEnd(type == 'TRAINING_SUMMARY' ? 'Training summary' : 'Performance summary (recorded facts, no rating)');
+                            paragraphs.addEnd(FCC_HrAgentData::nameOf(self) + '    ' + FCC_AgentGuard::toIsoDate(today));
+
+                            if (type == 'TRAINING_SUMMARY')
+                            {
+                                tables.addEnd(FCC_HrAgentPersonalData::build('MY_TRAINING', self, dataAreaId));
+                            }
+                            else
+                            {
+                                tables.addEnd(FCC_HrAgentPersonalData::build('MY_GOALS', self, dataAreaId));
+                                tables.addEnd(FCC_HrAgentPersonalData::performanceJournal(self));
+                            }
+
+                            break;
+
+                        case 'MANAGER_REVIEW':
+                            if (!selfAllowed)
+                            {
+                                errorCode = 'AUTHORIZATION_DENIED';
+                                break;
+                            }
+
+                            paragraphs.addEnd('Team review preparation (recorded facts, no ratings or recommendations about people)');
+                            paragraphs.addEnd(FCC_HrAgentData::nameOf(self) + '    ' + FCC_AgentGuard::toIsoDate(today));
+                            tables.addEnd(FCC_HrAgentPersonalData::team('TEAM_GOALS', self, dataAreaId));
+                            tables.addEnd(FCC_HrAgentPersonalData::team('TEAM_TRAINING', self, dataAreaId));
+                            tables.addEnd(FCC_HrAgentPersonalData::team('TEAM_CERTIFICATIONS', self, dataAreaId));
+                            break;
+
+                        case 'PROMOTION_PACKET':
+                            if (!FCC_HrAgentCatalog::mayRead('HR', dataAreaId))
+                            {
+                                errorCode = 'AUTHORIZATION_DENIED';
+                                break;
+                            }
+
+                            HcmWorkerRecId candidate = FCC_HrAgentData::employedWorker(reference, dataAreaId);
+
+                            if (!candidate)
+                            {
+                                errorCode = 'EMPLOYEE_NOT_FOUND';
+                                break;
+                            }
+
+                            paragraphs.addEnd('Promotion packet (facts for human review; no readiness score or decision)');
+                            paragraphs.addEnd(FCC_HrAgentData::nameOf(candidate) + '    ' + reference);
+
+                            FCC_HrAgentTable history = new FCC_HrAgentTable('Positions held', '', ['Position', 'From', 'To']);
+                            HcmPositionWorkerAssignment assignment;
+                            utcdatetime earliest = DateTimeUtil::newDateTime(mkDate(1, 1, 1900), 0);
+                            utcdatetime latest = DateTimeUtil::maxValue();
+
+                            CompanyInfoRecId legalEntity = CompanyInfo::findDataArea(dataAreaId).RecId;
+
+                            while select validTimeState(earliest, latest) Position, ValidFrom, ValidTo from assignment
+                                order by assignment.ValidFrom
+                                where assignment.Worker == candidate
+                            {
+                                if (!FCC_HrAgentData::isEmployedOn(candidate, legalEntity, DateTimeUtil::date(assignment.ValidFrom)))
+                                {
+                                    continue;
+                                }
+
+                                history.addRow([HcmPosition::find(assignment.Position).PositionId,
+                                    FCC_HrAgentData::dateText(assignment.ValidFrom), FCC_HrAgentData::dateText(assignment.ValidTo)]);
+                            }
+
+                            FCC_HrAgentTable skills = new FCC_HrAgentTable('Skills', '', ['Skill', 'Description', 'Rating type', 'Certified']);
+                            FCC_HrAgentTable certificates = new FCC_HrAgentTable('Certificates', '', ['Certificate', 'Description', 'Issued', 'Expires']);
+                            FCC_HrAgentPersonalData::addSkills(skills, candidate, conNull());
+                            FCC_HrAgentPersonalData::addCertificates(certificates, candidate, conNull());
+                            tables.addEnd(history);
+                            tables.addEnd(skills);
+                            tables.addEnd(certificates);
+                            break;
+
+                        case 'OFFER_LETTER':
+                            if (!FCC_HrAgentCatalog::mayRead('REC', dataAreaId))
+                            {
+                                errorCode = 'AUTHORIZATION_DENIED';
+                                break;
+                            }
+
+                            str applicantName, role;
+
+                            changecompany(dataAreaId)
+                            {
+                                HRMApplication      application;
+                                HcmApplicant        applicant;
+                                HRMRecruitingTable  project;
+                                DirPartyTable       party;
+
+                                select firstonly application
+                                    where application.hrmApplicationId == reference;
+
+                                if (application.RecId && strLen(application.hrmApplicationId) == strLen(reference))
+                                {
+                                    select firstonly Person from applicant
+                                        where applicant.RecId == application.Applicant;
+                                    select firstonly Name from party
+                                        where party.RecId == applicant.Person;
+                                    select firstonly description from project
+                                        where project.hrmRecruitingId == application.hrmRecruitingId;
+
+                                    applicantName = party.Name;
+                                    role = project.description;
+                                }
+                            }
+
+                            if (!applicantName)
+                            {
+                                errorCode = 'RECORD_NOT_FOUND';
+                                break;
+                            }
+
+                            paragraphs.addEnd('DRAFT - not an offer until approved and signed');
+                            paragraphs.addEnd('Date: ' + FCC_AgentGuard::toIsoDate(today));
+                            paragraphs.addEnd('');
+                            paragraphs.addEnd('Dear ' + applicantName + ',');
+                            paragraphs.addEnd(strFmt('We are pleased to prepare an offer for the role: %1, with %2.', role,
+                                CompanyInfo::findDataArea(dataAreaId).name()));
+                            paragraphs.addEnd('Position title: [HR to complete]');
+                            paragraphs.addEnd('Start date: [HR to complete]');
+                            paragraphs.addEnd('Compensation and benefits: [HR to complete]');
+                            paragraphs.addEnd('Conditions: [HR to complete]');
+                            paragraphs.addEnd('');
+                            paragraphs.addEnd('Authorized signature: ______________________');
+                            break;
+
+                        case 'EXECUTIVE_BRIEFING':
+                            if (!FCC_HrAgentCatalog::mayRead('AGG', dataAreaId))
+                            {
+                                errorCode = 'AUTHORIZATION_DENIED';
+                                break;
+                            }
+
+                            paragraphs.addEnd('Executive workforce briefing - ' + dataAreaId + ' - ' + FCC_AgentGuard::toIsoDate(today));
+                            paragraphs.addEnd('Facts from D365 for the last 12 months; request counts cover the last 12 whole months. Risks and actions need human judgement.');
+
+                            container datasets = ['HEADCOUNT_BY_DEPARTMENT', 'WORKFORCE_MOVEMENT', 'TENURE', 'SKILL_INVENTORY', 'HR_REQUEST_TRENDS'];
+
+                            for (int i = 1; i <= conLen(datasets); i++)
+                            {
+                                str         briefed = conPeek(datasets, i);
+                                boolean     monthly = briefed == 'HR_REQUEST_TRENDS';
+                                TransDate   until = monthly ? FCC_HrAgentData::lastMonthEnd(today) : today;
+
+                                tables.addEnd(FCC_HrAgentOrgData::build(briefed, dataAreaId, monthly ? prevYr(until + 1) : today - 364, until, ''));
+                            }
+
+                            break;
+
+                        default:
+                            errorCode = 'INVALID_PARAMETER';
+                    }
+                }
+
+                if (!errorCode)
+                {
+                    response.parmContentBase64(FCC_HrAgentRenderer::letter(paragraphs, tables));
+                    response.parmContentType('application/pdf');
+                    response.parmFileName(strLwr(type) + '-' + dataAreaId + '.pdf');
+                    response.parmCalculationBasis('Draft generated from D365 records. Review before use.');
+                    response.parmIsComplete(true);
+                }
+            }
+            catch (Exception::CLRError)
+            {
+                this.fail();
+            }
+            catch (Exception::Error)
+            {
+                this.fail();
+            }
+
+            this.complete(response, operation, dataAreaId, errorCode, errorCode ? 0 : 1);
+
+            completed = true;
+
+            return response;
+        }
+        finally
+        {
+            // Every unexpected exception is logged, whatever its type.
+            if (!completed)
+            {
+                this.logFailed(failedOperation, _request.parmDataAreaId(), entryLevel);
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isSensitive</Name>
+				<Source><![CDATA[
+    private boolean isSensitive(str _category)
+    {
+        return strScan(SensitiveCategories, '|' + _category + '|', 1, strLen(SensitiveCategories)) > 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>containsIdentifier</Name>
+				<Source><![CDATA[
+    // True when the text looks like it holds an account, IBAN, or tax number.
+    private boolean containsIdentifier(str _text)
+    {
+        // ISO dates are taken out first, so that dates next to each other are not read as one long number.
+        str text = System.Text.RegularExpressions.Regex::Replace(_text,
+            '(?<![0-9])(19|20)[0-9]{2}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])(?![0-9])', '#');
+
+        return System.Text.RegularExpressions.Regex::IsMatch(text,
+            '([0-9][ -]?){9,}|\\b[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}\\b|\\b[A-Z]{5}[0-9]{4}[A-Z]\\b',
+            System.Text.RegularExpressions.RegexOptions::IgnoreCase);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>submitHrRequest</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Records a request or escalation for people to act on. It changes no HR data.
+    /// </summary>
+    public FCC_HrAgentCaseResponse submitHrRequest(FCC_HrAgentCaseRequest _request)
+    {
+        boolean completed;
+        int     entryLevel = appl.ttsLevel();
+
+        try
+        {
+            FCC_HrAgentCaseResponse response = new FCC_HrAgentCaseResponse();
+            str                     dataAreaId = _request.parmDataAreaId();
+            str                     category = _request.parmCategory();
+            str                     subject = _request.parmSubject();
+            str                     details = _request.parmDetails();
+            str                     errorCode = this.checkCompany(dataAreaId);
+
+            if (!errorCode
+                && (!category || strScan(category, '|', 1, strLen(category)) > 0
+                    || strScan(Categories, '|' + category + '|', 1, strLen(Categories)) == 0 || !FCC_AgentGuard::isPlainText(category, 40)
+                    || !subject || strLen(subject) > 100 || !details || strLen(details) > 1000))
+            {
+                errorCode = 'INVALID_PARAMETER';
+            }
+
+            // Account, tax, and identity numbers must not travel through chat or be stored here.
+            if (!errorCode && this.containsIdentifier(subject + ' ' + details))
+            {
+                errorCode = 'SENSITIVE_NUMBER_NOT_ALLOWED';
+            }
+
+            if (!errorCode && !FCC_HrAgentCatalog::mayRead('SELF', dataAreaId))
+            {
+                errorCode = 'AUTHORIZATION_DENIED';
+            }
+
+            if (!errorCode)
+            {
+                HcmWorkerRecId worker = FCC_HrAgentData::workerOfUser(curUserId());
+
+                if (!worker || !FCC_HrAgentData::currentEmployment(worker, dataAreaId).RecId)
+                {
+                    errorCode = 'EMPLOYMENT_NOT_FOUND';
+                }
+                else
+                {
+                    FCC_HrAgentCase hrCase;
+                    boolean         sensitive = this.isSensitive(category);
+
+                    hrCase.CaseId       = guid2Str(newGuid());
+                    hrCase.Company      = dataAreaId;
+                    hrCase.Category     = category;
+                    hrCase.Subject      = subject;
+                    hrCase.Details      = details;
+                    hrCase.Worker       = worker;
+                    hrCase.RequestedBy  = curUserId();
+                    hrCase.Status       = 'Pending';
+                    hrCase.RiskLevel    = sensitive ? 'High' : (category == 'BankUpdate' || category == 'TaxUpdate') ? 'Medium' : 'Low';
+                    hrCase.Owner        = sensitive ? 'HR business partner'
+                        : (category == 'LeaveRequest' || category == 'LeaveCancellation') ? 'Manager' : 'HR';
+                    // The request is saved only together with its log entry.
+                    ttsbegin;
+                    hrCase.insert();
+
+                    response.parmItems().addEnd(this.caseRow(hrCase));
+                    response.parmMessage(sensitive
+                        ? 'ESCALATION REQUIRED. Recorded for the HR business partner as urgent. No one has been notified outside this queue.'
+                        : 'Recorded as pending. Nothing in D365 has changed; the owner must act on it.');
+                    response.parmIsComplete(true);
+                    this.complete(response, 'submitHrRequest', dataAreaId, '', 1, sensitive ? 'High' : '');
+                    ttscommit;
+
+                    completed = true;
+
+                    return response;
+                }
+            }
+
+            this.complete(response, 'submitHrRequest', dataAreaId, errorCode, 0,
+                this.isSensitive(category) ? 'High' : '');
+
+            completed = true;
+
+            return response;
+        }
+        finally
+        {
+            // Every unexpected exception is logged, whatever its type.
+            if (!completed)
+            {
+                this.logFailed('submitHrRequest', _request.parmDataAreaId(), entryLevel);
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>caseRow</Name>
+				<Source><![CDATA[
+    private FCC_HrAgentCaseRow caseRow(FCC_HrAgentCase _case)
+    {
+        FCC_HrAgentCaseRow row = new FCC_HrAgentCaseRow();
+
+        row.parmRequestId(_case.CaseId);
+        row.parmCategory(_case.Category);
+        row.parmSubject(_case.Subject);
+        row.parmDetails(_case.Details);
+        row.parmRequester(FCC_HrAgentData::nameOf(_case.Worker));
+        row.parmStatus(_case.Status);
+        row.parmRiskLevel(_case.RiskLevel);
+        row.parmOwner(_case.Owner);
+        row.parmDecisionNote(_case.DecisionNote);
+        row.parmCreatedUtc(_case.CreatedDateTime ? DateTimeUtil::toStr(_case.CreatedDateTime) + 'Z' : '');
+
+        return row;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>mayDecide</Name>
+				<Source><![CDATA[
+    // Another person's request: sensitive ones only for the HR business partner; leave also for the manager.
+    private boolean mayDecide(FCC_HrAgentCase _case)
+    {
+        HcmWorkerRecId caller = FCC_HrAgentData::workerOfUser(curUserId());
+
+        // Nobody decides a request they made, or one about themselves.
+        if (_case.RequestedBy == curUserId() || (caller && _case.Worker == caller))
+        {
+            return false;
+        }
+
+        if (FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentCaseOwner), _case.Company))
+        {
+            return true;
+        }
+
+        if (this.isSensitive(_case.Category) || (_case.Category != 'LeaveRequest' && _case.Category != 'LeaveCancellation')
+            || !FCC_HrAgentCatalog::mayRead('TEAM', _case.Company))
+        {
+            return false;
+        }
+
+        return caller && FCC_HrAgentData::directReports(caller).in(_case.Worker);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>getHrRequests</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Scope Mine: the caller's own requests. Scope Queue: pending requests the caller may decide.
+    /// </summary>
+    public FCC_HrAgentCaseResponse getHrRequests(FCC_HrAgentCaseQuery _request)
+    {
+        boolean completed;
+        int     entryLevel = appl.ttsLevel();
+
+        try
+        {
+            FCC_HrAgentCaseResponse response = new FCC_HrAgentCaseResponse();
+            str                     dataAreaId = _request.parmDataAreaId();
+            str                     scope = _request.parmScope();
+            str                     errorCode = this.checkCompany(dataAreaId);
+
+            if (!errorCode && scope != 'Mine' && scope != 'Queue')
+            {
+                errorCode = 'INVALID_PARAMETER';
+            }
+
+            if (!errorCode && !conLen(FCC_HrAgentCatalog::rolesOf(dataAreaId)))
+            {
+                errorCode = 'AUTHORIZATION_DENIED';
+            }
+
+            if (!errorCode)
+            {
+                FCC_HrAgentCase hrCase;
+
+                response.parmIsComplete(true);
+
+                while select hrCase
+                    order by hrCase.RecId desc
+                    where hrCase.Company == dataAreaId
+                {
+                    boolean include = scope == 'Mine'
+                        ? hrCase.RequestedBy == curUserId()
+                        : hrCase.Status == 'Pending' && this.mayDecide(hrCase);
+
+                    if (!include)
+                    {
+                        continue;
+                    }
+
+                    if (response.parmItems().elements() == PageRows)
+                    {
+                        response.parmIsComplete(false);
+                        break;
+                    }
+
+                    response.parmItems().addEnd(this.caseRow(hrCase));
+                }
+            }
+
+            this.complete(response, 'getHrRequests:' + (errorCode ? '' : scope), dataAreaId, errorCode, response.parmItems().elements());
+
+            completed = true;
+
+            return response;
+        }
+        finally
+        {
+            // Every unexpected exception is logged, whatever its type.
+            if (!completed)
+            {
+                this.logFailed('getHrRequests', _request.parmDataAreaId(), entryLevel);
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>decideHrRequest</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Approves or rejects another person's request, or lets the requester cancel their own. It changes no HR data.
+    /// </summary>
+    public FCC_HrAgentCaseResponse decideHrRequest(FCC_HrAgentDecisionRequest _request)
+    {
+        boolean completed;
+        int     entryLevel = appl.ttsLevel();
+
+        try
+        {
+            FCC_HrAgentCaseResponse response = new FCC_HrAgentCaseResponse();
+            str                     dataAreaId = _request.parmDataAreaId();
+            str                     requestId = _request.parmRequestId();
+            str                     decision = _request.parmDecision();
+            str                     note = _request.parmNote();
+            str                     errorCode = this.checkCompany(dataAreaId);
+
+            if (!errorCode
+                && ((decision != 'Approved' && decision != 'Rejected' && decision != 'Cancelled')
+                    || !requestId || !FCC_AgentGuard::isPlainText(requestId, 40) || strLen(note) > 500))
+            {
+                errorCode = 'INVALID_PARAMETER';
+            }
+
+            if (!errorCode && this.containsIdentifier(note))
+            {
+                errorCode = 'SENSITIVE_NUMBER_NOT_ALLOWED';
+            }
+
+            if (!errorCode)
+            {
+                FCC_HrAgentCase hrCase;
+
+                ttsbegin;
+                select firstonly forupdate hrCase
+                    where hrCase.CaseId  == requestId
+                       && hrCase.Company == dataAreaId;
+
+                boolean allowed = hrCase.RecId
+                    && (decision == 'Cancelled'
+                        ? hrCase.RequestedBy == curUserId() && conLen(FCC_HrAgentCatalog::rolesOf(dataAreaId)) > 0
+                        : this.mayDecide(hrCase));
+
+                if (!allowed)
+                {
+                    // The same answer for unknown and not permitted, so requests cannot be probed.
+                    errorCode = 'AUTHORIZATION_DENIED';
+                }
+                else if (hrCase.Status != 'Pending')
+                {
+                    errorCode = 'REQUEST_NOT_PENDING';
+                }
+                else
+                {
+                    hrCase.Status       = decision;
+                    hrCase.DecisionNote = note;
+                    hrCase.DecidedBy    = curUserId();
+                    hrCase.update();
+
+                    response.parmItems().addEnd(this.caseRow(hrCase));
+                    response.parmMessage('Decision recorded. Nothing else in D365 has changed; carry out the change in the normal D365 process.');
+                    response.parmIsComplete(true);
+                }
+
+                this.complete(response, 'decideHrRequest:' + (errorCode ? '' : decision), dataAreaId, errorCode, response.parmItems().elements(),
+                    hrCase.RecId && this.isSensitive(hrCase.Category) ? 'High' : '');
+                ttscommit;
+
+                completed = true;
+
+                return response;
+            }
+
+            this.complete(response, 'decideHrRequest', dataAreaId, errorCode, 0);
+
+            completed = true;
+
+            return response;
+        }
+        finally
+        {
+            // Every unexpected exception is logged, whatever its type.
+            if (!completed)
+            {
+                this.logFailed('decideHrRequest', _request.parmDataAreaId(), entryLevel);
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>checkCompany</Name>
+				<Source><![CDATA[
+    private str checkCompany(str _dataAreaId)
+    {
+        if (!_dataAreaId)
+        {
+            return 'COMPANY_CONTEXT_REQUIRED';
+        }
+
+        return FCC_AgentGuard::isCompanyId(_dataAreaId) ? '' : 'INVALID_PARAMETER';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>errorMessage</Name>
+				<Source><![CDATA[
+    private str errorMessage(str _errorCode)
+    {
+        switch (_errorCode)
+        {
+            case '':
+                return '';
+            case 'COMPANY_CONTEXT_REQUIRED':
+                return 'A legal entity is required.';
+            case 'AUTHORIZATION_DENIED':
+                return 'The requested company or data is not available to this user.';
+            case 'EMPLOYMENT_NOT_FOUND':
+                return 'No current employment in this company is linked to your user.';
+            case 'EMPLOYEE_NOT_FOUND':
+                return 'No current employee with that personnel number was found in this company.';
+            case 'RECORD_NOT_FOUND':
+                return 'The referenced record was not found in this company.';
+            case 'SENSITIVE_NUMBER_NOT_ALLOWED':
+                return 'Do not include bank, tax, or identity numbers. HR will collect them through a secure process.';
+            case 'REQUEST_NOT_PENDING':
+                return 'This request is no longer pending.';
+        }
+
+        return 'One or more request values are invalid.';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>utcNowText</Name>
+				<Source><![CDATA[
+    private str utcNowText()
+    {
+        return DateTimeUtil::toStr(DateTimeUtil::utcNow()) + 'Z';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>complete</Name>
+				<Source><![CDATA[
+    // Logs the call, then fills the common response fields. When the log cannot be written, no data is returned.
+    private void complete(
+        FCC_HrAgentResponseBase _response,
+        str                     _operation,
+        str                     _dataAreaId,
+        str                     _errorCode,
+        int                     _rows,
+        str                     _riskLevel = '')
+    {
+        str     correlationId = guid2Str(newGuid());
+
+        FCC_AgentAuditLog::record('HR', _operation, _dataAreaId, _errorCode ? _errorCode : 'SUCCESS',
+            _errorCode ? 0 : _rows, correlationId, FCC_HrAgentCatalog::rolesText(_dataAreaId), _riskLevel);
+
+        _response.parmErrorCode(_errorCode);
+        _response.parmErrorMessage(this.errorMessage(_errorCode));
+        _response.parmCorrelationId(correlationId);
+        _response.parmSourceSystem('D365 Human Resources');
+        _response.parmRetrievedAtUtc(this.utcNowText());
+        _response.parmDataAreaId(_errorCode ? '' : _dataAreaId);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>logFailed</Name>
+				<Source><![CDATA[
+    // A failed request saves nothing; the log entry is written after the transaction is aborted.
+    private void logFailed(str _operation, str _dataAreaId, int _entryLevel)
+    {
+        if (appl.ttsLevel() > _entryLevel)
+        {
+            ttsabort;
+        }
+
+        FCC_AgentAuditLog::record('HR', _operation, _dataAreaId, 'FAILED', 0, guid2Str(newGuid()),
+            FCC_HrAgentCatalog::rolesText(_dataAreaId));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>fail</Name>
+				<Source><![CDATA[
+    // Replaces the error with a message that reveals nothing. The caller logs the failure.
+    private void fail()
+    {
+        throw error('The HR request failed.');
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

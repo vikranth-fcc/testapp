@@ -7,5 +7,9 @@
 			<Name>FCC_HrAgentService</Name>
 			<Service>FCC_HrAgentService</Service>
 		</AxServiceGroupService>
+		<AxServiceGroupService>
+			<Name>FCC_HrAgentCatalogService</Name>
+			<Service>FCC_HrAgentCatalogService</Service>
+		</AxServiceGroupService>
 	</Services>
 </AxServiceGroup>

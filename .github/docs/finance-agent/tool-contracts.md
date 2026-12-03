@@ -1,6 +1,6 @@
 # Finance Agent Read-Only Tool Contracts
 
-> Status: **API path, not deployed**, 2026-12-01. The direct connector that runs today uses [its own definition](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json): same three operations, with `errorCode` and `afterRecId` paging.
+> Status: **API path, not deployed**, 2026-12-03. The direct connector that runs today uses [its own definition](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json): same three operations, with `errorCode` and `afterRecId` paging.
 
 These read-only contracts describe the three implemented tools as exposed by the API, and list ideas for later tools.
 
@@ -123,11 +123,17 @@ Return aggregated expense information for a bounded company, period, currency, a
 
 ## `getFinancialCloseStatus`
 
-Return the status of configured close activities for a permitted company and accounting period, including incomplete tasks, owners where authorized, due dates, and blocking exceptions.
+**Implemented on the direct connector only** (deployed to DEV 2026-12-01; tests passed); there is no JSON Schema for the API path. Input `dataAreaId`, `asOfDate`, `openOnly`, `top` (1 to 100). Output: counts of tasks not started, in progress, complete, and past due; the number of active close projects; and up to `top` tasks (project, task, area, status, due date, completed date, past due, days overdue), earliest due date first. It reads the period close workspace, names tasks and never people, and does not say whether the books can be closed. The definition is Draft. The first draft of this contract also listed owners and blocking exceptions; they are not built.
 
 ## `getReconciliationExceptions`
 
 Return unresolved finance integration or reconciliation exceptions for a bounded company and date range. Include source reference, exception category, status, age, and remediation state where authorized.
+
+## `runFinancialQuery`: purchase invoice review datasets
+
+**Direct connector only; deployed to DEV 2026-12-03, not yet called over HTTP.** Contract: [`run-financial-query.schema.json`](../../../finance-agent/contracts/run-financial-query.schema.json). It is not part of `tool-contracts.json`, which covers the three API tools.
+
+Input beyond the common query values: `fromDate` (required, at most 366 days before `asOfDate`), `invoiceStatus` (`Pending` or `Posted`; invoices, matching, duplicates), `purchaseOrder` (order lines, receipts, matching), `duplicateWindowDays` (duplicates; 0 means 7, at most 31), at most one vendor account, `top` 1 to 100, `afterRecId`. Output rows and the rules behind `flags`: [technical design](../technical-design.md#4-catalogued-query). `totalOutstandingAmount` is 0; for matching and duplicates `totalInvoiceLineCount` is the number checked and `matchedRowCount` the number flagged, and only flagged rows are returned. A pending invoice without an invoice date is included by the date it was entered and flagged `MissingInvoiceDate`. A duplicate row shows the related invoice's number, status (`PostedTransaction` for a posted entry such as a journal), date, amount, and currency. Definitions are Draft. A flag is a review item, never a conclusion.
 
 ## Error contract
 

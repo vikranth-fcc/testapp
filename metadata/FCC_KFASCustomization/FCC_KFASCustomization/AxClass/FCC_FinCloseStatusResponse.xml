@@ -1,0 +1,250 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinCloseStatusResponse</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Status of the active financial period close tasks of one company.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_FinCloseStatusResponse
+{
+    str errorCode;
+    str errorMessage;
+    str dataAreaId;
+    str asOfDate;
+    str retrievedAtUtc;
+    str sourceSystem;
+    str definitionStatus;
+    str calculationBasis;
+    int projectCount;
+    int totalTaskCount;
+    int notStartedCount;
+    int inProgressCount;
+    int completeCount;
+    int overdueCount;
+    int matchedTaskCount;
+    boolean isComplete;
+    List tasks;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    public void new()
+    {
+        tasks = new List(Types::Class);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmErrorCode</Name>
+				<Source><![CDATA[
+    [DataMember('errorCode')]
+    public str parmErrorCode(str _errorCode = errorCode)
+    {
+        errorCode = _errorCode;
+        return errorCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmErrorMessage</Name>
+				<Source><![CDATA[
+    [DataMember('errorMessage')]
+    public str parmErrorMessage(str _errorMessage = errorMessage)
+    {
+        errorMessage = _errorMessage;
+        return errorMessage;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDataAreaId</Name>
+				<Source><![CDATA[
+    [DataMember('dataAreaId')]
+    public str parmDataAreaId(str _dataAreaId = dataAreaId)
+    {
+        dataAreaId = _dataAreaId;
+        return dataAreaId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAsOfDate</Name>
+				<Source><![CDATA[
+    [DataMember('asOfDate')]
+    public str parmAsOfDate(str _asOfDate = asOfDate)
+    {
+        asOfDate = _asOfDate;
+        return asOfDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRetrievedAtUtc</Name>
+				<Source><![CDATA[
+    [DataMember('retrievedAtUtc')]
+    public str parmRetrievedAtUtc(str _retrievedAtUtc = retrievedAtUtc)
+    {
+        retrievedAtUtc = _retrievedAtUtc;
+        return retrievedAtUtc;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmSourceSystem</Name>
+				<Source><![CDATA[
+    [DataMember('sourceSystem')]
+    public str parmSourceSystem(str _sourceSystem = sourceSystem)
+    {
+        sourceSystem = _sourceSystem;
+        return sourceSystem;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDefinitionStatus</Name>
+				<Source><![CDATA[
+    [DataMember('definitionStatus')]
+    public str parmDefinitionStatus(str _definitionStatus = definitionStatus)
+    {
+        definitionStatus = _definitionStatus;
+        return definitionStatus;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCalculationBasis</Name>
+				<Source><![CDATA[
+    [DataMember('calculationBasis')]
+    public str parmCalculationBasis(str _calculationBasis = calculationBasis)
+    {
+        calculationBasis = _calculationBasis;
+        return calculationBasis;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmProjectCount</Name>
+				<Source><![CDATA[
+    [DataMember('projectCount')]
+    public int parmProjectCount(int _projectCount = projectCount)
+    {
+        projectCount = _projectCount;
+        return projectCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmTotalTaskCount</Name>
+				<Source><![CDATA[
+    [DataMember('totalTaskCount')]
+    public int parmTotalTaskCount(int _totalTaskCount = totalTaskCount)
+    {
+        totalTaskCount = _totalTaskCount;
+        return totalTaskCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmNotStartedCount</Name>
+				<Source><![CDATA[
+    [DataMember('notStartedCount')]
+    public int parmNotStartedCount(int _notStartedCount = notStartedCount)
+    {
+        notStartedCount = _notStartedCount;
+        return notStartedCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmInProgressCount</Name>
+				<Source><![CDATA[
+    [DataMember('inProgressCount')]
+    public int parmInProgressCount(int _inProgressCount = inProgressCount)
+    {
+        inProgressCount = _inProgressCount;
+        return inProgressCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCompleteCount</Name>
+				<Source><![CDATA[
+    [DataMember('completeCount')]
+    public int parmCompleteCount(int _completeCount = completeCount)
+    {
+        completeCount = _completeCount;
+        return completeCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmOverdueCount</Name>
+				<Source><![CDATA[
+    [DataMember('overdueCount')]
+    public int parmOverdueCount(int _overdueCount = overdueCount)
+    {
+        overdueCount = _overdueCount;
+        return overdueCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmMatchedTaskCount</Name>
+				<Source><![CDATA[
+    [DataMember('matchedTaskCount')]
+    public int parmMatchedTaskCount(int _matchedTaskCount = matchedTaskCount)
+    {
+        matchedTaskCount = _matchedTaskCount;
+        return matchedTaskCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmIsComplete</Name>
+				<Source><![CDATA[
+    [DataMember('isComplete')]
+    public boolean parmIsComplete(boolean _isComplete = isComplete)
+    {
+        isComplete = _isComplete;
+        return isComplete;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmTasks</Name>
+				<Source><![CDATA[
+    [DataMember('tasks'),
+        AifCollectionType('_tasks', Types::Class, classStr(FCC_FinCloseTask)),
+        AifCollectionType('return', Types::Class, classStr(FCC_FinCloseTask))]
+    public List parmTasks(List _tasks = tasks)
+    {
+        tasks = _tasks;
+        return tasks;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

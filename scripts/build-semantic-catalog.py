@@ -12,7 +12,7 @@ import re
 import sys
 
 REPO = pathlib.Path(__file__).resolve().parents[1]
-SOURCE = REPO / "finance-agent/semantic-model/payables.json"
+SOURCE = REPO / "finance-agent/semantic-model"
 TARGET = REPO / "metadata/FCC_KFASCustomization/FCC_KFASCustomization/AxClass/FCC_FinSemanticCatalog.xml"
 IDENTIFIER = re.compile(r"^[A-Za-z][A-Za-z0-9.]{0,59}$")
 
@@ -39,14 +39,15 @@ def switch(name, parameter, cases, fallback, returns="str"):
 
 
 def build():
-    model = json.loads(SOURCE.read_text(encoding="utf-8"))
-    datasets = model["datasets"]
-    metrics = model["metrics"]
+    models = [json.loads(path.read_text(encoding="utf-8")) for path in sorted(SOURCE.glob("*.json"))]
+    datasets = [d for model in models for d in model["datasets"]]
+    metrics = [m for model in models for m in model["metrics"]]
     for item in datasets + metrics:
         if not IDENTIFIER.match(item["id"]) or item["status"] not in ("Draft", "Approved") or item["version"] < 1:
             raise ValueError("invalid definition: %s" % item["id"])
     known = {d["id"] for d in datasets}
-    if any(m["dataset"] not in known for m in metrics) or len({m["id"] for m in metrics}) != len(metrics):
+    if (len(known) != len(datasets) or any(m["dataset"] not in known for m in metrics)
+            or len({m["id"] for m in metrics}) != len(metrics)):
         raise ValueError("a metric names an unknown dataset, or an ID repeats")
 
     methods = [

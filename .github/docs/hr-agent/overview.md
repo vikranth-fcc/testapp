@@ -1,108 +1,150 @@
 # HR Agent: overview
 
-> Status: **Backend source built and compiled; not deployed**, 2026-12-01. No test has been run, no operation has been called, and no connector, agent, or assistant exists in any environment.
+> Status: **Deployed to DEV (model imported, built, database synchronized), 2026-12-02; not yet running or tested.** The new code runs only after the web server (AOS) is restarted. No SysTest has been run, no operation called, no generated file opened. No connector, agent, or assistant exists. Assistant resource files are not copied.
 
-**Contents:** [Design](#design) · [Operations](#operations) · [Security and privacy](#security-and-privacy) · [Verification](#verification) · [What you need to do](#what-you-need-to-do) · [Requirement coverage](#requirement-coverage) · [Open decisions](#open-decisions)
+**Contents:** [Design](#design) · [Operations](#operations) · [Roles](#roles) · [Security and privacy](#security-and-privacy) · [Verification](#verification) · [What you need to do](#what-you-need-to-do) · [Requirement coverage](#requirement-coverage) · [Open decisions](#open-decisions)
 
 | Document | Content |
 |---|---|
-| [requirements.md](requirements.md) | The requirements as received |
-| [tool-contracts.md](tool-contracts.md) | Inputs, outputs, errors, calculation rules |
+| [requirements.md](requirements.md) | The requirements as received (incomplete at the end) |
+| [coverage.md](coverage.md) | **Self-assessment of all 40 requirement areas** |
+| [tool-contracts.md](tool-contracts.md) | Operations, datasets, errors, calculation rules |
 | [instructions.md](instructions.md) | Text for the Copilot Studio agent |
+| [playbooks.md](playbooks.md) | Prompt templates, response formats, quick actions, measures |
+| [agent-setup.md](agent-setup.md) | Connector, agent, flows, and policy library setup |
 
 ## Design
 
-The HR Agent follows the [agent blueprint](../standards/agent-blueprint.md): Copilot Studio agent → direct connector → D365 custom service, as the signed-in user. The assistant inside D365 comes later, from a shared control.
+The HR Agent follows the [agent blueprint](../standards/agent-blueprint.md): Copilot Studio agent → direct connector → D365 custom services, as the signed-in user. One difference from the Finance Agent: it can **write HR requests** (see [open decision HR-11](#open-decisions)). Users see the name **HR Assistant** (author, 2026-12-01), as with the Finance Assistant; the requirements call it Enterprise HR Copilot. The [HR Assistant inside D365](#hr-assistant-inside-d365) is built, not deployed.
 
 | Object | Role |
 |---|---|
-| `FCC_HrAgentService`, `FCC_HrAgentServiceGroup` | Six read-only operations |
-| `FCC_HrAgentData` | Worker, employment, position, department, and reporting-line reads |
-| `FCC_HrAgent*Request`, `*Response`, row classes | Contracts |
+| `FCC_HrAgentService` | 15 fixed read-only operations |
+| `FCC_HrAgentCatalogService` | Roles, catalogued datasets, report files, draft documents, requests |
+| `FCC_HrAgentServiceGroup` | Publishes both services |
+| `FCC_HrAgentCatalog` | Dataset list and who may read each |
+| `FCC_HrAgentData`, `…PersonalData`, `…OrgData` | HR reads |
+| `FCC_HrAgentTable`, `…Renderer` | Result table; CSV, HTML, Excel, and PDF output |
+| `FCC_HrAgentCase` | Request and escalation records |
 | `FCC_AgentGuard`, `FCC_AgentAuditLog` | Shared checks and request log |
-| `FCC_HrAgentSelfService`, `FCC_HrAgentHrReader` | Roles, each with its duty and privilege |
-| `FCC_HrAgentServiceTest` | 8 SysTests |
-| [Connector definition](../../../hr-agent/connector/hr-agent-d365-direct.swagger.json) | Direct custom connector |
+| `FCC_HrAgentServiceTest`, `FCC_HrAgentCatalogServiceTest` | 12 and 11 SysTests, not run |
+| [Connector definition](../../../hr-agent/connector/hr-agent-d365-direct.swagger.json) | 22 actions |
 
-The model now references the **Leave** module.
+The model references the **Leave** module. Excel files use the EPPlus library that ships with D365.
 
 ## Operations
 
-| Operation | Who | Returns |
-|---|---|---|
-| `getMyProfile` | Employee role | Own employment type and start date, primary position, department, title, manager |
-| `getMyLeaveBalances` | Employee role | Own balance per leave type on a date |
-| `getMyQualifications` | Employee role | Own actual skills and certificates |
-| `getMyDirectReports` | Employee role | Directory fields of own direct reports |
-| `searchEmployees` | HR reader role | Directory fields, by name and department |
-| `getHeadcountByDepartment` | HR reader role | Current employees and contractors per department |
+| Operations | Purpose |
+|---|---|
+| `getMyProfile`, `getMyLeaveBalances`, `getMyQualifications`, `getMyPositionHistory` | Own data |
+| `getMyDirectReports`, `getTeamLeaveCalendar`, `getOrganizationChart` | Team and organization |
+| `searchEmployees`, `getEmploymentHistory`, `findCertifiedEmployees` | HR search |
+| `getHeadcountByDepartment`, `getTenureDistribution`, `getWorkforceMovement`, `getSkillInventory`, `getSpanOfControl` | HR analytics |
+| `getMyRoles`, `getHrData`, `generateHrReport` | Roles, [47 datasets](tool-contracts.md#datasets), files |
+| `generateHrDocument` | Draft letters, summaries, packets, briefing |
+| `submitHrRequest`, `getHrRequests`, `decideHrRequest` | Requests, escalations, decisions |
+
+## Roles
+
+Assign per legal entity.
+
+| Role | Gives |
+|---|---|
+| `FCC_HrAgentSelfService` (HR Agent employee) | Own data, own team, submit requests, decide direct reports' leave requests |
+| `FCC_HrAgentHrReader` | Employee directory, HR and aggregated datasets, movement, history |
+| `FCC_HrAgentCaseOwner` (HR business partner) | Decide requests, including sensitive ones |
+| `FCC_HrAgentRecruiter` | Requisitions, pipeline, candidate qualifications, offer drafts |
+| `FCC_HrAgentPayroll` | Payroll totals |
+| `FCC_HrAgentCompensation` | Compensation totals |
+| `FCC_HrAgentExecutive` | Aggregated datasets, workforce movement, and briefing |
 
 ## Security and privacy
 
 | Control | Implementation |
 |---|---|
 | Identity | Delegated; D365 knows the caller |
-| Company | One explicit legal entity; role assignment checked for it on every call |
-| Self-only data | Own-data operations take no worker input; the worker is the one linked to the D365 user |
-| Employment check | Own-data operations also need a current employment in the company |
-| Manager data | Direct reports come from the position hierarchy (line), never from the request |
-| Fields never returned | Pay, benefits, bank, tax, national IDs, birth date, gender, marital status, addresses, personal contacts, performance, medical, and investigation data |
-| Search input | Wildcard, padded, and control characters rejected; over-long department matches nothing |
-| Logging | User, operation, company, outcome, row count, correlation ID in `FCC_AgentAuditLog`; no names or values. If logging fails, no data is returned |
-| Changes | None possible: no operation writes HR data |
+| Company | One explicit legal entity; role checked for it on every call |
+| Dataset access | Each dataset has one audience; unknown datasets do not exist |
+| Own data | The worker is always the one linked to the D365 user |
+| Manager data | Direct reports come from the line hierarchy, never from the request |
+| Own sensitive data | **Returned to the person:** pay statements, compensation, birth date, contacts, emergency contacts, payroll tax codes and regions, own or shared performance journal entries; bank numbers masked to four characters |
+| Never read | Medical and disability data, ethnic origin, nationality, marital status, national and tax identity numbers, tax parameter values, investigation files |
+| Gender and age | Aggregates only. `DIVERSITY` for HR readers and executives; `AGE_DISTRIBUTION` (author decided on my recommendation, 2026-12-02) for HR readers only, in 10-year bands, and nothing is broken down if any non-empty band is under 5. Never used for decisions about people |
+| Other people's pay | Only totals and averages; groups under 5 distinct workers withheld; lowest and highest are not returned |
+| Candidates | Skills, certificates, employers; no score or protected data |
+| Requests | Long digit, IBAN, and PAN-like values rejected in text and decision notes; nobody decides their own request or one about themselves; sensitive categories only for the requester, the HR business partner, and system administrators; high-risk counts appear only as one total of 5 or more, for whole past months |
+| Files | Spreadsheet formulas neutralized in CSV, text-only cells in Excel, encoded HTML |
+| Logging | Every call in `FCC_AgentAuditLog` with roles; unexpected failures logged as `FAILED`; fixed operations record a risk level, dataset reads do not. If logging fails, nothing is returned or saved |
+| Changes to D365 | Only the request table and the log. No HR master data, leave, or pay is changed |
 
-Not tested: how D365 extensible data security policies for HR tables affect these queries for non-administrators. **Author review:** HR data owner and security owner to approve the fields, both roles, log retention, and use of personal data with an AI service.
+**System administrators pass every HR role check**, so they can read every audience and decide others' requests.
+
+A code review on 2026-12-01 found privacy defects (individual pay visible, thresholds counting records, unshared manager notes, identifiable sensitive cases) and runtime faults. They were fixed in source; the fixes are **untested**.
+
+Known remaining limits: comparing small-group totals from different times can still reveal changes; an IBAN typed with spaces may pass the check.
+
+**Risks to settle before deployment** (**Author review**, HR data owner and security owner):
+
+- Personal and pay data reach an AI service and downloadable files.
+- `FCC_HrAgentCase` stores free text that may describe harassment or similar matters; set retention, table access, and who holds the HR business partner role. A complaint about that person has no other route here.
+- Small department counts and individual rows in HR datasets are visible to HR roles.
+- Extensible data security policies for HR tables are untested against these queries.
+
+## HR Assistant inside D365
+
+Source built; **not deployed or tested in D365**. It is the [shared assistant control](../standards/agent-blueprint.md#5-assistant-inside-d365-one-shared-control) with the HR profile.
+
+| Item | Detail |
+|---|---|
+| Objects | `FCC_DefaultDashboard_HrAssistant_Extension`, `FCC_HrAssistantAccess`, `FCC_HrAssistantSetup` (class and menu item), table `FCC_HrAssistantParameters`, `FCC_HrAssistantTest` (4 tests, not run), profile script, style, sign-in page, nine images |
+| Shown to | System administrators and users with a directly assigned `FCC_HrAgent*` role in any company, when enabled and complete |
+| Suggestions | From the [quick actions](playbooks.md#quick-actions) for the current company's roles; they write editable text and never send it |
+| Role mapping (**Author review**) | HR reader: analytics and report prompts; HR business partner: open employee relations requests; payroll and compensation: report prompts only |
+| Security | Same shared rules as the Finance Assistant: identity match, allowed address, text-only replies, download types, dictation off unless allowed |
+| Files | CSV, Excel, and PDF can be downloaded; HTML reports are never offered |
+| Window | Movable and resizable, as in the shared control (178 browser checks passed) |
+| Artwork in the model | Built from the HR source artwork (2026-12-02 set): purple style sheet; the launcher is a head-only picture on a light disc |
+| HR source artwork | `hr-agent/assets/hr-assistant/`, 1254 × 1254 transparent PNGs: `neutral-smile`, `eyes-opened`, `thinking`, `half-blink`, `full-blink`, `head-slightly-left`, `head-slightly-right`, `loud-laugh`, `image-on-d365` (head only, launcher), and `head-turned-extra` (spare pose, not used). Every frame carries the "Human Resources / AI Agent" chest label. A numeric comparison with the resting face found the same body and icons in every frame (mean difference 4 to 9 of 255); only heads and faces differ. The Microsoft and Dynamics marks are part of the pictures |
+| Artwork still needed | None. To change a picture, replace the file and run `scripts/build-assistant-images.ps1 -Agent Hr`. The author approved the Microsoft and Dynamics logos in the artwork (2026-12-02). **Author review:** approve the colors. `scripts/patch-hr-chest-label.py` and `original/` belong to the earlier set and are no longer needed; running the script would overwrite `eyes-opened` and `thinking` |
 
 ## Verification
 
 | Check | Result (2026-12-01) |
 |---|---|
-| Isolated X++ compile of the whole model from the repository source | 0 errors; 14 warnings, none in the HR or shared agent objects |
-| Connector field names | Generated from the X++ contracts |
-| SysTests | **Not run**: needs deployment and database synchronization |
-| Service calls over HTTP, connector, agent | **Not done** |
-
-The tests insert minimal HR records directly. They may need adjustment on first run. They do not yet cover leave balance amounts, qualifications, manager, direct reports, or department grouping.
+| Isolated X++ compile of the whole model, all changes together | 0 errors; 14 warnings, none in HR objects |
+| **DEV deployment (2026-12-02)** | Model imported (115 files; repository and package store identical), built in the package store (0 errors, 14 warnings), tables `FCC_AgentAuditLog`, `FCC_HrAgentCase`, `FCC_HrAssistantParameters` and 7 roles, 4 duties, 4 privileges synchronized; columns checked in the database. The batch service was stopped for the build and started again. Backup and logs in the `Documents\FinanceAgent` folder (`backup-20261202-1222`, `build-20261202-1223.*`) |
+| Connector | 22 operations, generated from the X++ contracts |
+| SysTests (27: 12 service, 11 catalogue, 4 assistant) | **Not run** |
+| Generated Excel, PDF, CSV, HTML files | **Never opened** |
+| HTTP calls, connector, agent | **Not done** |
 
 ## What you need to do
 
 | # | Step | Why it needs you |
 |---|---|---|
-| 1 | Approve deploying to DEV: import the model, build, synchronize `FCC_AgentAuditLog` and the new security objects ([steps](../deployment-guide.md#48-hr-agent)) | Changes the shared environment |
-| 2 | Run `FCC_HrAgentServiceTest` | Needs step 1 |
-| 3 | Assign **HR Agent employee** and **HR Agent HR reader** to test users per company; make sure each user is linked to a worker | Access decision |
-| 4 | Confirm DEV has HR test data: employments, primary positions, line hierarchy, leave transactions | Otherwise results are empty |
-| 5 | Create the custom connector and the Copilot Studio agent | Needs your tenant sign-in and consent |
-| 6 | Supply HR Assistant name, images, colors, and quick actions | Design choice |
-| 7 | Answer the [open decisions](#open-decisions) | Business and legal choices |
+| 1 | Settle HR-11 and the privacy risks above | Policy decision |
+| 2 | Restart the web server (AOS), copy the assistant resource files, then run the 27 tests ([steps](../deployment-guide.md#49-hr-agent)); import, build, and database sync were done on 2026-12-02 | Changes the shared environment |
+| 3 | Assign roles to test users; link users to workers; confirm HR test data | Access decision |
+| 4 | Create the connector and agent; add the playbooks as knowledge; build the file-download flow | Your tenant sign-in |
+| 5 | Approve the artwork colors (logos approved 2026-12-02) | Design choice |
+| 6 | Supply the rest of the requirements text, policies, escalation owners, and external systems | Only you have them |
 
 ## Requirement coverage
 
-| Requirement area | State |
-|---|---|
-| Leave balance; own profile; certifications and skills; manager and direct reports | Backend built (not deployed) |
-| Employee search; headcount by department | Backend built, directory fields and current data only |
-| Role-based access; audit trail | Partly: two roles. Intent, approval status, and risk assessment are not logged |
-| Request, cancel, approve leave; update personal data; all other maintenance | Not built: writes need an approved design |
-| Payroll, payslips, benefits, compensation, reimbursements, bank and tax data | Not built: sensitive; needs data owner approval and source confirmation |
-| Team leave calendar, approval queue, organization chart, history, tenure, location | Not built; candidates for the next read-only step |
-| Attrition, hiring trends, mobility, diversity, span of control, cost, skill gaps, succession | Not built: need approved metric definitions and history |
-| Performance, talent, learning recommendations, recruitment | Not built: sources and rules not confirmed |
-| Policy answers | Instructions say to answer "Policy clarification required from HR." until a policy library is connected |
-| Employee relations and escalation | Instructions only; no escalation workflow or owner |
-| Excel, PDF, CSV, Power BI, letters and documents | Not built |
-| Assistant inside D365 | Not built; needs the [shared control](../standards/agent-blueprint.md#5-assistant-inside-d365-not-yet-shared) |
+Of 40 areas: **12 built, 7 delivered as agent rules, 21 partial**. Details and what closes each gap: [coverage.md](coverage.md).
 
 ## Open decisions
 
 | ID | Question | Current handling |
 |---|---|---|
 | HR-01 | Who approves HR requirements, data use, and policies? | Nothing approved |
-| HR-02 | Which write actions come first (for example leave request), and what approval do they need? | Read-only |
-| HR-03 | Which systems hold payroll, benefits, learning, and recruiting data? | Not connected |
-| HR-04 | May HR readers see employment start date, contact details, or location in search? | Not returned |
-| HR-05 | Should small department counts be suppressed to protect individuals? | Exact counts to HR readers |
-| HR-06 | Do managers need indirect reports or team leave? | Direct reports only |
-| HR-07 | HRBP, recruiter, executive, and administrator permissions | Only employee and HR reader roles exist |
-| HR-08 | Where are approved HR policies kept, and who receives escalations? | Not configured |
-| HR-09 | Is leave shared across companies in this setup? | Balances use the requested company's transactions only |
+| HR-02 | Which real transactions come first (leave, personal data), with what approval? | Requests only |
+| HR-03 | Which systems hold payroll, benefits, learning, and recruiting data? | D365 tables only |
+| HR-04 | What may HR readers see about individuals? | Directory, business contacts, position, location, start date, history, skills, certificates, training, leave balances, skill gaps |
+| HR-05 | Suppress small department counts? | Exact counts |
+| HR-06 | Do managers need indirect reports? | Organization chart shows up to three levels of own team; other team data is direct reports |
+| HR-07 | Are the seven roles and their datasets right? | As listed |
+| HR-08 | Approved policy library and escalation recipients? | None |
+| HR-09 | Is leave shared across companies? | Requested company only |
+| HR-10 | Show leave waiting for approval in the team calendar? | Yes, with status |
+| HR-11 | **Accept that this agent writes request records?** The earlier rule was read-only agents without write tools | Built to cover the requirements; remove the three request actions from the connector to keep it read-only |

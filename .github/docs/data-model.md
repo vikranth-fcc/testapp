@@ -1,6 +1,6 @@
 # Data Model
 
-> Status: **Draft**, 2026-12-01. Covers the custom objects, the standard D365 data the Finance Agent reads, and how it maps to the tool contracts. The Finance Agent service adds **no tables, fields, enums, or data entities**. The Finance Assistant adds one settings table, and Finance Intelligence adds one request log table.
+> Status: **Draft**, 2026-12-03. Covers the custom objects, the standard D365 data the Finance Agent reads, and how it maps to the tool contracts. The Finance Agent service adds **no tables, fields, enums, or data entities**; it logs its calls in the Finance Intelligence request log (deployed to DEV 2026-12-01). The Finance Assistant adds one settings table, and Finance Intelligence adds one request log table.
 
 ## 1. Custom objects
 
@@ -8,13 +8,15 @@
 
 | Object | Type | Purpose |
 |---|---|---|
-| `FCC_FinanceAgentService` | Class and service | The three read-only operations |
+| `FCC_FinanceAgentService` | Class and service | The three read-only operations, the close status, and a pass-through `runFinancialQuery` |
 | `FCC_FinanceAgentServiceGroup` | Service group | Publishes the service |
 | `FCC_FinanceAgentGuard` | Class | Input validation and legal-entity authorization |
 | `FCC_FinanceAgentSecurityTest` | SysTest class | Role-assignment, company-denial, and ranking tests; every test is rolled back |
 | `FCC_FinanceAgentOverdueInvoicesRequest` / `Response`, `FCC_FinanceAgentOverdueInvoice` | Data contracts | Overdue invoice input, output, and line |
 | `FCC_FinanceAgentVendorBalancesRequest` / `Response`, `FCC_FinanceAgentVendorBalance` | Data contracts | Balance input, output, and line |
 | `FCC_FinanceAgentVendorAgingRequest` / `Response`, `FCC_FinanceAgentAgingBucket` | Data contracts | Aging input, output, and bucket |
+| `FCC_FinCloseStatusRequest` / `Response`, `FCC_FinCloseTask` | Data contracts | Close status input, output, and one task (deployed to DEV 2026-12-01; tests passed) |
+| `FCC_FinCloseStatusTest` | SysTest class | 4 close status tests, passed 2026-12-01 |
 | `FCC_FinanceAgentInquire` | Security privilege | Invoke the three service operations |
 | `FCC_FinanceAgentInquireDuty` | Security duty | Holds this privilege and `FCC_FinPayablesInquire` |
 | `FCC_FinanceAgentReader` | Security role | Assigned to agent users per legal entity |
@@ -46,13 +48,19 @@ No object owns data, so `SaveDataPerCompany` does not apply. The service switche
 |---|---|---|
 | `FCC_FinIntelligenceService` | Class and service (in `FCC_FinanceAgentServiceGroup`) | `runFinancialQuery` |
 | `FCC_FinSemanticCatalog` | Generated class | Datasets and metrics |
-| `FCC_FinQueryValidator`, `FCC_FinSecurityGate`, `FCC_FinQueryEngine` | Classes | Rules, access, query |
+| `FCC_FinQueryValidator`, `FCC_FinSecurityGate`, `FCC_FinQueryEngine` | Classes | Rules, access, shared query logic (abstract engine) |
+| `FCC_FinPayablesQueryEngine`, `FCC_FinReceivablesQueryEngine` | Classes | Table reads per domain: `VendTransOpen`/`VendTrans` and `CustTransOpen`/`CustTrans`, names from `VendTable` and `CustTable` (deployed to DEV 2026-12-01). Customer invoice lines also read the standard `CustDispute` (status of the dispute per customer transaction; read only; deployed to DEV 2026-12-02) |
+| `FCC_FinReceivablesInquire`, `FCC_FinReceivablesInquireDuty`, `FCC_FinReceivablesReader` | Privilege, duty, role | Receivables access (deployed to DEV 2026-12-01; assigned to no one by this solution) |
+| `FCC_FinReceivablesQueryTest` | SysTest class | 7 receivables tests, passed 2026-12-01 |
+| `FCC_FinApReviewEngine`, `FCC_FinApReviewRules` | Classes | Purchase review datasets (purchase order lines, product receipts, pending and posted vendor invoices) and the matching and duplicate review flags. Deployed to DEV 2026-12-03 |
+| `FCC_FinApReviewInquire`, `FCC_FinApReviewInquireDuty`, `FCC_FinApReviewReader` | Privilege, duty, role | Purchase review access (synchronized in DEV 2026-12-03; assigned to no one by this solution) |
+| `FCC_FinApReviewTest` | SysTest class | 18 tests, passed in DEV 2026-12-03 |
 | `FCC_FinQueryRequest`, `FCC_FinQueryResponse`, `FCC_FinQueryRow`, `FCC_FinMetric` | Data contracts | Input and output |
-| `FCC_FinAuditLog` | Table | Request log (`SaveDataPerCompany` = No) |
+| `FCC_FinAuditLog` | Table | **Earlier** request log of the Finance Agent. New entries go to the shared `FCC_AgentAuditLog`; this table keeps only the rows written before 2026-12-02 |
 | `FCC_FinPayablesInquire` | Security privilege | Invoke the query |
 | `FCC_FinQueryEngineTest` | SysTest class | Query, security, and log tests |
 
-`FCC_FinAuditLog` fields: `RequestedBy`, `Operation`, `DatasetId`, `GroupBy`, `CompanyRequested`, `Outcome`, `ReturnedRows`, `MetricVersions`, `CorrelationId`, plus created date, time, and user. It holds user IDs and **no** amounts or vendor data. **Author review:** retention period and who may read it.
+`FCC_FinAuditLog` fields (unchanged): `RequestedBy`, `Operation`, `DatasetId`, `GroupBy`, `CompanyRequested`, `Outcome`, `ReturnedRows`, `MetricVersions`, `CorrelationId`, plus created date, time, and user. Finance entries now appear in `FCC_AgentAuditLog` with `Agent` = `Finance`, the dataset in `Subject`, and `GroupBy=…;Metrics=…` in `Detail`. No amounts, vendors, or other business values are stored. **Author review:** retention and who may read the tables.
 
 ### 1.4 Earlier objects in the same model
 
@@ -73,21 +81,36 @@ Source is under `metadata/FCC_KFASCustomization/`. These objects are not referen
 
 | Object | Type | Purpose |
 |---|---|---|
-| `FCC_HrAgentService` | Class, service, and `FCC_HrAgentServiceGroup` | Six read-only operations |
-| `FCC_HrAgentData` | Class | HR reads |
-| `FCC_HrAgentCompanyRequest`, `…LeaveBalanceRequest`, `…SearchRequest` | Data contracts | Inputs |
-| `…ProfileResponse`, `…LeaveBalanceResponse`, `…QualificationResponse`, `…WorkerListResponse`, `…HeadcountResponse` | Data contracts | Outputs |
-| `…WorkerRow`, `…LeaveBalance`, `…Skill`, `…Certificate`, `…Headcount` | Data contracts | Rows |
+| `FCC_HrAgentService`, `FCC_HrAgentCatalogService` | Classes and services in `FCC_HrAgentServiceGroup` | 15 fixed reads; 7 catalogue, file, and request operations |
+| `FCC_HrAgentCatalog`, `FCC_HrAgentData`, `…PersonalData`, `…OrgData` | Classes | Dataset rules and HR reads |
+| `FCC_HrAgentTable`, `FCC_HrAgentRenderer` | Classes | Result table and file output |
+| `FCC_HrAgent*Request`, `*Response`, `*Row`, `…CaseQuery`, `…ResponseBase`, row classes | Data contracts | Inputs and outputs |
 | `FCC_AgentGuard` | Class | Shared input and company role checks |
-| `FCC_AgentAuditLog` | Table | Shared request log (`SaveDataPerCompany` = No) |
-| `FCC_HrAgentSelfInquire`, `FCC_HrAgentDirectoryInquire` | Privileges | Self-service and HR reader operations |
-| `FCC_HrAgentSelfDuty`, `FCC_HrAgentDirectoryDuty` | Duties | One per privilege |
-| `FCC_HrAgentSelfService`, `FCC_HrAgentHrReader` | Roles | HR Agent employee; HR Agent HR reader |
-| `FCC_HrAgentServiceTest` | SysTest class | Not yet run |
+| `FCC_AgentAuditLog` | Table | Shared request log |
+| `FCC_HrAgentCase` | Table | HR requests and escalations |
+| `FCC_HrAgentSelfInquire`, `…DirectoryInquire`, `…CatalogInquire`, `…MovementInquire` | Privileges | Operation access |
+| `FCC_HrAgentSelfDuty`, `…DirectoryDuty`, `…CatalogDuty`, `…ExecutiveDuty` | Duties | The first two also include the catalogue privilege; the last gives executives workforce movement |
+| `FCC_HrAgentSelfService`, `…HrReader`, `…CaseOwner`, `…Recruiter`, `…Payroll`, `…Compensation`, `…Executive` | Roles | See [roles](hr-agent/overview.md#roles) |
+| `FCC_HrAgentServiceTest`, `FCC_HrAgentCatalogServiceTest` | SysTest classes | Not yet run |
 
-`FCC_AgentAuditLog` fields: `RequestedBy`, `Agent`, `Operation`, `CompanyRequested`, `Outcome`, `ReturnedRows`, `CorrelationId`, plus created date, time, and user. No names or HR values. **Author review:** retention and who may read it.
+Both tables are not stored per company.
 
-**Standard sources:** `DirPersonUser` (user to person), `HcmWorker`, `DirPartyTable` (names), `HcmEmployment`, `HcmWorkerPrimaryPosition`, `HcmPositionWorkerAssignment`, `HcmPosition`, `HcmPositionDetail`, `HcmTitle`, `OMOperatingUnit`, `HcmPositionHierarchy` and `…Type` (line hierarchy), `LeaveBankTransaction`, `LeaveType`, `HRMParameters` (leave unit), `HcmPersonSkill`, `HcmSkill`, `HcmPersonCertificate`, `HcmCertificateType`. Field rules: [HR contracts](hr-agent/tool-contracts.md#calculation-rules).
+- `FCC_AgentAuditLog` (one log for every agent): `RequestedBy`, `Agent`, `Operation`, `CompanyRequested`, `Outcome`, `ReturnedRows`, `CorrelationId`, `Roles`, `RiskLevel`, `Subject` (dataset or report), `Detail` (short `name=value;` list), created date, time, and user. No names or HR values.
+- `FCC_HrAgentCase`: `CaseId` (unique), `Company`, `Category`, `Subject`, `Details`, `Worker`, `RequestedBy`, `Status`, `RiskLevel`, `Owner`, `DecidedBy`, `DecisionNote`, created and modified. **May hold sensitive free text.** **Author review:** retention and who may read both tables.
+
+**Standard sources:** `DirPersonUser`, `DirPartyTable`, `DirPartyLocation`, `LogisticsPostalAddress`, `LogisticsElectronicAddress`; `HcmWorker`, `HcmEmployment`, `HcmWorkerPrimaryPosition`, `HcmPosition` with `Detail`, `Duration`, `WorkerAssignment`, `Hierarchy`; `HcmTitle`, `OMOperatingUnit`; `LeaveBankTransaction`, `LeaveRequest`, `LeaveRequestDetail`, `LeaveType`, `HRMParameters`; `HcmPersonSkill`, `HcmSkill`, `HcmRatingLevel`, `HcmPersonCertificate`, `HcmCertificateType`, `HcmPersonEducation` and lookups, `HcmPersonProfessionalExperience`, `HcmPersonPrivateDetails` (birth date for self and age aggregates, gender for aggregates), personal contact, payroll tax code and region, course type and job preference tables, `HcmWorkerBankAccount` (masked), `HcmPersonLoan`, `HcmLoanItem`; `HRMCompFixedEmpl`, `HcmWorkerEnrolledBenefit`, `HcmBenefit`, `HcmBenefitPlan`, `PayrollPayStatement`; `HRMCourseAttendee`, `HRMCourseTable`, `HcmGoal`, `HcmPerfJournal`; `HRMRecruitingTable`, `HRMApplication`, `HcmApplicant`. Rules: [HR contracts](hr-agent/tool-contracts.md#calculation-rules).
+
+### 1.6 HR Assistant objects (in `testapp.rnrproj`)
+
+| Object | Type | Purpose |
+|---|---|---|
+| `FCC_HrAssistantParameters` | Table | Settings: `Enabled`, `AllowDictation`, `TenantId`, `ClientId`, `AgentUrl`; identifiers only |
+| `FCC_HrAssistantAccess`, `FCC_HrAssistantSetup` | Classes; setup also an action menu item | Visibility and administrator dialog |
+| `FCC_DefaultDashboard_HrAssistant_Extension` | Class extension | Adds the shared control |
+| `FCC_HrAssistantTest` | SysTest class | Not yet run |
+| `FCC_HrAssistant*` resources (12) | Script, style, sign-in page, 9 images | HR profile |
+
+The shared control gained the properties `profile` and `roles`.
 
 ## 2. Standard D365 sources for the Finance Agent
 
@@ -99,6 +122,23 @@ Source is under `metadata/FCC_KFASCustomization/`. These objects are not referen
 | `VendTransOpen` | Open (unsettled) portion of each vendor transaction | `RecId`, `AccountNum`, `RefRecId` → `VendTrans.RecId`, `AmountCur`, `DueDate`, `DataAreaId` |
 
 D365 stores vendor invoices as **negative** amounts, because they are credits to the vendor. Credit notes and payments are positive.
+
+### 2.1 Purchase review sources
+
+Read only, by `FCC_FinApReviewEngine`. Quantities are in the purchase unit; an invoice or receipt line is linked to its order line by `InventTransId`. Deployed to DEV 2026-12-03. The model references the `ProcessAutomation` package for the pending invoice table.
+
+| Table | Role | Fields used |
+|---|---|---|
+| `PurchTable` | Purchase order header | `PurchId`, `OrderAccount`, `CurrencyCode`, created date and time (there is no order date) |
+| `PurchLine` | Order line | `PurchId`, `LineNumber`, `ItemId`, `PurchQty`, `PurchPrice`, `PriceUnit`, `LineAmount`, `CurrencyCode`, `PurchStatus`, `InventTransId`, `IsDeleted` |
+| `VendPackingSlipJour`, `VendPackingSlipTrans` | Product receipts | `PackingSlipId`, `OrderAccount`, `DeliveryDate`; `OrigPurchid`, `PurchaseLineLineNumber`, `ItemId`, `Qty`, `Ordered`, `InventTransId` |
+| `VendInvoiceInfoTable`, `VendInvoiceInfoLine` | Pending vendor invoices (`Ordering` = Invoice) | `Num`, `InvoiceAccount`, `PurchId`, `CurrencyCode`, `DocumentDate` (created date and time when it is empty), `ParmId`, `TableRefId`; `ReceiveNow`, `PurchPrice`, `PriceUnit`, `LineAmount`, `InventTransId`, `OrigPurchId`, `ItemId`, `PurchaseLineLineNumber`. The header has no amount or due date: the amount is the sum of the lines |
+| `VendInvoiceJour`, `VendInvoiceTrans` | Posted vendor invoices | `InvoiceId`, `InvoiceAccount`, `PurchId`, `InvoiceDate`, `DueDate`, `CurrencyCode`, `InvoiceAmount`, `SumTax`; `Qty`, `PurchPrice`, `PriceUnit`, `LineAmount`, `InventTransId`, `OrigPurchId`, `ItemId`, `PurchaseLineLineNumber`. Amount excluding tax = `InvoiceAmount` − `SumTax`; `LedgerVoucher` links the vendor transaction |
+| `VendTrans` | Posted vendor transactions, for the same-number duplicate rule | Credits (`AmountCur` below zero) with the same `AccountNum` and `Invoice` that have no vendor invoice journal (standard `VendTrans.vendInvoiceJour()`): `TransDate`, `DocumentDate`, `Voucher`, `AmountCur` (includes tax), `CurrencyCode` |
+
+Request values of these datasets: `fromDate`, `invoiceStatus`, `purchaseOrder`, `duplicateWindowDays`. Row values: purchase order, line, item, receipt, status, quantity, price, line amount, `flags`, and the related invoice (number, status, date, amount, currency, count). `totalOutstandingAmount` stays 0, because these records have no open amount. Contract: `finance-agent/contracts/run-financial-query.schema.json`.
+
+Order lines include purchase journals and return orders (confirmed by the author, 2026-12-03). Posted journal entries are found only by the same-number rule; they are not listed, matched, or examined themselves, and unposted invoice journals are not read. **Author review:** the finance owner should confirm that these tables cover every invoice in scope.
 
 ## 3. Contract mapping
 
@@ -144,12 +184,36 @@ Decided 2026-11-26 by the solution owner:
 
 **Author review:** the finance owner should confirm that "invoice number present and negative open amount" identifies every invoice in scope (for example prepayment and retention invoices).
 
-## 5. Data classification
+## 5. Data sources named by the consultant workbook
+
+**Desired, not built.** The workbook scenarios ([stored](finance-agent/consultant-workbook.md#5-sheet-4-ai-scenarios)) name the data an agent would need. This table sets them against what the Finance Agent reads today. It adds no table, field, or entity, and it names data the way the workbook does; the D365 tables behind each are an **Author review** item for the first scenario built.
+
+| Scenario | Data named in "Agent input" | Read by the agent today |
+|---|---|---|
+| WB-AP-01 | PDF/image; vendor master; PO; receipt; tax and dimension setup | Vendor master name and account only (`VendTable`, via the party). No document, PO, receipt, tax, or dimension data |
+| WB-AP-02 | Invoice lines; PO lines; product receipts; matching tolerances | Invoice lines, PO lines, and receipts, in DEV ([section 2.1](#21-purchase-review-sources)); no tolerances are read |
+| WB-AP-03 | New invoice plus posted/pending invoice history | Posted and pending invoice history, in DEV ([section 2.1](#21-purchase-review-sources)) |
+| WB-PAY-01 | Open invoices; due dates; discounts; vendor bank data change log; cash forecast | Open invoices and due dates. No discounts, proposal, bank data, or forecast; bank data is never read ([P-7](finance-agent/priority-agents.md#5-decisions)) |
+| WB-AR-01 | Customer ageing; dispute notes; credit limit; payment history; contact preference | Customer ageing and dispute status (`CustTransOpen`/`CustTrans`, `CustDispute`, deployed to DEV 2026-12-02). No credit limit, payment history, or contact preference |
+| WB-AR-02 | Statement line; remittance PDF/email; open customer invoices; payment history | Open customer invoices only |
+| WB-BANK-01 | Statement line; bank account; transaction codes; D365 bank transactions; historical matches | None |
+| WB-GL-01 | Journal lines; account structures; dimensions; historical posting patterns; attachment metadata | None. Ledger data is not exposed |
+| WB-CLOSE-01 | Close calendar; task owner; task status; reconciliation evidence; period status | Task names, areas, dates, and counts from the period close workspace (`getFinancialCloseStatus`); no owners, no evidence |
+| WB-BUD-01 | Budget, actuals, commitments, dimensions, prior periods and forecast | None |
+| WB-FA-01 | Asset record; asset group; acquisition; depreciation profile; prior periods; policy | None |
+| WB-INV-01 | Inventory close results; item/group; costing method; inventory value; GL postings | None |
+
+Every scenario that needs a dataset also needs its own role per company and a classification entry in [section 6](#6-data-classification). Two inputs are not D365 data at all: the remittance and invoice files (read outside D365, [P-3](finance-agent/priority-agents.md#5-decisions)) and a "cash forecast". **Author review:** where the cash forecast comes from.
+
+## 6. Data classification
 
 | Data | Classification | Handling |
 |---|---|---|
 | Vendor account, name | Business confidential | Return only to authorized users |
 | Invoice amounts, due dates | Financial confidential | No logging of values. Use masked data outside production |
+| Purchase order, receipt, and vendor invoice quantities, prices, and amounts; review flags | Financial confidential | Own role per company; values are not logged |
 | Worker names, numbers, positions, departments, reporting lines | Personal data | Role and company checked; no values logged |
-| Own leave balances, skills, certificates | Personal data, confidential | Returned only to the person; masked data outside production |
+| Own leave, pay, benefits, birth date, contacts, performance, masked bank accounts | Personal and financial data, confidential | Returned only to the person; masked data outside production |
+| Gender | Protected characteristic | Aggregates only, withheld when any group is small |
+| HR request text | May be highly sensitive | Requester and permitted decider only |
 | Vendor bank / payment details | Restricted | **Never** returned by any tool |

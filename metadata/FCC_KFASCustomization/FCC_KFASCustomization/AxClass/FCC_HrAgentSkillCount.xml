@@ -1,0 +1,69 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentSkillCount</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Workers recorded with a skill.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentSkillCount
+{
+    str skillId;
+    str description;
+    int workerCount;
+    int certifiedCount;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmSkillId</Name>
+				<Source><![CDATA[
+    [DataMember('skillId')]
+    public str parmSkillId(str _skillId = skillId)
+    {
+        skillId = _skillId;
+        return skillId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDescription</Name>
+				<Source><![CDATA[
+    [DataMember('description')]
+    public str parmDescription(str _description = description)
+    {
+        description = _description;
+        return description;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmWorkerCount</Name>
+				<Source><![CDATA[
+    [DataMember('workerCount')]
+    public int parmWorkerCount(int _workerCount = workerCount)
+    {
+        workerCount = _workerCount;
+        return workerCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCertifiedCount</Name>
+				<Source><![CDATA[
+    [DataMember('certifiedCount')]
+    public int parmCertifiedCount(int _certifiedCount = certifiedCount)
+    {
+        certifiedCount = _certifiedCount;
+        return certifiedCount;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

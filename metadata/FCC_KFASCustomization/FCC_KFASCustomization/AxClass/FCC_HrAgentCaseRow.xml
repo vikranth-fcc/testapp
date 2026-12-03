@@ -1,0 +1,147 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentCaseRow</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// One HR request.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentCaseRow
+{
+    str requestId;
+    str category;
+    str subject;
+    str details;
+    str requester;
+    str status;
+    str riskLevel;
+    str owner;
+    str decisionNote;
+    str createdUtc;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmRequestId</Name>
+				<Source><![CDATA[
+    [DataMember('requestId')]
+    public str parmRequestId(str _requestId = requestId)
+    {
+        requestId = _requestId;
+        return requestId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCategory</Name>
+				<Source><![CDATA[
+    [DataMember('category')]
+    public str parmCategory(str _category = category)
+    {
+        category = _category;
+        return category;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmSubject</Name>
+				<Source><![CDATA[
+    [DataMember('subject')]
+    public str parmSubject(str _subject = subject)
+    {
+        subject = _subject;
+        return subject;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDetails</Name>
+				<Source><![CDATA[
+    [DataMember('details')]
+    public str parmDetails(str _details = details)
+    {
+        details = _details;
+        return details;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRequester</Name>
+				<Source><![CDATA[
+    [DataMember('requester')]
+    public str parmRequester(str _requester = requester)
+    {
+        requester = _requester;
+        return requester;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmStatus</Name>
+				<Source><![CDATA[
+    [DataMember('status')]
+    public str parmStatus(str _status = status)
+    {
+        status = _status;
+        return status;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRiskLevel</Name>
+				<Source><![CDATA[
+    [DataMember('riskLevel')]
+    public str parmRiskLevel(str _riskLevel = riskLevel)
+    {
+        riskLevel = _riskLevel;
+        return riskLevel;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmOwner</Name>
+				<Source><![CDATA[
+    [DataMember('owner')]
+    public str parmOwner(str _owner = owner)
+    {
+        owner = _owner;
+        return owner;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDecisionNote</Name>
+				<Source><![CDATA[
+    [DataMember('decisionNote')]
+    public str parmDecisionNote(str _decisionNote = decisionNote)
+    {
+        decisionNote = _decisionNote;
+        return decisionNote;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCreatedUtc</Name>
+				<Source><![CDATA[
+    [DataMember('createdUtc')]
+    public str parmCreatedUtc(str _createdUtc = createdUtc)
+    {
+        createdUtc = _createdUtc;
+        return createdUtc;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

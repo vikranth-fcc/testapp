@@ -1,0 +1,42 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentDataRow</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// One row; values are in column order.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentDataRow
+{
+    List values;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    public void new()
+    {
+        values = new List(Types::String);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmValues</Name>
+				<Source><![CDATA[
+    [DataMember('values'),
+        AifCollectionType('_values', Types::String),
+        AifCollectionType('return', Types::String)]
+    public List parmValues(List _values = values)
+    {
+        values = _values;
+        return values;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

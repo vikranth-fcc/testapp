@@ -1,0 +1,974 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinApReviewEngine</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The purchase review datasets: purchase order lines, product receipts, pending and posted vendor
+/// invoices, and the invoice matching and duplicate review flags. It changes no business data.
+/// </summary>
+/// <remarks>
+/// These datasets have no open amount, so <c>totalOutstandingAmount</c> stays zero. The listing
+/// datasets count the matching records and return one page. Matching and duplicates examine every
+/// record of the date window on each call, return only flagged ones, and count both.
+/// </remarks>
+internal final class FCC_FinApReviewEngine
+{
+    private const int MaxTop = 100;
+    private const int MaxWindowDays = 366;
+    private const int MaxDuplicateWindowDays = 31;
+    private const str Pending = 'Pending';
+    private const str Posted = 'Posted';
+    private const str PostedTransaction = 'PostedTransaction';
+    private const str MissingInvoiceDate = 'MissingInvoiceDate';
+
+    private FCC_FinQueryRequest     request;
+    private FCC_FinQueryResponse    response;
+    private TransDate               fromDate;
+    private TransDate               asOfDate;
+    private CurrencyCode            currencyCode;
+    private VendAccount             vendorFilter;
+    private PurchIdBase             orderFilter;
+    private boolean                 isPending;
+    private int                     windowDays;
+    private Map                     vendorNames;
+    private List                    rows;
+    private int                     pageRows;
+    private RecId                   lastRecId;
+    private int                     checkedCount;
+    private int                     matchedCount;
+
+    // The other invoices that the duplicate rules found for the invoice being examined.
+    private boolean                 hasExact;
+    private boolean                 hasNear;
+    private int                     relatedCount;
+    private str                     relatedNumber;
+    private str                     relatedStatus;
+    private TransDate               relatedDate;
+    private real                    relatedAmount;
+    private CurrencyCode            relatedCurrency;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>handles</Name>
+				<Source><![CDATA[
+    public static boolean handles(str _datasetId)
+    {
+        switch (_datasetId)
+        {
+            case 'AP.PurchaseOrderLines':
+            case 'AP.ProductReceipts':
+            case 'AP.VendorInvoices':
+            case 'AP.InvoiceMatching':
+            case 'AP.DuplicateInvoices':
+                return true;
+        }
+
+        return false;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>accepts</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Whether the values fit a purchase review dataset. Values that every dataset shares are checked
+    /// by <c>FCC_FinQueryValidator</c> first. A value that does not apply is rejected, not ignored.
+    /// </summary>
+    public static boolean accepts(FCC_FinQueryRequest _request, str _datasetId, str _groupBy)
+    {
+        TransDate windowStart = FCC_FinanceAgentGuard::parseIsoDate(_request.parmFromDate());
+        TransDate asOf = FCC_FinanceAgentGuard::parseIsoDate(_request.parmAsOfDate());
+        str status = _request.parmInvoiceStatus();
+        str requestedOrder = _request.parmPurchaseOrder();
+        int window = _request.parmDuplicateWindowDays();
+        int top = _request.parmTop();
+        int accountCount = _request.parmVendorAccounts() ? _request.parmVendorAccounts().elements() : 0;
+        int bucketCount = _request.parmBucketDays() ? _request.parmBucketDays().elements() : 0;
+
+        boolean needsStatus = _datasetId == 'AP.VendorInvoices'
+            || _datasetId == 'AP.InvoiceMatching'
+            || _datasetId == 'AP.DuplicateInvoices';
+        boolean allowsOrder = _datasetId == 'AP.PurchaseOrderLines'
+            || _datasetId == 'AP.ProductReceipts'
+            || _datasetId == 'AP.InvoiceMatching';
+
+        if (!_groupBy || windowStart == dateNull() || asOf == dateNull() || windowStart > asOf || asOf - windowStart > MaxWindowDays)
+        {
+            return false;
+        }
+
+        if (needsStatus ? (status != Pending && status != Posted) : status != '')
+        {
+            return false;
+        }
+
+        if (requestedOrder != '' && (!allowsOrder
+            || !System.Text.RegularExpressions.Regex::IsMatch(requestedOrder, '^[A-Za-z0-9][A-Za-z0-9_./-]{0,19}\\z')))
+        {
+            return false;
+        }
+
+        if (_datasetId == 'AP.DuplicateInvoices' ? (window < 0 || window > MaxDuplicateWindowDays) : window != 0)
+        {
+            return false;
+        }
+
+        return top >= 1 && top <= MaxTop
+            && accountCount <= 1
+            && bucketCount == 0
+            && _request.parmAfterRecId() >= 0
+            && _request.parmMinimumOutstandingAmount() == 0
+            && !_request.parmOverdueOnly();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>execute</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Runs a query that was validated and authorized.
+    /// </summary>
+    public void execute(FCC_FinQueryRequest _request, FCC_FinQueryResponse _response)
+    {
+        request      = _request;
+        response     = _response;
+        fromDate     = FCC_FinanceAgentGuard::parseIsoDate(request.parmFromDate());
+        asOfDate     = FCC_FinanceAgentGuard::parseIsoDate(request.parmAsOfDate());
+        currencyCode = request.parmCurrencyCode();
+        orderFilter  = request.parmPurchaseOrder();
+        isPending    = request.parmInvoiceStatus() == Pending;
+        windowDays   = request.parmDuplicateWindowDays()
+            ? request.parmDuplicateWindowDays()
+            : FCC_FinApReviewRules::DefaultWindowDays;
+        vendorNames  = new Map(Types::String, Types::String);
+        rows         = new List(Types::Class);
+
+        str datasetId = response.parmDatasetId();
+        boolean accountCanExist = true;
+
+        if (request.parmVendorAccounts() && request.parmVendorAccounts().elements() > 0)
+        {
+            ListEnumerator accounts = request.parmVendorAccounts().getEnumerator();
+            accounts.moveNext();
+
+            str account = accounts.current();
+            vendorFilter = account;
+
+            // A shortened filter must not be queried.
+            accountCanExist = strLen(vendorFilter) == strLen(account);
+        }
+
+        response.parmIsComplete(true);
+
+        if (accountCanExist)
+        {
+            changecompany (request.parmDataAreaId())
+            {
+                switch (datasetId)
+                {
+                    case 'AP.PurchaseOrderLines':
+                        this.purchaseOrderLines();
+                        break;
+                    case 'AP.ProductReceipts':
+                        this.receiptLines();
+                        break;
+                    case 'AP.VendorInvoices':
+                        if (isPending)
+                        {
+                            this.pendingInvoices();
+                        }
+                        else
+                        {
+                            this.postedInvoices();
+                        }
+                        break;
+                    case 'AP.InvoiceMatching':
+                        if (isPending)
+                        {
+                            this.pendingMatching();
+                        }
+                        else
+                        {
+                            this.postedMatching();
+                        }
+                        break;
+                    case 'AP.DuplicateInvoices':
+                        if (isPending)
+                        {
+                            this.pendingDuplicates();
+                        }
+                        else
+                        {
+                            this.postedDuplicates();
+                        }
+                        break;
+                    default:
+                        throw error('The dataset has no query engine.');
+                }
+            }
+        }
+
+        List metrics = new List(Types::Class);
+        metrics.addEnd(FCC_FinSemanticCatalog::metric(this.metricId(datasetId)));
+
+        response.parmMetrics(metrics);
+        response.parmRows(rows);
+        response.parmTotalOutstandingAmount(0);
+        response.parmTotalInvoiceLineCount(checkedCount);
+        response.parmMatchedRowCount(matchedCount);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>metricId</Name>
+				<Source><![CDATA[
+    private str metricId(str _datasetId)
+    {
+        switch (_datasetId)
+        {
+            case 'AP.PurchaseOrderLines':
+                return 'AP.PurchaseOrderLineCount';
+            case 'AP.ProductReceipts':
+                return 'AP.ProductReceiptLineCount';
+            case 'AP.VendorInvoices':
+                return 'AP.VendorInvoiceCount';
+            case 'AP.InvoiceMatching':
+                return 'AP.MatchFlaggedLineCount';
+            case 'AP.DuplicateInvoices':
+                return 'AP.DuplicateFlaggedInvoiceCount';
+        }
+
+        throw error('The dataset has no metric.');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addRow</Name>
+				<Source><![CDATA[
+    // Adds a row after the previous page. Returns false, without adding it, when the page is full.
+    private boolean addRow(RecId _recId, FCC_FinQueryRow _row)
+    {
+        if (pageRows == request.parmTop())
+        {
+            response.parmNextRecId(lastRecId);
+            response.parmIsComplete(false);
+            return false;
+        }
+
+        rows.addEnd(_row);
+        pageRows++;
+        lastRecId = _recId;
+
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addFlaggedRow</Name>
+				<Source><![CDATA[
+    // Every flagged record is counted; only those after the previous page can be returned.
+    private void addFlaggedRow(RecId _recId, FCC_FinQueryRow _row)
+    {
+        matchedCount++;
+
+        if (_recId > request.parmAfterRecId())
+        {
+            this.addRow(_recId, _row);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>vendorRow</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRow vendorRow(VendAccount _account)
+    {
+        if (!vendorNames.exists(_account))
+        {
+            vendorNames.insert(_account, VendTable::find(_account).name());
+        }
+
+        FCC_FinQueryRow row = new FCC_FinQueryRow();
+
+        row.parmVendorAccount(_account);
+        row.parmVendorName(vendorNames.lookup(_account));
+
+        return row;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>receivedQuantity</Name>
+				<Source><![CDATA[
+    // Quantity on every product receipt line of the order line, as recorded now.
+    private real receivedQuantity(InventTransId _inventTransId)
+    {
+        VendPackingSlipTrans receipt;
+
+        if (!_inventTransId)
+        {
+            return 0;
+        }
+
+        select sum(Qty) from receipt
+            where receipt.InventTransId == _inventTransId;
+
+        return receipt.Qty;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>invoicedQuantity</Name>
+				<Source><![CDATA[
+    // Quantity on every posted vendor invoice line of the order line, as recorded now.
+    private real invoicedQuantity(InventTransId _inventTransId)
+    {
+        VendInvoiceTrans invoiced;
+
+        if (!_inventTransId)
+        {
+            return 0;
+        }
+
+        select sum(Qty) from invoiced
+            where invoiced.InventTransId == _inventTransId;
+
+        return invoiced.Qty;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>pendingAmount</Name>
+				<Source><![CDATA[
+    // A pending invoice header holds no amount; this is the sum of its lines, without header charges.
+    private real pendingAmount(VendInvoiceInfoTable _header)
+    {
+        VendInvoiceInfoLine line;
+
+        select sum(LineAmount) from line
+            where line.ParmId     == _header.ParmId
+               && line.TableRefId == _header.TableRefId;
+
+        return line.LineAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>purchaseOrderLines</Name>
+				<Source><![CDATA[
+    // Orders have no order date; the window applies to the date and time (UTC) the order was created.
+    private void purchaseOrderLines()
+    {
+        PurchTable      purchTable;
+        PurchLine       purchLine;
+        utcdatetime     createdFrom = DateTimeUtil::newDateTime(fromDate, 0);
+        utcdatetime     createdTo = DateTimeUtil::newDateTime(asOfDate, 86399);
+
+        select count(RecId) from purchLine
+            where purchLine.IsDeleted   == NoYes::No
+               && purchLine.PurchStatus != PurchStatus::Canceled
+               && (!orderFilter || purchLine.PurchId == orderFilter)
+            exists join purchTable
+                where purchTable.PurchId         == purchLine.PurchId
+                   && purchTable.CurrencyCode    == currencyCode
+                   && purchTable.createdDateTime >= createdFrom
+                   && purchTable.createdDateTime <= createdTo
+                   && (!vendorFilter || purchTable.OrderAccount == vendorFilter);
+
+        checkedCount = int642int(purchLine.RecId);
+        matchedCount = checkedCount;
+
+        while select purchLine
+            order by RecId asc
+            where purchLine.RecId       >  request.parmAfterRecId()
+               && purchLine.IsDeleted   == NoYes::No
+               && purchLine.PurchStatus != PurchStatus::Canceled
+               && (!orderFilter || purchLine.PurchId == orderFilter)
+            join OrderAccount from purchTable
+                where purchTable.PurchId         == purchLine.PurchId
+                   && purchTable.CurrencyCode    == currencyCode
+                   && purchTable.createdDateTime >= createdFrom
+                   && purchTable.createdDateTime <= createdTo
+                   && (!vendorFilter || purchTable.OrderAccount == vendorFilter)
+        {
+            FCC_FinQueryRow row = this.vendorRow(purchTable.OrderAccount);
+
+            row.parmPurchaseOrderNumber(purchLine.PurchId);
+            row.parmLineNumber(real2int(purchLine.LineNumber));
+            row.parmItemId(purchLine.ItemId);
+            row.parmPurchaseLineStatus(enum2Symbol(enumNum(PurchStatus), purchLine.PurchStatus));
+            row.parmOrderedQuantity(purchLine.PurchQty);
+            row.parmReceivedQuantity(this.receivedQuantity(purchLine.InventTransId));
+            row.parmInvoicedQuantity(this.invoicedQuantity(purchLine.InventTransId));
+            row.parmUnitPrice(FCC_FinApReviewRules::unitPrice(purchLine.PurchPrice, purchLine.PriceUnit));
+            row.parmLineAmount(purchLine.LineAmount);
+
+            if (!this.addRow(purchLine.RecId, row))
+            {
+                break;
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>receiptLines</Name>
+				<Source><![CDATA[
+    private void receiptLines()
+    {
+        VendPackingSlipTrans    receipt;
+        VendPackingSlipJour     journal;
+        PurchTable              purchTable;
+
+        select count(RecId) from receipt
+            where (!orderFilter || receipt.OrigPurchid == orderFilter)
+            exists join journal
+                where journal.RecId        == receipt.VendPackingSlipJour
+                   && journal.DeliveryDate >= fromDate
+                   && journal.DeliveryDate <= asOfDate
+                   && (!vendorFilter || journal.OrderAccount == vendorFilter)
+            exists join purchTable
+                where purchTable.PurchId      == receipt.OrigPurchid
+                   && purchTable.CurrencyCode == currencyCode;
+
+        checkedCount = int642int(receipt.RecId);
+        matchedCount = checkedCount;
+
+        while select receipt
+            order by RecId asc
+            where receipt.RecId > request.parmAfterRecId()
+               && (!orderFilter || receipt.OrigPurchid == orderFilter)
+            join PackingSlipId, OrderAccount, DeliveryDate from journal
+                where journal.RecId        == receipt.VendPackingSlipJour
+                   && journal.DeliveryDate >= fromDate
+                   && journal.DeliveryDate <= asOfDate
+                   && (!vendorFilter || journal.OrderAccount == vendorFilter)
+            exists join purchTable
+                where purchTable.PurchId      == receipt.OrigPurchid
+                   && purchTable.CurrencyCode == currencyCode
+        {
+            FCC_FinQueryRow row = this.vendorRow(journal.OrderAccount);
+
+            row.parmPurchaseOrderNumber(receipt.OrigPurchid);
+            row.parmLineNumber(real2int(receipt.PurchaseLineLineNumber));
+            row.parmItemId(receipt.ItemId);
+            row.parmPackingSlipId(journal.PackingSlipId);
+            row.parmReceiptDate(FCC_FinanceAgentGuard::toIsoDate(journal.DeliveryDate));
+            row.parmQuantity(receipt.Qty);
+            row.parmOrderedQuantity(receipt.Ordered);
+
+            if (!this.addRow(receipt.RecId, row))
+            {
+                break;
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>invoiceRow</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRow invoiceRow(
+        VendAccount     _account,
+        str             _number,
+        TransDate       _invoiceDate,
+        TransDate       _dueDate,
+        PurchIdBase     _order,
+        real            _amount)
+    {
+        FCC_FinQueryRow row = this.vendorRow(_account);
+
+        row.parmInvoiceNumber(_number);
+        row.parmInvoiceStatus(isPending ? Pending : Posted);
+        row.parmInvoiceDate(FCC_FinanceAgentGuard::toIsoDate(_invoiceDate));
+        row.parmDueDate(FCC_FinanceAgentGuard::toIsoDate(_dueDate));
+        row.parmPurchaseOrderNumber(_order);
+        row.parmLineAmount(_amount);
+
+        return row;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>pendingInvoices</Name>
+				<Source><![CDATA[
+    private void pendingInvoices()
+    {
+        TransDate               noDate = dateNull();
+        utcdatetime             createdFrom = DateTimeUtil::newDateTime(fromDate, 0);
+        utcdatetime             createdTo = DateTimeUtil::newDateTime(asOfDate, 86399);
+        VendInvoiceInfoTable header;
+
+        select count(RecId) from header
+            where header.Ordering     == DocumentStatus::Invoice
+               && header.CurrencyCode == currencyCode
+               && ((header.DocumentDate >= fromDate && header.DocumentDate <= asOfDate)
+               || (header.DocumentDate == noDate
+                   && header.createdDateTime >= createdFrom && header.createdDateTime <= createdTo))
+               && (!vendorFilter || header.InvoiceAccount == vendorFilter);
+
+        checkedCount = int642int(header.RecId);
+        matchedCount = checkedCount;
+
+        while select header
+            order by RecId asc
+            where header.RecId        >  request.parmAfterRecId()
+               && header.Ordering     == DocumentStatus::Invoice
+               && header.CurrencyCode == currencyCode
+               && ((header.DocumentDate >= fromDate && header.DocumentDate <= asOfDate)
+               || (header.DocumentDate == noDate
+                   && header.createdDateTime >= createdFrom && header.createdDateTime <= createdTo))
+               && (!vendorFilter || header.InvoiceAccount == vendorFilter)
+        {
+            // A pending invoice header holds no due date.
+            FCC_FinQueryRow row = this.invoiceRow(header.InvoiceAccount, header.Num, header.DocumentDate,
+                dateNull(), header.PurchId, this.pendingAmount(header));
+
+            if (header.DocumentDate == noDate)
+            {
+                row.parmFlags(MissingInvoiceDate);
+            }
+
+            if (!this.addRow(header.RecId, row))
+            {
+                break;
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>postedInvoices</Name>
+				<Source><![CDATA[
+    private void postedInvoices()
+    {
+        VendInvoiceJour journal;
+
+        select count(RecId) from journal
+            where journal.CurrencyCode == currencyCode
+               && journal.InvoiceDate  >= fromDate
+               && journal.InvoiceDate  <= asOfDate
+               && (!vendorFilter || journal.InvoiceAccount == vendorFilter);
+
+        checkedCount = int642int(journal.RecId);
+        matchedCount = checkedCount;
+
+        while select journal
+            order by RecId asc
+            where journal.RecId        >  request.parmAfterRecId()
+               && journal.CurrencyCode == currencyCode
+               && journal.InvoiceDate  >= fromDate
+               && journal.InvoiceDate  <= asOfDate
+               && (!vendorFilter || journal.InvoiceAccount == vendorFilter)
+        {
+            FCC_FinQueryRow row = this.invoiceRow(journal.InvoiceAccount, journal.InvoiceId, journal.InvoiceDate,
+                journal.DueDate, journal.PurchId, journal.InvoiceAmount - journal.SumTax);
+
+            if (!this.addRow(journal.RecId, row))
+            {
+                break;
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>matchLine</Name>
+				<Source><![CDATA[
+    // Compares one invoice line with its purchase order line and adds it when a rule flags it.
+    // A pending line is not posted yet, so its own quantity is added to the posted quantity.
+    private void matchLine(
+        RecId           _recId,
+        VendAccount     _account,
+        str             _number,
+        TransDate       _invoiceDate,
+        PurchIdBase     _order,
+        InventTransId   _inventTransId,
+        ItemId          _itemId,
+        real            _lineNumber,
+        real            _quantity,
+        real            _unitPrice,
+        real            _amount)
+    {
+        PurchLine   purchLine;
+        real        ordered;
+        real        received;
+        real        invoiced = _quantity;
+        real        orderPrice;
+
+        checkedCount++;
+
+        if (_inventTransId)
+        {
+            select firstonly purchLine
+                where purchLine.InventTransId == _inventTransId
+                   && purchLine.IsDeleted     == NoYes::No;
+        }
+
+        if (purchLine.RecId)
+        {
+            ordered    = purchLine.PurchQty;
+            received   = this.receivedQuantity(_inventTransId);
+            invoiced   = this.invoicedQuantity(_inventTransId) + (isPending ? _quantity : 0);
+            orderPrice = FCC_FinApReviewRules::unitPrice(purchLine.PurchPrice, purchLine.PriceUnit);
+        }
+
+        str flags = FCC_FinApReviewRules::matchFlags(purchLine.RecId != 0, purchLine.CurrencyCode == currencyCode,
+            ordered, received, invoiced, orderPrice, _unitPrice);
+
+        // Only a pending invoice can lack its date.
+        if (isPending && _invoiceDate == dateNull())
+        {
+            flags = flags ? MissingInvoiceDate + ',' + flags : MissingInvoiceDate;
+        }
+
+        if (!flags)
+        {
+            return;
+        }
+
+        FCC_FinQueryRow row = this.invoiceRow(_account, _number, _invoiceDate, dateNull(), _order, _amount);
+
+        row.parmLineNumber(real2int(_lineNumber));
+        row.parmItemId(_itemId);
+        row.parmQuantity(_quantity);
+        row.parmInvoiceUnitPrice(_unitPrice);
+        row.parmFlags(flags);
+
+        if (purchLine.RecId)
+        {
+            row.parmPurchaseLineStatus(enum2Symbol(enumNum(PurchStatus), purchLine.PurchStatus));
+            row.parmOrderedQuantity(ordered);
+            row.parmReceivedQuantity(received);
+            row.parmInvoicedQuantity(invoiced);
+            row.parmUnitPrice(orderPrice);
+        }
+
+        this.addFlaggedRow(_recId, row);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>pendingMatching</Name>
+				<Source><![CDATA[
+    private void pendingMatching()
+    {
+        TransDate               noDate = dateNull();
+        utcdatetime             createdFrom = DateTimeUtil::newDateTime(fromDate, 0);
+        utcdatetime             createdTo = DateTimeUtil::newDateTime(asOfDate, 86399);
+        VendInvoiceInfoLine     line;
+        VendInvoiceInfoTable    header;
+
+        while select line
+            order by RecId asc
+            where (!orderFilter || line.OrigPurchId == orderFilter)
+            join InvoiceAccount, Num, DocumentDate from header
+                where header.ParmId       == line.ParmId
+                   && header.TableRefId   == line.TableRefId
+                   && header.Ordering     == DocumentStatus::Invoice
+                   && header.CurrencyCode == currencyCode
+                   && ((header.DocumentDate >= fromDate && header.DocumentDate <= asOfDate)
+                   || (header.DocumentDate == noDate
+                       && header.createdDateTime >= createdFrom && header.createdDateTime <= createdTo))
+                   && (!vendorFilter || header.InvoiceAccount == vendorFilter)
+        {
+            this.matchLine(line.RecId, header.InvoiceAccount, header.Num, header.DocumentDate, line.OrigPurchId,
+                line.InventTransId, line.ItemId, line.PurchaseLineLineNumber, line.ReceiveNow,
+                FCC_FinApReviewRules::unitPrice(line.PurchPrice, line.PriceUnit), line.LineAmount);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>postedMatching</Name>
+				<Source><![CDATA[
+    private void postedMatching()
+    {
+        VendInvoiceTrans    line;
+        VendInvoiceJour     journal;
+
+        while select line
+            order by RecId asc
+            where line.InvoiceDate >= fromDate
+               && line.InvoiceDate <= asOfDate
+               && (!orderFilter || line.OrigPurchId == orderFilter)
+            join InvoiceAccount from journal
+                where journal.PurchId             == line.PurchID
+                   && journal.InvoiceId           == line.InvoiceId
+                   && journal.InvoiceDate         == line.InvoiceDate
+                   && journal.numberSequenceGroup == line.numberSequenceGroup
+                   && journal.InternalInvoiceId   == line.InternalInvoiceId
+                   && journal.CurrencyCode        == currencyCode
+                   && (!vendorFilter || journal.InvoiceAccount == vendorFilter)
+        {
+            this.matchLine(line.RecId, journal.InvoiceAccount, line.InvoiceId, line.InvoiceDate, line.OrigPurchId,
+                line.InventTransId, line.ItemId, line.PurchaseLineLineNumber, line.Qty,
+                FCC_FinApReviewRules::unitPrice(line.PurchPrice, line.PriceUnit), line.LineAmount);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>noteRelated</Name>
+				<Source><![CDATA[
+    // The first invoice found by the exact rule is shown; otherwise the first found by the near rule.
+    private void noteRelated(boolean _exact, str _number, str _status, TransDate _date, real _amount,
+        CurrencyCode _currency)
+    {
+        if (relatedCount == 0 || (_exact && !hasExact))
+        {
+            relatedNumber = _number;
+            relatedStatus = _status;
+            relatedDate = _date;
+            relatedAmount = _amount;
+            relatedCurrency = _currency;
+        }
+
+        relatedCount++;
+
+        if (_exact)
+        {
+            hasExact = true;
+        }
+        else
+        {
+            hasNear = true;
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>findRelated</Name>
+				<Source><![CDATA[
+    // Invoices of the same vendor that either rule points to, apart from the invoice itself. The same-number
+    // rule also searches posted vendor transactions, such as invoices entered through a journal.
+    private void findRelated(
+        VendAccount     _account,
+        str             _number,
+        TransDate       _invoiceDate,
+        real            _amount,
+        RecId           _ownPendingRecId,
+        RecId           _ownPostedRecId)
+    {
+        VendInvoiceInfoTable    pendingOther;
+        VendInvoiceJour         postedOther;
+        VendTrans               vendTrans;
+        VendInvoiceId           number = _number;
+
+        hasExact      = false;
+        hasNear       = false;
+        relatedCount  = 0;
+        relatedNumber = '';
+        relatedStatus = '';
+        relatedDate     = dateNull();
+        relatedAmount   = 0;
+        relatedCurrency = '';
+
+        // Exact: the same vendor and invoice number, of any date and currency.
+        if (number)
+        {
+            while select pendingOther
+                where pendingOther.Ordering       == DocumentStatus::Invoice
+                   && pendingOther.InvoiceAccount == _account
+                   && pendingOther.Num            == number
+                   && pendingOther.RecId          != _ownPendingRecId
+            {
+                this.noteRelated(true, pendingOther.Num, Pending, pendingOther.DocumentDate,
+                    this.pendingAmount(pendingOther), pendingOther.CurrencyCode);
+            }
+
+            while select postedOther
+                where postedOther.InvoiceAccount == _account
+                   && postedOther.InvoiceId      == number
+                   && postedOther.RecId          != _ownPostedRecId
+            {
+                this.noteRelated(true, postedOther.InvoiceId, Posted, postedOther.InvoiceDate,
+                    postedOther.InvoiceAmount - postedOther.SumTax, postedOther.CurrencyCode);
+            }
+
+            // Invoices are credits (negative). A transaction of a posted vendor invoice is already counted
+            // above; the standard method also follows a changed voucher.
+            while select vendTrans
+                where vendTrans.AccountNum == _account
+                   && vendTrans.Invoice    == number
+                   && vendTrans.AmountCur  <  0
+            {
+                if (!vendTrans.vendInvoiceJour().RecId)
+                {
+                    this.noteRelated(true, vendTrans.Invoice, PostedTransaction,
+                        vendTrans.DocumentDate ? vendTrans.DocumentDate : vendTrans.TransDate,
+                        -vendTrans.AmountCur, vendTrans.CurrencyCode);
+                }
+            }
+        }
+
+        if (_invoiceDate == dateNull() || decRound(_amount, 2) == 0)
+        {
+            return;
+        }
+
+        TransDate nearFrom = _invoiceDate - windowDays;
+        TransDate nearTo = _invoiceDate + windowDays;
+
+        // Near: the rule excludes the same number, and so the invoice itself.
+        while select pendingOther
+            where pendingOther.Ordering       == DocumentStatus::Invoice
+               && pendingOther.InvoiceAccount == _account
+               && pendingOther.CurrencyCode   == currencyCode
+               && pendingOther.DocumentDate   >= nearFrom
+               && pendingOther.DocumentDate   <= nearTo
+               && pendingOther.RecId          != _ownPendingRecId
+        {
+            if (FCC_FinApReviewRules::isNearDuplicate(number, _amount, _invoiceDate, pendingOther.Num,
+                this.pendingAmount(pendingOther), pendingOther.DocumentDate, windowDays))
+            {
+                this.noteRelated(false, pendingOther.Num, Pending, pendingOther.DocumentDate,
+                    this.pendingAmount(pendingOther), pendingOther.CurrencyCode);
+            }
+        }
+
+        while select postedOther
+            where postedOther.InvoiceAccount == _account
+               && postedOther.CurrencyCode   == currencyCode
+               && postedOther.InvoiceDate    >= nearFrom
+               && postedOther.InvoiceDate    <= nearTo
+               && postedOther.RecId          != _ownPostedRecId
+        {
+            if (FCC_FinApReviewRules::isNearDuplicate(number, _amount, _invoiceDate, postedOther.InvoiceId,
+                postedOther.InvoiceAmount - postedOther.SumTax, postedOther.InvoiceDate, windowDays))
+            {
+                this.noteRelated(false, postedOther.InvoiceId, Posted, postedOther.InvoiceDate,
+                    postedOther.InvoiceAmount - postedOther.SumTax, postedOther.CurrencyCode);
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addDuplicateCandidate</Name>
+				<Source><![CDATA[
+    private void addDuplicateCandidate(RecId _recId, FCC_FinQueryRow _row)
+    {
+        str flags;
+
+        if (!relatedCount)
+        {
+            return;
+        }
+
+        if (hasExact)
+        {
+            flags = FCC_FinApReviewRules::append(flags, 'SameInvoiceNumber');
+        }
+
+        if (hasNear)
+        {
+            flags = FCC_FinApReviewRules::append(flags, 'SameAmountNearDate');
+        }
+
+        if (isPending && !_row.parmInvoiceDate())
+        {
+            flags = MissingInvoiceDate + ',' + flags;
+        }
+
+        _row.parmFlags(flags);
+        _row.parmRelatedInvoiceNumber(relatedNumber);
+        _row.parmRelatedInvoiceStatus(relatedStatus);
+        _row.parmRelatedInvoiceDate(FCC_FinanceAgentGuard::toIsoDate(relatedDate));
+        _row.parmRelatedInvoiceAmount(relatedAmount);
+        _row.parmRelatedCurrencyCode(relatedCurrency);
+        _row.parmRelatedInvoiceCount(relatedCount);
+
+        this.addFlaggedRow(_recId, _row);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>pendingDuplicates</Name>
+				<Source><![CDATA[
+    private void pendingDuplicates()
+    {
+        TransDate               noDate = dateNull();
+        utcdatetime             createdFrom = DateTimeUtil::newDateTime(fromDate, 0);
+        utcdatetime             createdTo = DateTimeUtil::newDateTime(asOfDate, 86399);
+        VendInvoiceInfoTable header;
+
+        while select header
+            order by RecId asc
+            where header.Ordering     == DocumentStatus::Invoice
+               && header.CurrencyCode == currencyCode
+               && ((header.DocumentDate >= fromDate && header.DocumentDate <= asOfDate)
+               || (header.DocumentDate == noDate
+                   && header.createdDateTime >= createdFrom && header.createdDateTime <= createdTo))
+               && (!vendorFilter || header.InvoiceAccount == vendorFilter)
+        {
+            real amount = this.pendingAmount(header);
+
+            checkedCount++;
+            this.findRelated(header.InvoiceAccount, header.Num, header.DocumentDate, amount, header.RecId, 0);
+
+            if (relatedCount)
+            {
+                this.addDuplicateCandidate(header.RecId, this.invoiceRow(header.InvoiceAccount, header.Num,
+                    header.DocumentDate, dateNull(), header.PurchId, amount));
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>postedDuplicates</Name>
+				<Source><![CDATA[
+    private void postedDuplicates()
+    {
+        VendInvoiceJour journal;
+
+        while select journal
+            order by RecId asc
+            where journal.CurrencyCode == currencyCode
+               && journal.InvoiceDate  >= fromDate
+               && journal.InvoiceDate  <= asOfDate
+               && (!vendorFilter || journal.InvoiceAccount == vendorFilter)
+        {
+            real amount = journal.InvoiceAmount - journal.SumTax;
+
+            checkedCount++;
+            this.findRelated(journal.InvoiceAccount, journal.InvoiceId, journal.InvoiceDate, amount, 0, journal.RecId);
+
+            if (relatedCount)
+            {
+                this.addDuplicateCandidate(journal.RecId, this.invoiceRow(journal.InvoiceAccount, journal.InvoiceId,
+                    journal.InvoiceDate, journal.DueDate, journal.PurchId, amount));
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

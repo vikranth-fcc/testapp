@@ -1,0 +1,69 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentCertifiedWorker</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// A worker holding a certificate.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentCertifiedWorker
+{
+    str personnelNumber;
+    str name;
+    str issueDate;
+    str expirationDate;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmPersonnelNumber</Name>
+				<Source><![CDATA[
+    [DataMember('personnelNumber')]
+    public str parmPersonnelNumber(str _personnelNumber = personnelNumber)
+    {
+        personnelNumber = _personnelNumber;
+        return personnelNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmName</Name>
+				<Source><![CDATA[
+    [DataMember('name')]
+    public str parmName(str _name = name)
+    {
+        name = _name;
+        return name;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmIssueDate</Name>
+				<Source><![CDATA[
+    [DataMember('issueDate')]
+    public str parmIssueDate(str _issueDate = issueDate)
+    {
+        issueDate = _issueDate;
+        return issueDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmExpirationDate</Name>
+				<Source><![CDATA[
+    [DataMember('expirationDate')]
+    public str parmExpirationDate(str _expirationDate = expirationDate)
+    {
+        expirationDate = _expirationDate;
+        return expirationDate;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

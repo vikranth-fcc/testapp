@@ -16,6 +16,7 @@
 		<d2p1:string>ApplicationFoundation</d2p1:string>
 		<d2p1:string>ApplicationPlatform</d2p1:string>
 		<d2p1:string>ApplicationSuite</d2p1:string>
+		<d2p1:string>ApplicationWorkspaces</d2p1:string>
 		<d2p1:string>BankTypes</d2p1:string>
 		<d2p1:string>Calendar</d2p1:string>
 		<d2p1:string>ContactPerson</d2p1:string>
@@ -32,6 +33,7 @@
 		<d2p1:string>Personnel</d2p1:string>
 		<d2p1:string>PersonnelCore</d2p1:string>
 		<d2p1:string>PersonnelManagement</d2p1:string>
+		<d2p1:string>ProcessAutomation</d2p1:string>
 		<d2p1:string>SourceDocumentation</d2p1:string>
 		<d2p1:string>SourceDocumentationTypes</d2p1:string>
 		<d2p1:string>Subledger</d2p1:string>

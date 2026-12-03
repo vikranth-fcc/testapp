@@ -1,0 +1,95 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentPositionAssignment</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// A position the worker held. Description and department are the position's current values.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentPositionAssignment
+{
+    str positionId;
+    str positionDescription;
+    str departmentNumber;
+    str departmentName;
+    str validFrom;
+    str validTo;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmPositionId</Name>
+				<Source><![CDATA[
+    [DataMember('positionId')]
+    public str parmPositionId(str _positionId = positionId)
+    {
+        positionId = _positionId;
+        return positionId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPositionDescription</Name>
+				<Source><![CDATA[
+    [DataMember('positionDescription')]
+    public str parmPositionDescription(str _positionDescription = positionDescription)
+    {
+        positionDescription = _positionDescription;
+        return positionDescription;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDepartmentNumber</Name>
+				<Source><![CDATA[
+    [DataMember('departmentNumber')]
+    public str parmDepartmentNumber(str _departmentNumber = departmentNumber)
+    {
+        departmentNumber = _departmentNumber;
+        return departmentNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDepartmentName</Name>
+				<Source><![CDATA[
+    [DataMember('departmentName')]
+    public str parmDepartmentName(str _departmentName = departmentName)
+    {
+        departmentName = _departmentName;
+        return departmentName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmValidFrom</Name>
+				<Source><![CDATA[
+    [DataMember('validFrom')]
+    public str parmValidFrom(str _validFrom = validFrom)
+    {
+        validFrom = _validFrom;
+        return validFrom;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmValidTo</Name>
+				<Source><![CDATA[
+    [DataMember('validTo')]
+    public str parmValidTo(str _validTo = validTo)
+    {
+        validTo = _validTo;
+        return validTo;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

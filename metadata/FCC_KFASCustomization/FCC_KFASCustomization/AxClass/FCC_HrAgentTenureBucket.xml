@@ -1,0 +1,43 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentTenureBucket</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Workers whose current employment has lasted a range of completed years.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentTenureBucket
+{
+    str label;
+    int employeeCount;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmLabel</Name>
+				<Source><![CDATA[
+    [DataMember('label')]
+    public str parmLabel(str _label = label)
+    {
+        label = _label;
+        return label;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmEmployeeCount</Name>
+				<Source><![CDATA[
+    [DataMember('employeeCount')]
+    public int parmEmployeeCount(int _employeeCount = employeeCount)
+    {
+        employeeCount = _employeeCount;
+        return employeeCount;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>
