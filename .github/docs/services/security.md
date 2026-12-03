@@ -57,7 +57,7 @@ Use this path with test data and test users. The agent, connectors, app registra
 
 ### Test evidence and limits
 
-`FCC_FinanceAgentSecurityTest`: 31 tests passed in DEV (2026-12-01, in the 59 of 59 run). API tests, including token validation: 176 of 176 passed (2026-12-01).
+`FCC_FinanceAgentSecurityTest`: 31 tests passed in DEV (2026-12-01, in the 59 of 59 run). API tests, including token validation: 176 of 176 passed (2026-12-03).
 
 The service reads vendor tables on the user's behalf after its own role check; the privilege grants no table access. The role must be assigned directly (parent roles are not followed). System administrators pass the check.
 

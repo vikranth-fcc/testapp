@@ -80,7 +80,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 - [ ] Run the [assistant live tests](finance-agent/assistant.md#live-tests-still-to-do) and check a real file download.
 - [ ] Confirm organization-wide access is set, every tool uses end-user credentials, and test with a second user.
 - [x] Malayalam dictation and single Arabic deployed to DEV (script only, 2026-12-02).
-- [ ] Window translations: drafts in `finance-agent/assistant-text/strings.json` with a build script; the generated block is in the shared script source (not deployed or browser-tested); native speakers must review them ([LN-09](standards/language-support.md)).
+- [ ] Window translations: drafts in `finance-agent/assistant-text/strings.json` with a build script; the generated block is in the shared script source (deployed to DEV 2026-12-03 unfinished, by the author's decision: the picker has no styles, Arabic is only partly mirrored, no admin setting; 180 browser checks passed, 2 failed; not yet seen in D365); native speakers must review them ([LN-09](standards/language-support.md)).
 - [ ] Finish the window language work: styles, the admin on/off setting (X++ and tests), browser tests, agent question set. Order and details are in the [handoff](handoff.md#open-work-window-language-and-the-language-switch).
 - [ ] Test each dictation language with a microphone and see [language support](standards/language-support.md#7-open-decisions).
 - [ ] Approve voice dictation, the assistant access list, names, and third-party notices (artwork logos approved 2026-12-02).

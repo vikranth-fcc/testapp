@@ -1,6 +1,6 @@
 # Finance Assistant: the agent inside D365
 
-> Status: **Deployed to DEV, live test in progress**, 2026-12-01. The assistant appears in D365 and reaches the Copilot Studio service. The first live questions returned `LatestPublishedVersionNotFound`, so no answer from the agent has been verified yet.
+> Status: **Deployed to DEV, live test in progress**, 2026-12-03. The assistant appears in D365 and reaches the Copilot Studio service. The first live questions returned `LatestPublishedVersionNotFound`, so no answer from the agent has been verified yet.
 
 **Contents:** [What users see](#1-what-users-see) · [Dictation](#dictation) · [Who sees it](#2-who-sees-it) · [How it works](#3-how-it-works) · [Setup](#4-setup) · [Security](#5-security) · [Testing](#6-testing) · [Limitations](#7-limitations-and-open-items)
 
@@ -220,5 +220,5 @@ python finance-agent/assistant-tests/test_widget.py
 - Forms, sign-in cards, and connection requests from the agent cannot be completed in the window.
 - Only the public Power Platform cloud is accepted.
 - Settings apply to all companies.
-- Screen texts are English only and are not yet D365 labels. Dictation accepts five choices. Draft translations of the window are being prepared ([language support](../standards/language-support.md), LN-09). Not in the script yet.
+- Screen texts are not yet D365 labels. Dictation accepts five choices. Draft window translations and a language picker are in the DEV script since 2026-12-03, unfinished: the picker has no styles, Arabic is only partly mirrored, no administrator setting exists, and no native speaker has reviewed the texts ([language support](../standards/language-support.md), LN-09).
 - The use of Microsoft and Dynamics 365 logos in the artwork was approved by the author (2026-12-02). **Author review:** approve the name "Finance Assistant".

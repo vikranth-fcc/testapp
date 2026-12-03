@@ -1,6 +1,6 @@
 # Finance Agent: functional and technical overview
 
-> Status: **Tested in development**, 2026-12-01. The agent runs through the direct connector and is published. The Azure API is not deployed. Not approved for production. Items marked **Author review** need confirmation.
+> Status: **Tested in development**, 2026-12-03. The agent runs through the direct connector and is published. The Azure API is not deployed. Not approved for production. Items marked **Author review** need confirmation.
 
 **Contents:** [Functional](#1-functional-overview) · [Technical](#2-technical-overview) · [Security](#3-security) · [Setup and operations](#4-setup-and-operations) · [Test status](#5-test-status) · [Limitations and next steps](#6-limitations-and-next-steps)
 
@@ -183,7 +183,7 @@ Development environment, test company `USMF`.
 | Agent: other company and write request refused; off-topic not answered | Passed | 2026-11-29 |
 | Aging and the rebuilt service, live | Confirmed by the author; results not captured | 2026-11-30 |
 | X++ tests: service (31), assistant (5), payables query (11), receivables query (7), close status (4), pass-through (1) | 59 of 59 passed | 2026-12-01 |
-| API unit tests | 176 of 176 passed | 2026-12-01 |
+| API unit tests, including connector contract checks | 176 of 176 passed | 2026-12-03 |
 | Request log record of a real agent call | **Not checked** | |
 | Agent with the [combined instructions](instructions.md) | **Not run** | |
 | Paging beyond one page, timeouts, failures | Not run | |

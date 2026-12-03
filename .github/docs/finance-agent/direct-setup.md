@@ -51,7 +51,7 @@ Needs an administrator who can register applications and grant consent. No Azure
 
 1. Open the agent in Copilot Studio.
 2. Replace its instructions with the blocks listed in section 5.
-3. **Tools → Add a tool → Custom connector → Finance Agent D365 Direct**. Add all three actions.
+3. **Tools → Add a tool → Custom connector → Finance Agent D365 Direct**. The definition holds five actions; add the three vendor actions here, and the other two as in [section 7](#7-new-actions-in-the-same-connector-close-status-and-the-catalogued-query).
 4. For each action, set authentication to **User authentication** (end-user credentials).
 5. Turn off general knowledge and web search for this agent.
 6. Require authentication. During first tests keep the agent shared only with test users. For the access chosen for the development agent, see [security services](../services/security.md#finance-assistant-inside-d365).
