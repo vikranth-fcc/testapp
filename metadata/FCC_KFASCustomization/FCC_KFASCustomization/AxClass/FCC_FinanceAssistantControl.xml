@@ -20,6 +20,8 @@ class FCC_FinanceAssistantControl extends FormTemplateControl
     FormProperty allowDictationProperty;
     FormProperty profileProperty;
     FormProperty rolesProperty;
+    FormProperty languagesProperty;
+    FormProperty userLanguageProperty;
 }
 ]]></Declaration>
 		<Methods>
@@ -39,6 +41,8 @@ class FCC_FinanceAssistantControl extends FormTemplateControl
         allowDictationProperty = properties.addProperty(methodStr(FCC_FinanceAssistantControl, allowDictation), Types::Enum);
         profileProperty = properties.addProperty(methodStr(FCC_FinanceAssistantControl, profile), Types::String);
         rolesProperty = properties.addProperty(methodStr(FCC_FinanceAssistantControl, roles), Types::String);
+        languagesProperty = properties.addProperty(methodStr(FCC_FinanceAssistantControl, languages), Types::String);
+        userLanguageProperty = properties.addProperty(methodStr(FCC_FinanceAssistantControl, userLanguage), Types::String);
 
         this.setTemplateId('FCC_FinanceAssistantControl');
         this.setResourceBundleName('/resources/html/FCC_FinanceAssistantControl');
@@ -190,6 +194,44 @@ class FCC_FinanceAssistantControl extends FormTemplateControl
         if (!prmIsDefault(_value))
         {
             rolesProperty.setValueOrBinding(_value);
+        }
+
+        return _value;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>languages</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The window languages the administrator offers, as a comma list. Empty means all.
+    /// </summary>
+    [FormPropertyAttribute(FormPropertyKind::Value, 'Languages', false, false)]
+    public str languages(str _value = languagesProperty.parmValue())
+    {
+        if (!prmIsDefault(_value))
+        {
+            languagesProperty.setValueOrBinding(_value);
+        }
+
+        return _value;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>userLanguage</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The D365 language of the user, used only to suggest a window language.
+    /// </summary>
+    [FormPropertyAttribute(FormPropertyKind::Value, 'UserLanguage', false, false)]
+    public str userLanguage(str _value = userLanguageProperty.parmValue())
+    {
+        if (!prmIsDefault(_value))
+        {
+            userLanguageProperty.setValueOrBinding(_value);
         }
 
         return _value;

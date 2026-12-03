@@ -72,6 +72,53 @@ internal final class FCC_FinanceAssistantAccess
 
 ]]></Source>
 			</Method>
+			<Method>
+				<Name>normalizeLanguages</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The window languages setting of an assistant: a comma list of known codes in a fixed order.
+    /// Unknown codes are dropped. Empty means every language, so a list of all codes is empty too.
+    /// The browser script reads the same codes.
+    /// </summary>
+    public static str normalizeLanguages(str _value)
+    {
+        container   codes = ['ar', 'hi', 'te', 'ml', 'en'];
+        str         asked = ',' + strRem(strLwr(_value), ' ') + ',';
+        str         result;
+        int         found;
+        int         i;
+
+        for (i = 1; i <= conLen(codes); i++)
+        {
+            str code = conPeek(codes, i);
+
+            if (strScan(asked, ',' + code + ',', 1, strLen(asked)) > 0)
+            {
+                result += (result ? ',' : '') + code;
+                found++;
+            }
+        }
+
+        return found == conLen(codes) ? '' : result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>offersLanguage</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// True when the setting offers the language. An empty or unusable setting offers all of them.
+    /// </summary>
+    public static boolean offersLanguage(str _setting, str _code)
+    {
+        str list = FCC_FinanceAssistantAccess::normalizeLanguages(_setting);
+
+        return !list || strScan(',' + list + ',', ',' + _code + ',', 1, strLen(list) + 2) > 0;
+    }
+
+]]></Source>
+			</Method>
 		</Methods>
 	</SourceCode>
 </AxClass>

@@ -1,6 +1,6 @@
 # Configuration
 
-> Status: **Draft**, 2026-12-01. This lists every setting the solution depends on and where each value lives. **Never put real values for secrets, tokens, connection strings, or environment URLs in this repository.** Record only the setting name and where it is stored.
+> Status: **Draft**, 2026-12-03. This lists every setting the solution depends on and where each value lives. **Never put real values for secrets, tokens, connection strings, or environment URLs in this repository.** Record only the setting name and where it is stored.
 
 ## Inventory: agents, connectors, apps, and users
 
@@ -75,13 +75,14 @@ Entered in **System administration → Finance Assistant setup** and stored in `
 |---|---|
 | Show the assistant to finance users | Off by default |
 | Allow voice dictation | Off by default. Audio goes to the browser vendor's speech service |
+| Window languages offered to users | Arabic, Hindi, Telugu, Malayalam, English; all by default. Stored in `EnabledLanguages` as a comma list, empty for all |
 | Directory (tenant) ID | Sign-in tenant |
 | Application (client) ID | `Finance Assistant` app registration |
 | Agent connection string | From the agent's app channel; must be on `*.environment.api.powerplatform.com` |
 
 ### 2.2 HR Assistant (not configured)
 
-**System administration → HR Assistant setup**, stored in `FCC_HrAssistantParameters`: tenant ID, client ID, agent connection string, enabled, dictation. Needs its own single-page app registration (a separate one is recommended) with redirect URI `https://<D365 address>/resources/html/FCC_HrAssistantAuth.htm` and delegated `CopilotStudio.Copilots.Invoke`; no secret. Do not record values here.
+**System administration → HR Assistant setup**, stored in `FCC_HrAssistantParameters`: tenant ID, client ID, agent connection string, enabled, dictation, window languages. Needs its own single-page app registration (a separate one is recommended) with redirect URI `https://<D365 address>/resources/html/FCC_HrAssistantAuth.htm` and delegated `CopilotStudio.Copilots.Invoke`; no secret. Do not record values here.
 
 ## 3. Azure / API (not deployed)
 

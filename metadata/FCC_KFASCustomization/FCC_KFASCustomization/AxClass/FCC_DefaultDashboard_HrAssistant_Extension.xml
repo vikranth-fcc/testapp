@@ -45,7 +45,7 @@ final class FCC_DefaultDashboard_HrAssistant_Extension
                 return;
             }
 
-            select firstonly networkAlias from userInfo
+            select firstonly networkAlias, language from userInfo
                 where userInfo.id == curUserId();
 
             // The control is shared by all assistants; the profile makes it the HR Assistant.
@@ -58,6 +58,8 @@ final class FCC_DefaultDashboard_HrAssistant_Extension
             assistant.signInName(userInfo.networkAlias);
             assistant.allowDictation(parameters.AllowDictation == NoYes::Yes);
             assistant.companyId(curExt());
+            assistant.languages(parameters.EnabledLanguages);
+            assistant.userLanguage(userInfo.language);
         }
         catch (Exception::CLRError)
         {

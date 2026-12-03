@@ -38,7 +38,7 @@ No object owns data, so `SaveDataPerCompany` does not apply. The service switche
 | `FCC_FinanceAssistantTest` | SysTest class | Rule tests |
 | `FCC_FinanceAssistant*` (15) | Resources | 3 scripts, 1 style, 2 pages, 9 images |
 
-`FCC_FinanceAssistantParameters` fields: `SingletonKey` (integer, always 0, unique index), `Enabled` (NoYes), `AllowDictation` (NoYes), `TenantId` (36), `ClientId` (36), `AgentUrl` (500). Identifiers only; no secrets or personal data.
+`FCC_FinanceAssistantParameters` fields: `SingletonKey` (integer, always 0, unique index), `Enabled` (NoYes), `AllowDictation` (NoYes), `TenantId` (36), `ClientId` (36), `AgentUrl` (500), `EnabledLanguages` (60). Identifiers and settings only; no secrets or personal data.
 
 **Known issue:** in this table, the table group, cache lookup, and clustered index properties are written out of order and ignored. The table works and is not stored per company.
 
@@ -104,7 +104,7 @@ Both tables are not stored per company.
 
 | Object | Type | Purpose |
 |---|---|---|
-| `FCC_HrAssistantParameters` | Table | Settings: `Enabled`, `AllowDictation`, `TenantId`, `ClientId`, `AgentUrl`; identifiers only |
+| `FCC_HrAssistantParameters` | Table | Settings: `Enabled`, `AllowDictation`, `TenantId`, `ClientId`, `AgentUrl`, `EnabledLanguages`; identifiers and settings only |
 | `FCC_HrAssistantAccess`, `FCC_HrAssistantSetup` | Classes; setup also an action menu item | Visibility and administrator dialog |
 | `FCC_DefaultDashboard_HrAssistant_Extension` | Class extension | Adds the shared control |
 | `FCC_HrAssistantTest` | SysTest class | Not yet run |
