@@ -79,6 +79,44 @@ class FCC_FinanceAssistantTest extends SysTestCase
 
 ]]></Source>
 			</Method>
+			<Method>
+				<Name>keepsKnownLanguagesInAFixedOrder</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void keepsKnownLanguagesInAFixedOrder()
+    {
+        this.assertEquals('ar,en', FCC_FinanceAssistantAccess::normalizeLanguages(' EN, xx ,ar,ar'));
+        this.assertEquals('ml', FCC_FinanceAssistantAccess::normalizeLanguages('ml,'));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>emptyAllOrUnknownLanguagesMeanEveryLanguage</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void emptyAllOrUnknownLanguagesMeanEveryLanguage()
+    {
+        this.assertEquals('', FCC_FinanceAssistantAccess::normalizeLanguages(''));
+        this.assertEquals('', FCC_FinanceAssistantAccess::normalizeLanguages('en,ml,te,hi,ar,'));
+        this.assertEquals('', FCC_FinanceAssistantAccess::normalizeLanguages('fr'));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>offersOnlyTheChosenLanguages</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void offersOnlyTheChosenLanguages()
+    {
+        this.assertTrue(FCC_FinanceAssistantAccess::offersLanguage('', 'te'));
+        this.assertTrue(FCC_FinanceAssistantAccess::offersLanguage('ar,en', 'en'));
+        this.assertFalse(FCC_FinanceAssistantAccess::offersLanguage('ar,en', 'hi'));
+    }
+
+]]></Source>
+			</Method>
 		</Methods>
 	</SourceCode>
 </AxClass>

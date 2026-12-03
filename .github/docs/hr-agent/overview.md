@@ -96,13 +96,13 @@ Source built; **not deployed or tested in D365**. It is the [shared assistant co
 
 | Item | Detail |
 |---|---|
-| Objects | `FCC_DefaultDashboard_HrAssistant_Extension`, `FCC_HrAssistantAccess`, `FCC_HrAssistantSetup` (class and menu item), table `FCC_HrAssistantParameters`, `FCC_HrAssistantTest` (4 tests, not run), profile script, style, sign-in page, nine images |
+| Objects | `FCC_DefaultDashboard_HrAssistant_Extension`, `FCC_HrAssistantAccess`, `FCC_HrAssistantSetup` (class and menu item), table `FCC_HrAssistantParameters`, `FCC_HrAssistantTest` (4 tests, passed 2026-12-03), profile script, style, sign-in page, nine images |
 | Shown to | System administrators and users with a directly assigned `FCC_HrAgent*` role in any company, when enabled and complete |
 | Suggestions | From the [quick actions](playbooks.md#quick-actions) for the current company's roles; they write editable text and never send it |
 | Role mapping (**Author review**) | HR reader: analytics and report prompts; HR business partner: open employee relations requests; payroll and compensation: report prompts only |
 | Security | Same shared rules as the Finance Assistant: identity match, allowed address, text-only replies, download types, dictation off unless allowed |
 | Files | CSV, Excel, and PDF can be downloaded; HTML reports are never offered |
-| Window | Movable and resizable, as in the shared control (178 browser checks passed) |
+| Window | Movable and resizable, as in the shared control. Offers the shared window languages, set in HR Assistant setup; HR texts stay English (230 browser checks passed; deployed to DEV 2026-12-03) |
 | Artwork in the model | Built from the HR source artwork (2026-12-02 set): purple style sheet; the launcher is a head-only picture on a light disc |
 | HR source artwork | `hr-agent/assets/hr-assistant/`, 1254 × 1254 transparent PNGs: `neutral-smile`, `eyes-opened`, `thinking`, `half-blink`, `full-blink`, `head-slightly-left`, `head-slightly-right`, `loud-laugh`, `image-on-d365` (head only, launcher), and `head-turned-extra` (spare pose, not used). Every frame carries the "Human Resources / AI Agent" chest label. A numeric comparison with the resting face found the same body and icons in every frame (mean difference 4 to 9 of 255); only heads and faces differ. The Microsoft and Dynamics marks are part of the pictures |
 | Artwork still needed | None. To change a picture, replace the file and run `scripts/build-assistant-images.ps1 -Agent Hr`. The author approved the Microsoft and Dynamics logos in the artwork (2026-12-02). **Author review:** approve the colors. `scripts/patch-hr-chest-label.py` and `original/` belong to the earlier set and are no longer needed; running the script would overwrite `eyes-opened` and `thinking` |

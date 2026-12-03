@@ -97,7 +97,7 @@ def serve(route):
     route.fulfill(status=404, body="")
 
 
-def open_page(browser, width=1280, height=800, init="", reduced=False, scripts=(SHARED,)):
+def open_page(browser, width=1280, height=800, init="", reduced=False, scripts=(SHARED,), language="en"):
     context = browser.new_context(viewport={"width": width, "height": height},
                                   reduced_motion="reduce" if reduced else "no-preference")
     page = context.new_page()
@@ -105,6 +105,9 @@ def open_page(browser, width=1280, height=800, init="", reduced=False, scripts=(
     page.on("pageerror", lambda error: page.errors.append(str(error)))
     page.route(SITE + "/**", serve)
     page.goto(SITE + "/")
+    # A saved window language, so that only the language tests meet the first-open choice.
+    if language:
+        page.evaluate("code => localStorage.setItem('fcc-fa-ui-language', code)", language)
     if init:
         page.add_script_tag(content=init)
     load(page, scripts)
@@ -263,7 +266,7 @@ def widget_tests(browser, shots):
 
     page.fill("textarea", "old question")
     page.press("textarea", "Enter")
-    check("new chat is disabled while a request runs", page.locator(".fcc-fa header button").first.is_disabled())
+    check("new chat is disabled while a request runs", page.locator("button[aria-label='New chat']").is_disabled())
     page.evaluate("fake.done()")
     page.click("button[aria-label='New chat']")
     check("new chat clears the conversation", page.locator(".fcc-fa-message").count() == 1 and page.evaluate("fake.resets") == 1)
@@ -777,7 +780,7 @@ def coexistence_tests(browser, shots):
     check("no overlap in a screen corner", apart(page), (place(page, FINANCE), place(page, HR)))
 
     kept = (place(page, FINANCE), place(page, HR))
-    keys = page.evaluate("Object.keys(localStorage).sort()")
+    keys = page.evaluate("Object.keys(localStorage).filter(k => k.endsWith('-position')).sort()")
     check("positions are stored separately", keys == ["fcc-fa-launcher-position", "fcc-hra-launcher-position"], keys)
     page.reload()
     page.add_script_tag(content=TWO_TRANSPORTS)
@@ -799,7 +802,7 @@ def coexistence_tests(browser, shots):
         page.wait_for_timeout(200)
         check("no overlap at %d x %d" % (width, height), apart(page), (place(page, FINANCE), place(page, HR)))
 
-    page.evaluate("localStorage.clear()")
+    page.evaluate("localStorage.clear(); localStorage.setItem('fcc-fa-ui-language', 'en')")
     page.reload()
     page.add_script_tag(content=TWO_TRANSPORTS)
     load(page, both)
@@ -852,7 +855,7 @@ def coexistence_tests(browser, shots):
     page.evaluate(MOUNT_BOTH, [dict(CONFIG, allowDictation=True), dict(HR_CONFIG, allowDictation=True)])
     page.click(hr_button, force=True)
     page.select_option(HR + " select", "hi-IN")
-    keys = page.evaluate("Object.keys(localStorage).filter(k => k.includes('language'))")
+    keys = page.evaluate("Object.keys(localStorage).filter(k => k.endsWith('-dictation-language'))")
     check("each assistant remembers its own language",
           keys == ["fcc-hra-dictation-language"] and page.input_value(FINANCE + " select") == "ar", keys)
     page.context.close()
@@ -982,6 +985,134 @@ def resize_tests(browser, shots):
     page.context.close()
 
 
+def language_tests(browser, shots):
+    texts = json.loads((pathlib.Path(__file__).resolve().parents[1] / "assistant-text/strings.json").read_text(encoding="utf-8"))
+    launcher, picker, choices = ".fcc-fa-launcher", ".fcc-fa-picker", ".fcc-fa-picker .fcc-fa-languages button"
+    globe = "header button:has-text('\U0001F310')"
+    ready = FAKE_TRANSPORT + "fake.connected = true;"
+    mount = "c => FCC_FinanceAssistant.mount(c, transport)"
+
+    def opened(config=CONFIG, language=None, init="", **options):
+        page = open_page(browser, init=ready + init, language=language, **options)
+        page.evaluate(mount, config)
+        page.click(launcher, force=True)
+        expect(page.locator(".fcc-fa-panel")).to_be_visible()
+        return page
+
+    def css(page, selector, name):
+        return page.eval_on_selector(selector, "(n, p) => getComputedStyle(n)[p]", name)
+
+    page = opened()
+    shown = page.locator(choices).all_inner_texts()
+    check("the first opening asks for a language, each in its own script",
+          shown == list(texts["languages"].values()), shown)
+    check("the choices are styled as buttons in a wrapping row",
+          css(page, ".fcc-fa-languages", "display") == "flex" and css(page, choices + " >> nth=0", "borderTopStyle") == "solid")
+    if shots:
+        page.screenshot(path=str(shots / "11-picker.png"))
+    page.context.close()
+
+    for code in ["ar", "hi", "te", "ml", "en"]:
+        page = opened()
+        page.click("%s[lang=%s]" % (choices, code))
+        words, profile = texts["ui"][code], texts["profiles"]["finance"][code]
+        seen = [page.get_attribute("textarea", "placeholder"), page.inner_text("form button"),
+                page.inner_text("footer"), page.inner_text(".fcc-fa-status")]
+        check("the window is in " + code, seen == [profile["placeholder"], words["send"], profile["footer"], words["ready"]], seen)
+        labels = page.locator(".fcc-fa-chips button").all_inner_texts()
+        check("quick questions are in " + code, labels == [a["label"] for a in profile["actions"]], labels)
+        page.click(".fcc-fa-chips button >> nth=0")
+        wanted = profile["actions"][0]["text"].split("{")[0]
+        check("a quick question is written in " + code, page.input_value("textarea").startswith(wanted), page.input_value("textarea"))
+        check("the picker gives way to the greeting in " + code, page.locator(picker).count() == 0
+              and page.locator(".fcc-fa-intro").count() == 1)
+        direction = css(page, ".fcc-fa-panel", "direction")
+        check("direction of " + code, direction == ("rtl" if code == "ar" else "ltr"), direction)
+        if code in ("ar", "ml"):
+            if shots:
+                page.screenshot(path=str(shots / ("12-%s.png" % code)))
+        check("no script errors in " + code, not page.errors, page.errors)
+        page.context.close()
+
+    page = opened(language="ar")
+    page.fill("textarea", "")
+    check("the Arabic placeholder reads right to left", css(page, "textarea", "direction") == "rtl")
+    page.fill("textarea", "USMF")
+    check("typed English still reads left to right", css(page, "textarea", "direction") == "ltr")
+    page.press("textarea", "Enter")
+    page.evaluate("fake.reply({ type: 'message', text: 'answer' }); fake.done()")
+    log, user = box(page, ".fcc-fa-log"), box(page, ".fcc-fa-user")
+    agent = box(page, ".fcc-fa-agent >> nth=-1")
+    check("Arabic mirrors the bubbles", user["x"] - log["x"] < 20 and log["x"] + log["width"] - agent["x"] - agent["width"] < 30,
+          (log, user, agent))
+    check("the bubble tails are mirrored", css(page, ".fcc-fa-user", "borderBottomLeftRadius") == "3px"
+          and css(page, ".fcc-fa-agent >> nth=-1", "borderBottomRightRadius") == "3px")
+    grip = box(page, ".fcc-fa-resize")
+    buttons = [box(page, "header button >> nth=%d" % i) for i in range(3)]
+    check("no title bar button lies under the resize grip",
+          all(b["x"] >= grip["x"] + grip["width"] - 1 for b in buttons), (grip, buttons))
+    if shots:
+        page.screenshot(path=str(shots / "13-ar-conversation.png"))
+    page.click(globe)
+    page.click(choices + "[lang=hi]")
+    log_text = page.inner_text(".fcc-fa-log")
+    check("the globe changes the language without clearing the conversation",
+          "USMF" in log_text and "answer" in log_text and page.locator(picker).count() == 0
+          and page.inner_text("form button") == texts["ui"]["hi"]["send"], log_text)
+    page.reload()
+    page.add_script_tag(content=ready)
+    load(page, (SHARED,))
+    page.evaluate(mount, CONFIG)
+    page.click(launcher, force=True)
+    check("the language choice is remembered",
+          page.locator(picker).count() == 0 and page.inner_text("form button") == texts["ui"]["hi"]["send"])
+    page.context.close()
+
+    page = open_page(browser, init=ready + FAKE_SPEECH, language=None)
+    page.evaluate(mount, dict(CONFIG, allowDictation=True))
+    page.click(launcher, force=True)
+    page.click(choices + "[lang=te]")
+    check("dictation follows an explicit language choice", page.input_value("select") == "te-IN", page.input_value("select"))
+    page.context.close()
+
+    page = open_page(browser, init=ready + FAKE_SPEECH, language="hi")
+    page.evaluate(mount, dict(CONFIG, allowDictation=True, languages="ar,en"))
+    page.click(launcher, force=True)
+    shown = page.locator(choices).all_inner_texts()
+    options = page.eval_on_selector_all("select option", "o => o.map(x => x.value)")
+    check("a disabled language is not offered, also when it was saved",
+          shown == [texts["languages"]["ar"], texts["languages"]["en"]] and options == ["ar", "en"], (shown, options))
+    page.context.close()
+
+    page = opened(dict(CONFIG, languages="ml"), language="hi")
+    check("one language only has no picker and no globe",
+          page.locator(picker).count() == 0 and page.locator(globe).count() == 0
+          and page.inner_text("form button") == texts["ui"]["ml"]["send"])
+    page.context.close()
+
+    for user_language, browser_languages, expected, name in [
+            ("hi", "['en-US']", "hi", "the D365 language is suggested before the browser's"),
+            ("ar-sa", "['en-US']", "ar", "a regional D365 language suggests its language"),
+            ("fr", "['te-IN']", "te", "an unsupported D365 language leaves the browser's suggestion")]:
+        page = opened(dict(CONFIG, userLanguage=user_language),
+                      init="Object.defineProperty(navigator, 'languages', { get: () => %s });" % browser_languages)
+        current = page.get_attribute(choices + ".fcc-fa-current", "lang")
+        check(name, current == expected and page.locator(picker).count() == 1, current)
+        page.context.close()
+
+    page = open_page(browser, init=TWO_TRANSPORTS, scripts=(SHARED, HR_PROFILE), language="ar")
+    page.evaluate("c => FCC_FinanceAssistant.mount(c, hr.transport)", HR_CONFIG)
+    page.click(HR + " .fcc-fa-launcher", force=True)
+    check("HR shows translated window texts around its English texts",
+          page.inner_text(HR + " form button") == texts["ui"]["ar"]["send"]
+          and "HR question" in page.get_attribute(HR + " textarea", "placeholder"))
+    page.click(HR + " " + globe)
+    color = css(page, HR + " .fcc-fa-languages button.fcc-fa-current", "backgroundColor")
+    check("the HR picker uses the HR color", color == "rgb(109, 40, 217)", color)
+    check("no script errors with HR languages", not page.errors, page.errors)
+    page.context.close()
+
+
 def main():
     shots = pathlib.Path(sys.argv[1]) if len(sys.argv) > 1 else None
     if shots:
@@ -997,6 +1128,7 @@ def main():
         profile_tests(browser, shots)
         coexistence_tests(browser, shots)
         hr_agent_tests(browser)
+        language_tests(browser, shots)
         browser.close()
     print("%d passed, %d failed" % (passed, len(failures)))
     sys.exit(1 if failures else 0)

@@ -41,8 +41,8 @@
 
 .fcc-fa-log { flex: 1; min-height: 0; overflow-y: auto; padding: 10px 12px; background: #f7f9fd; }
 .fcc-fa-message { width: fit-content; max-width: 90%; margin-bottom: 8px; padding: 8px 11px; border-radius: 12px; overflow-wrap: anywhere; }
-.fcc-fa-agent { border: 1px solid #dbe4f5; border-bottom-left-radius: 3px; background: #fff; }
-.fcc-fa-user { margin-left: auto; border-bottom-right-radius: 3px; color: #fff; background: #1d5fd1; }
+.fcc-fa-agent { border: 1px solid #dbe4f5; border-end-start-radius: 3px; background: #fff; }
+.fcc-fa-user { margin-inline-start: auto; border-end-end-radius: 3px; color: #fff; background: #1d5fd1; }
 .fcc-fa-error { border: 1px solid #f2c0bc; color: #8a1c14; background: #fdf0ef; }
 .fcc-fa-message p { margin: 0 0 6px; }
 .fcc-fa-message p:last-child { margin-bottom: 0; }
@@ -62,6 +62,16 @@
 .fcc-fa-animate .fcc-fa-waiting i { animation: fcc-fa-dot 1.2s infinite; }
 .fcc-fa-animate .fcc-fa-waiting i:nth-child(2) { animation-delay: .2s; }
 .fcc-fa-animate .fcc-fa-waiting i:nth-child(3) { animation-delay: .4s; }
+
+.fcc-fa-languages { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 4px; }
+.fcc-fa .fcc-fa-languages button { padding: 6px 14px; border: 1px solid #1d5fd1; border-radius: 999px; color: #0b3d91; background: #fff; }
+.fcc-fa .fcc-fa-languages button.fcc-fa-current { color: #fff; background: #1d5fd1; }
+
+/* Arabic mirrors the window through the dir attribute. The resize grip stays in the top left
+   corner, so the buttons that move to that side keep clear of it. An empty question box takes
+   its direction from the window, so that the Arabic placeholder reads correctly. */
+.fcc-fa [dir="rtl"] header { padding-left: 24px; }
+.fcc-fa [dir="rtl"] textarea:placeholder-shown { direction: rtl; }
 
 .fcc-fa-suggestions, .fcc-fa-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 .fcc-fa-suggestions { padding: 0; }

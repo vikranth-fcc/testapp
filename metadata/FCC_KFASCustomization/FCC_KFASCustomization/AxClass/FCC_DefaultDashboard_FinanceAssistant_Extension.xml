@@ -45,7 +45,7 @@ final class FCC_DefaultDashboard_FinanceAssistant_Extension
                 return;
             }
 
-            select firstonly networkAlias from userInfo
+            select firstonly networkAlias, language from userInfo
                 where userInfo.id == curUserId();
 
             assistant = this.design().addControlEx(classStr(FCC_FinanceAssistantControl), 'FCC_FinanceAssistant');
@@ -55,6 +55,8 @@ final class FCC_DefaultDashboard_FinanceAssistant_Extension
             assistant.signInName(userInfo.networkAlias);
             assistant.allowDictation(parameters.AllowDictation == NoYes::Yes);
             assistant.companyId(curExt());
+            assistant.languages(parameters.EnabledLanguages);
+            assistant.userLanguage(userInfo.language);
             assistant.currencyCode(Ledger::accountingCurrency(CompanyInfo::current()));
         }
         catch (Exception::CLRError)

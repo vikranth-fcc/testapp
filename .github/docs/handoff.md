@@ -23,9 +23,9 @@ Checked on 2026-12-03.
 
 | Item | State |
 |---|---|
-| `main` | The work of `feature/finance-intelligence-architecture` up to 2026-12-03 is merged into it through a pull request, including the unfinished window language work |
-| Current branch | `feature/finance-intelligence-architecture`, pushed |
-| DEV compared with the repository | **Source identical** (367 files, checked 2026-12-03). The window script with the unfinished language feature was deployed to the package store and `WebRoot` on 2026-12-03 (author decision); previous file in `Documents\FinanceAgent\backup-20261203-1257-script`. Not yet seen in a D365 browser session |
+| `main` | Includes the finished window language work, merged through a pull request on 2026-12-03 |
+| Current branch | `feature/finance-intelligence-architecture` |
+| DEV compared with the repository | **Source identical** after the window language deployment of 2026-12-03 (build 0 errors, both assistant settings tables synchronized, web server and batch restarted, 12 of 12 assistant X++ tests passed). Backup: `Documents\FinanceAgent\backup-20261203-1736-lang`. Not yet seen in a D365 browser session |
 
 On another computer, clone the repository and check out `main`.
 
@@ -44,7 +44,7 @@ On another computer, clone the repository and check out `main`.
 | Catalogued query | Call it over HTTP as a real user and compare `USMF` figures with the three operations; then add it to the connector and agent | A signed-in test |
 | Finance Intelligence | Analysis layer: period comparison needs history (daily snapshots or posted transactions) | Decision; definitions have no approver |
 | HR Agent and HR Assistant | Deployed to DEV 2026-12-02 (code and database). **Done, with your approval (HR-11 included):** web server (IIS Express) and batch service restarted; 27 assistant resource files copied to the web root (backup in `Documents\FinanceAgent\webroot-resources-backup-20261202-1231`); browser test of the assistant window passes 178/178. **Left off at:** running the 27 HR X++ tests and the four changed Finance test classes with `vstest.console.exe` against the model DLL (test adapter path not yet found), then assigning HR roles to a test user (user and worker link to be named). Then you: connector, agent, Entra app, assistant settings ([steps](hr-agent/overview.md#what-you-need-to-do)) | Author |
-| Window language and language switch | Half built; see [the section below](#open-work-window-language-and-the-language-switch). Dictation in five languages is deployed; the translated window and the admin on/off setting are not finished | Next window |
+| Window language and language switch | Deployed to DEV; [check it](#open-work-window-language-and-the-language-switch) | Author |
 | Earlier model objects | **Out of scope** (author decision, 2026-12-01): the [findings](services/security.md#findings-in-earlier-model-objects) are recorded but not worked on. Do not raise them again for the agent work | None |
 
 ## Open work: consultant priorities (AP invoice, bank reconciliation, AR collection)
@@ -66,36 +66,17 @@ Asked 2026-12-02 from the consultant workbook. Full analysis, decisions P-1 to P
 
 ## Open work: window language and the language switch
 
-Asked by the author on 2026-12-02. The script was deployed to DEV on 2026-12-03 although the feature is unfinished. Requirements and numbering are in [language support](standards/language-support.md) (LN-01 to LN-12).
+Asked by the author on 2026-12-02; completed in the source on 2026-12-03. Requirements and states are in [language support](standards/language-support.md) (LN-01 to LN-12).
 
-**Decisions made**
+**Decisions made:** Arabic is one entry without a region; languages are Arabic, Hindi, Telugu, Malayalam, English; first-open picker and globe button; one choice drives texts, quick questions, and (on an explicit choice) dictation; each assistant has its own administrator on/off setting, empty meaning all; numbers and dates stay as D365 shows them; all translations are **drafts**. The resize grip stays top left in Arabic.
 
-- Arabic is one entry, without a region. Languages: Arabic, Hindi, Telugu, Malayalam, English.
-- Users choose the window language: a first-open picker (each language shown in its own script), plus a globe button in the title bar. One choice drives the window texts, the quick-question buttons, and (on an explicit choice) dictation.
-- An administrator can switch each language on or off in the setup dialog, like the other settings. Empty setting means all languages. One language only means no picker.
-- Numbers and dates stay as D365 shows them. Arabic mirrors the whole window.
-- All translations are **drafts**; no native speaker has reviewed them.
+**Verified (2026-12-03):** 230 browser checks passed; text generator check passed; deployed to DEV with 0 build errors; 12 of 12 assistant X++ tests passed.
 
-**Done** (merged into `main`; of this, only the script is deployed to DEV)
+**Left to do**
 
-| Item | Where |
-|---|---|
-| Readable draft translations: 46 window texts, plus Finance greeting, placeholder, footer, and three suggested questions, in five languages | `finance-agent/assistant-text/strings.json` |
-| Generator and consistency check (same keys and placeholders in every language) | `scripts/build-assistant-text.py` (`--check` passed) |
-| Script changes in `FCC_FinanceAssistantControl.js`: generated text block, picker, globe, mirrored layout through `dir`, `config.languages` filter for the picker and the dictation list, per-language quick questions, shared language key `fcc-fa-ui-language` | `Scripts` folder under `metadata` |
-| Dictation: single Arabic and Malayalam | **Deployed to DEV** 2026-12-02 (an earlier version of the script) |
-
-**Not done**
-
-1. **Styles** (`FCC_FinanceAssistant.css`): picker look (`.fcc-fa-picker`, `.fcc-fa-languages`, `.fcc-fa-current`); right-to-left bubbles (`.fcc-fa-user { margin-left: auto }` and the two `border-bottom-*-radius` rules need logical properties such as `margin-inline-start` and `border-end-start-radius`); check the header and resize grip when mirrored.
-2. **Admin on/off setting (X++).** Add `EnabledLanguages` (string, 60) to `FCC_FinanceAssistantParameters`, with codes `ar,hi,te,ml,en`; empty means all. Put the elements in the order Visual Studio writes (see [troubleshooting](troubleshooting.md)). A helper in `FCC_FinanceAssistantAccess` normalizes the list (valid codes only, canonical order). Five check boxes in `FCC_FinanceAssistantSetup`; refuse none selected; store empty when all are selected. Add the property `Languages` to `FCC_FinanceAssistantControl` and pass it from `FCC_DefaultDashboard_FinanceAssistant_Extension`. The script already reads it (`data.Languages`, guarded). The HR assistant has its own settings and setup: decide whether it gets the same setting. Add X++ tests to `FCC_FinanceAssistantTest`. Deploying needs a table synchronization, a build, a restart, and the script copy.
-3. **Browser tests** (`finance-agent/assistant-tests/test_widget.py`): the last run was 180 passed, 2 failed, because existing tests do not seed a language. In `open_page`, seed `localStorage['fcc-fa-ui-language'] = 'en'` unless a test opts out. Then add tests for: the picker on first open; each language's texts, placeholder, and quick-question wording; Arabic `dir=rtl` on the panel; the globe changing language mid-conversation without clearing it; the choice persisting; dictation following an explicit choice; a disabled language not offered anywhere; one language only (no picker, no globe); a saved language that is now disabled; HR (no translations) falling back to English text with translated window chrome; no script errors.
-4. **Agent question set**: about 30 typed questions in all five languages (and Manglish), each with the expected tool and the language of the reply, in the format of `finance-agent-evaluation.csv` (in the `Documents\FinanceAgent` folder on the development VM), for the Copilot Studio **Evaluate** tab. The [common instructions](standards/agent-common-instructions.md) must be pasted and the agent published first.
-5. **D365 user language** as the starting suggestion (needs an X++ property; the browser language is used now).
-6. **Documents**: `language-support.md` (state of LN-10 to LN-12), the [assistant](finance-agent/assistant.md), [functional specification](functional-specification.md), [configuration](configuration.md), [data model](data-model.md), and [release notes](release-notes.md).
-7. **Before deploying again**: compare the hash of the script in `WebRoot\Resources\Scripts` with the package store and the repository. To undo the 2026-12-03 deployment, copy the two backup files back and reload with **Ctrl+F5**.
-
-**Cannot be tested by an assistant:** real speech recognition in each language, how Malayalam, Hindi, and Telugu look in Microsoft Edge, and how the agent replies. Each needs a person or the Copilot Studio **Evaluate** tab.
+1. **Check in D365:** setup dialogs (clear languages, refuse none), picker, Arabic window, D365 user language suggestion, both assistants, real microphone.
+2. **Agent:** paste the [common instructions](standards/agent-common-instructions.md), publish, and run [`multilingual-questions.csv`](../../finance-agent/assistant-tests/multilingual-questions.csv) in the Copilot Studio **Evaluate** tab. Its questions use `USMF` and 2026-11-29.
+3. **Review:** native speakers for the window texts and questions; decide on HR translations (OD-LN-4).
 
 ## Starting a new window
 
@@ -105,11 +86,11 @@ To keep the cost down, tell each window its task and let it read only [this hand
 
 | Window | Opening |
 |---|---|
-| Window language | Read `.github/docs/handoff.md` and `.github/docs/standards/language-support.md`. Finish the language work in the section "Open work: window language", items 1 to 3, then stop and report. Do not deploy |
+| Window language | Read `.github/docs/handoff.md` and `.github/docs/standards/language-support.md`. Help with the D365 check of the window languages. Do not deploy without asking |
 | Finance Agent | Read `.github/docs/handoff.md` and `.github/docs/finance-agent/review-feedback.md`. Continue the next step of the accepted order. Do not deploy |
 | HR Agent | Read `.github/docs/handoff.md` and `.github/docs/hr-agent/overview.md`. Continue where it left off. Do not deploy |
 | AP invoice (step B) | Read `.github/docs/handoff.md` and `.github/docs/finance-agent/priority-agents.md`. Step B is in DEV: help with the child agent trial results. Do not deploy or commit |
-| Agent evaluation | Read `.github/docs/handoff.md`. Write the multilingual question set (item 4) and the evaluation steps |
+| Agent evaluation | Read `.github/docs/handoff.md`. Run and score `finance-agent/assistant-tests/multilingual-questions.csv` with the author |
 
 **Commit before opening new windows**, so that each starts from a known state.
 

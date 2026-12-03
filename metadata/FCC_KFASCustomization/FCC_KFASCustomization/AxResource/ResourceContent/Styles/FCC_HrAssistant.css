@@ -15,6 +15,8 @@
 .fcc-fa.fcc-hra .fcc-fa-signin, .fcc-fa.fcc-hra form button { background: #6d28d9; }
 .fcc-fa.fcc-hra .fcc-fa-download { border-color: #6d28d9; color: #4c1d95; background: #f5effd; }
 .fcc-fa.fcc-hra .fcc-fa-waiting i { background: #9d6fe0; }
+.fcc-fa.fcc-hra .fcc-fa-languages button { border-color: #6d28d9; color: #4c1d95; }
+.fcc-fa.fcc-hra .fcc-fa-languages button.fcc-fa-current { color: #fff; background: #6d28d9; }
 .fcc-fa.fcc-hra .fcc-fa-chips button, .fcc-fa.fcc-hra .fcc-fa-suggestions button { border-color: #cbb2ee; color: #4c1d95; }
 /* The red of a listening microphone stays. */
 .fcc-fa.fcc-hra .fcc-fa-microphone[aria-pressed="false"] { border-color: #6d28d9; color: #6d28d9; }

@@ -421,9 +421,9 @@
         }
     }
 
-    // A starting suggestion from the browser; the user still chooses.
-    function guessLanguage(enabled) {
-        var preferred = window.navigator.languages || [];
+    // A starting suggestion from the D365 user language, then the browser; the user still chooses.
+    function guessLanguage(enabled, userLanguage) {
+        var preferred = [userLanguage || ''].concat(Array.prototype.slice.call(window.navigator.languages || []));
         for (var i = 0; i < preferred.length; i++) {
             var code = String(preferred[i]).slice(0, 2).toLowerCase();
             if (UI_CODES.indexOf(code) >= 0 && enabled.indexOf(code) >= 0) {
@@ -1394,7 +1394,7 @@
 
         // Window language: the administrator's list, the browser's saved choice, else a suggestion.
         var enabled = enabledLanguages(config);
-        var uiLang = savedLanguage(enabled) || (enabled.length === 1 ? enabled[0] : guessLanguage(enabled));
+        var uiLang = savedLanguage(enabled) || (enabled.length === 1 ? enabled[0] : guessLanguage(enabled, config.userLanguage));
         var languageChosen = !!savedLanguage(enabled) || enabled.length === 1;
         var statusKey = '';
         function T(key, params) {
@@ -2118,6 +2118,7 @@
                 signInName: $dyn.value(data.SignInName),
                 allowDictation: !!$dyn.value(data.AllowDictation),
                 languages: data.Languages ? $dyn.value(data.Languages) : '',
+                userLanguage: data.UserLanguage ? $dyn.value(data.UserLanguage) : '',
                 companyId: $dyn.value(data.CompanyId),
                 currencyCode: $dyn.value(data.CurrencyCode)
             });

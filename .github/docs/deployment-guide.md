@@ -95,7 +95,7 @@ The agent is read-only, so rollback never needs data correction in D365.
 
 ### 4.6 Finance Assistant in D365
 
-1. Build the model and synchronize the database (table `FCC_FinanceAssistantParameters`; synchronize it again when fields change, such as `AllowDictation`). In DEV, `SyncEngine.exe -syncmode=partiallist -synclist=FCC_FinanceAssistantParameters -skipInitialSchema=true` was enough (2026-11-30).
+1. Build the model and synchronize the database (table `FCC_FinanceAssistantParameters`; synchronize it again when fields change, such as `AllowDictation` or `EnabledLanguages`, which `FCC_HrAssistantParameters` also has). In DEV, `SyncEngine.exe -syncmode=partiallist -synclist=FCC_FinanceAssistantParameters -skipInitialSchema=true` was enough (2026-11-30).
 2. Publish the resource files. A Visual Studio build of the project is expected to do this; a command-line compile with `xppc.exe` does **not** (observed in DEV on 2026-11-30). After a command-line build, copy the files from `<package store>\FCC_KFASCustomization\FCC_KFASCustomization\AxResource\ResourceContent\{Html,Scripts,Styles,Images}` to the folders of the same names under `<AosService>\WebRoot\Resources` (development environments only), and repeat this after every change to them. Users then reload with **Ctrl+F5**. Check that, for example, `https://<D365 address>/resources/scripts/FCC_FinanceAssistantControl.js` opens while signed in. **Author review:** confirm that the deployable package publishes them in higher environments.
 3. Run `FCC_FinanceAssistantTest`.
 4. Follow [the setup steps](finance-agent/assistant.md#4-setup) and the live tests.

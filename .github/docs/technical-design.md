@@ -94,6 +94,8 @@ In DEV (since 2026-12-01) each call to them, including refusals and failures, wr
 
 The D365 home page adds the `FCC_FinanceAssistantControl` control by Chain of Command. The browser signs the user in and talks to the published agent through the Microsoft 365 Agents SDK client. It calls no new D365 operation: the agent uses the same service through its tools. Flow, setup, security, and limits: [the Finance Assistant](finance-agent/assistant.md).
 
+**Window language:** the control properties `Languages` (the administrator's list) and `UserLanguage` (the D365 user language, a suggestion only) are passed by the home page extensions of both assistants. The texts are generated into the shared script; the choice is stored in browser local storage ([language support](standards/language-support.md)).
+
 The same control serves the [HR Assistant](hr-agent/overview.md#hr-assistant-inside-d365) through a per-agent profile ([blueprint](standards/agent-blueprint.md#5-assistant-inside-d365-one-shared-control)); not deployed in this form.
 
 ## 4. Catalogued query

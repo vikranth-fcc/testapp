@@ -19,6 +19,8 @@ The **Finance Assistant** is a round button on the D365 screen, at first in the 
 | Focus the grip and press the arrow keys | Resizes by 20 pixels (80 with **Shift**); left and up make it larger |
 | Select the button | Opens the window. The first time, the user selects **Sign in** |
 | **Overdue invoices**, **Top balances**, **Aging** | Writes an editable question for the current company, its accounting currency, and today's date. Nothing is sent until the user sends it. Aging leaves the day limits to the user (BR-14) |
+| First opening | Asks for the window language, each shown in its own script; the D365 user language, else the browser language, is highlighted. Not asked when the administrator offers one language |
+| Globe button | Changes the window language at any time, without clearing a conversation. Arabic mirrors the window |
 | **New chat** | Clears the window and starts a new conversation |
 | **Close** or **Esc** | Closes the window. The conversation is kept until the page reloads |
 
@@ -42,7 +44,7 @@ The **Finance Assistant** is a round button on the D365 screen, at first in the 
 
 **The audio is processed by the browser vendor's online speech service** (Microsoft in Edge, Google in Chrome), outside D365 and this solution's controls. It is therefore **off until the administrator allows it**. **Author review:** security and privacy approval for spoken finance questions, including data residency.
 
-Only the question is dictated. The screen texts stay English, and answers come in whatever language the agent replies in. **Author review:** confirm that the Copilot Studio agent understands and answers Arabic, Hindi, and Telugu; this has not been tested.
+Only the question is dictated. An explicit window language choice also sets the dictation language. Answers come in whatever language the agent replies in. **Author review:** confirm that the Copilot Studio agent understands and answers Arabic, Hindi, and Telugu; this has not been tested.
 
 ### Files from the agent
 
@@ -164,7 +166,7 @@ Do the steps in order, in the development environment first. Do not put the valu
 
 1. Build and deploy the model: see [the deployment guide](../deployment-guide.md#46-finance-assistant-in-d365).
 2. As a system administrator, open **System administration → Finance Assistant setup** (or add `?mi=action:FCC_FinanceAssistantSetup` to the D365 address).
-3. Enter the tenant ID, client ID, and connection string. Select **Show the assistant to finance users**. Select **Allow voice dictation** only after the privacy approval.
+3. Enter the tenant ID, client ID, and connection string. Select **Show the assistant to finance users**. Select **Allow voice dictation** only after the privacy approval. Under **Window languages offered to users**, clear the languages to hide; at least one stays selected.
 4. Reload D365.
 
 To turn it off, clear the check box in the same dialog. Users see the change after they reload.
@@ -194,9 +196,9 @@ A guest user whose D365 network alias differs from their sign-in name cannot sig
 | Test | How | Result (2026-11-30) |
 |---|---|---|
 | X++ compile | Isolated compile of the model | 0 errors |
-| Widget, dragging, animation, rendering, dictation, file downloads, sign-in rules | `finance-agent/assistant-tests/test_widget.py` in Microsoft Edge, with simulated agent and speech services | 178 checks passed for both profiles, including resizing (2026-12-01) |
+| Widget, dragging, animation, rendering, languages, dictation, file downloads, sign-in rules | `finance-agent/assistant-tests/test_widget.py` in Microsoft Edge, with simulated agent and speech services | 230 checks passed for both profiles (2026-12-03) |
 | Real Copilot Studio client and sign-in libraries | Same script, against a simulated endpoint; no real sign-in | Included above |
-| X++ rules | `FCC_FinanceAssistantTest` in DEV | 5 of 5 passed |
+| X++ rules | `FCC_FinanceAssistantTest` and `FCC_HrAssistantTest` in DEV | 12 of 12 passed (2026-12-03) |
 
 ```powershell
 python -m pip install playwright
@@ -220,5 +222,6 @@ python finance-agent/assistant-tests/test_widget.py
 - Forms, sign-in cards, and connection requests from the agent cannot be completed in the window.
 - Only the public Power Platform cloud is accepted.
 - Settings apply to all companies.
-- Screen texts are not yet D365 labels. Dictation accepts five choices. Draft window translations and a language picker are in the DEV script since 2026-12-03, unfinished: the picker has no styles, Arabic is only partly mirrored, no administrator setting exists, and no native speaker has reviewed the texts ([language support](../standards/language-support.md), LN-09).
+- Window texts are not D365 labels. The translations are drafts that no native speaker has reviewed; HR texts are English only ([language support](../standards/language-support.md)).
+- The window languages are deployed to DEV (2026-12-03) and not yet checked in a D365 browser session.
 - The use of Microsoft and Dynamics 365 logos in the artwork was approved by the author (2026-12-02). **Author review:** approve the name "Finance Assistant".

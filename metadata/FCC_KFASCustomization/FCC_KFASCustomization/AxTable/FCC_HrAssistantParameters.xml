@@ -99,6 +99,12 @@ public class FCC_HrAssistantParameters extends common
 			<Label>Agent connection string</Label>
 			<StringSize>500</StringSize>
 		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldString">
+			<Name>EnabledLanguages</Name>
+			<Label>Window languages</Label>
+			<StringSize>60</StringSize>
+		</AxTableField>
 	</Fields>
 	<FullTextIndexes />
 	<Indexes>

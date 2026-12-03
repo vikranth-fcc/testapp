@@ -25,6 +25,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 ### Changes
 
 **Added**
+- Assistant window language (**deployed to DEV 2026-12-03**, 12 of 12 assistant X++ tests passed): picker and Arabic mirroring styles, administrator on/off setting for both assistants (`EnabledLanguages`, control properties `Languages` and `UserLanguage`), D365 user language suggestion, 3 new X++ tests, 230 browser checks passed, and a 30-question multilingual set (not run).
 - [Consultant feedback and gap analysis](finance-agent/priority-agents.md) (2026-12-02): priorities AP invoice, bank reconciliation, AR collection. Documentation only; nothing built. AP-01, PAY-01, and BANK-01 are not implemented (AP-02, AP-03, and the AR step are listed separately); BR-15 changed to allow review flags (author, 2026-12-02); P-3 to P-9 set as working defaults awaiting owner confirmation; AR collection step written the same day: dispute status and the `disputeScope` filter on customer invoice lines (standard `CustDispute`), 2 X++ tests, schema, connector definition, and the reminder-draft rules in the receivables instruction block. Built and deployed to DEV 2026-12-02 (backup `backup-20261202-1941-ar`); 52 X++ tests passed (21 receivables, 11 payables query, 20 security). A test found and fixed one defect before release: the dispute status followed the user's language. Connector re-import, agent instructions, and an agent test are still the author's steps.
 - [Consultant workbook, stored in full](finance-agent/consultant-workbook.md) (2026-12-02): all four sheets including the hidden opportunity register (10 areas), the standard D365 process (10 rows), and 12 AI scenarios with their input, decision rule, integration approach, and acceptance test. Scenario IDs carry a `WB-` prefix because the specification already uses `FA-01`. The priorities page now separates the workbook's ratings from the accepted order. Human-control points added to [security](services/security.md#consultant-workbook-human-control-points), illustrative integration approaches to [integrations](services/integrations.md#illustrative-integration-approaches-from-the-consultant-workbook), and data sources to the [data model](data-model.md#5-data-sources-named-by-the-consultant-workbook). Documentation only; **all of it is desired, nothing is built.**
 - X++ service `FCC_FinanceAgentService` with role, duty, privileges, and tests; direct and API connector definitions; .NET 10 API.
@@ -47,7 +48,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 - Shared agent objects `FCC_AgentGuard` and `FCC_AgentAuditLog`; agent blueprint. Model reference to **Leave**.
 
 **Fixed**
-- A contract test still expected three actions in the direct connector definition; it now checks the exact five (2026-12-03; 176 of 176 pass). The browser tests are at 180 passed, 2 failed, from the unfinished window language work.
+- A contract test still expected three actions in the direct connector definition; it now checks the exact five (2026-12-03; 176 of 176 pass).
 
 **Changed**
 - Agent instructions: long answers are summarized with at most 10 rows (not yet published to the agent).
@@ -80,8 +81,9 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 - [ ] Run the [assistant live tests](finance-agent/assistant.md#live-tests-still-to-do) and check a real file download.
 - [ ] Confirm organization-wide access is set, every tool uses end-user credentials, and test with a second user.
 - [x] Malayalam dictation and single Arabic deployed to DEV (script only, 2026-12-02).
-- [ ] Window translations: drafts in `finance-agent/assistant-text/strings.json` with a build script; the generated block is in the shared script source (deployed to DEV 2026-12-03 unfinished, by the author's decision: the picker has no styles, Arabic is only partly mirrored, no admin setting; 180 browser checks passed, 2 failed; not yet seen in D365); native speakers must review them ([LN-09](standards/language-support.md)).
-- [ ] Finish the window language work: styles, the admin on/off setting (X++ and tests), browser tests, agent question set. Order and details are in the [handoff](handoff.md#open-work-window-language-and-the-language-switch).
+- [ ] Window translations are drafts: native speakers must review them ([LN-09](standards/language-support.md)).
+- [x] Finished window language work deployed to DEV (2026-12-03; rollback: backup `backup-20261203-1736-lang`).
+- [ ] Check the window languages in D365 and run the agent question set ([handoff](handoff.md#open-work-window-language-and-the-language-switch)).
 - [ ] Test each dictation language with a microphone and see [language support](standards/language-support.md#7-open-decisions).
 - [ ] Approve voice dictation, the assistant access list, names, and third-party notices (artwork logos approved 2026-12-02).
 - [ ] Reconcile the catalogued query with the three operations; name an approver for metric definitions.
