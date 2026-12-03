@@ -2,7 +2,7 @@
 
 > Status: **Draft**, 2026-12-03. Source: the consultant workbook "D365FO Finance AI Agent, Finance Task" (2026-12-02), stored in full in [consultant-workbook.md](consultant-workbook.md), and the Accounts Payable requirements document that came with it. Both describe **desired** capabilities, not current status. **Provenance:** the workbook's file properties indicate sheets 2 to 4 were generated with an AI tool (created by `openpyxl`; the one cell comment is authored by "OpenAI") and then edited by a person; it is a starting hypothesis, not validated consultant analysis ([details](consultant-workbook.md)). "The consultant" below means the workbook author. The gap analysis below was checked against the repository only, not against a running environment. **Author review:** who wrote and reviewed the workbook, and the approver of the priorities.
 
-**Contents:** [Full workbook](consultant-workbook.md) · [Feedback](#1-feedback) · [Gap analysis](#2-gap-analysis) · [Conflicts with current rules](#3-conflicts-with-current-rules) · [Proposed order](#4-proposed-order) · [Decisions](#5-decisions) · [Build step A](#6-build-step-a-ar-collection-deployed-to-dev-2026-12-02) · [Build step B](#7-build-step-b-ap-invoice-review-deployed-to-dev)
+**Contents:** [Full workbook](consultant-workbook.md) · [Feedback](#1-feedback) · [Gap analysis](#2-gap-analysis) · [Conflicts with current rules](#3-conflicts-with-current-rules) · [Proposed order](#4-proposed-order) · [Decisions](#5-decisions) · [Build step A](#6-build-step-a-ar-collection-deployed-to-dev-2026-12-02) · [Build step B](#7-build-step-b-ap-invoice-review-deployed-to-dev) · [Backlog: AP-01](#8-backlog-ap-invoice-file-reading-ap-01)
 
 ## 1. Feedback
 
@@ -53,7 +53,7 @@ Smallest step that delivers a priority first, each one read-only and deployed on
 |---|---|---|
 | A | AR collection: finish what exists (re-import connector, paste receivables block), then add dispute and risk fields, and reminder drafts | Most already built; fewest new decisions |
 | B | AP invoice: datasets for purchase order lines, product receipts, and pending and posted vendor invoices, then AP-02 and AP-03 as analyses over them | Priority 1; needs no file upload. The PDF reader (AP-01) follows once the datasets give it something to compare with |
-| C | AP-01 invoice extraction with source references and confidence handling | Needs the reader decision |
+| C | AP-01 invoice extraction with source references and confidence handling | [Backlog](#8-backlog-ap-invoice-file-reading-ap-01) (author, 2026-12-03) |
 | D | PAY-01 payment proposal review | Needs the proposal source and the bank-change decision |
 | E | Bank reconciliation exception report and match suggestions | Needs the reconciliation feature decision; largest new surface |
 
@@ -107,7 +107,8 @@ Behavior and rules: [technical design](../technical-design.md#4-catalogued-query
 - A pending invoice without an invoice date is included by the date it was entered and flagged `MissingInvoiceDate`.
 - The same-number rule ignores date, amount, and currency, and also finds posted vendor credit transactions such as journal entries. The other invoice is shown with its date, amount, and currency.
 - The definitions of [BR-22](../functional-specification.md#5-business-rules), the new role, and one role for both order and invoice data are approved. In DEV the role goes **only to the test user, only for `USMF`**. The datasets stay labeled Draft.
-- The close block leaves the pasted instructions; purchase review gets a child agent instead of further cuts.
+- The close action stays. Financial close and purchase review each get a child agent; no further cuts.
+- Each child agent has its own 8,000 characters of instructions (confirmed). Each child answers the user itself, with **After running** at **Don't respond** (choice delegated to the assistant); the [trial](instructions.md#trial-steps) checks it.
 
 **Open (Author review):**
 
@@ -116,4 +117,17 @@ Behavior and rules: [technical design](../technical-design.md#4-catalogued-query
 - Matching and duplicate requests examine the whole window on every page; their performance on real volumes is not measured.
 - Who receives the role beyond the DEV test user.
 
-**To do (author):** assign **Finance Agent purchase invoice review reader** to the test user for `USMF`; re-import the connector; remove the close action; run the [child agent trial](instructions.md#trial-steps); compare one order, one receipt, and a few invoices with D365.
+**To do (author):** assign **Finance Agent purchase invoice review reader** to the test user for `USMF`; re-import the connector; set up both child agents; run the [child agent trial](instructions.md#trial-steps); compare one order, one receipt, and a few invoices with D365.
+
+## 8. Backlog: AP invoice file reading (AP-01)
+
+**Set aside by the author, 2026-12-03:** open backlog item; no work until the author takes it up. P-3 stays an unconfirmed working default.
+
+| To settle when resumed | Options or need |
+|---|---|
+| Kind of files and monthly volume | Single invoices, a steady flow, or policies and contracts |
+| Reader | Copilot Studio file input (P-3); a dedicated extraction pipeline if accuracy or volume needs it. Retrieval (RAG, starting with Copilot Studio knowledge sources) suits policies and contracts, not field extraction |
+| Upload of real invoices | Security approval, including storage and retention of files and transcripts |
+| Where users upload | Copilot Studio, Teams, or the assistant inside D365 (file attachment there is not verified) |
+| Unclear or missing fields | Reported as unreadable and sent to the AP queue; no threshold defined |
+| Accuracy test | 5 to 10 sample invoices with correct values |

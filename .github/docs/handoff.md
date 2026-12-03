@@ -19,16 +19,15 @@
 
 ## Repository state
 
-Checked on 2026-12-01.
+Checked on 2026-12-03.
 
 | Item | State |
 |---|---|
-| `main` | Includes pull requests up to number 6 (Finance Assistant) |
-| Current branch | `feature/finance-intelligence-architecture`, pushed through commit `e404925` (2026-12-01); no pull request yet |
-| On the branch, not in `main` | Finance Intelligence query layer and documents, HR Agent source and documents, shared agent objects, documentation reorganization, edits to `.claude/` and `CONTRIBUTING.md`, the Finance work of 2026-12-01 (logging, receivables, close status, resizing), and the HR artwork, committed together as work in progress |
+| `main` | The work of `feature/finance-intelligence-architecture` up to 2026-12-03 is merged into it through a pull request, including the unfinished window language work |
+| Current branch | `feature/finance-intelligence-architecture`, pushed |
 | DEV compared with the repository | **Identical, apart from the unfinished language script, since 2026-12-02 (evening, after the receivables dispute step: built, 52 tests passed, web server restarted)**; the purchase invoice review (step B) was deployed on 2026-12-03; only the unfinished language script differs. Earlier the same day: the model (including HR Agent, HR Assistant, and the shared audit log) was imported, built, and its database synchronized. The web server (AOS) has not been restarted since, so the new code is not yet running. Assistant resource files for the HR Assistant and the shared control are not copied to `WebRoot` |
 
-On another computer, clone the repository and check out the branch. `main` has one merge commit that this branch does not have; merge it before raising a pull request. The first commit mixes separate pieces of work, so review it with that in mind.
+On another computer, clone the repository and check out `main`.
 
 ## Next work
 
@@ -39,7 +38,7 @@ On another computer, clone the repository and check out the branch. `main` has o
 | Finance Agent | Paste the current instructions into the agent, publish, and retest | Author |
 | Consultant priorities (AP invoice, bank, AR) | Read the [gap analysis](finance-agent/priority-agents.md) and the [full consultant workbook](finance-agent/consultant-workbook.md) (all four sheets stored, desired not built; its [author review list](finance-agent/consultant-workbook.md#8-author-review) is open); BR-15 changed; P-3 to P-9 are working defaults. Step A (AR collection with disputes and reminder-draft rules) is **built, tested (52 passed), and deployed to DEV**, committed; the connector re-import, instructions, and agent test are the author's steps. Step B (AP) is deployed to DEV | Author |
 | Finance Agent roadmap | [Accepted order](finance-agent/review-feedback.md#4-accepted-order-and-progress), steps 0 and 1 are deployed in part; next are the live checks and the remaining foundation items | Author |
-| Financial close status | Deployed to DEV 2026-12-01 (4 tests passed); do the [tenant steps](finance-agent/direct-setup.md#7-new-actions-in-the-same-connector-close-status-and-the-catalogued-query): re-import the connector, add the catalogued query action to the agent. The close action and its [block](finance-agent/instructions.md#2d-financial-close-block-optional) are to be removed from the agent (author, 2026-12-03) | Author |
+| Financial close status | Deployed to DEV 2026-12-01 (4 tests passed); do the [tenant steps](finance-agent/direct-setup.md#7-new-actions-in-the-same-connector-close-status-and-the-catalogued-query): re-import the connector, add the actions. The close action stays, with its rules in a [child agent](finance-agent/instructions.md#2d-financial-close-child-agent-draft-not-tried) (author, 2026-12-03; not tried) | Author |
 | Common voice block | [Written](standards/agent-common-instructions.md); paste first in every agent; one change from the author's text needs confirmation (reply in the user's language, not always Arabic) | Author |
 | Long answers | Publish the updated instructions; then [file output](finance-agent/instructions.md#3-plan-for-long-answers) | Author |
 | Catalogued query | Call it over HTTP as a real user and compare `USMF` figures with the three operations; then add it to the connector and agent | A signed-in test |
@@ -55,10 +54,13 @@ Asked 2026-12-02 from the consultant workbook. Full analysis, decisions P-1 to P
 | Step | State |
 |---|---|
 | A. AR collection: dispute status and `disputeScope` filter, reminder-draft rules | **Done in DEV** (built, 52 X++ tests passed), committed 2026-12-03. Author's steps left: re-import the connector, paste the instructions, test with the agent |
-| B. AP: datasets for purchase order lines, product receipts, pending and posted vendor invoices; then AP-02 matching and AP-03 duplicate flags | **Deployed to DEV 2026-12-03, 70 of 70 X++ tests passed;** committed and pushed 2026-12-03 (`271b9a5`). Author's steps left: assign the role to the test user (`USMF`), re-import the connector, remove the close action, run the [child agent trial](finance-agent/instructions.md#trial-steps), compare with D365 ([state](finance-agent/priority-agents.md#7-build-step-b-ap-invoice-review-deployed-to-dev)) |
-| C. AP-01 invoice extraction, D. PAY-01, E. bank reconciliation | Not started; each needs a decision in priority-agents.md section 5 |
+| B. AP: datasets for purchase order lines, product receipts, pending and posted vendor invoices; then AP-02 matching and AP-03 duplicate flags | **Deployed to DEV 2026-12-03, 70 of 70 X++ tests passed;** committed and pushed 2026-12-03 (`271b9a5`). Author's steps left: assign the role to the test user (`USMF`), re-import the connector, set up both child agents, run the [child agent trial](finance-agent/instructions.md#trial-steps), compare with D365 ([state](finance-agent/priority-agents.md#7-build-step-b-ap-invoice-review-deployed-to-dev)) |
+| C. AP-01 invoice extraction | [Backlog, open](finance-agent/priority-agents.md#8-backlog-ap-invoice-file-reading-ap-01): set aside by the author, 2026-12-03 |
+| D. PAY-01, E. bank reconciliation | Not started; each needs a decision in priority-agents.md section 5 |
 
-**Local files for step A (not in Git, they hold environment details):** in `Documents\FinanceAgent` on the development VM: `finance-agent-d365-direct.<environment>.20261202.swagger.json` (connector, host and tenant filled in) and `agent-instructions-20261202.txt` (the text to paste, 7,974 characters; 8,095 if line breaks count twice; if refused, remove the close block).
+**Local files for step A (not in Git, they hold environment details):** in `Documents\FinanceAgent` on the development VM: `finance-agent-d365-direct.<environment>.20261202.swagger.json` (connector, host and tenant filled in) and `agent-instructions-20261202.txt` (the text to paste, 7,974 characters; 8,095 if line breaks count twice; superseded by the [current instructions](finance-agent/instructions.md)).
+
+**Paste-ready agent texts, 2026-12-03 (not in Git, same folder):** `agent-main-20261203.txt`, `agent-child-financial-close-20261203.txt`, `agent-child-purchase-review-20261203.txt`, and the steps in `agent-setup-20261203.txt`. They are generated from the [instructions](finance-agent/instructions.md), which stay the source.
 
 **Lessons from step A:** a test caught that `enum2Str` returns the user-language label, so use `enum2Symbol` for values that leave D365; `CustDispute.ReasonTableRef` is a unique key, so test rows need distinct values; the instruction text is within about 30 characters of its budget, so a new rule needs a cut elsewhere. The compile and partial deploy procedure used is [4.8](deployment-guide.md#48-deploying-part-of-the-model) (script of the evening: back up, stop batch, copy named files, `xppc` into the package store, restart; test with `vstest.console.exe` and `/TestAdapterPath` set to the `jalba1yr.dr0` folder under the Visual Studio 2022 Professional extensions).
 
