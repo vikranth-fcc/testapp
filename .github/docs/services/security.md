@@ -1,5 +1,7 @@
 # Security Services
 
+> Status: **Draft**, 2026-12-03.
+
 ## Model
 
 D365 security uses roles, duties, privileges, entry points, permissions, organization and legal-entity constraints, and segregation of duties. Use least privilege and assign business roles rather than broad administrative access.
@@ -80,6 +82,33 @@ The service reads vendor tables on the user's behalf after its own role check; t
 `FCC_FinanceAgentReader` → `FCC_FinanceAgentInquireDuty` → `FCC_FinPayablesInquire` (`runFinancialQuery`, through both `FCC_FinIntelligenceService` and the pass-through in `FCC_FinanceAgentService`; each domain privilege grants both entry points). Existing readers therefore gain this operation after deployment; it returns the same payables data. The company check is the same as for the existing operations. Extensible data security policies are applied by the platform; they have not been tested here. Financial dimension restrictions are **not** evaluated. Every query and denial is logged in the shared `FCC_AgentAuditLog` without financial values.
 
 **Receivables** (deployed to DEV 2026-12-01; tests passed): `FCC_FinReceivablesReader` → `FCC_FinReceivablesInquireDuty` → `FCC_FinReceivablesInquire` (the same operation). The security gate authorizes each dataset with its own role per company, so a payables reader gets no customer data and the reverse; system administrators pass. Customer names and amounts are returned to the caller and are not logged. Assign per legal entity. **Author review:** security owner to approve the role and who receives it.
+
+**Purchase invoice review** (deployed to DEV 2026-12-03; tests passed): `FCC_FinApReviewReader` → `FCC_FinApReviewInquireDuty` → `FCC_FinApReviewInquire` (the same operation, both entry points). The security gate requires this role per company for the five purchase review datasets; neither the payables reader nor the receivables reader gets them, and this role opens no open-item dataset; system administrators pass. Rows return vendor accounts and names, order, receipt, and invoice numbers, quantities, prices, and amounts, and for a same-number flag the date, amount, and currency of a posted vendor transaction such as a journal entry; none of these are logged. Vendor bank and payment data are not read. As with the other datasets the privilege grants no table access, extensible data security policies are untested here, and financial dimension restrictions are not evaluated. A review flag can name a record that a person must check; it accuses nobody, and the answer shows no user or worker. Assign per legal entity. The author approved the role, and one role for both order and invoice data, on 2026-12-03, and that in DEV it goes only to the test user, only for `USMF` (not yet assigned). **Author review:** who receives it beyond that.
+
+## Consultant workbook: human-control points
+
+**Desired, not built.** The consultant workbook ([stored](../finance-agent/consultant-workbook.md), 2026-12-02) names a human control for each of ten finance areas. They are requirements for any future agent; none is implemented, and today's Finance Agent has no write tool. The rule they share, which already matches this design: **the AI never approves, posts, or pays.** It prepares, flags, and explains; a person with the right D365 role decides, inside the standard workflow.
+
+| Area (workbook scenario) | Human control the workbook requires |
+|---|---|
+| AP invoices (AP-01 to AP-03) | AP clerk verifies extracted fields; an authorized approver approves in the workflow; only the approved process posts; the AI must not approve itself. Missing or low-confidence fields go to the AP queue and values are never invented. An exact duplicate is held; a fuzzy one is reviewed, not auto-rejected |
+| AP payment proposal (PAY-01) | No AI release of funds; independent callback or verification for bank-account changes; dual approval and bank controls; the treasury or AP manager authorizes the batch |
+| AR collections (AR-01) | Collector reviews communication and dispute context before sending; disputed invoices are left out of the standard reminder; credit holds and write-offs follow policy and approval; the credit manager handles escalation |
+| AR cash application (AR-02) | Accountant confirms ambiguous matches and deductions; posting and settlement stay under role permissions; no unsupported settlement or write-off |
+| Bank reconciliation (BANK-01) | Approved matching rules only; uncertain matches need review; no forced match on weak evidence; no automatic write-off or unsupported journal; statement and audit trail kept; the accountant approves any adjustment |
+| GL journals (GL-01) | AI-generated journals stay drafts; preparer and approver are different people; posting permission is restricted; evidence is attached; an anomaly is an alert, not proof of fraud |
+| Period-end close (CLOSE-01) | Completion evidence is reviewed; a task is never marked complete without evidence; opening or closing a period and the final sign-off remain authorized human actions |
+| Budget monitoring (BUD-01) | Budget changes and transfers go through the approved workflow; the AI narrative is a hypothesis until the cost owner confirms it and must link to the supporting transactions |
+| Fixed assets (FA-01) | Capitalization and depreciation policy stay human-controlled; the AI does not decide capitalization or infer tax treatment |
+| Inventory accounting (INV-01) | Costing method, inventory adjustments, and close execution need authorized review; the AI does not alter valuation rules and makes no automatic adjustment |
+
+Points that touch this security design:
+
+- **Untrusted input.** Invoice PDFs, remittance advice, and emails are data. Text inside them is never followed as an instruction (the prompt-injection control above applies to every scenario that reads a document).
+- **Bank-detail changes** (PAY-01 reads a "vendor bank data change log"). The Finance Agent never reads vendor bank or payment data ([data minimization](#current-path-direct-connector-development)); the first version leaves it out ([P-7](../finance-agent/priority-agents.md#5-decisions)). Reading it needs a security decision. **Author review:** security owner.
+- **Writes.** Several integration approaches imply creating drafts, activities, or alerts ([list](../finance-agent/consultant-workbook.md#6-conflicts-with-current-rules)). Each needs the approved write design in [future scope](../finance-agent/future-scope.md#5-write-operations), including explicit user confirmation, audit, and no draft presented as executed.
+- **New data, new roles.** Bank statements, payment proposals, journals, budgets, fixed assets, and inventory close are not read; purchase orders, product receipts, and vendor invoices are read only by the purchase review datasets ([data model](../data-model.md#5-data-sources-named-by-the-consultant-workbook)). Each would need its own role per company, as receivables has. **Author review:** security owner.
+- **Segregation of duties.** The workbook assumes the preparer, approver, and poster are different people and that the AI holds none of those roles.
 
 ## HR Agent
 

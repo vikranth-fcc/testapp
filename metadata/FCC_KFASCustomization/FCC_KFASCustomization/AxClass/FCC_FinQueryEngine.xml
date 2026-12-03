@@ -4,8 +4,9 @@
 	<SourceCode>
 		<Declaration><![CDATA[
 /// <summary>
-/// Runs a validated and authorized query on open invoice lines. A subclass per finance domain
-/// reads that domain's tables; everything else is shared. It changes no business data.
+/// Runs a validated and authorized query. Open invoice lines are handled here, with a subclass per
+/// finance domain that reads that domain's tables; the purchase review datasets have their own
+/// engine, <c>FCC_FinApReviewEngine</c>. It changes no business data.
 /// </summary>
 internal abstract class FCC_FinQueryEngine
 {
@@ -39,6 +40,15 @@ internal abstract class FCC_FinQueryEngine
     public static void run(FCC_FinQueryRequest _request, FCC_FinQueryResponse _response)
     {
         FCC_FinQueryEngine engine;
+
+        // The purchase review datasets have no open amounts, accounts ranking, or buckets.
+        if (FCC_FinApReviewEngine::handles(_response.parmDatasetId()))
+        {
+            FCC_FinApReviewEngine review = new FCC_FinApReviewEngine();
+
+            review.execute(_request, _response);
+            return;
+        }
 
         switch (_response.parmDatasetId())
         {
@@ -306,7 +316,8 @@ internal abstract class FCC_FinQueryEngine
         str         _invoice,
         TransDate   _invoiceDate,
         TransDate   _dueDate,
-        real        _amount)
+        real        _amount,
+        str         _disputeStatus = '')
     {
         if (pageRows == request.parmTop())
         {
@@ -322,6 +333,7 @@ internal abstract class FCC_FinQueryEngine
         row.parmInvoiceDate(FCC_FinanceAgentGuard::toIsoDate(_invoiceDate));
         row.parmDueDate(FCC_FinanceAgentGuard::toIsoDate(_dueDate));
         row.parmDaysPastDue(_dueDate == dateNull() ? 0 : max(0, asOfDate - _dueDate));
+        row.parmDisputeStatus(_disputeStatus);
         row.parmOutstandingAmount(_amount);
         row.parmInvoiceLineCount(1);
 

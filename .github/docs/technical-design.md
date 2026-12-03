@@ -1,6 +1,6 @@
 # Technical Design
 
-> Status: **Draft**, 2026-12-01. The Finance Agent runs in the development environment through the **direct connector**. The Azure API is built and unit tested but **not deployed**. Nothing is approved for production.
+> Status: **Draft**, 2026-12-03. The Finance Agent runs in the development environment through the **direct connector**. The Azure API is built and unit tested but **not deployed**. Nothing is approved for production.
 >
 > Items marked **Author review** need confirmation.
 
@@ -102,15 +102,30 @@ The same control serves the [HR Assistant](hr-agent/overview.md#hr-assistant-ins
 
 It validates the request, authorizes the company, runs the query in X++, writes `FCC_AgentAuditLog`, and returns rows, totals, metric definitions, and a correlation ID. No data is returned if the log cannot be written. All metric definitions are **Draft**.
 
-Receivables (`AR.OpenCustomerInvoices`, deployed to DEV 2026-12-01): groupings `InvoiceLine`, `Customer`, and `AgingBucket`; filter `customerAccounts`; rows carry `customerAccount` and `customerName`. A line counts when it has an invoice number and a positive open amount. Accounts or groupings of the other domain are rejected. The shared engine holds paging, ranking, and buckets; a subclass per domain reads the tables.
+Receivables (`AR.OpenCustomerInvoices`, deployed to DEV 2026-12-01): groupings `InvoiceLine`, `Customer`, and `AgingBucket`; filter `customerAccounts`; rows carry `customerAccount` and `customerName`. Invoice lines also carry `disputeStatus` from the standard `CustDispute` (`None` when there is no record), and the optional filter `disputeScope` (`Undisputed` leaves out lines whose dispute status is `Disputed`; `DisputedOnly` returns only those) applies to receivables invoice lines only and is rejected elsewhere; a promise to pay is not a dispute (deployed to DEV 2026-12-02). A line counts when it has an invoice number and a positive open amount. Accounts or groupings of the other domain are rejected. The shared engine holds paging, ranking, and buckets of the open-item datasets; a subclass per domain reads the tables.
+
+**Purchase review** (step B; deployed to DEV 2026-12-03; X++ tests pass; not yet called over HTTP). Five datasets, each with one grouping, handled by `FCC_FinApReviewEngine` instead of the open-item engines:
+
+| Dataset (grouping) | Returns | Window applies to | Extra filters |
+|---|---|---|---|
+| `AP.PurchaseOrderLines` (`PurchaseOrderLine`) | Lines not cancelled, with received and posted invoiced quantity | Order creation date (UTC) | `purchaseOrder` |
+| `AP.ProductReceipts` (`ReceiptLine`) | Receipt lines | Receipt date | `purchaseOrder` |
+| `AP.VendorInvoices` (`Invoice`) | Invoice headers, amount excluding tax | Invoice date; a pending invoice without one: date entered (UTC), flagged `MissingInvoiceDate` | `invoiceStatus` (required) |
+| `AP.InvoiceMatching` (`MatchLine`) | Only invoice lines with a flag (AP-02), including every line of an undated pending invoice | As for vendor invoices | `invoiceStatus` (required), `purchaseOrder` |
+| `AP.DuplicateInvoices` (`DuplicateCandidate`) | Only invoices that a duplicate rule flags (AP-03) | As for vendor invoices, for the examined invoice | `invoiceStatus` (required), `duplicateWindowDays` (0 = 7, at most 31) |
+
+All need `fromDate` (at most 366 days before `asOfDate`), a currency, `top` 1 to 100, and accept at most one vendor account. Minimum amount, overdue, dispute, bucket, and customer values are rejected; the four purchase review values are rejected for the open-item datasets. Pages continue by `RecId` of the listed record, or of the invoice line or header examined. The listing datasets count and then read one page; matching and duplicates examine every record of the window on every call, report checked records in `totalInvoiceLineCount` and flagged ones in `matchedRowCount`, and read related records line by line (**performance not measured**).
+
+Flags (`FCC_FinApReviewRules`, no tolerance, compared to four decimals): `NoPurchaseOrderLine`, `CurrencyDiffersFromOrder` (prices are then not compared), `NoReceiptRecorded`, `QuantityAboveReceived` (only when something was received), `QuantityAboveOrdered`, `PriceDiffersFromOrder` (per purchase unit; discounts and charges are not compared). Invoiced quantity is the posted quantity of the order line as recorded now, plus the pending line's own quantity; other pending invoices and other lines of the same pending invoice are not added. Duplicates: `SameInvoiceNumber` (same vendor and number: another pending or posted invoice, or a posted vendor credit transaction without an invoice journal, such as a journal entry; any date and currency) and `SameAmountNearDate` (same vendor, currency, and amount excluding tax to two decimals, not zero, different number, dates within the window). An undated pending invoice cannot match by the near rule; `MissingInvoiceDate` alone does not make it a candidate. The related invoice shown is the first exact one, otherwise the first near one, with its number, status (`Pending`, `Posted`, or `PostedTransaction`), date, currency, and amount (excluding tax, except for `PostedTransaction`, which includes it). A flag is a review item, never a conclusion ([BR-15](functional-specification.md#5-business-rules)).
 
 Contract: `finance-agent/contracts/run-financial-query.schema.json`. Not yet called over HTTP. Design: [Finance Intelligence architecture](finance-intelligence/architecture.md#built-so-far).
 
 ## 5. X++ design
 
 - The model `FCC_KFASCustomization` is in the USR layer. It uses extensions only, never overlayering.
+- The model references the `ProcessAutomation` package, which the standard pending vendor invoice table needs (added and deployed 2026-12-03 for the purchase review).
 - The Finance Agent service writes only the request log and changes no business data. The model's writes for these features are the shared request log (`FCC_AgentAuditLog`) and the assistant settings (`FCC_FinanceAssistantParameters`). The HR Agent writes only its request log (`FCC_AgentAuditLog`) and HR requests (`FCC_HrAgentCase`); its [processing and rules](hr-agent/overview.md#security-and-privacy) are documented with the agent. The model references the Leave module for it.
-- Security: role `FCC_FinanceAgentReader` → duty `FCC_FinanceAgentInquireDuty` → privileges `FCC_FinanceAgentInquire` and `FCC_FinPayablesInquire`. Receivables: role `FCC_FinReceivablesReader` → duty `FCC_FinReceivablesInquireDuty` → privilege `FCC_FinReceivablesInquire`.
+- Security: role `FCC_FinanceAgentReader` → duty `FCC_FinanceAgentInquireDuty` → privileges `FCC_FinanceAgentInquire` and `FCC_FinPayablesInquire`. Receivables: role `FCC_FinReceivablesReader` → duty `FCC_FinReceivablesInquireDuty` → privilege `FCC_FinReceivablesInquire`. Purchase review: role `FCC_FinApReviewReader` → duty `FCC_FinApReviewInquireDuty` → privilege `FCC_FinApReviewInquire`.
 - Objects: [data model](data-model.md#1-custom-objects).
 - Known limit: the role check does not follow parent roles that include `FCC_FinanceAgentReader`.
 - **Author review:** verify how organization-hierarchy role restrictions appear to the check, and how the platform's service-operation permission check behaves when the user's default company is outside the role's companies.

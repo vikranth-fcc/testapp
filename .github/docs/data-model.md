@@ -1,6 +1,6 @@
 # Data Model
 
-> Status: **Draft**, 2026-12-01. Covers the custom objects, the standard D365 data the Finance Agent reads, and how it maps to the tool contracts. The Finance Agent service adds **no tables, fields, enums, or data entities**; it logs its calls in the Finance Intelligence request log (deployed to DEV 2026-12-01). The Finance Assistant adds one settings table, and Finance Intelligence adds one request log table.
+> Status: **Draft**, 2026-12-03. Covers the custom objects, the standard D365 data the Finance Agent reads, and how it maps to the tool contracts. The Finance Agent service adds **no tables, fields, enums, or data entities**; it logs its calls in the Finance Intelligence request log (deployed to DEV 2026-12-01). The Finance Assistant adds one settings table, and Finance Intelligence adds one request log table.
 
 ## 1. Custom objects
 
@@ -49,9 +49,12 @@ No object owns data, so `SaveDataPerCompany` does not apply. The service switche
 | `FCC_FinIntelligenceService` | Class and service (in `FCC_FinanceAgentServiceGroup`) | `runFinancialQuery` |
 | `FCC_FinSemanticCatalog` | Generated class | Datasets and metrics |
 | `FCC_FinQueryValidator`, `FCC_FinSecurityGate`, `FCC_FinQueryEngine` | Classes | Rules, access, shared query logic (abstract engine) |
-| `FCC_FinPayablesQueryEngine`, `FCC_FinReceivablesQueryEngine` | Classes | Table reads per domain: `VendTransOpen`/`VendTrans` and `CustTransOpen`/`CustTrans`, names from `VendTable` and `CustTable` (deployed to DEV 2026-12-01) |
+| `FCC_FinPayablesQueryEngine`, `FCC_FinReceivablesQueryEngine` | Classes | Table reads per domain: `VendTransOpen`/`VendTrans` and `CustTransOpen`/`CustTrans`, names from `VendTable` and `CustTable` (deployed to DEV 2026-12-01). Customer invoice lines also read the standard `CustDispute` (status of the dispute per customer transaction; read only; deployed to DEV 2026-12-02) |
 | `FCC_FinReceivablesInquire`, `FCC_FinReceivablesInquireDuty`, `FCC_FinReceivablesReader` | Privilege, duty, role | Receivables access (deployed to DEV 2026-12-01; assigned to no one by this solution) |
 | `FCC_FinReceivablesQueryTest` | SysTest class | 7 receivables tests, passed 2026-12-01 |
+| `FCC_FinApReviewEngine`, `FCC_FinApReviewRules` | Classes | Purchase review datasets (purchase order lines, product receipts, pending and posted vendor invoices) and the matching and duplicate review flags. Deployed to DEV 2026-12-03 |
+| `FCC_FinApReviewInquire`, `FCC_FinApReviewInquireDuty`, `FCC_FinApReviewReader` | Privilege, duty, role | Purchase review access (synchronized in DEV 2026-12-03; assigned to no one by this solution) |
+| `FCC_FinApReviewTest` | SysTest class | 18 tests, passed in DEV 2026-12-03 |
 | `FCC_FinQueryRequest`, `FCC_FinQueryResponse`, `FCC_FinQueryRow`, `FCC_FinMetric` | Data contracts | Input and output |
 | `FCC_FinAuditLog` | Table | **Earlier** request log of the Finance Agent. New entries go to the shared `FCC_AgentAuditLog`; this table keeps only the rows written before 2026-12-02 |
 | `FCC_FinPayablesInquire` | Security privilege | Invoke the query |
@@ -120,6 +123,23 @@ The shared control gained the properties `profile` and `roles`.
 
 D365 stores vendor invoices as **negative** amounts, because they are credits to the vendor. Credit notes and payments are positive.
 
+### 2.1 Purchase review sources
+
+Read only, by `FCC_FinApReviewEngine`. Quantities are in the purchase unit; an invoice or receipt line is linked to its order line by `InventTransId`. Deployed to DEV 2026-12-03. The model references the `ProcessAutomation` package for the pending invoice table.
+
+| Table | Role | Fields used |
+|---|---|---|
+| `PurchTable` | Purchase order header | `PurchId`, `OrderAccount`, `CurrencyCode`, created date and time (there is no order date) |
+| `PurchLine` | Order line | `PurchId`, `LineNumber`, `ItemId`, `PurchQty`, `PurchPrice`, `PriceUnit`, `LineAmount`, `CurrencyCode`, `PurchStatus`, `InventTransId`, `IsDeleted` |
+| `VendPackingSlipJour`, `VendPackingSlipTrans` | Product receipts | `PackingSlipId`, `OrderAccount`, `DeliveryDate`; `OrigPurchid`, `PurchaseLineLineNumber`, `ItemId`, `Qty`, `Ordered`, `InventTransId` |
+| `VendInvoiceInfoTable`, `VendInvoiceInfoLine` | Pending vendor invoices (`Ordering` = Invoice) | `Num`, `InvoiceAccount`, `PurchId`, `CurrencyCode`, `DocumentDate` (created date and time when it is empty), `ParmId`, `TableRefId`; `ReceiveNow`, `PurchPrice`, `PriceUnit`, `LineAmount`, `InventTransId`, `OrigPurchId`, `ItemId`, `PurchaseLineLineNumber`. The header has no amount or due date: the amount is the sum of the lines |
+| `VendInvoiceJour`, `VendInvoiceTrans` | Posted vendor invoices | `InvoiceId`, `InvoiceAccount`, `PurchId`, `InvoiceDate`, `DueDate`, `CurrencyCode`, `InvoiceAmount`, `SumTax`; `Qty`, `PurchPrice`, `PriceUnit`, `LineAmount`, `InventTransId`, `OrigPurchId`, `ItemId`, `PurchaseLineLineNumber`. Amount excluding tax = `InvoiceAmount` − `SumTax`; `LedgerVoucher` links the vendor transaction |
+| `VendTrans` | Posted vendor transactions, for the same-number duplicate rule | Credits (`AmountCur` below zero) with the same `AccountNum` and `Invoice` that have no vendor invoice journal (standard `VendTrans.vendInvoiceJour()`): `TransDate`, `DocumentDate`, `Voucher`, `AmountCur` (includes tax), `CurrencyCode` |
+
+Request values of these datasets: `fromDate`, `invoiceStatus`, `purchaseOrder`, `duplicateWindowDays`. Row values: purchase order, line, item, receipt, status, quantity, price, line amount, `flags`, and the related invoice (number, status, date, amount, currency, count). `totalOutstandingAmount` stays 0, because these records have no open amount. Contract: `finance-agent/contracts/run-financial-query.schema.json`.
+
+Order lines include purchase journals and return orders (confirmed by the author, 2026-12-03). Posted journal entries are found only by the same-number rule; they are not listed, matched, or examined themselves, and unposted invoice journals are not read. **Author review:** the finance owner should confirm that these tables cover every invoice in scope.
+
 ## 3. Contract mapping
 
 ### 3.1 `getOverdueVendorInvoices` → items
@@ -164,12 +184,34 @@ Decided 2026-11-26 by the solution owner:
 
 **Author review:** the finance owner should confirm that "invoice number present and negative open amount" identifies every invoice in scope (for example prepayment and retention invoices).
 
-## 5. Data classification
+## 5. Data sources named by the consultant workbook
+
+**Desired, not built.** The workbook scenarios ([stored](finance-agent/consultant-workbook.md#5-sheet-4-ai-scenarios)) name the data an agent would need. This table sets them against what the Finance Agent reads today. It adds no table, field, or entity, and it names data the way the workbook does; the D365 tables behind each are an **Author review** item for the first scenario built.
+
+| Scenario | Data named in "Agent input" | Read by the agent today |
+|---|---|---|
+| WB-AP-01 | PDF/image; vendor master; PO; receipt; tax and dimension setup | Vendor master name and account only (`VendTable`, via the party). No document, PO, receipt, tax, or dimension data |
+| WB-AP-02 | Invoice lines; PO lines; product receipts; matching tolerances | Invoice lines, PO lines, and receipts, in DEV ([section 2.1](#21-purchase-review-sources)); no tolerances are read |
+| WB-AP-03 | New invoice plus posted/pending invoice history | Posted and pending invoice history, in DEV ([section 2.1](#21-purchase-review-sources)) |
+| WB-PAY-01 | Open invoices; due dates; discounts; vendor bank data change log; cash forecast | Open invoices and due dates. No discounts, proposal, bank data, or forecast; bank data is never read ([P-7](finance-agent/priority-agents.md#5-decisions)) |
+| WB-AR-01 | Customer ageing; dispute notes; credit limit; payment history; contact preference | Customer ageing and dispute status (`CustTransOpen`/`CustTrans`, `CustDispute`, deployed to DEV 2026-12-02). No credit limit, payment history, or contact preference |
+| WB-AR-02 | Statement line; remittance PDF/email; open customer invoices; payment history | Open customer invoices only |
+| WB-BANK-01 | Statement line; bank account; transaction codes; D365 bank transactions; historical matches | None |
+| WB-GL-01 | Journal lines; account structures; dimensions; historical posting patterns; attachment metadata | None. Ledger data is not exposed |
+| WB-CLOSE-01 | Close calendar; task owner; task status; reconciliation evidence; period status | Task names, areas, dates, and counts from the period close workspace (`getFinancialCloseStatus`); no owners, no evidence |
+| WB-BUD-01 | Budget, actuals, commitments, dimensions, prior periods and forecast | None |
+| WB-FA-01 | Asset record; asset group; acquisition; depreciation profile; prior periods; policy | None |
+| WB-INV-01 | Inventory close results; item/group; costing method; inventory value; GL postings | None |
+
+Every scenario that needs a dataset also needs its own role per company and a classification entry in [section 6](#6-data-classification). Two inputs are not D365 data at all: the remittance and invoice files (read outside D365, [P-3](finance-agent/priority-agents.md#5-decisions)) and a "cash forecast". **Author review:** where the cash forecast comes from.
+
+## 6. Data classification
 
 | Data | Classification | Handling |
 |---|---|---|
 | Vendor account, name | Business confidential | Return only to authorized users |
 | Invoice amounts, due dates | Financial confidential | No logging of values. Use masked data outside production |
+| Purchase order, receipt, and vendor invoice quantities, prices, and amounts; review flags | Financial confidential | Own role per company; values are not logged |
 | Worker names, numbers, positions, departments, reporting lines | Personal data | Role and company checked; no values logged |
 | Own leave, pay, benefits, birth date, contacts, performance, masked bank accounts | Personal and financial data, confidential | Returned only to the person; masked data outside production |
 | Gender | Protected characteristic | Aggregates only, withheld when any group is small |

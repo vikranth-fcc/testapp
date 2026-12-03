@@ -48,7 +48,8 @@ testapp/
     ├── README.md                   This index
     ├── (core documents)            Architecture, specification, design, data model, configuration,
     │                               deployment, troubleshooting, release notes, handoff
-    ├── finance-agent/              Finance Agent and Finance Assistant: design, setup, testing, release
+    ├── finance-agent/              Finance Agent and Finance Assistant: design, setup, testing, release,
+    │                               consultant priorities and workbook
     ├── finance-intelligence/       Charter, architecture, and capability map of the wider program
     ├── hr-agent/                   HR Agent: requirements, design, contracts, instructions
     ├── modules/                    Finance, Procurement, Inventory, Sales, Production, HR
@@ -133,6 +134,8 @@ The full rules are in the [engineering rules](standards/engineering.md) and [CON
 | [assistant.md](finance-agent/assistant.md) | The Finance Assistant inside D365: access, setup, security, tests |
 | [testing-and-release.md](finance-agent/testing-and-release.md) | Tests, governance, pilot, completion criteria |
 | [future-scope.md](finance-agent/future-scope.md) | Wider scenarios, rules for new tools and write operations |
+| [priority-agents.md](finance-agent/priority-agents.md) | Consultant feedback of 2026-12-02: AP invoice, bank reconciliation, AR collection; gap analysis and decisions |
+| [consultant-workbook.md](finance-agent/consultant-workbook.md) | The workbook of 2026-12-02 stored in full (all four sheets, one hidden): priorities, opportunity register, standard D365 process, 12 AI scenarios; possibly AI-generated starting hypothesis (see its provenance note); **desired, not built** |
 | [review-feedback.md](finance-agent/review-feedback.md) | Response to the 2026-12-01 review, **accepted order and progress** |
 | [review-original.md](finance-agent/review-original.md) | The review as received |
 

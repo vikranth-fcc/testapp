@@ -1,6 +1,6 @@
 # Troubleshooting
 
-> Status: **Draft**, 2026-12-01. These are known and expected failure modes for the X++ build and the Finance Agent. Add a row whenever an incident teaches something new.
+> Status: **Draft**, 2026-12-03. These are known and expected failure modes for the X++ build and the Finance Agent. Add a row whenever an incident teaches something new.
 
 ## First step: identify the path
 
@@ -22,6 +22,9 @@ Never ask users for tokens or passwords. For deep investigations, use the [bug i
 | Service call returns 403 "Please verify that the user is valid and set up correctly" | **Provider** on the D365 user record differs from other users of the same organization | Disable the user, correct **Provider**, re-enter **Email**, enable, and recreate the connection |
 | `SysTestConsole` waits for a key press, or fails to load `System.ValueTuple` | It pauses for a debugger without `/unattended`, and its folder lacks the assembly on this VM | Use Visual Studio Test Explorer or `vstest.console.exe` with the Dynamics 365 test adapter |
 | Build cannot find `Microsoft.Dynamics.Framework.Tools.BuildTasks.17.0.targets` | D365 development tools are missing or a different version | Open the solution on a D365 dev VM / UDE with matching tools. Plain Visual Studio cannot build `.rnrproj` |
+| "A reference to 'Dynamics.AX.ProcessAutomation, …' is required to compile this module" | Code uses a standard table whose type depends on another package (here `VendInvoiceInfoTable`) | Add the package to the model's referenced packages (the descriptor). The compiler reports such errors one at a time |
+| "Invalid token" with "is an invalid name for a variable because it is an X++ keyword" | A variable is named `date`, `from`, `order`, or another keyword | Rename the variable |
+| Rounding a value in X++ to four decimals gives wrong results with `round(x, 4)` | `round` rounds to a multiple of its second argument | Use `decRound(x, 4)` |
 | Table changes are not visible at runtime | `DBSyncInBuild=False` | **Dynamics 365 → Synchronize database** |
 | New best-practice warnings in the pipeline but not locally | App Checker is off locally | Set `RunAppCheckerRules=True` and rebuild |
 | Fields of a joined table come back empty in an X++ select | A join written after an `exists join` or `notExists join` is nested inside it and returns no fields | Put every join that returns fields before the first `exists join` |

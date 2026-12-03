@@ -1,6 +1,6 @@
 # Functional Specification
 
-> Status: **Draft**, 2026-12-01. This covers the read-only **Finance Agent**, the Finance Assistant, and the first catalogued query. The HR Agent is specified separately: [requirements](hr-agent/requirements.md) and [built scope](hr-agent/overview.md#requirement-coverage). Earlier customizations in the model `FCC_KFASCustomization` are not specified here. Add a section for each feature.
+> Status: **Draft**, 2026-12-03. This covers the read-only **Finance Agent**, the Finance Assistant, and the first catalogued query. The HR Agent is specified separately: [requirements](hr-agent/requirements.md) and [built scope](hr-agent/overview.md#requirement-coverage). Earlier customizations in the model `FCC_KFASCustomization` are not specified here. Add a section for each feature.
 >
 > Items marked **Author review** need confirmation from the business or solution owner.
 
@@ -38,6 +38,8 @@ Give authorized D365 Finance users a natural-language assistant that answers que
 | FA-16 | Report the status of the financial period close: counts of tasks not started, in progress, complete, and past due, and the next tasks (deployed to DEV 2026-12-01; tests passed) | "What is left to close for USMF?" |
 | FA-15 | Resize the assistant window and keep the chosen size (published to DEV, not yet tried there) | The user drags the grip in the window's corner |
 
+Built beyond this table but not yet offered to the agent: receivables (BR-20, BR-21) and, deployed to DEV on 2026-12-03, purchase invoice review with AP-02 and AP-03 as review flags (BR-22, [gap analysis](finance-agent/priority-agents.md#2-gap-analysis)). Reading an invoice file (AP-01) and reviewing a payment proposal (PAY-01) are not built.
+
 ## 4. Out of scope (release 1)
 
 - Posting journals, approving or creating payments, settling invoices.
@@ -66,12 +68,14 @@ Give authorized D365 Finance users a natural-language assistant that answers que
 | BR-12 | A vendor ranking without a requested number returns the top 10 and says so. |
 | BR-13 | Balances are open vendor invoice amounts as open now. They are never presented as net payables or historical balances. |
 | BR-14 | Aging uses the open line due date and the user's bucket limits; no default limits exist. Buckets reconcile to the totals. Lines without a due date are shown separately. |
-| BR-15 | The agent does not estimate unavailable capabilities from other data and does not label transactions unusual, duplicate, or fraudulent. |
+| BR-15 | The agent does not estimate unavailable capabilities from other data and never states that a transaction is fraudulent, wrong, or a confirmed duplicate. It may raise a **review flag** (for example a possible duplicate or an unusual payment) only when a named rule, its threshold, and the records that triggered it are shown; a flag is a prompt for a person to check, never a conclusion, and the agent takes no action on it. Decision of the author, 2026-12-02. |
 | BR-16 | The assistant is shown only when an administrator has turned it on and the user can open a core finance page ([list](finance-agent/assistant.md#2-who-sees-it)). Showing it grants no data access. |
 | BR-17 | The assistant uses only the account the user is signed in to D365 with. It sends a question only when the user sends it, and never repeats one by itself. |
 | BR-18 | Dictation is off unless the administrator allows it, starts only when the user selects it, and never sends a question. Arabic (one choice, no region) is the default language unless the user chose another, or the browser lists Malayalam before any Arabic. |
 | BR-19 | A catalogued query accepts only listed datasets, groupings, and filters, rejects values that do not apply, names the definition versions and status, totals every matching line, and is logged. Draft definitions are for development only. |
+| BR-21 | **Draft:** collection support is read only. A customer invoice line is *disputed* when its standard customer dispute has status Disputed; a promise to pay is not a dispute. A reminder is a draft for the collector to review and send; it lists only undisputed overdue lines from D365, with no fees, threats, or credit and legal statements. Ranking uses overdue amount and days past due only and is not a risk assessment. **Author review:** finance owner to accept the dispute definition. |
 | BR-20 | **Draft:** an open customer invoice line has an invoice number and a positive open amount in one transaction currency; credit notes and payments are not netted. Receivables need their own role per company. **Author review:** finance owner to accept, including whether interest notes and fees with invoice numbers belong. |
+| BR-22 | **Draft:** purchase invoice review is read only and raises review flags under BR-15. **AP-02**: a pending or posted vendor invoice line is compared with its purchase order line and product receipts; it is flagged for no order line, a different currency, no receipt, a quantity above the received or the ordered quantity, or a different unit price. No tolerance is applied: every difference is flagged, and the answer says so (author, 2026-12-03). **AP-03**: an invoice is flagged when another pending or posted invoice of the same vendor has the same number, or has the same currency and amount excluding tax (compared exactly), a different number, and an invoice date within 7 days (the user may choose 1 to 31). The same-number rule also searches posted vendor credit transactions, such as journal entries, and ignores date, amount, and currency. The other invoice is shown with its date, amount, and currency. A pending invoice without an invoice date is included by the date it was entered and flagged. Order lines include purchase journals and return orders. Each request names one company, one currency, and a date window of at most 366 days (confirmed by the author, 2026-12-03). It needs its own role per company. Definitions, and these treatments, accepted by the author, 2026-12-03. **Author review:** header charges, which a pending invoice amount leaves out (to be checked against data after deployment). |
 
 ## 6. Response requirements
 
@@ -101,6 +105,8 @@ Each successful answer contains:
 | AC-12 | Each offered language is dictated into the question box and answered correctly by the agent | `test_widget.py` (behavior only); live microphone and agent test (open) |
 | AC-13 | The catalogued query reproduces the three existing operations, denies other companies, and logs each call | `FCC_FinQueryEngineTest` (passed in DEV on test data); live reconciliation (open) |
 | AC-21 | The close status counts tasks of active close projects of one company, flags unfinished tasks due before the as-of date as past due, and is refused and logged for unauthorized users | `FCC_FinCloseStatusTest` (passed in DEV on test data, 2026-12-01) |
+| AC-22 | Customer invoice lines show the standard dispute status; the dispute filter splits lines and totals into undisputed and disputed, and is rejected for other groupings and for vendors. Reminder drafts are written by the agent from these rows only, exclude disputed lines, and are never sent by the agent | `FCC_FinReceivablesQueryTest` (passed in DEV, 2026-12-02); agent behavior not yet tested |
+| AC-23 | Matching and duplicate checks return only flagged records, with the rule names, the numbers compared or the related invoice, and the counts checked and flagged; values that do not apply are rejected; the datasets are refused without the purchase review role; each call is logged. The agent presents flags as items to check, never as conclusions | `FCC_FinApReviewTest` (passed in DEV on test data, 2026-12-03); agent behavior not tested |
 | AC-20 | The receivables query totals and ages open customer invoices, ranks customers, ignores credits, and is refused without the receivables role | `FCC_FinReceivablesQueryTest` (passed in DEV on test data, 2026-12-01); live reconciliation (open) |
 
 ### HR Agent (backend built, not verified)

@@ -49,6 +49,35 @@ internal final class FCC_FinQueryValidator
             return 'INVALID_PARAMETER';
         }
 
+        // A dispute filter applies to customer invoice lines only; elsewhere it is rejected, not ignored.
+        str disputeScope = _request.parmDisputeScope();
+
+        if (disputeScope != '' && disputeScope != 'All' && disputeScope != 'Undisputed' && disputeScope != 'DisputedOnly')
+        {
+            return 'INVALID_PARAMETER';
+        }
+
+        if ((disputeScope == 'Undisputed' || disputeScope == 'DisputedOnly') && (!receivables || groupBy != 'InvoiceLine'))
+        {
+            return 'INVALID_PARAMETER';
+        }
+
+        str datasetId = FCC_FinSemanticCatalog::dataset(_request.parmDatasetId());
+
+        if (FCC_FinApReviewEngine::handles(datasetId))
+        {
+            return FCC_FinApReviewEngine::accepts(_request, datasetId, groupBy) ? '' : 'INVALID_PARAMETER';
+        }
+
+        // Values of the purchase review datasets are rejected elsewhere, not ignored.
+        if (_request.parmFromDate() != ''
+            || _request.parmInvoiceStatus() != ''
+            || _request.parmPurchaseOrder() != ''
+            || _request.parmDuplicateWindowDays() != 0)
+        {
+            return 'INVALID_PARAMETER';
+        }
+
         boolean valid;
 
         switch (groupBy)

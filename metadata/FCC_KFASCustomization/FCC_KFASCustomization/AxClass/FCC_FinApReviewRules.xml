@@ -1,0 +1,134 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinApReviewRules</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The review rules of the purchase review datasets. Pure logic: it reads and changes no data.
+/// A flag is a review item that names a rule; it is never a conclusion.
+/// </summary>
+internal final class FCC_FinApReviewRules
+{
+    public const int DefaultWindowDays = 7;
+    private const int PriceAndQuantityDecimals = 4;
+    private const int AmountDecimals = 2;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>matchFlags</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The flags of one invoice line compared with its purchase order line, as comma-separated codes,
+    /// or an empty string. No tolerance is applied. Prices are compared in one currency only.
+    /// </summary>
+    public static str matchFlags(
+        boolean _hasOrderLine,
+        boolean _sameCurrency,
+        real    _ordered,
+        real    _received,
+        real    _invoicedTotal,
+        real    _orderPrice,
+        real    _invoicePrice)
+    {
+        str flags;
+
+        if (!_hasOrderLine)
+        {
+            return 'NoPurchaseOrderLine';
+        }
+
+        real ordered  = decRound(_ordered, PriceAndQuantityDecimals);
+        real received = decRound(_received, PriceAndQuantityDecimals);
+        real invoiced = decRound(_invoicedTotal, PriceAndQuantityDecimals);
+
+        if (!_sameCurrency)
+        {
+            flags = FCC_FinApReviewRules::append(flags, 'CurrencyDiffersFromOrder');
+        }
+
+        if (received == 0 && invoiced > 0)
+        {
+            flags = FCC_FinApReviewRules::append(flags, 'NoReceiptRecorded');
+        }
+        else if (invoiced > received)
+        {
+            flags = FCC_FinApReviewRules::append(flags, 'QuantityAboveReceived');
+        }
+
+        if (invoiced > ordered)
+        {
+            flags = FCC_FinApReviewRules::append(flags, 'QuantityAboveOrdered');
+        }
+
+        if (_sameCurrency
+            && decRound(_orderPrice, PriceAndQuantityDecimals) != decRound(_invoicePrice, PriceAndQuantityDecimals))
+        {
+            flags = FCC_FinApReviewRules::append(flags, 'PriceDiffersFromOrder');
+        }
+
+        return flags;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isNearDuplicate</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The near rule: a different invoice number, the same non-zero amount, and invoice dates no more
+    /// than the window apart. The caller compares only invoices of one vendor and currency.
+    /// </summary>
+    public static boolean isNearDuplicate(
+        str         _numberA,
+        real        _amountA,
+        TransDate   _dateA,
+        str         _numberB,
+        real        _amountB,
+        TransDate   _dateB,
+        int         _windowDays)
+    {
+        real amountA = decRound(_amountA, AmountDecimals);
+
+        if (_numberA == _numberB
+            || amountA == 0
+            || amountA != decRound(_amountB, AmountDecimals)
+            || _dateA == dateNull()
+            || _dateB == dateNull())
+        {
+            return false;
+        }
+
+        int days = _dateA > _dateB ? _dateA - _dateB : _dateB - _dateA;
+
+        return days <= _windowDays;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>unitPrice</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The price of one purchase unit. A price unit of zero means one.
+    /// </summary>
+    public static real unitPrice(real _price, real _priceUnit)
+    {
+        return _priceUnit ? _price / _priceUnit : _price;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>append</Name>
+				<Source><![CDATA[
+    public static str append(str _flags, str _flag)
+    {
+        return _flags ? _flags + ',' + _flag : _flag;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

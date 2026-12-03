@@ -6,7 +6,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 
 ## Unreleased
 
-**Current as of:** 2026-12-01
+**Current as of:** 2026-12-03
 **Environment Targets:** development only. Nothing is in UAT or production.
 
 ### What is in this release
@@ -17,6 +17,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 | Finance Assistant inside D365, with dictation and file downloads | Deployed and turned on; live test in progress. Dictation needs approval before it is turned on |
 | Finance Intelligence: catalogued payables query (`runFinancialQuery`) | Deployed; not offered to the agent; metric definitions are Draft |
 | Receivables dataset and request logging | Deployed to DEV 2026-12-01; 59 of 59 X++ tests passed (with the close status and the pass-through). Not offered to the agent; no live call checked |
+| Purchase invoice review datasets (AP-02, AP-03 flags) | Deployed to DEV 2026-12-03; 70 of 70 X++ tests passed. Role not assigned, connector not re-imported, agent not set up |
 | Resizable assistant window | Files published to DEV 2026-12-01; 178 browser checks passed; not yet tried in D365 |
 | Azure API and API connector | Built, 176 of 176 unit tests passed; not deployed |
 | HR Agent backend: 22 operations, 47 datasets, files, drafts, requests; HR Assistant | Deployed to DEV 2026-12-02 (built, database synchronized); needs a web server restart; 27 X++ tests written, none run. Requirement areas: 12 built, 7 agent rules, 21 partial |
@@ -24,6 +25,8 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 ### Changes
 
 **Added**
+- [Consultant feedback and gap analysis](finance-agent/priority-agents.md) (2026-12-02): priorities AP invoice, bank reconciliation, AR collection. Documentation only; nothing built. AP-01, PAY-01, and BANK-01 are not implemented (AP-02, AP-03, and the AR step are listed separately); BR-15 changed to allow review flags (author, 2026-12-02); P-3 to P-9 set as working defaults awaiting owner confirmation; AR collection step written the same day: dispute status and the `disputeScope` filter on customer invoice lines (standard `CustDispute`), 2 X++ tests, schema, connector definition, and the reminder-draft rules in the receivables instruction block. Built and deployed to DEV 2026-12-02 (backup `backup-20261202-1941-ar`); 52 X++ tests passed (21 receivables, 11 payables query, 20 security). A test found and fixed one defect before release: the dispute status followed the user's language. Connector re-import, agent instructions, and an agent test are still the author's steps.
+- [Consultant workbook, stored in full](finance-agent/consultant-workbook.md) (2026-12-02): all four sheets including the hidden opportunity register (10 areas), the standard D365 process (10 rows), and 12 AI scenarios with their input, decision rule, integration approach, and acceptance test. Scenario IDs carry a `WB-` prefix because the specification already uses `FA-01`. The priorities page now separates the workbook's ratings from the accepted order. Human-control points added to [security](services/security.md#consultant-workbook-human-control-points), illustrative integration approaches to [integrations](services/integrations.md#illustrative-integration-approaches-from-the-consultant-workbook), and data sources to the [data model](data-model.md#5-data-sources-named-by-the-consultant-workbook). Documentation only; **all of it is desired, nothing is built.**
 - X++ service `FCC_FinanceAgentService` with role, duty, privileges, and tests; direct and API connector definitions; .NET 10 API.
 - Finance Assistant objects (`FCC_FinanceAssistant*`) with Microsoft sign-in and Copilot Studio client libraries.
 - Catalogued query objects (`FCC_Fin*`), request log, JSON Schema, and draft semantic model.
@@ -32,6 +35,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 - HR datasets for emergency contacts, tax codes, job requirements, course catalogue, employee profile, organization tree, and age distribution; report risks, trends, and KPIs; catalogue tests.
 - Fixed before first deployment (code review): pay and payroll aggregates that could identify people, unshared manager journal notes, identifiable sensitive requests, cross-company names and history, home contacts in the directory, request validation, `MY_COMPENSATION`, executive access to movement, employment start dates, failure logging, CSV formula handling.
 - HR Assistant artwork (2026-12-02 set of nine frames and a head-only launcher in `hr-agent/assets/hr-assistant/`) built into the model with purple colors. Every frame has the chest label, so the earlier patch of two frames (`scripts/patch-hr-chest-label.py`, `original/`) is obsolete. The launcher is the whole head drawn inside a round disc. 178 browser checks passed; not deployed.
+- **Purchase invoice review (step B; deployed to DEV 2026-12-03):** five read-only Draft datasets in the catalogued query (`AP.PurchaseOrderLines`, `AP.ProductReceipts`, `AP.VendorInvoices`, `AP.InvoiceMatching`, `AP.DuplicateInvoices`) with matching (AP-02) and duplicate (AP-03) review flags, no tolerance; classes `FCC_FinApReviewEngine` and `FCC_FinApReviewRules`; role, duty, and privilege `FCC_FinApReview*`; 18 tests in `FCC_FinApReviewTest`; pending invoices without an invoice date are included and flagged, the same-number rule also finds posted journal entries, and the related invoice is shown with date, amount, and currency (author, 2026-12-03); new request and row values; JSON Schema and connector definition updated. The model gains a `ProcessAutomation` package reference. Deployed with a backup; 70 of 70 X++ tests passed. A child agent text and trial steps are written, not tried; the close block leaves the pasted text (author). See [priority-agents.md](finance-agent/priority-agents.md#7-build-step-b-ap-invoice-review-deployed-to-dev).
 - Receivables dataset `AR.OpenCustomerInvoices` in the catalogued query (overdue lines, customers by open amount, aging) with its own role; deployed to DEV, 7 X++ tests passed.
 - Resizable assistant window for both profiles, remembered per browser (178 browser checks passed; published to DEV).
 - Financial close status operation `getFinancialCloseStatus` (tasks of the period close workspace; Draft definition), connector action, and instructions block. deployed to DEV 2026-12-01; tests passed. The model references ApplicationWorkspaces.
@@ -88,6 +92,8 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 - [ ] HR Assistant: approve artwork and role mapping; deploy with the shared control and retest the Finance Assistant live.
 - [ ] HR Agent: approve DEV deployment, run its tests, assign roles, create connector and agent ([steps](hr-agent/overview.md#what-you-need-to-do)).
 - [ ] HR Agent: answer HR-01 to HR-11 (HR-11: writing requests), approve privacy handling, supply the rest of the requirements, and approve the HR Assistant artwork (including the chest label added to two frames).
+- [ ] Consultant workbook ([author review list](finance-agent/consultant-workbook.md#8-author-review)): name the consultant and approver; confirm the source of the success measures and of PAY-01 under priority 1; set the thresholds the scenarios leave open; decide which approaches may become write operations; check menu paths in DEV; decide whether cash application, journals, close, budget, fixed assets, and inventory enter the build order.
+- [ ] Purchase invoice review: assign the role to the test user for `USMF`, re-import the connector, remove the close action, run the [child agent trial](finance-agent/instructions.md#trial-steps), compare with D365, and time matching and duplicates.
 - [ ] Make the assistant control shared before a second assistant is built.
 - [ ] Finance and security approval before any pilot or higher environment.
 - [ ] Decide on the API path (needs an Azure subscription) or close the audit and paging gaps in D365.

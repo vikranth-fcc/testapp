@@ -15,6 +15,11 @@ public final class FCC_FinQueryRequest
     str asOfDate;
     str currencyCode;
     boolean overdueOnly;
+    str disputeScope;
+    str fromDate;
+    str invoiceStatus;
+    str purchaseOrder;
+    int duplicateWindowDays;
     real minimumOutstandingAmount;
     List vendorAccounts;
     List customerAccounts;
@@ -104,6 +109,81 @@ public final class FCC_FinQueryRequest
     {
         overdueOnly = _overdueOnly;
         return overdueOnly;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDisputeScope</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Receivables invoice lines only: empty or All, Undisputed, or DisputedOnly.
+    /// </summary>
+    [DataMember('disputeScope')]
+    public str parmDisputeScope(str _disputeScope = disputeScope)
+    {
+        disputeScope = _disputeScope;
+        return disputeScope;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmFromDate</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Purchase review datasets only: the first date of the window that ends on the as-of date.
+    /// </summary>
+    [DataMember('fromDate')]
+    public str parmFromDate(str _fromDate = fromDate)
+    {
+        fromDate = _fromDate;
+        return fromDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmInvoiceStatus</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Vendor invoices, invoice matching, and duplicates only: Pending or Posted.
+    /// </summary>
+    [DataMember('invoiceStatus')]
+    public str parmInvoiceStatus(str _invoiceStatus = invoiceStatus)
+    {
+        invoiceStatus = _invoiceStatus;
+        return invoiceStatus;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPurchaseOrder</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Purchase order lines, product receipts, and invoice matching only: one purchase order number.
+    /// </summary>
+    [DataMember('purchaseOrder')]
+    public str parmPurchaseOrder(str _purchaseOrder = purchaseOrder)
+    {
+        purchaseOrder = _purchaseOrder;
+        return purchaseOrder;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDuplicateWindowDays</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Duplicates only: days between invoice dates for the near rule. 0 means the default of 7.
+    /// </summary>
+    [DataMember('duplicateWindowDays')]
+    public int parmDuplicateWindowDays(int _duplicateWindowDays = duplicateWindowDays)
+    {
+        duplicateWindowDays = _duplicateWindowDays;
+        return duplicateWindowDays;
     }
 
 ]]></Source>

@@ -1,6 +1,6 @@
 # Finance Intelligence: solution architecture
 
-> Status: **First build in progress**, 2026-12-01. The payables query layer is deployed to DEV and its X++ tests pass; it has not been called over HTTP or offered to the agent. Everything else beyond the "Exists today" column is proposed. Items marked **Decision** wait for an owner.
+> Status: **First build in progress**, 2026-12-03. The payables query layer is deployed to DEV and its X++ tests pass; it has not been called over HTTP or offered to the agent. Everything else beyond the "Exists today" column is proposed. Items marked **Decision** wait for an owner.
 > Governing document: [the charter](charter.md). Current coverage: [the capability map](capability-map.md).
 
 **Contents:** [Constraints](#1-constraints-that-shape-the-design) · [Architecture](#2-target-architecture) · [Design decisions](#3-design-decisions) · [Contracts](#4-contracts) · [Security](#5-security) · [Folder structure](#6-folder-and-naming-structure) · [Plan](#7-delivery-plan) · [Open decisions](#8-open-decisions)
@@ -65,7 +65,7 @@ flowchart TB
 
 Two service operations replace growth by endpoint. The three existing operations stay until the new ones reproduce their results.
 
-`runFinancialQuery` is built for payables and receivables: see [built so far](#built-so-far). `runFinancialAnalysis` is not.
+`runFinancialQuery` is built for payables, receivables, and purchase invoice review: see [built so far](#built-so-far). `runFinancialAnalysis` is not.
 
 | Operation | Input | Output |
 |---|---|---|
@@ -80,7 +80,7 @@ A section that has no approved rule or data returns empty **with the reason**, n
 
 | Object | Role |
 |---|---|
-| `finance-agent/semantic-model/*.json` | Dataset and metric definitions (payables, receivables), all **Draft** |
+| `finance-agent/semantic-model/*.json` | Dataset and metric definitions (payables, receivables, purchase review), all **Draft** |
 | `scripts/build-semantic-catalog.py` | Generates `FCC_FinSemanticCatalog`; `--check` detects drift |
 | `FCC_FinIntelligenceService.runFinancialQuery` | Entry point: validate, authorize, run, log |
 | `FCC_FinQueryValidator`, `FCC_FinSecurityGate`, `FCC_FinQueryEngine` | Rules, company access, shared query logic |
@@ -90,12 +90,14 @@ A section that has no approved rule or data returns empty **with the reason**, n
 | `FCC_FinPayablesInquire` | Privilege, in the existing duty |
 | `FCC_FinQueryEngineTest` | 11 payables tests, passed in DEV after the restructuring (2026-12-01) |
 | `FCC_FinReceivablesInquire`, `…InquireDuty`, `FCC_FinReceivablesReader` | Receivables access (deployed to DEV 2026-12-01) |
-| `FCC_FinReceivablesQueryTest` | 7 tests, passed in DEV (2026-12-01) |
+| `FCC_FinReceivablesQueryTest` | 9 tests passed in DEV (2026-12-02), including 2 for disputes |
+| `FCC_FinApReviewEngine`, `FCC_FinApReviewRules` | Purchase review datasets and flag rules; the engine does not use the open-item base class ([design](../technical-design.md#4-catalogued-query)). Deployed to DEV 2026-12-03 |
+| `FCC_FinApReviewInquire`, `…InquireDuty`, `FCC_FinApReviewReader`, `FCC_FinApReviewTest` | Purchase review access and 18 tests (deployed and passed 2026-12-03) |
 | `finance-agent/contracts/run-financial-query.schema.json` | Tool contract |
 
 | Grouping | Reproduces | `top` means |
 |---|---|---|
-| `InvoiceLine` | Overdue invoices (with `overdueOnly`), or all open lines | Page size; continue with `nextRecId` |
+| `InvoiceLine` | Overdue invoices (with `overdueOnly`), or all open lines; customer lines also carry `disputeStatus` and accept `disputeScope` | Page size; continue with `nextRecId` |
 | `Vendor` | Vendor balances, or overdue by vendor | Number of vendors |
 | `AgingBucket` | Aging | Not allowed; give `bucketDays` |
 
@@ -109,7 +111,7 @@ Query results and denials are logged; if the log cannot be written, no data is r
 |---|---|---|
 | Caller context | Delegated sign-in; no app-only access | Yes |
 | Company security | Role assignment checked per company on every call | Yes, for one role |
-| Role security per domain | One privilege per domain (payables, receivables, ledger, treasury, budget); a role grants only its domains | Payables and receivables deployed to DEV; other domains none |
+| Role security per domain | One privilege per domain (payables, receivables, purchase review, ledger, treasury, budget); a role grants only its domains | Payables and receivables deployed to DEV; purchase review deployed to DEV; other domains none |
 | Row-level security | Extensible data security policies apply to X++ queries; engines must not bypass them | Not tested |
 | Financial dimension security | **Decision** OD-05. Until decided, no dimension-level results are offered to restricted users | No |
 | Filter before AI | Only rows that passed D365 checks leave D365 | Yes |

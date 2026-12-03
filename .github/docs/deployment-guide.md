@@ -1,6 +1,6 @@
 # Deployment Guide
 
-> Status: **Draft**, 2026-12-01. This turns the process in the [engineering rules](standards/engineering.md#deployment-process) into executable steps for the X++ model, the Finance Agent, the Finance Assistant, and the catalogued query. Only development has been deployed. Steps marked **Author review** depend on pipeline or environment details that are not yet recorded.
+> Status: **Draft**, 2026-12-03. This turns the process in the [engineering rules](standards/engineering.md#deployment-process) into executable steps for the X++ model, the Finance Agent, the Finance Assistant, and the catalogued query. Only development has been deployed. Steps marked **Author review** depend on pipeline or environment details that are not yet recorded.
 
 ## 1. Promotion path
 
@@ -114,6 +114,8 @@ After the table synchronization, confirm that the table has all its columns, inc
 Rollback: remove the privilege from the duty and redeploy. The log table can stay.
 
 **Receivables dataset** (deployed to DEV 2026-12-01): needs `FCC_AgentGuard`, which its access check uses, and a security synchronization of `FCC_FinReceivablesInquire`, `FCC_FinReceivablesInquireDuty`, and `FCC_FinReceivablesReader`. Run `FCC_FinReceivablesQueryTest` and `FCC_FinQueryEngineTest`. Assign the role only to test users, then compare figures with D365 customer inquiries. Rollback: restore the model backup.
+
+**Purchase invoice review datasets** (deployed to DEV 2026-12-03; 70 of 70 X++ tests passed): the model descriptor gains the `ProcessAutomation` reference, so copy the descriptor with the model files. Copy `FCC_FinApReview*` classes and security objects and the changed `FCC_FinQuery*`, `FCC_FinSecurityGate`, and `FCC_FinSemanticCatalog` classes, build, synchronize `FCC_FinApReviewInquire`, `FCC_FinApReviewInquireDuty`, and `FCC_FinApReviewReader`, restart, and run `FCC_FinApReviewTest`, `FCC_FinQueryEngineTest`, and `FCC_FinReceivablesQueryTest`. Then re-import the connector and assign the role only to test users. Compare one order, one receipt, and a few invoices with D365, and time a matching and a duplicate request over a large window. In DEV the order was: back up `bin`, `XppMetadata`, model source, and descriptor; stop the batch service and IIS Express; copy the files; `xppc` into the package store; `SyncEngine.exe -syncmode=partialsecurity`; start both. Rollback: restore the model backup, including the descriptor.
 
 **Request logging of the three Finance Agent operations** (deployed to DEV 2026-12-01; since 2026-12-02 in the shared `FCC_AgentAuditLog`). After one agent call, confirm its log record. Rollback: restore the model backup.
 

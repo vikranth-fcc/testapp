@@ -258,6 +258,106 @@ internal final class FCC_FinReceivablesQueryTest extends SysTestCase
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>dispute</Name>
+				<Source><![CDATA[
+    private void dispute(str _account, CustVendDisputeStatus _status)
+    {
+        CustTrans   custTrans;
+        CustDispute custDispute;
+
+        select firstOnly RecId from custTrans
+            where custTrans.AccountNum   == _account
+               && custTrans.CurrencyCode == TestCurrency;
+
+        custDispute.CustTrans      = custTrans.RecId;
+        // ReasonTableRef is a unique key; a distinct value per dispute keeps the test rows apart.
+        custDispute.ReasonTableRef = custTrans.RecId;
+        custDispute.Status    = _status;
+        custDispute.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>disputeScopeSplitsLinesAndTotals</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void disputeScopeSplitsLinesAndTotals()
+    {
+        this.sample();
+        this.dispute('FRC', CustVendDisputeStatus::Disputed);
+        this.dispute('FRD', CustVendDisputeStatus::PromiseToPay);
+
+        FCC_FinQueryRequest request = this.request('InvoiceLine');
+        request.parmOverdueOnly(true);
+
+        // No filter: both overdue lines, each with its dispute status.
+        FCC_FinQueryResponse all = this.query(request);
+
+        this.assertEquals(2, all.parmRows().elements());
+        this.assertEquals(12.0, all.parmTotalOutstandingAmount());
+        this.assertEquals('Disputed', this.row(all, 1).parmDisputeStatus());
+        this.assertEquals('PromiseToPay', this.row(all, 2).parmDisputeStatus());
+
+        // Undisputed keeps the promise to pay, which is not a dispute.
+        request.parmDisputeScope('Undisputed');
+
+        FCC_FinQueryResponse undisputed = this.query(request);
+
+        this.assertEquals(1, undisputed.parmRows().elements());
+        this.assertEquals('FRD', this.row(undisputed, 1).parmCustomerAccount());
+        this.assertEquals(8.0, undisputed.parmTotalOutstandingAmount());
+        this.assertEquals(1, undisputed.parmTotalInvoiceLineCount());
+
+        request.parmDisputeScope('DisputedOnly');
+
+        FCC_FinQueryResponse disputed = this.query(request);
+
+        this.assertEquals(1, disputed.parmRows().elements());
+        this.assertEquals('FRC', this.row(disputed, 1).parmCustomerAccount());
+        this.assertEquals(4.0, disputed.parmTotalOutstandingAmount());
+
+        // A line without a dispute record reports None.
+        request = this.request('InvoiceLine');
+        request.parmCustomerAccounts().addEnd('FRB');
+        this.assertEquals('None', this.row(this.query(request), 1).parmDisputeStatus());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>disputeScopeIsRejectedWhereItDoesNotApply</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void disputeScopeIsRejectedWhereItDoesNotApply()
+    {
+        FCC_FinQueryRequest request = this.request('Customer');
+        request.parmDisputeScope('Undisputed');
+        this.assertEquals('INVALID_PARAMETER', this.query(request).parmErrorCode());
+
+        request = this.request('AgingBucket', 0);
+        request.parmBucketDays().addEnd(30);
+        request.parmDisputeScope('DisputedOnly');
+        this.assertEquals('INVALID_PARAMETER', this.query(request).parmErrorCode());
+
+        request = this.request('InvoiceLine');
+        request.parmDatasetId('AP.OpenVendorInvoices');
+        request.parmDisputeScope('Undisputed');
+        this.assertEquals('INVALID_PARAMETER', this.query(request).parmErrorCode());
+
+        request = this.request('InvoiceLine');
+        request.parmDisputeScope('Everything');
+        this.assertEquals('INVALID_PARAMETER', this.query(request).parmErrorCode());
+
+        // All and empty mean no filter and are accepted everywhere.
+        request = this.request('Customer');
+        request.parmDisputeScope('All');
+        this.assertEquals('', this.query(request).parmErrorCode());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>accountsAndGroupingsOfTheOtherDomainAreRejected</Name>
 				<Source><![CDATA[
     [SysTestMethod]

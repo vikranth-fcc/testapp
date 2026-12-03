@@ -28,6 +28,13 @@ internal final class FCC_FinSecurityGate
 
             case 'AR.OpenCustomerInvoices':
                 return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinReceivablesReader), _dataAreaId);
+
+            case 'AP.PurchaseOrderLines':
+            case 'AP.ProductReceipts':
+            case 'AP.VendorInvoices':
+            case 'AP.InvoiceMatching':
+            case 'AP.DuplicateInvoices':
+                return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinApReviewReader), _dataAreaId);
         }
 
         return false;

@@ -344,6 +344,36 @@
       <Name>FCC_FinReceivablesReader</Name>
       <Link>Security Roles\FCC_FinReceivablesReader</Link>
     </Content>
+    <Content Include="AxClass\FCC_FinApReviewRules">
+      <SubType>Content</SubType>
+      <Name>FCC_FinApReviewRules</Name>
+      <Link>Classes\FCC_FinApReviewRules</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinApReviewEngine">
+      <SubType>Content</SubType>
+      <Name>FCC_FinApReviewEngine</Name>
+      <Link>Classes\FCC_FinApReviewEngine</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinApReviewTest">
+      <SubType>Content</SubType>
+      <Name>FCC_FinApReviewTest</Name>
+      <Link>Classes\FCC_FinApReviewTest</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\FCC_FinApReviewInquire">
+      <SubType>Content</SubType>
+      <Name>FCC_FinApReviewInquire</Name>
+      <Link>Security Privileges\FCC_FinApReviewInquire</Link>
+    </Content>
+    <Content Include="AxSecurityDuty\FCC_FinApReviewInquireDuty">
+      <SubType>Content</SubType>
+      <Name>FCC_FinApReviewInquireDuty</Name>
+      <Link>Security Duties\FCC_FinApReviewInquireDuty</Link>
+    </Content>
+    <Content Include="AxSecurityRole\FCC_FinApReviewReader">
+      <SubType>Content</SubType>
+      <Name>FCC_FinApReviewReader</Name>
+      <Link>Security Roles\FCC_FinApReviewReader</Link>
+    </Content>
     <Content Include="AxClass\FCC_FinCloseStatusRequest">
       <SubType>Content</SubType>
       <Name>FCC_FinCloseStatusRequest</Name>

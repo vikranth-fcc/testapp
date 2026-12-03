@@ -21,6 +21,16 @@ internal final class FCC_FinSemanticCatalog
     {
         switch (_datasetId)
         {
+            case 'AP.PurchaseOrderLines':
+                return 'AP.PurchaseOrderLines';
+            case 'AP.ProductReceipts':
+                return 'AP.ProductReceipts';
+            case 'AP.VendorInvoices':
+                return 'AP.VendorInvoices';
+            case 'AP.InvoiceMatching':
+                return 'AP.InvoiceMatching';
+            case 'AP.DuplicateInvoices':
+                return 'AP.DuplicateInvoices';
             case 'AP.OpenVendorInvoices':
                 return 'AP.OpenVendorInvoices';
             case 'AR.OpenCustomerInvoices':
@@ -39,6 +49,16 @@ internal final class FCC_FinSemanticCatalog
     {
         switch (_datasetId)
         {
+            case 'AP.PurchaseOrderLines':
+                return 'Lines of purchase orders of every purchase type created from the from-date to the as-of date (UTC), in one order currency, with the price per purchase unit, with the quantity received on product receipts and the quantity invoiced on posted vendor invoices. Read only. Quantities are in the purchase unit of the line. Not a commitment or accrual report, not reconciled to the general ledger. Draft definitions that no finance owner has approved.';
+            case 'AP.ProductReceipts':
+                return 'Product receipt lines dated from the from-date to the as-of date, for purchase orders in one currency. Read only. Quantities are in the purchase unit of the line. Corrections to a receipt appear as their own lines. The vendor filter is the order account. Draft definitions that no finance owner has approved.';
+            case 'AP.VendorInvoices':
+                return 'Vendor invoices dated from the from-date to the as-of date, in one transaction currency, either pending (not yet posted) or posted, never both in one request. The vendor filter is the invoice account. A pending invoice without an invoice date is placed in the window by the date it was entered (UTC) and flagged MissingInvoiceDate. The amount excludes tax. For a pending invoice it is the sum of its lines and excludes header charges. Not open items, not a payment status, not reconciled to the general ledger. Draft definitions that no finance owner has approved.';
+            case 'AP.InvoiceMatching':
+                return 'Review flags on vendor invoice lines dated from the from-date to the as-of date. A flag names the rule and shows the numbers compared; it is not a conclusion that the invoice is wrong. Prices are compared per purchase unit; discounts and charges are not compared. Received and posted invoiced quantities are as recorded now; for a pending line its own quantity is added, and other pending invoices are not. A pending invoice without an invoice date is placed by the date it was entered (UTC), and each of its lines is returned flagged MissingInvoiceDate. Every difference is flagged, because no tolerance is read from the D365 invoice matching policy yet. Only flagged lines are returned. Draft definitions that no finance owner has approved.';
+            case 'AP.DuplicateInvoices':
+                return 'Review flags on vendor invoices dated from the from-date to the as-of date. Exact (SameInvoiceNumber): same vendor and invoice number as another pending or posted invoice, or a posted vendor credit transaction such as a journal entry, of any date and currency. Near (SameAmountNearDate): same vendor, currency, and amount excluding tax, a different invoice number, and an invoice date within the window of days. A flag is a review item that names the rule and the other invoice; it is not a conclusion that the invoice is a duplicate. The other invoice is shown with its date, amount, and currency; the amount excludes tax, except for a posted transaction, where it includes tax. A pending invoice without an invoice date is examined by the date it was entered (UTC). Draft definitions that no finance owner has approved.';
             case 'AP.OpenVendorInvoices':
                 return 'Open vendor invoice lines as open now, in one transaction currency. The as-of date only decides what is overdue and the days past due. Credit notes and payments are excluded, so this is not net payables. Not a historical balance, not reconciled to the general ledger, and not a financial statement. Draft definitions that no finance owner has approved.';
             case 'AR.OpenCustomerInvoices':
@@ -57,6 +77,16 @@ internal final class FCC_FinSemanticCatalog
     {
         switch (_datasetId)
         {
+            case 'AP.PurchaseOrderLines':
+                return 'Draft';
+            case 'AP.ProductReceipts':
+                return 'Draft';
+            case 'AP.VendorInvoices':
+                return 'Draft';
+            case 'AP.InvoiceMatching':
+                return 'Draft';
+            case 'AP.DuplicateInvoices':
+                return 'Draft';
             case 'AP.OpenVendorInvoices':
                 return 'Draft';
             case 'AR.OpenCustomerInvoices':
@@ -76,6 +106,51 @@ internal final class FCC_FinSemanticCatalog
     /// </summary>
     public static str grouping(str _datasetId, str _groupBy)
     {
+        if (_datasetId == 'AP.PurchaseOrderLines')
+        {
+            switch (_groupBy)
+            {
+                case 'PurchaseOrderLine':
+                    return 'PurchaseOrderLine';
+            }
+        }
+
+        if (_datasetId == 'AP.ProductReceipts')
+        {
+            switch (_groupBy)
+            {
+                case 'ReceiptLine':
+                    return 'ReceiptLine';
+            }
+        }
+
+        if (_datasetId == 'AP.VendorInvoices')
+        {
+            switch (_groupBy)
+            {
+                case 'Invoice':
+                    return 'Invoice';
+            }
+        }
+
+        if (_datasetId == 'AP.InvoiceMatching')
+        {
+            switch (_groupBy)
+            {
+                case 'MatchLine':
+                    return 'MatchLine';
+            }
+        }
+
+        if (_datasetId == 'AP.DuplicateInvoices')
+        {
+            switch (_groupBy)
+            {
+                case 'DuplicateCandidate':
+                    return 'DuplicateCandidate';
+            }
+        }
+
         if (_datasetId == 'AP.OpenVendorInvoices')
         {
             switch (_groupBy)
@@ -114,6 +189,26 @@ internal final class FCC_FinSemanticCatalog
     {
         switch (_metricId)
         {
+            case 'AP.PurchaseOrderLineCount':
+                return FCC_FinMetric::construct('AP.PurchaseOrderLineCount', 1, 'Draft',
+                    'Count',
+                    'Number of purchase order lines that match the filters.');
+            case 'AP.ProductReceiptLineCount':
+                return FCC_FinMetric::construct('AP.ProductReceiptLineCount', 1, 'Draft',
+                    'Count',
+                    'Number of product receipt lines that match the filters.');
+            case 'AP.VendorInvoiceCount':
+                return FCC_FinMetric::construct('AP.VendorInvoiceCount', 1, 'Draft',
+                    'Count',
+                    'Number of pending or posted vendor invoices that match the filters.');
+            case 'AP.MatchFlaggedLineCount':
+                return FCC_FinMetric::construct('AP.MatchFlaggedLineCount', 1, 'Draft',
+                    'Count',
+                    'Number of vendor invoice lines with at least one review flag. The total of lines checked is returned beside it.');
+            case 'AP.DuplicateFlaggedInvoiceCount':
+                return FCC_FinMetric::construct('AP.DuplicateFlaggedInvoiceCount', 1, 'Draft',
+                    'Count',
+                    'Number of vendor invoices with at least one possible duplicate. The total of invoices checked is returned beside it.');
             case 'AP.OpenInvoiceAmount':
                 return FCC_FinMetric::construct('AP.OpenInvoiceAmount', 1, 'Draft',
                     'TransactionCurrency',
