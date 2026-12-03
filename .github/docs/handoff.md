@@ -25,7 +25,7 @@ Checked on 2026-12-03.
 |---|---|
 | `main` | The work of `feature/finance-intelligence-architecture` up to 2026-12-03 is merged into it through a pull request, including the unfinished window language work |
 | Current branch | `feature/finance-intelligence-architecture`, pushed |
-| DEV compared with the repository | **Identical, apart from the unfinished language script, since 2026-12-02 (evening, after the receivables dispute step: built, 52 tests passed, web server restarted)**; the purchase invoice review (step B) was deployed on 2026-12-03; only the unfinished language script differs. Earlier the same day: the model (including HR Agent, HR Assistant, and the shared audit log) was imported, built, and its database synchronized. The web server (AOS) has not been restarted since, so the new code is not yet running. Assistant resource files for the HR Assistant and the shared control are not copied to `WebRoot` |
+| DEV compared with the repository | **Source identical** (367 files, checked 2026-12-03). The window script with the unfinished language feature was deployed to the package store and `WebRoot` on 2026-12-03 (author decision); previous file in `Documents\FinanceAgent\backup-20261203-1257-script`. Not yet seen in a D365 browser session |
 
 On another computer, clone the repository and check out `main`.
 
@@ -66,7 +66,7 @@ Asked 2026-12-02 from the consultant workbook. Full analysis, decisions P-1 to P
 
 ## Open work: window language and the language switch
 
-Asked by the author on 2026-12-02. Requirements and numbering are in [language support](standards/language-support.md) (LN-01 to LN-12). **Uncommitted when this was written.**
+Asked by the author on 2026-12-02. The script was deployed to DEV on 2026-12-03 although the feature is unfinished. Requirements and numbering are in [language support](standards/language-support.md) (LN-01 to LN-12).
 
 **Decisions made**
 
@@ -76,7 +76,7 @@ Asked by the author on 2026-12-02. Requirements and numbering are in [language s
 - Numbers and dates stay as D365 shows them. Arabic mirrors the whole window.
 - All translations are **drafts**; no native speaker has reviewed them.
 
-**Done (in the working tree, not committed, not deployed)**
+**Done** (merged into `main`; of this, only the script is deployed to DEV)
 
 | Item | Where |
 |---|---|
@@ -93,7 +93,7 @@ Asked by the author on 2026-12-02. Requirements and numbering are in [language s
 4. **Agent question set**: about 30 typed questions in all five languages (and Manglish), each with the expected tool and the language of the reply, in the format of `finance-agent-evaluation.csv` (in the `Documents\FinanceAgent` folder on the development VM), for the Copilot Studio **Evaluate** tab. The [common instructions](standards/agent-common-instructions.md) must be pasted and the agent published first.
 5. **D365 user language** as the starting suggestion (needs an X++ property; the browser language is used now).
 6. **Documents**: `language-support.md` (state of LN-10 to LN-12), the [assistant](finance-agent/assistant.md), [functional specification](functional-specification.md), [configuration](configuration.md), [data model](data-model.md), and [release notes](release-notes.md).
-7. **Before deploying**: compare the hash of the script in `WebRoot\Resources\Scripts` with the package store and the working tree. The HR work copied resource files on 2026-12-02, so the deployed script may be older than the working tree.
+7. **Before deploying again**: compare the hash of the script in `WebRoot\Resources\Scripts` with the package store and the repository. To undo the 2026-12-03 deployment, copy the two backup files back and reload with **Ctrl+F5**.
 
 **Cannot be tested by an assistant:** real speech recognition in each language, how Malayalam, Hindi, and Telugu look in Microsoft Edge, and how the agent replies. Each needs a person or the Copilot Studio **Evaluate** tab.
 
