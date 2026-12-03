@@ -86,7 +86,7 @@ Risk ranking stays out until risk rules exist; the first version ranks by overdu
 
 ## 7. Build step B: AP invoice review (deployed to DEV)
 
-**State, 2026-12-03:** built and **deployed to DEV**; **70 of 70 X++ tests passed** (18 purchase review, 52 query and security). The three security objects are synchronized and the role is assigned to no one yet. Not yet called over HTTP; connector, agent, and comparison with D365 data are open. Committed 2026-12-03, not pushed.
+**State, 2026-12-03:** built and **deployed to DEV**; **70 of 70 X++ tests passed** (18 purchase review, 52 query and security). The three security objects are synchronized and the role is assigned to no one yet. Not yet called over HTTP; connector, agent, and comparison with D365 data are open. Committed and pushed 2026-12-03.
 
 | Piece | State |
 |---|---|
