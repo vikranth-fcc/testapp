@@ -1,10 +1,10 @@
 # HR Agent: agent and automation setup
 
-> Status: **Design, nothing created**, 2026-12-01. Portal steps need the author's tenant sign-in. **Author review:** product behavior named here (flow file output, knowledge sources, connectors) was not checked against current Microsoft documentation; confirm each step in the portal.
+> Status: **Design, nothing created**, 2026-12-04. Portal steps need the author's tenant sign-in. **Author review:** product behavior named here (flow file output, knowledge sources, connectors) was not checked against current Microsoft documentation; confirm each step in the portal.
 
 **Contents:** [Order](#order) · [Connector and agent](#connector-and-agent) · [File download flow](#file-download-flow) · [Escalation notice flow](#escalation-notice-flow) · [Monthly review flow](#monthly-review-flow) · [Policy library](#policy-library) · [Not covered](#not-covered)
 
-Do the [D365 deployment](../deployment-guide.md#49-hr-agent) first. Development environment and test data only.
+Do the [D365 deployment](../deployment-guide.md#49-hr-agent) first (done in DEV, 2026-12-04). A paste-ready package with environment values is kept outside Git in the `Documents\HrAgent` folder on the development VM. Development environment and test data only.
 
 ## Order
 

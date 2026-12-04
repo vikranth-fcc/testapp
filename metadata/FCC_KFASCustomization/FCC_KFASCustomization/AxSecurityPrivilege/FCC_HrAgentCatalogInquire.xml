@@ -82,6 +82,17 @@
 			<ObjectType>ServiceOperation</ObjectType>
 			<Forms />
 		</AxSecurityEntryPointReference>
+		<AxSecurityEntryPointReference>
+			<Name>getUserContext</Name>
+			<Grant>
+				<Invoke>Allow</Invoke>
+				<Read>Allow</Read>
+			</Grant>
+			<ObjectChildName>getUserContext</ObjectChildName>
+			<ObjectName>FCC_HrAgentService</ObjectName>
+			<ObjectType>ServiceOperation</ObjectType>
+			<Forms />
+		</AxSecurityEntryPointReference>
 	</EntryPoints>
 	<FormControlOverrides />
 </AxSecurityPrivilege>

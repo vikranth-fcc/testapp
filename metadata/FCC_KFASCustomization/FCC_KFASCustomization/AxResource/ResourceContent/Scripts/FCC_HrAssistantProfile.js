@@ -56,15 +56,23 @@
         authPage: 'FCC_HrAssistantAuth.htm',
         title: 'HR Assistant',
         agentName: 'HR Agent',
+        // Texts in other languages come from the shared script's generated table; these are English.
+        textKey: 'hr',
         greeting: 'Hello! I am the **HR Assistant**. I can help with HR questions, such as leave, pay statements, team information, and HR requests, as far as your HR roles allow. I cannot change HR records; a request that you confirm is recorded in D365 for a person to decide.',
         placeholder: 'Ask an HR question\u2026',
         footer: 'Confidential HR data. Check answers in D365 before relying on them.',
-        quickActions: function (config, date) {
+        quickActions: function (config, date, language) {
             var held = String(config.roles || '').split(',');
-            return ACTIONS.filter(function (action) {
-                return action[0].some(function (role) { return held.indexOf(role) >= 0; });
-            }).map(function (action) {
-                return [action[1], action[2].replace('{company}', config.companyId).replace('{date}', date)];
+            // Read when used: this file may run before the shared script that holds the texts.
+            var set = NS.text && NS.text.profiles.hr;
+            var shown = set && set[language] && set[language].actions;
+            return ACTIONS.map(function (action, index) {
+                var words = shown ? shown[index] : { label: action[1], text: action[2] };
+                return { roles: action[0], entry: [words.label, words.text.replace('{company}', config.companyId).replace('{date}', date)] };
+            }).filter(function (item) {
+                return item.roles.some(function (role) { return held.indexOf(role) >= 0; });
+            }).map(function (item) {
+                return item.entry;
             });
         }
     };

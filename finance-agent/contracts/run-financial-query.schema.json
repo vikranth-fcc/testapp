@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "runFinancialQuery",
-  "description": "Read-only catalogued payables, receivables, and purchase invoice review query of the D365 service FCC_FinIntelligenceService. The HTTP body is {\"_request\": <input>}. Errors arrive as errorCode with HTTP 200.",
+  "description": "Read-only catalogued payables, receivables, purchase invoice review, and payment journal review query of the D365 service FCC_FinIntelligenceService. The HTTP body is {\"_request\": <input>}. Errors arrive as errorCode with HTTP 200.",
   "$defs": {
     "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
     "input": {
@@ -9,8 +9,8 @@
       "additionalProperties": false,
       "required": ["datasetId", "groupBy", "dataAreaId", "asOfDate", "currencyCode"],
       "properties": {
-        "datasetId": { "enum": ["AP.OpenVendorInvoices", "AR.OpenCustomerInvoices", "AP.PurchaseOrderLines", "AP.ProductReceipts", "AP.VendorInvoices", "AP.InvoiceMatching", "AP.DuplicateInvoices"] },
-        "groupBy": { "enum": ["InvoiceLine", "Vendor", "Customer", "AgingBucket", "PurchaseOrderLine", "ReceiptLine", "Invoice", "MatchLine", "DuplicateCandidate"] },
+        "datasetId": { "enum": ["AP.OpenVendorInvoices", "AR.OpenCustomerInvoices", "AP.PurchaseOrderLines", "AP.ProductReceipts", "AP.VendorInvoices", "AP.InvoiceMatching", "AP.DuplicateInvoices", "AP.PaymentJournalLines"] },
+        "groupBy": { "enum": ["InvoiceLine", "Vendor", "Customer", "AgingBucket", "PurchaseOrderLine", "ReceiptLine", "Invoice", "MatchLine", "DuplicateCandidate", "PaymentLine"] },
         "dataAreaId": { "type": "string", "pattern": "^[A-Za-z0-9]{1,5}$" },
         "asOfDate": { "$ref": "#/$defs/date" },
         "currencyCode": { "type": "string", "pattern": "^[A-Z]{3}$" },
@@ -20,6 +20,9 @@
         "invoiceStatus": { "enum": ["", "Pending", "Posted"], "description": "Required for AP.VendorInvoices, AP.InvoiceMatching, and AP.DuplicateInvoices; empty elsewhere." },
         "purchaseOrder": { "type": "string", "pattern": "^$|^[A-Za-z0-9][A-Za-z0-9_./-]{0,19}$", "description": "AP.PurchaseOrderLines, AP.ProductReceipts, and AP.InvoiceMatching only." },
         "duplicateWindowDays": { "type": "integer", "minimum": 0, "maximum": 31, "description": "AP.DuplicateInvoices only: days between invoice dates for the near rule. 0 means 7." },
+        "paymentJournal": { "type": "string", "pattern": "^$|^[A-Za-z0-9][A-Za-z0-9_./-]{0,19}$", "description": "AP.PaymentJournalLines only, required there: one unposted vendor payment journal." },
+        "largeAmount": { "type": "number", "minimum": 0, "description": "AP.PaymentJournalLines only: flag payments of at least this amount. 0 means no flag." },
+        "earlyPaymentDays": { "type": "integer", "minimum": 0, "maximum": 366, "description": "AP.PaymentJournalLines only: flag payments more than this many days before the due date. 0 means no flag." },
         "minimumOutstandingAmount": { "type": "number", "minimum": 0, "description": "Inclusive, per invoice line. 0 means no minimum." },
         "vendorAccounts": { "description": "Payables and purchase review datasets only; at most one for the review datasets.", "type": "array", "maxItems": 100, "items": { "type": "string", "minLength": 1, "maxLength": 40 } },
         "customerAccounts": { "description": "Receivables dataset only.", "type": "array", "maxItems": 100, "items": { "type": "string", "minLength": 1, "maxLength": 40 } },
@@ -75,6 +78,11 @@
         {
           "if": { "properties": { "datasetId": { "enum": ["AP.OpenVendorInvoices", "AR.OpenCustomerInvoices"] } }, "required": ["datasetId"] },
           "then": { "properties": { "fromDate": { "const": "" }, "invoiceStatus": { "const": "" }, "purchaseOrder": { "const": "" }, "duplicateWindowDays": { "const": 0 } } }
+        },
+        {
+          "if": { "properties": { "datasetId": { "const": "AP.PaymentJournalLines" } }, "required": ["datasetId"] },
+          "then": { "required": ["paymentJournal", "top"], "properties": { "groupBy": { "const": "PaymentLine" }, "paymentJournal": { "minLength": 1 }, "fromDate": { "const": "" }, "invoiceStatus": { "const": "" }, "purchaseOrder": { "const": "" }, "duplicateWindowDays": { "const": 0 }, "vendorAccounts": { "maxItems": 0 }, "customerAccounts": { "maxItems": 0 }, "bucketDays": false, "overdueOnly": { "const": false }, "minimumOutstandingAmount": { "const": 0 }, "disputeScope": { "enum": ["", "All"] } } },
+          "else": { "properties": { "paymentJournal": { "const": "" }, "largeAmount": { "const": 0 }, "earlyPaymentDays": { "const": 0 } } }
         }
       ]
     },
@@ -127,6 +135,10 @@
         "relatedInvoiceDate": { "type": "string" },
         "relatedInvoiceAmount": { "type": "number", "description": "Excludes tax, except for PostedTransaction, where it includes tax." },
         "relatedCurrencyCode": { "type": "string" },
+        "paymentDate": { "type": "string" },
+        "paymentAmount": { "type": "number" },
+        "cashDiscountDate": { "type": "string", "description": "Set when the payment date is after it and no discount is marked." },
+        "markedTransactionCount": { "type": "integer" },
         "relatedInvoiceCount": { "type": "integer", "description": "Other invoices that either duplicate rule points to." },
         "outstandingAmount": { "type": "number" },
         "invoiceLineCount": { "type": "integer" }
@@ -136,7 +148,7 @@
       "type": "object",
       "required": ["errorCode", "correlationId", "sourceSystem", "retrievedAtUtc"],
       "properties": {
-        "errorCode": { "enum": ["", "COMPANY_CONTEXT_REQUIRED", "INVALID_PARAMETER", "AUTHORIZATION_DENIED"] },
+        "errorCode": { "enum": ["", "COMPANY_CONTEXT_REQUIRED", "INVALID_PARAMETER", "AUTHORIZATION_DENIED", "JOURNAL_NOT_AVAILABLE"] },
         "errorMessage": { "type": "string" },
         "correlationId": { "type": "string" },
         "sourceSystem": { "const": "D365 Finance" },
@@ -153,7 +165,9 @@
         "totalOutstandingAmount": { "type": "number", "description": "Every matching line, not only the rows returned. Always 0 for the purchase review datasets, which have no open amount." },
         "totalInvoiceLineCount": { "type": "integer", "description": "Matching lines. Purchase review listings: matching records. Matching and duplicates: lines or invoices checked." },
         "matchedRowCount": { "type": "integer", "description": "Rows that match before the top limit or paging. Matching and duplicates: flagged lines or invoices." },
-        "isComplete": { "type": "boolean", "description": "False only when further pages exist." },
+        "totalPaymentAmount": { "type": "number", "description": "Payment review only: all vendor lines of the journal in the currency." },
+        "excludedLineCount": { "type": "integer", "description": "Payment review only: journal lines not included." },
+        "isComplete": { "type": "boolean", "description": "False when further pages exist, or when the payment journal is not available." },
         "nextRecId": { "type": "integer" }
       }
     }

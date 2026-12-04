@@ -354,25 +354,50 @@
       <Name>FCC_FinApReviewEngine</Name>
       <Link>Classes\FCC_FinApReviewEngine</Link>
     </Content>
+    <Content Include="AxClass\FCC_FinPaymentReviewEngine">
+      <SubType>Content</SubType>
+      <Name>FCC_FinPaymentReviewEngine</Name>
+      <Link>Classes\FCC_FinPaymentReviewEngine</Link>
+    </Content>
     <Content Include="AxClass\FCC_FinApReviewTest">
       <SubType>Content</SubType>
       <Name>FCC_FinApReviewTest</Name>
       <Link>Classes\FCC_FinApReviewTest</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinPaymentReviewTest">
+      <SubType>Content</SubType>
+      <Name>FCC_FinPaymentReviewTest</Name>
+      <Link>Classes\FCC_FinPaymentReviewTest</Link>
     </Content>
     <Content Include="AxSecurityPrivilege\FCC_FinApReviewInquire">
       <SubType>Content</SubType>
       <Name>FCC_FinApReviewInquire</Name>
       <Link>Security Privileges\FCC_FinApReviewInquire</Link>
     </Content>
+    <Content Include="AxSecurityPrivilege\FCC_FinPaymentReviewInquire">
+      <SubType>Content</SubType>
+      <Name>FCC_FinPaymentReviewInquire</Name>
+      <Link>Security Privileges\FCC_FinPaymentReviewInquire</Link>
+    </Content>
     <Content Include="AxSecurityDuty\FCC_FinApReviewInquireDuty">
       <SubType>Content</SubType>
       <Name>FCC_FinApReviewInquireDuty</Name>
       <Link>Security Duties\FCC_FinApReviewInquireDuty</Link>
     </Content>
+    <Content Include="AxSecurityDuty\FCC_FinPaymentReviewInquireDuty">
+      <SubType>Content</SubType>
+      <Name>FCC_FinPaymentReviewInquireDuty</Name>
+      <Link>Security Duties\FCC_FinPaymentReviewInquireDuty</Link>
+    </Content>
     <Content Include="AxSecurityRole\FCC_FinApReviewReader">
       <SubType>Content</SubType>
       <Name>FCC_FinApReviewReader</Name>
       <Link>Security Roles\FCC_FinApReviewReader</Link>
+    </Content>
+    <Content Include="AxSecurityRole\FCC_FinPaymentReviewReader">
+      <SubType>Content</SubType>
+      <Name>FCC_FinPaymentReviewReader</Name>
+      <Link>Security Roles\FCC_FinPaymentReviewReader</Link>
     </Content>
     <Content Include="AxClass\FCC_FinCloseStatusRequest">
       <SubType>Content</SubType>
@@ -383,6 +408,16 @@
       <SubType>Content</SubType>
       <Name>FCC_FinCloseStatusResponse</Name>
       <Link>Classes\FCC_FinCloseStatusResponse</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentContextCompany">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentContextCompany</Name>
+      <Link>Classes\FCC_HrAgentContextCompany</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentContextResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentContextResponse</Name>
+      <Link>Classes\FCC_HrAgentContextResponse</Link>
     </Content>
     <Content Include="AxClass\FCC_FinAgentContextCompany">
       <SubType>Content</SubType>

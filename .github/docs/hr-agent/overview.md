@@ -1,6 +1,6 @@
 # HR Agent: overview
 
-> Status: **Deployed to DEV; all 27 SysTests pass**, 2026-12-04. No operation called over HTTP, no generated file opened, no connector or agent yet, and the assistant is not set up.
+> Status: **Backend and chat window texts deployed to DEV; 29 of 29 HR SysTests pass; waiting for the tenant setup**, 2026-12-04. No operation called over HTTP, no generated file opened, no connector or agent yet, and the assistant is not set up.
 
 **Contents:** [Design](#design) · [Operations](#operations) · [Roles](#roles) · [Security and privacy](#security-and-privacy) · [Verification](#verification) · [What you need to do](#what-you-need-to-do) · [Requirement coverage](#requirement-coverage) · [Open decisions](#open-decisions)
 
@@ -27,8 +27,8 @@ The HR Agent follows the [agent blueprint](../standards/agent-blueprint.md): Cop
 | `FCC_HrAgentTable`, `…Renderer` | Result table; CSV, HTML, Excel, and PDF output |
 | `FCC_HrAgentCase` | Request and escalation records |
 | `FCC_AgentGuard`, `FCC_AgentAuditLog` | Shared checks and request log |
-| `FCC_HrAgentServiceTest`, `FCC_HrAgentCatalogServiceTest` | 12 and 11 SysTests, passed 2026-12-04 |
-| [Connector definition](../../../hr-agent/connector/hr-agent-d365-direct.swagger.json) | 22 actions |
+| `FCC_HrAgentServiceTest`, `FCC_HrAgentCatalogServiceTest` | 14 and 11 SysTests, passed 2026-12-04 |
+| [Connector definition](../../../hr-agent/connector/hr-agent-d365-direct.swagger.json) | 23 actions |
 
 The model references the **Leave** module. Excel files use the EPPlus library that ships with D365.
 
@@ -38,6 +38,7 @@ The model references the **Leave** module. Excel files use the EPPlus library th
 |---|---|
 | `getMyProfile`, `getMyLeaveBalances`, `getMyQualifications`, `getMyPositionHistory` | Own data |
 | `getMyDirectReports`, `getTeamLeaveCalendar`, `getOrganizationChart` | Team and organization |
+| `getUserContext` | Conversation defaults: today, the companies where the user holds an HR Agent role (companies with current employments only, at most 50), the roles in each, a suggested company, and the user's own employee number and name |
 | `searchEmployees`, `getEmploymentHistory`, `findCertifiedEmployees` | HR search |
 | `getHeadcountByDepartment`, `getTenureDistribution`, `getWorkforceMovement`, `getSkillInventory`, `getSpanOfControl` | HR analytics |
 | `getMyRoles`, `getHrData`, `generateHrReport` | Roles, [47 datasets](tool-contracts.md#datasets), files |
@@ -102,7 +103,7 @@ Deployed to DEV; **not set up or tried in D365**. It is the [shared assistant co
 | Role mapping (**Author review**) | HR reader: analytics and report prompts; HR business partner: open employee relations requests; payroll and compensation: report prompts only |
 | Security | Same shared rules as the Finance Assistant: identity match, allowed address, text-only replies, download types, dictation off unless allowed |
 | Files | CSV, Excel, and PDF can be downloaded; HTML reports are never offered |
-| Window | Movable and resizable, as in the shared control. Offers the shared window languages, set in HR Assistant setup; HR texts stay English (230 browser checks passed; deployed to DEV 2026-12-03) |
+| Window | Movable and resizable, as in the shared control. Offers the shared window languages, set in HR Assistant setup; HR greeting and suggestions are translated (drafts; 233 browser checks passed; deployed to DEV 2026-12-04) |
 | Artwork in the model | Built from the HR source artwork (2026-12-02 set): purple style sheet; the launcher is a head-only picture on a light disc |
 | HR source artwork | `hr-agent/assets/hr-assistant/`, 1254 × 1254 transparent PNGs: `neutral-smile`, `eyes-opened`, `thinking`, `half-blink`, `full-blink`, `head-slightly-left`, `head-slightly-right`, `loud-laugh`, `image-on-d365` (head only, launcher), and `head-turned-extra` (spare pose, not used). Every frame carries the "Human Resources / AI Agent" chest label. A numeric comparison with the resting face found the same body and icons in every frame (mean difference 4 to 9 of 255); only heads and faces differ. The Microsoft and Dynamics marks are part of the pictures |
 | Artwork still needed | None. To change a picture, replace the file and run `scripts/build-assistant-images.ps1 -Agent Hr`. The author approved the Microsoft and Dynamics logos in the artwork (2026-12-02). **Author review:** approve the colors. `scripts/patch-hr-chest-label.py` and `original/` belong to the earlier set and are no longer needed; running the script would overwrite `eyes-opened` and `thinking` |
@@ -113,12 +114,14 @@ Deployed to DEV; **not set up or tried in D365**. It is the [shared assistant co
 |---|---|
 | Isolated X++ compile of the whole model, all changes together | 0 errors; 14 warnings, none in HR objects |
 | **DEV deployment (2026-12-02)** | Model imported (115 files; repository and package store identical), built in the package store (0 errors, 14 warnings), tables `FCC_AgentAuditLog`, `FCC_HrAgentCase`, `FCC_HrAssistantParameters` and 7 roles, 4 duties, 4 privileges synchronized; columns checked in the database. The batch service was stopped for the build and started again. Backup and logs in the `Documents\FinanceAgent` folder (`backup-20261202-1222`, `build-20261202-1223.*`) |
-| Connector | 22 operations, generated from the X++ contracts |
-| SysTests (27: 12 service, 11 catalogue, 4 assistant) | **27 of 27 passed** in DEV (2026-12-04), after two fixes: a validation pattern in `FCC_AgentGuard::isPlainText` rejected valid and empty values, and the test helpers created people with a blank party number |
+| Connector | 23 operations: 22 generated from the X++ contracts, `getUserContext` added 2026-12-04 |
+| SysTests (29: 14 service, 11 catalogue, 4 assistant) | **29 of 29 passed** in DEV (2026-12-04) |
 | Generated Excel, PDF, CSV, HTML files | **Never opened** |
 | HTTP calls, connector, agent | **Not done** |
 
 ## What you need to do
+
+**DEV test users (2026-12-04):** one user holds all seven HR roles but is not linked to an employee record, so self-service requests for that user fail; the administrator account is linked to an employee and passes every role check. Role assignments there have no company limit.
 
 | # | Step | Why it needs you |
 |---|---|---|

@@ -1,6 +1,6 @@
 # HR Agent: tool contracts
 
-> Status: **Built, not deployed**, 2026-12-01. The machine-readable definition is the [direct connector](../../../hr-agent/connector/hr-agent-d365-direct.swagger.json); X++ contracts are the source.
+> Status: **Built, not deployed**, 2026-12-04. The machine-readable definition is the [direct connector](../../../hr-agent/connector/hr-agent-d365-direct.swagger.json); X++ contracts are the source.
 
 Service: `/api/services/FCC_HrAgentServiceGroup/FCC_HrAgentService/<operation>`, `POST`, body `{ "_request": { … } }`. Operations are read-only except the [request operations](#catalogue-service).
 
@@ -120,3 +120,7 @@ On an error, no data is returned and `dataAreaId` is empty. An unexpected failur
 | Team leave | Leave days dated in the range for direct reports employed in the company, from requests that are approved, completed, submitted, or in review (`status`); leave of absence, draft, cancelled, and denied excluded; up to 100 days, then `isComplete` is false |
 | Tenure | Whole years from the start of continuous employment to today; ranges under 1, 1 to under 3, 3 to under 5, 5 to under 10, 10 or more. Employees and contractors both |
 | Headcount | One per current employment in the company, grouped by primary department. Current only; no history or full-time equivalent |
+
+## `getUserContext`
+
+No input (deployed to DEV 2026-12-04; SysTests passed; not called over HTTP). Output: `errorCode`, `errorMessage`, `correlationId`, `sourceSystem`, `retrievedAtUtc`, `today`, `defaultCompany` (the only company, else the user's own employer, preferring the D365 default company, else that default when listed), `personnelNumber`, `employeeName`, `companyCount`, `isComplete`, and `companies` (`dataAreaId`, `name`, `roles`, `ownEmployment`). `AUTHORIZATION_DENIED` when no company is available.

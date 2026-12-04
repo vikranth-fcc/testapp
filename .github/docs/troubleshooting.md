@@ -116,3 +116,7 @@ Seen in the HR SysTests (2026-12-04) and fixed the same day. Cause: a regular ex
 ## SysTest fails with a duplicate record in the Global address book
 
 Two `DirPerson` records inserted with `doInsert` and a blank `PartyNumber` collide. Set a unique party number in the test helper.
+
+## Payment review returns `JOURNAL_NOT_AVAILABLE`
+
+Applies once the [payment review](finance-agent/priority-agents.md#9-build-step-d-payment-journal-review-in-the-repository-only) is deployed. Check the company, the journal number, that the journal is a vendor payment journal, and that it is not yet posted. A payment proposal that has not been transferred to a journal is not read.

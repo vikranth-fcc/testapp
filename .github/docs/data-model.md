@@ -57,6 +57,9 @@ No object owns data, so `SaveDataPerCompany` does not apply. The service switche
 | `FCC_FinApReviewEngine`, `FCC_FinApReviewRules` | Classes | Purchase review datasets (purchase order lines, product receipts, pending and posted vendor invoices) and the matching and duplicate review flags. Deployed to DEV 2026-12-03 |
 | `FCC_FinApReviewInquire`, `FCC_FinApReviewInquireDuty`, `FCC_FinApReviewReader` | Privilege, duty, role | Purchase review access (synchronized in DEV 2026-12-03; assigned to no one by this solution) |
 | `FCC_FinApReviewTest` | SysTest class | 18 tests, passed in DEV 2026-12-03 |
+| `FCC_FinPaymentReviewEngine` | Class | Payment review dataset and flag rules (written 2026-12-04, compiles (0 errors) on a temporary copy; not deployed, X++ tests not run, not tried with the agent) |
+| `FCC_FinPaymentReviewInquire`, `FCC_FinPaymentReviewInquireDuty`, `FCC_FinPaymentReviewReader` | Privilege, duty, role | Payment review access (not synchronized) |
+| `FCC_FinPaymentReviewTest` | SysTest class | 7 tests, not run |
 | `FCC_FinQueryRequest`, `FCC_FinQueryResponse`, `FCC_FinQueryRow`, `FCC_FinMetric` | Data contracts | Input and output |
 | `FCC_FinAuditLog` | Table | **Earlier** request log of the Finance Agent. New entries go to the shared `FCC_AgentAuditLog`; this table keeps only the rows written before 2026-12-02 |
 | `FCC_FinPayablesInquire` | Security privilege | Invoke the query |
@@ -107,6 +110,7 @@ Both tables are not stored per company.
 | Object | Type | Purpose |
 |---|---|---|
 | `FCC_HrAssistantParameters` | Table | Settings: `Enabled`, `AllowDictation`, `TenantId`, `ClientId`, `AgentUrl`, `EnabledLanguages`; identifiers and settings only |
+| `FCC_HrAgentContextResponse`, `FCC_HrAgentContextCompany` | Data contracts | HR conversation defaults (deployed to DEV 2026-12-04) |
 | `FCC_HrAssistantAccess`, `FCC_HrAssistantSetup` | Classes; setup also an action menu item | Visibility and administrator dialog |
 | `FCC_DefaultDashboard_HrAssistant_Extension` | Class extension | Adds the shared control |
 | `FCC_HrAssistantTest` | SysTest class | Not yet run |
@@ -141,6 +145,18 @@ Read only, by `FCC_FinApReviewEngine`. Quantities are in the purchase unit; an i
 Request values of these datasets: `fromDate`, `invoiceStatus`, `purchaseOrder`, `duplicateWindowDays`. Row values: purchase order, line, item, receipt, status, quantity, price, line amount, `flags`, and the related invoice (number, status, date, amount, currency, count). `totalOutstandingAmount` stays 0, because these records have no open amount. Contract: `finance-agent/contracts/run-financial-query.schema.json`.
 
 Order lines include purchase journals and return orders (confirmed by the author, 2026-12-03). Posted journal entries are found only by the same-number rule; they are not listed, matched, or examined themselves, and unposted invoice journals are not read. **Author review:** the finance owner should confirm that these tables cover every invoice in scope.
+
+### 2.2 Payment review sources
+
+Read only, by `FCC_FinPaymentReviewEngine`; written 2026-12-04, compiles (0 errors) on a temporary copy; not deployed, X++ tests not run, not tried with the agent.
+
+| Table | Used for |
+|---|---|
+| `LedgerJournalTable` | The named journal: type vendor payment, not posted |
+| `LedgerJournalTrans` | Vendor lines: account, date, currency, debit and credit; line counts and totals |
+| `SpecTrans` | Transactions marked for settlement on a line; the cash discount marked to be taken |
+| `VendTransOpen`, `VendTrans` | Due date, cash discount date and possible discount, invoice number; same company only |
+| `VendTable` | Vendor name |
 
 ## 3. Contract mapping
 
@@ -195,7 +211,7 @@ Decided 2026-11-26 by the solution owner:
 | WB-AP-01 | PDF/image; vendor master; PO; receipt; tax and dimension setup | Vendor master name and account only (`VendTable`, via the party). No document, PO, receipt, tax, or dimension data |
 | WB-AP-02 | Invoice lines; PO lines; product receipts; matching tolerances | Invoice lines, PO lines, and receipts, in DEV ([section 2.1](#21-purchase-review-sources)); no tolerances are read |
 | WB-AP-03 | New invoice plus posted/pending invoice history | Posted and pending invoice history, in DEV ([section 2.1](#21-purchase-review-sources)) |
-| WB-PAY-01 | Open invoices; due dates; discounts; vendor bank data change log; cash forecast | Open invoices and due dates. No discounts, proposal, bank data, or forecast; bank data is never read ([P-7](finance-agent/priority-agents.md#5-decisions)) |
+| WB-PAY-01 | Open invoices; due dates; discounts; vendor bank data change log; cash forecast | Open invoices and due dates. Cash discount dates and unposted payment journal lines in the [first version](finance-agent/priority-agents.md#9-build-step-d-payment-journal-review-in-the-repository-only) (not deployed). No untransferred proposal, bank data, or forecast; bank data is never read ([P-7](finance-agent/priority-agents.md#5-decisions)) |
 | WB-AR-01 | Customer ageing; dispute notes; credit limit; payment history; contact preference | Customer ageing and dispute status (`CustTransOpen`/`CustTrans`, `CustDispute`, deployed to DEV 2026-12-02). No credit limit, payment history, or contact preference |
 | WB-AR-02 | Statement line; remittance PDF/email; open customer invoices; payment history | Open customer invoices only |
 | WB-BANK-01 | Statement line; bank account; transaction codes; D365 bank transactions; historical matches | None |

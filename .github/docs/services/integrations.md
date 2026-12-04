@@ -1,6 +1,6 @@
 # Integration Services
 
-> Status: **Draft**, 2026-12-03.
+> Status: **Draft**, 2026-12-04.
 
 ## Principles
 
@@ -44,7 +44,7 @@ No other interfaces have been confirmed. The candidate external systems listed i
 | WB-AP-01 | Document intake + approved invoice automation/API or staging integration; do not write directly to production tables | Reads documents; writes a draft or staging record | Needs a write design. The reader sits outside D365 as a working default ([P-3](../finance-agent/priority-agents.md#5-decisions)) |
 | WB-AP-02 | Read D365 data via supported entities/APIs; create draft through supported business process integration | Reads; writes a draft | Read part exists in DEV as typed read-only datasets; the draft needs a write design |
 | WB-AP-03 | Query vendor invoice history and staging records; integrate duplicate alert into invoice work queue | Reads; writes an alert | Read part exists in DEV; the work-queue alert needs a write design |
-| WB-PAY-01 | Read open vendor transactions and proposal output; payment remains in D365 workflow and bank approval chain | Reads only | Fits; needs a proposal source ([gap](../finance-agent/priority-agents.md#2-gap-analysis)) |
+| WB-PAY-01 | Read open vendor transactions and proposal output; payment remains in D365 workflow and bank approval chain | Reads only | Fits; a [first version](../finance-agent/priority-agents.md#9-build-step-d-payment-journal-review-in-the-repository-only) reads unposted payment journals (not deployed) ([gap](../finance-agent/priority-agents.md#2-gap-analysis)) |
 | WB-AR-01 | Read customer transactions and collection data; create activity/draft via supported integration | Reads; writes an activity or draft | Read part exists (receivables dataset); the activity needs a write design |
 | WB-AR-02 | Bank import and customer payment journal integration; AI produces match suggestions | Reads bank and remittance data; suggestions only | Fits if the agent only suggests; the journal stays with the accountant |
 | WB-BANK-01 | Use advanced bank reconciliation data/results or supported entities; do not bypass reconciliation process | Reads only | Fits; depends on which reconciliation feature is on ([P-6](../finance-agent/priority-agents.md#5-decisions)) |

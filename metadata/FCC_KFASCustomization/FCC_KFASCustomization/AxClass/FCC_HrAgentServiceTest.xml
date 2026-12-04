@@ -459,6 +459,43 @@ internal final class FCC_HrAgentServiceTest extends SysTestCase
 
 ]]></Source>
 			</Method>
+			<Method>
+				<Name>userContextGivesTheOwnCompanyAndEmployeeNumber</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void userContextGivesTheOwnCompanyAndEmployeeNumber()
+    {
+        this.linkCurrentUser(this.employee('FCCHR-CTX', 'Fcchr Context'));
+
+        FCC_HrAgentContextResponse response = new FCC_HrAgentService().getUserContext();
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals('FCCHR-CTX', response.parmPersonnelNumber());
+        this.assertEquals(curext(), response.parmDefaultCompany());
+        this.assertEquals(FCC_AgentGuard::toIsoDate(
+            DateTimeUtil::getSystemDate(DateTimeUtil::getUserPreferredTimeZone())), response.parmToday());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>userContextWithoutRolesListsNothing</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void userContextWithoutRolesListsNothing()
+    {
+        this.linkCurrentUser(this.employee('FCCHR-CTX', 'Fcchr Context'));
+        this.removeRoles();
+
+        FCC_HrAgentContextResponse response = new FCC_HrAgentService().getUserContext();
+
+        this.assertEquals('AUTHORIZATION_DENIED', response.parmErrorCode());
+        this.assertEquals(0, response.parmCompanies().elements());
+        this.assertEquals('', response.parmPersonnelNumber());
+    }
+
+]]></Source>
+			</Method>
 		</Methods>
 	</SourceCode>
 </AxClass>

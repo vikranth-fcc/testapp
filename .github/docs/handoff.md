@@ -23,9 +23,9 @@ Checked on 2026-12-03.
 
 | Item | State |
 |---|---|
-| `main` | Includes the work up to pull request 13 (HR fixes and conversation defaults) |
+| `main` | Includes the work up to pull request 14. The HR defaults and translations of 2026-12-04 are **not committed** |
 | Current branch | `feature/finance-intelligence-architecture` |
-| DEV compared with the repository | **Source identical** after the deployment of 2026-12-04 (conversation defaults and HR fixes; build 0 errors, security synchronized, services restarted; 111 of 111 Finance and HR X++ tests passed). Backups: `Documents\FinanceAgent\backup-20261204-0625-ctxhr` and `backup-20261204-0630-testfix` |
+| DEV compared with the repository | **Source identical** (372 files) after the HR deployment of 2026-12-04; 113 of 113 Finance and HR X++ tests passed. Backup: `Documents\FinanceAgent\backup-20261204-0753-hrup` |
 
 On another computer, clone the repository and check out `main`.
 
@@ -43,7 +43,7 @@ On another computer, clone the repository and check out `main`.
 | Long answers | Publish the updated instructions; then [file output](finance-agent/instructions.md#3-plan-for-long-answers) | Author |
 | Catalogued query | Call it over HTTP as a real user and compare `USMF` figures with the three operations; then add it to the connector and agent | A signed-in test |
 | Finance Intelligence | Analysis layer: period comparison needs history (daily snapshots or posted transactions) | Decision; definitions have no approver |
-| HR Agent and HR Assistant | Deployed to DEV; 27 of 27 tests pass (2026-12-04). Next: roles and a test user linked to a worker, HTTP calls, connector, agent, Entra app, assistant settings ([steps](hr-agent/overview.md#what-you-need-to-do)); HR-11 and privacy decisions | Author |
+| HR Agent and HR Assistant | Everything buildable without the tenant is deployed to DEV (2026-12-04). Next: connector, agent, Entra apps, assistant settings from the package in `Documents\HrAgent` ([setup](hr-agent/agent-setup.md)); HR-11 and privacy decisions; file download flow | Author |
 | Window language and language switch | Deployed to DEV; [check it](#open-work-window-language-and-the-language-switch) | Author |
 | Conversation defaults (asked 2026-12-03) | Deployed to DEV 2026-12-04; tenant steps: [setup](finance-agent/direct-setup.md#conversation-defaults-2026-12-03). Paste-ready texts and connector are in `Documents\FinanceAgent` with the suffix `20261203-defaults` | Author |
 | Earlier model objects | **Out of scope** (author decision, 2026-12-01): the [findings](services/security.md#findings-in-earlier-model-objects) are recorded but not worked on. Do not raise them again for the agent work | None |
@@ -57,7 +57,8 @@ Asked 2026-12-02 from the consultant workbook. Full analysis, decisions P-1 to P
 | A. AR collection: dispute status and `disputeScope` filter, reminder-draft rules | **Done in DEV** (built, 52 X++ tests passed), committed 2026-12-03. Author's steps left: re-import the connector, paste the instructions, test with the agent |
 | B. AP: datasets for purchase order lines, product receipts, pending and posted vendor invoices; then AP-02 matching and AP-03 duplicate flags | **Deployed to DEV 2026-12-03, 70 of 70 X++ tests passed;** committed and pushed 2026-12-03 (`271b9a5`). Author's steps left: assign the role to the test user (`USMF`), re-import the connector, set up both child agents, run the [child agent trial](finance-agent/instructions.md#trial-steps), compare with D365 ([state](finance-agent/priority-agents.md#7-build-step-b-ap-invoice-review-deployed-to-dev)) |
 | C. AP-01 invoice extraction | [Backlog, open](finance-agent/priority-agents.md#8-backlog-ap-invoice-file-reading-ap-01): set aside by the author, 2026-12-03 |
-| D. PAY-01, E. bank reconciliation | Not started; each needs a decision in priority-agents.md section 5 |
+| D. PAY-01 payment journal review | [First version](finance-agent/priority-agents.md#9-build-step-d-payment-journal-review-in-the-repository-only) on branch `feature/pay01-payment-review` (worktree `..\testapp-pay01`): compiles; not committed unless the log says so, not deployed, tests not run |
+| E. Bank reconciliation | Not started; needs a decision in priority-agents.md section 5 |
 
 **Local files for step A (not in Git, they hold environment details):** in `Documents\FinanceAgent` on the development VM: `finance-agent-d365-direct.<environment>.20261202.swagger.json` (connector, host and tenant filled in) and `agent-instructions-20261202.txt` (the text to paste, 7,974 characters; 8,095 if line breaks count twice; superseded by the [current instructions](finance-agent/instructions.md)).
 

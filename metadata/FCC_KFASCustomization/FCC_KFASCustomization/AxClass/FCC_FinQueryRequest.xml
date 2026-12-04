@@ -26,6 +26,9 @@ public final class FCC_FinQueryRequest
     List bucketDays;
     int top;
     int64 afterRecId;
+    str paymentJournal;
+    real largeAmount;
+    int earlyPaymentDays;
 }
 ]]></Declaration>
 		<Methods>
@@ -262,6 +265,51 @@ public final class FCC_FinQueryRequest
     {
         afterRecId = _afterRecId;
         return afterRecId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPaymentJournal</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Payment review only: the number of one unposted vendor payment journal.
+    /// </summary>
+    [DataMember('paymentJournal')]
+    public str parmPaymentJournal(str _paymentJournal = paymentJournal)
+    {
+        paymentJournal = _paymentJournal;
+        return paymentJournal;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmLargeAmount</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Payment review only: flag payments of at least this amount. 0 means no flag.
+    /// </summary>
+    [DataMember('largeAmount')]
+    public real parmLargeAmount(real _largeAmount = largeAmount)
+    {
+        largeAmount = _largeAmount;
+        return largeAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmEarlyPaymentDays</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Payment review only: flag payments more than this many days before the due date. 0 means no flag.
+    /// </summary>
+    [DataMember('earlyPaymentDays')]
+    public int parmEarlyPaymentDays(int _earlyPaymentDays = earlyPaymentDays)
+    {
+        earlyPaymentDays = _earlyPaymentDays;
+        return earlyPaymentDays;
     }
 
 ]]></Source>

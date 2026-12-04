@@ -1,0 +1,421 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinPaymentReviewTest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The payment review dataset: rules, results, paging, rejection, authorization, and logging.
+/// </summary>
+/// <remarks>
+/// Each test runs in a transaction that is always rolled back. Run as a system administrator.
+/// Test records use the currency XTS and their own journal number.
+/// </remarks>
+internal final class FCC_FinPaymentReviewTest extends SysTestCase
+{
+    private const str TestCurrency = 'XTS';
+    private const str TestJournal = 'FCCPAYT1';
+    private const str TestVendor = 'FCCV1';
+    private int sequence;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>setUp</Name>
+				<Source><![CDATA[
+    public void setUp()
+    {
+        super();
+        ttsbegin;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tearDown</Name>
+				<Source><![CDATA[
+    public void tearDown()
+    {
+        ttsabort;
+        super();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>journal</Name>
+				<Source><![CDATA[
+    private void journal(NoYes _posted = NoYes::No, LedgerJournalType _type = LedgerJournalType::Payment)
+    {
+        LedgerJournalTable header;
+
+        header.JournalNum  = TestJournal;
+        header.JournalType = _type;
+        header.Posted      = _posted;
+        header.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>paymentLine</Name>
+				<Source><![CDATA[
+    private LedgerJournalTrans paymentLine(real _amount, TransDate _date = mkDate(20, 1, 2025),
+        str _currency = TestCurrency)
+    {
+        LedgerJournalTrans line;
+
+        sequence++;
+
+        line.JournalNum      = TestJournal;
+        line.LineNum         = sequence;
+        line.AccountType     = LedgerJournalACType::Vend;
+        line.LedgerDimension = LedgerDynamicAccountHelper::getDynamicAccountFromAccountNumber(TestVendor, LedgerJournalACType::Vend);
+        line.CurrencyCode    = _currency;
+        line.TransDate       = _date;
+        line.AmountCurDebit  = _amount;
+        line.doInsert();
+
+        return line;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>mark</Name>
+				<Source><![CDATA[
+    // Marks an open vendor transaction on a payment line, as settlement marking does.
+    private void mark(LedgerJournalTrans _line, str _invoice, TransDate _due, TransDate _discountDate = dateNull(),
+        real _possibleDiscount = 0, real _discountTaken = 0)
+    {
+        VendTrans       vendTrans;
+        VendTransOpen   openTrans;
+        SpecTrans       marked;
+
+        vendTrans.AccountNum = TestVendor;
+        vendTrans.Invoice    = _invoice;
+        vendTrans.Voucher    = 'V-' + _invoice;
+        vendTrans.doInsert();
+
+        openTrans.AccountNum       = TestVendor;
+        openTrans.RefRecId         = vendTrans.RecId;
+        openTrans.DueDate          = _due;
+        openTrans.CashDiscDate     = _discountDate;
+        openTrans.PossibleCashDisc = _possibleDiscount;
+        openTrans.doInsert();
+
+        marked.SpecCompany    = _line.DataAreaId;
+        marked.SpecTableId    = tableNum(LedgerJournalTrans);
+        marked.SpecRecId      = _line.RecId;
+        marked.RefCompany     = _line.DataAreaId;
+        marked.RefTableId     = tableNum(VendTransOpen);
+        marked.RefRecId       = openTrans.RecId;
+        marked.CashDiscToTake = _discountTaken;
+        marked.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>request</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRequest request(int _top = 10)
+    {
+        FCC_FinQueryRequest request = new FCC_FinQueryRequest();
+
+        request.parmDatasetId('AP.PaymentJournalLines');
+        request.parmGroupBy('PaymentLine');
+        request.parmDataAreaId(curExt());
+        request.parmCurrencyCode(TestCurrency);
+        request.parmAsOfDate('2025-01-31');
+        request.parmPaymentJournal(TestJournal);
+        request.parmTop(_top);
+
+        return request;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>query</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryResponse query(FCC_FinQueryRequest _request)
+    {
+        return new FCC_FinIntelligenceService().runFinancialQuery(_request);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>row</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRow row(FCC_FinQueryResponse _response, int _position)
+    {
+        ListEnumerator rows = _response.parmRows().getEnumerator();
+
+        for (int position = 1; position <= _position; position++)
+        {
+            rows.moveNext();
+        }
+
+        return rows.current();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>assertRejected</Name>
+				<Source><![CDATA[
+    private void assertRejected(FCC_FinQueryRequest _request, str _case)
+    {
+        this.assertEquals('INVALID_PARAMETER', this.query(_request).parmErrorCode(), _case);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>onlyRole</Name>
+				<Source><![CDATA[
+    // Leaves the test user with exactly one role.
+    private void onlyRole(str _roleAotName)
+    {
+        SecurityRole        securityRole;
+        SecurityUserRole    securityUserRole;
+
+        while select forupdate securityUserRole
+            where securityUserRole.User == curUserId()
+        {
+            securityUserRole.doDelete();
+        }
+
+        select firstonly RecId from securityRole
+            where securityRole.AotName == _roleAotName;
+
+        this.assertTrue(securityRole.RecId != 0, strFmt('Role %1 must exist. Synchronize the database.', _roleAotName));
+
+        securityUserRole.clear();
+        securityUserRole.User             = curUserId();
+        securityUserRole.SecurityRole     = securityRole.RecId;
+        securityUserRole.AssignmentStatus = RoleAssignmentStatus::Enabled;
+        securityUserRole.ValidFrom        = DateTimeUtil::addDays(DateTimeUtil::utcNow(), -1);
+        securityUserRole.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>flagRulesNameWhatTheyFound</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void flagRulesNameWhatTheyFound()
+    {
+        TransDate paid = mkDate(20, 1, 2025);
+
+        this.assertEquals('', FCC_FinPaymentReviewEngine::paymentFlags(100, 0, paid, paid, 0, 1, false, false));
+        this.assertEquals('', FCC_FinPaymentReviewEngine::paymentFlags(99.99, 100, paid, paid + 5, 5, 1, false, false));
+        this.assertEquals('LargeAmount', FCC_FinPaymentReviewEngine::paymentFlags(100, 100, paid, paid, 0, 1, false, false));
+        this.assertEquals('PaymentAfterDueDate', FCC_FinPaymentReviewEngine::paymentFlags(1, 0, paid, paid - 1, 0, 1, false, false));
+        this.assertEquals('PaymentBeforeDueDate', FCC_FinPaymentReviewEngine::paymentFlags(1, 0, paid, paid + 6, 5, 1, false, false));
+        this.assertEquals('NoMarkedTransaction', FCC_FinPaymentReviewEngine::paymentFlags(1, 0, paid, dateNull(), 5, 0, false, false));
+        this.assertEquals('MarkedInOtherCompany', FCC_FinPaymentReviewEngine::paymentFlags(1, 0, paid, dateNull(), 0, 0, true, false));
+        this.assertEquals('NoPaymentAmount,NoMarkedTransaction', FCC_FinPaymentReviewEngine::paymentFlags(-1, 0, paid, dateNull(), 0, 0, false, false));
+        this.assertEquals('CashDiscountDatePassed', FCC_FinPaymentReviewEngine::paymentFlags(1, 0, paid, paid, 0, 1, false, true));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>journalLinesShowWhatTheySettle</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void journalLinesShowWhatTheySettle()
+    {
+        this.journal();
+
+        LedgerJournalTrans first = this.paymentLine(500);
+        this.mark(first, 'FCC-P2', mkDate(25, 1, 2025));
+        this.mark(first, 'FCC-P1', mkDate(10, 1, 2025), mkDate(5, 1, 2025), -10);
+        this.paymentLine(40);
+        this.paymentLine(7, mkDate(20, 1, 2025), 'XXX');
+
+        FCC_FinQueryRequest request = this.request();
+        request.parmLargeAmount(500);
+
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals(2, response.parmRows().elements());
+        this.assertEquals(540, response.parmTotalPaymentAmount());
+        this.assertEquals(0, response.parmTotalOutstandingAmount());
+        this.assertEquals(2, response.parmTotalInvoiceLineCount());
+        this.assertEquals(1, response.parmExcludedLineCount());
+        this.assertEquals(TestVendor, this.row(response, 1).parmVendorAccount());
+        this.assertEquals(500, this.row(response, 1).parmPaymentAmount());
+        this.assertEquals('2025-01-20', this.row(response, 1).parmPaymentDate());
+        this.assertEquals('FCC-P1', this.row(response, 1).parmInvoiceNumber());
+        this.assertEquals('2025-01-10', this.row(response, 1).parmDueDate());
+        this.assertEquals('2025-01-05', this.row(response, 1).parmCashDiscountDate());
+        this.assertEquals(2, this.row(response, 1).parmMarkedTransactionCount());
+        this.assertEquals('LargeAmount,PaymentAfterDueDate,CashDiscountDatePassed', this.row(response, 1).parmFlags());
+        this.assertEquals('NoMarkedTransaction', this.row(response, 2).parmFlags());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>takenDiscountIsNotFlagged</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void takenDiscountIsNotFlagged()
+    {
+        this.journal();
+        this.mark(this.paymentLine(90), 'FCC-D1', mkDate(31, 1, 2025), mkDate(5, 1, 2025), -10, -10);
+
+        FCC_FinQueryResponse response = this.query(this.request());
+
+        this.assertEquals('', this.row(response, 1).parmFlags());
+        this.assertEquals('', this.row(response, 1).parmCashDiscountDate());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>pagesKeepTheTotalsOfTheWholeJournal</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void pagesKeepTheTotalsOfTheWholeJournal()
+    {
+        this.journal();
+        this.paymentLine(1);
+        this.paymentLine(2);
+        this.paymentLine(3);
+
+        FCC_FinQueryRequest request = this.request(2);
+        FCC_FinQueryResponse first = this.query(request);
+
+        this.assertEquals(2, first.parmRows().elements());
+        this.assertFalse(first.parmIsComplete());
+        this.assertEquals(6, first.parmTotalPaymentAmount());
+
+        request.parmAfterRecId(first.parmNextRecId());
+
+        FCC_FinQueryResponse last = this.query(request);
+
+        this.assertEquals(1, last.parmRows().elements());
+        this.assertTrue(last.parmIsComplete());
+        this.assertEquals(3, last.parmTotalInvoiceLineCount());
+        this.assertEquals(6, last.parmTotalPaymentAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>postedAndOtherJournalsAreNotAvailable</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void postedAndOtherJournalsAreNotAvailable()
+    {
+        FCC_FinQueryResponse missing = this.query(this.request());
+
+        this.assertEquals('JOURNAL_NOT_AVAILABLE', missing.parmErrorCode());
+        this.assertEquals(0, missing.parmRows().elements());
+
+        this.journal(NoYes::Yes);
+        this.paymentLine(5);
+
+        FCC_FinQueryResponse posted = this.query(this.request());
+
+        this.assertEquals('JOURNAL_NOT_AVAILABLE', posted.parmErrorCode());
+        this.assertEquals(0, posted.parmTotalPaymentAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>valuesThatDoNotApplyAreRejected</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void valuesThatDoNotApplyAreRejected()
+    {
+        FCC_FinQueryRequest request = this.request();
+        request.parmPaymentJournal('');
+        this.assertRejected(request, 'no journal');
+        request.parmPaymentJournal('J*');
+        this.assertRejected(request, 'wildcard');
+
+        this.assertRejected(this.request(0), 'no page size');
+        this.assertRejected(this.request(101), 'page too large');
+
+        request = this.request();
+        request.parmLargeAmount(-1);
+        this.assertRejected(request, 'negative amount');
+
+        request = this.request();
+        request.parmEarlyPaymentDays(367);
+        this.assertRejected(request, 'too many days');
+
+        request = this.request();
+        request.parmFromDate('2025-01-01');
+        this.assertRejected(request, 'from-date');
+
+        request = this.request();
+        request.parmVendorAccounts().addEnd(TestVendor);
+        this.assertRejected(request, 'vendor filter');
+
+        request = this.request();
+        request.parmOverdueOnly(true);
+        this.assertRejected(request, 'overdue only');
+
+        request = this.request();
+        request.parmDatasetId('AP.OpenVendorInvoices');
+        request.parmGroupBy('InvoiceLine');
+        this.assertRejected(request, 'journal on open invoices');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>paymentReviewNeedsItsOwnRole</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void paymentReviewNeedsItsOwnRole()
+    {
+        this.journal();
+        this.paymentLine(5);
+
+        // The purchase review role does not open payment journals.
+        this.onlyRole(roleStr(FCC_FinApReviewReader));
+
+        FCC_FinQueryResponse denied = this.query(this.request());
+
+        this.assertEquals('AUTHORIZATION_DENIED', denied.parmErrorCode());
+        this.assertEquals(0, denied.parmRows().elements());
+        this.assertEquals(0, denied.parmTotalPaymentAmount());
+
+        this.onlyRole(roleStr(FCC_FinPaymentReviewReader));
+
+        this.assertEquals('', this.query(this.request()).parmErrorCode());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>callsAreLoggedWithTheirOutcome</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void callsAreLoggedWithTheirOutcome()
+    {
+        FCC_FinQueryResponse response = this.query(this.request());
+        FCC_AgentAuditLog log;
+
+        select firstonly log
+            where log.CorrelationId == response.parmCorrelationId();
+
+        this.assertEquals('JOURNAL_NOT_AVAILABLE', log.Outcome);
+        this.assertEquals('AP.PaymentJournalLines', log.Subject);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

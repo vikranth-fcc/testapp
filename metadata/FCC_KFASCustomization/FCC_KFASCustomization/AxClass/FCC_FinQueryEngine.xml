@@ -41,6 +41,14 @@ internal abstract class FCC_FinQueryEngine
     {
         FCC_FinQueryEngine engine;
 
+        if (FCC_FinPaymentReviewEngine::handles(_response.parmDatasetId()))
+        {
+            FCC_FinPaymentReviewEngine payments = new FCC_FinPaymentReviewEngine();
+
+            payments.execute(_request, _response);
+            return;
+        }
+
         // The purchase review datasets have no open amounts, accounts ranking, or buckets.
         if (FCC_FinApReviewEngine::handles(_response.parmDatasetId()))
         {

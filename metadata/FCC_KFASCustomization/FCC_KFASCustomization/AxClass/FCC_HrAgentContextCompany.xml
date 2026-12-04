@@ -1,0 +1,69 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentContextCompany</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// One company the user may ask the HR Agent about, with the user's HR Agent roles there.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentContextCompany
+{
+    str dataAreaId;
+    str companyName;
+    str roles;
+    boolean ownEmployment;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmDataAreaId</Name>
+				<Source><![CDATA[
+    [DataMember('dataAreaId')]
+    public str parmDataAreaId(str _dataAreaId = dataAreaId)
+    {
+        dataAreaId = _dataAreaId;
+        return dataAreaId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCompanyName</Name>
+				<Source><![CDATA[
+    [DataMember('name')]
+    public str parmCompanyName(str _companyName = companyName)
+    {
+        companyName = _companyName;
+        return companyName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRoles</Name>
+				<Source><![CDATA[
+    [DataMember('roles')]
+    public str parmRoles(str _roles = roles)
+    {
+        roles = _roles;
+        return roles;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmOwnEmployment</Name>
+				<Source><![CDATA[
+    [DataMember('ownEmployment')]
+    public boolean parmOwnEmployment(boolean _ownEmployment = ownEmployment)
+    {
+        ownEmployment = _ownEmployment;
+        return ownEmployment;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>
