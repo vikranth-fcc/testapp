@@ -30,5 +30,10 @@
 			<EnableIdempotence>Yes</EnableIdempotence>
 			<Method>runFinancialQuery</Method>
 		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>getUserContext</Name>
+			<EnableIdempotence>Yes</EnableIdempotence>
+			<Method>getUserContext</Method>
+		</AxServiceOperation>
 	</ServiceOperations>
 </AxService>

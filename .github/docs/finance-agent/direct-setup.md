@@ -81,6 +81,15 @@ Run the valid, clarification, authorization, write-refusal, and failure tests in
 | Connector or connection blocked | The environment's data policy blocks custom connectors; ask the Power Platform administrator |
 | Agent cannot be published | Publishing needs Copilot Studio capacity; a trial allows testing only |
 
+## Conversation defaults (2026-12-03)
+
+The action `getUserContext` lets the agent use the user's company, accounting currency, and today instead of asking. After the model is deployed (build, restart, and a security synchronization of the three privileges):
+
+1. **Power Apps:** update the existing connector from the definition (now **six** actions) and check **Security**.
+2. **Copilot Studio:** add `getUserContext` to the main agent and to both child agents, with **User authentication**.
+3. Paste the current [instructions](instructions.md) again and run the [trial steps](instructions.md#trial-steps).
+4. Give each user's role assignments organization conditions for their companies; an assignment without conditions covers every company, so the agent then has to ask which one.
+
 ## 7. New actions in the same connector: close status and the catalogued query
 
 The connector definition in Git now holds **five** actions: the three vendor actions, `getFinancialCloseStatus`, and `runFinancialQuery` (payables and receivables; the receivables dispute filter of 2026-12-02 needs a re-import after the build). D365 has had all of them since 2026-12-01. The connector and agent in the tenant know only what was imported, so the steps below are what the author does in the tenant (Power Apps and Copilot Studio). No Entra change is needed: it is the same connector, app registration, and credential.

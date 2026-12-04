@@ -125,6 +125,10 @@ Return aggregated expense information for a bounded company, period, currency, a
 
 **Implemented on the direct connector only** (deployed to DEV 2026-12-01; tests passed); there is no JSON Schema for the API path. Input `dataAreaId`, `asOfDate`, `openOnly`, `top` (1 to 100). Output: counts of tasks not started, in progress, complete, and past due; the number of active close projects; and up to `top` tasks (project, task, area, status, due date, completed date, past due, days overdue), earliest due date first. It reads the period close workspace, names tasks and never people, and does not say whether the books can be closed. The definition is Draft. The first draft of this contract also listed owners and blocking exceptions; they are not built.
 
+## `getUserContext`
+
+**Direct connector only** (2026-12-03, **built, not deployed**); no input and no JSON Schema for the API path. Output: `errorCode`, `errorMessage`, `sourceSystem`, `retrievedAtUtc`, `today`, `defaultCompany` (the only company, else the user's default company when listed, else empty), `companyCount`, `isComplete`, and `companies` (`dataAreaId`, `name`, `currencyCode`, `vendorInvoices`, `receivables`, `purchaseReview`). `AUTHORIZATION_DENIED` when no company is available. The agent uses it for defaults; inquiries still require their inputs explicitly.
+
 ## `getReconciliationExceptions`
 
 Return unresolved finance integration or reconciliation exceptions for a bounded company and date range. Include source reference, exception category, status, age, and remediation state where authorized.

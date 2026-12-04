@@ -125,6 +125,7 @@ Path: `POST /api/services/FCC_FinanceAgentServiceGroup/FCC_FinanceAgentService/<
 | `summarizeVendorAging` | `dataAreaId`, `asOfDate`, `currencyCode`, `bucketDays` (1–6 increasing limits) | Amount and line count per bucket, totals, calculation basis |
 | `runFinancialQuery` (deployed to DEV 2026-12-01) | Dataset `AP.OpenVendorInvoices` or `AR.OpenCustomerInvoices`, grouping, `dataAreaId`, `asOfDate`, `currencyCode`, filters | Rows and totals for payables or receivables, with metric definitions (Draft). Pass-through to `FCC_FinIntelligenceService` |
 | `getFinancialCloseStatus` (deployed to DEV 2026-12-01; tests passed) | `dataAreaId`, `asOfDate`, `openOnly`, `top` (1–100) | Counts of tasks not started, in progress, complete, and past due; the next tasks; names tasks, never people |
+| `getUserContext` (2026-12-03, **built, not deployed**) | None | `today`, `defaultCompany`, `companyCount`, and companies (ID, name, accounting currency, available areas). No `dataAreaId` or finance data |
 
 All responses include `errorCode`, `errorMessage`, `dataAreaId`, `retrievedAtUtc`, and `isComplete`.
 
