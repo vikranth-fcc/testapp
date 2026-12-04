@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxSecurityDuty xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinPaymentReviewInquireDuty</Name>
+	<Description>Review unposted vendor payment journals through the Finance Agent</Description>
+	<Label>Inquire into Finance Agent payment review data</Label>
+	<Privileges>
+		<AxSecurityPrivilegeReference>
+			<Name>FCC_FinPaymentReviewInquire</Name>
+		</AxSecurityPrivilegeReference>
+	</Privileges>
+</AxSecurityDuty>

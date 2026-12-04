@@ -1,0 +1,376 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinPaymentReviewEngine</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The payment review dataset (PAY-01): the vendor lines of one unposted vendor payment journal,
+/// with review flags. It changes no business data and reads no bank account or bank balance.
+/// </summary>
+/// <remarks>
+/// Every call counts and totals the whole journal in the requested currency and returns one page.
+/// Lines that are not vendor lines in that currency are counted in <c>excludedLineCount</c>, so
+/// that a result never looks like the whole journal when it is not.
+/// </remarks>
+internal final class FCC_FinPaymentReviewEngine
+{
+    private const str Dataset = 'AP.PaymentJournalLines';
+    private const int MaxTop = 100;
+    private const int MaxEarlyDays = 366;
+
+    private FCC_FinQueryRequest     request;
+    private FCC_FinQueryResponse    response;
+    private Map                     vendorNames;
+    private List                    rows;
+    private int                     pageRows;
+    private RecId                   lastRecId;
+    private int                     lineCount;
+    private int                     excludedCount;
+    private real                    totalPayment;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>handles</Name>
+				<Source><![CDATA[
+    public static boolean handles(str _datasetId)
+    {
+        return _datasetId == Dataset;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>accepts</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Whether the values fit the payment review dataset. Values that every dataset shares are checked
+    /// by <c>FCC_FinQueryValidator</c> first. A value that does not apply is rejected, not ignored.
+    /// </summary>
+    public static boolean accepts(FCC_FinQueryRequest _request, str _groupBy)
+    {
+        str journal = _request.parmPaymentJournal();
+        int top = _request.parmTop();
+        int accountCount = _request.parmVendorAccounts() ? _request.parmVendorAccounts().elements() : 0;
+        int bucketCount = _request.parmBucketDays() ? _request.parmBucketDays().elements() : 0;
+        int earlyDays = _request.parmEarlyPaymentDays();
+
+        if (!_groupBy || !System.Text.RegularExpressions.Regex::IsMatch(journal, '^[A-Za-z0-9][A-Za-z0-9_./-]{0,19}\\z'))
+        {
+            return false;
+        }
+
+        if (_request.parmFromDate() != ''
+            || _request.parmInvoiceStatus() != ''
+            || _request.parmPurchaseOrder() != ''
+            || _request.parmDuplicateWindowDays() != 0)
+        {
+            return false;
+        }
+
+        return top >= 1 && top <= MaxTop
+            && accountCount == 0
+            && bucketCount == 0
+            && _request.parmAfterRecId() >= 0
+            && _request.parmMinimumOutstandingAmount() == 0
+            && !_request.parmOverdueOnly()
+            && _request.parmLargeAmount() >= 0
+            && earlyDays >= 0 && earlyDays <= MaxEarlyDays;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>hasPaymentValues</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Whether a request carries a value that only the payment review dataset uses.
+    /// </summary>
+    public static boolean hasPaymentValues(FCC_FinQueryRequest _request)
+    {
+        return _request.parmPaymentJournal() != ''
+            || _request.parmLargeAmount() != 0
+            || _request.parmEarlyPaymentDays() != 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>paymentFlags</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The review flags of one payment line, as comma-separated codes, or an empty string. Pure logic.
+    /// A flag is a review item that names a rule; it is never a conclusion.
+    /// </summary>
+    public static str paymentFlags(
+        real        _amount,
+        real        _largeAmount,
+        TransDate   _paymentDate,
+        TransDate   _earliestDueDate,
+        int         _earlyPaymentDays,
+        int         _markedCount,
+        boolean     _markedElsewhere,
+        boolean     _discountDatePassed)
+    {
+        str flags;
+        real amount = decRound(_amount, 2);
+
+        if (amount <= 0)
+        {
+            flags = FCC_FinPaymentReviewEngine::append(flags, 'NoPaymentAmount');
+        }
+
+        if (_largeAmount > 0 && amount >= decRound(_largeAmount, 2))
+        {
+            flags = FCC_FinPaymentReviewEngine::append(flags, 'LargeAmount');
+        }
+
+        if (_markedElsewhere)
+        {
+            flags = FCC_FinPaymentReviewEngine::append(flags, 'MarkedInOtherCompany');
+        }
+        else if (_markedCount == 0)
+        {
+            flags = FCC_FinPaymentReviewEngine::append(flags, 'NoMarkedTransaction');
+        }
+
+        if (_earliestDueDate != dateNull())
+        {
+            if (_paymentDate > _earliestDueDate)
+            {
+                flags = FCC_FinPaymentReviewEngine::append(flags, 'PaymentAfterDueDate');
+            }
+            else if (_earlyPaymentDays > 0 && _earliestDueDate - _paymentDate > _earlyPaymentDays)
+            {
+                flags = FCC_FinPaymentReviewEngine::append(flags, 'PaymentBeforeDueDate');
+            }
+        }
+
+        if (_discountDatePassed)
+        {
+            flags = FCC_FinPaymentReviewEngine::append(flags, 'CashDiscountDatePassed');
+        }
+
+        return flags;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>append</Name>
+				<Source><![CDATA[
+    private static str append(str _flags, str _flag)
+    {
+        return _flags ? _flags + ',' + _flag : _flag;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>execute</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Runs a query that was validated and authorized.
+    /// </summary>
+    public void execute(FCC_FinQueryRequest _request, FCC_FinQueryResponse _response)
+    {
+        boolean found;
+
+        request     = _request;
+        response    = _response;
+        vendorNames = new Map(Types::String, Types::String);
+        rows        = new List(Types::Class);
+
+        response.parmIsComplete(true);
+
+        changecompany (request.parmDataAreaId())
+        {
+            LedgerJournalTable  header;
+            LedgerJournalId     journalNum = request.parmPaymentJournal();
+
+            // A shortened journal number must not be queried.
+            if (strLen(journalNum) == strLen(request.parmPaymentJournal()))
+            {
+                select firstonly RecId from header
+                    where header.JournalNum  == journalNum
+                       && header.JournalType == LedgerJournalType::Payment
+                       && header.Posted      == NoYes::No;
+            }
+
+            if (header.RecId)
+            {
+                found = true;
+                this.journalLines(journalNum);
+            }
+        }
+
+        if (!found)
+        {
+            // Said as an error, so that a wrong number is never read as a journal without payments.
+            response.parmErrorCode('JOURNAL_NOT_AVAILABLE');
+            response.parmErrorMessage('No unposted vendor payment journal with this number is available in this company.');
+            response.parmIsComplete(false);
+        }
+
+        List metrics = new List(Types::Class);
+
+        metrics.addEnd(FCC_FinSemanticCatalog::metric('AP.PaymentJournalAmount'));
+        metrics.addEnd(FCC_FinSemanticCatalog::metric('AP.PaymentJournalLineCount'));
+
+        response.parmMetrics(metrics);
+        response.parmRows(rows);
+        response.parmTotalOutstandingAmount(0);
+        response.parmTotalPaymentAmount(totalPayment);
+        response.parmTotalInvoiceLineCount(lineCount);
+        response.parmMatchedRowCount(lineCount);
+        response.parmExcludedLineCount(excludedCount);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>journalLines</Name>
+				<Source><![CDATA[
+    private void journalLines(LedgerJournalId _journalNum)
+    {
+        LedgerJournalTrans  line;
+        CurrencyCode        currencyCode = request.parmCurrencyCode();
+
+        select count(RecId), sum(AmountCurDebit), sum(AmountCurCredit) from line
+            where line.JournalNum   == _journalNum
+               && line.AccountType  == LedgerJournalACType::Vend
+               && line.CurrencyCode == currencyCode;
+
+        lineCount    = int642int(line.RecId);
+        totalPayment = line.AmountCurDebit - line.AmountCurCredit;
+
+        select count(RecId) from line
+            where line.JournalNum == _journalNum;
+
+        excludedCount = int642int(line.RecId) - lineCount;
+
+        while select line
+            order by RecId asc
+            where line.RecId        >  request.parmAfterRecId()
+               && line.JournalNum   == _journalNum
+               && line.AccountType  == LedgerJournalACType::Vend
+               && line.CurrencyCode == currencyCode
+        {
+            if (pageRows == request.parmTop())
+            {
+                response.parmNextRecId(lastRecId);
+                response.parmIsComplete(false);
+                break;
+            }
+
+            rows.addEnd(this.paymentRow(line));
+            pageRows++;
+            lastRecId = line.RecId;
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>paymentRow</Name>
+				<Source><![CDATA[
+    // The line with what it settles, from the marked transactions of the same company only.
+    private FCC_FinQueryRow paymentRow(LedgerJournalTrans _line)
+    {
+        SpecTrans       marked;
+        VendTransOpen   openTrans;
+        VendTrans       vendTrans;
+        DataAreaId      company = _line.DataAreaId;
+        VendAccount     account = LedgerDynamicAccountHelper::getAccountNumberFromDynamicAccount(_line.LedgerDimension);
+        int             markedCount;
+        boolean         markedElsewhere;
+        TransDate       earliestDue;
+        TransDate       discountDate;
+        InvoiceId       invoice;
+        real            amount = _line.AmountCurDebit - _line.AmountCurCredit;
+
+        while select marked
+            where marked.SpecCompany == company
+               && marked.SpecTableId == tableNum(LedgerJournalTrans)
+               && marked.SpecRecId   == _line.RecId
+        {
+            // Another company's transactions are not read: the role was checked for this company only.
+            if (marked.RefCompany != company)
+            {
+                markedElsewhere = true;
+                continue;
+            }
+
+            if (marked.RefTableId != tableNum(VendTransOpen))
+            {
+                continue;
+            }
+
+            select firstonly DueDate, CashDiscDate, PossibleCashDisc from openTrans
+                where openTrans.RecId == marked.RefRecId
+                join Invoice from vendTrans
+                    where vendTrans.RecId == openTrans.RefRecId;
+
+            if (!openTrans.RecId)
+            {
+                continue;
+            }
+
+            markedCount++;
+
+            if (openTrans.DueDate != dateNull() && (earliestDue == dateNull() || openTrans.DueDate < earliestDue))
+            {
+                earliestDue = openTrans.DueDate;
+                invoice     = vendTrans.Invoice;
+            }
+            else if (!invoice)
+            {
+                invoice = vendTrans.Invoice;
+            }
+
+            if (openTrans.PossibleCashDisc
+                && openTrans.CashDiscDate != dateNull()
+                && _line.TransDate > openTrans.CashDiscDate
+                && !marked.CashDiscToTake)
+            {
+                if (discountDate == dateNull() || openTrans.CashDiscDate < discountDate)
+                {
+                    discountDate = openTrans.CashDiscDate;
+                }
+            }
+        }
+
+        if (!vendorNames.exists(account))
+        {
+            vendorNames.insert(account, VendTable::find(account).name());
+        }
+
+        FCC_FinQueryRow row = new FCC_FinQueryRow();
+
+        row.parmVendorAccount(account);
+        row.parmVendorName(vendorNames.lookup(account));
+        row.parmLineNumber(real2int(_line.LineNum));
+        row.parmPaymentDate(FCC_FinanceAgentGuard::toIsoDate(_line.TransDate));
+        row.parmPaymentAmount(amount);
+        row.parmInvoiceNumber(invoice);
+        row.parmDueDate(FCC_FinanceAgentGuard::toIsoDate(earliestDue));
+        row.parmCashDiscountDate(FCC_FinanceAgentGuard::toIsoDate(discountDate));
+        row.parmMarkedTransactionCount(markedCount);
+        row.parmFlags(FCC_FinPaymentReviewEngine::paymentFlags(
+            amount,
+            request.parmLargeAmount(),
+            _line.TransDate,
+            earliestDue,
+            request.parmEarlyPaymentDays(),
+            markedCount,
+            markedElsewhere,
+            discountDate != dateNull()));
+
+        return row;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

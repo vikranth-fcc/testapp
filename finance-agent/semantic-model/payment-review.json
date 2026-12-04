@@ -1,0 +1,34 @@
+{
+  "domain": "AccountsPayablePaymentReview",
+  "datasets": [
+    {
+      "id": "AP.PaymentJournalLines",
+      "version": 1,
+      "status": "Draft",
+      "grain": "One vendor line of one unposted vendor payment journal",
+      "source": "LedgerJournalTable and LedgerJournalTrans, with SpecTrans, VendTransOpen and VendTrans for the marked transactions",
+      "groupings": [
+        "PaymentLine"
+      ],
+      "basis": "Vendor lines in one currency of one unposted vendor payment journal, as saved now. The amount is debit minus credit. What a line settles is read from its marked open vendor transactions of the same company. The invoice number and due date are those of the marked transaction with the earliest due date. Flags are review items that name a rule, never conclusions: NoPaymentAmount; LargeAmount, at or above the amount given on the request; NoMarkedTransaction; MarkedInOtherCompany, which is not read; PaymentAfterDueDate; PaymentBeforeDueDate, more than the days given on the request; CashDiscountDatePassed, the payment date is after the cash discount date and no discount is marked to be taken. Bank accounts, bank details and their changes, bank balances, and cash forecasts are not read, and invoice matching and duplicate rules are not applied. It is not an approval, and payments still need independent verification. Draft definitions that no finance owner has approved."
+    }
+  ],
+  "metrics": [
+    {
+      "id": "AP.PaymentJournalAmount",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "AP.PaymentJournalLines",
+      "unit": "TransactionCurrency",
+      "definition": "Debit minus credit of the vendor lines of the journal in one currency."
+    },
+    {
+      "id": "AP.PaymentJournalLineCount",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "AP.PaymentJournalLines",
+      "unit": "Count",
+      "definition": "Number of vendor lines of the journal in one currency."
+    }
+  ]
+}

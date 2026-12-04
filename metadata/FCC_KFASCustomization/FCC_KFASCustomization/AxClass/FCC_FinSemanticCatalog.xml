@@ -33,6 +33,8 @@ internal final class FCC_FinSemanticCatalog
                 return 'AP.DuplicateInvoices';
             case 'AP.OpenVendorInvoices':
                 return 'AP.OpenVendorInvoices';
+            case 'AP.PaymentJournalLines':
+                return 'AP.PaymentJournalLines';
             case 'AR.OpenCustomerInvoices':
                 return 'AR.OpenCustomerInvoices';
         }
@@ -61,6 +63,8 @@ internal final class FCC_FinSemanticCatalog
                 return 'Review flags on vendor invoices dated from the from-date to the as-of date. Exact (SameInvoiceNumber): same vendor and invoice number as another pending or posted invoice, or a posted vendor credit transaction such as a journal entry, of any date and currency. Near (SameAmountNearDate): same vendor, currency, and amount excluding tax, a different invoice number, and an invoice date within the window of days. A flag is a review item that names the rule and the other invoice; it is not a conclusion that the invoice is a duplicate. The other invoice is shown with its date, amount, and currency; the amount excludes tax, except for a posted transaction, where it includes tax. A pending invoice without an invoice date is examined by the date it was entered (UTC). Draft definitions that no finance owner has approved.';
             case 'AP.OpenVendorInvoices':
                 return 'Open vendor invoice lines as open now, in one transaction currency. The as-of date only decides what is overdue and the days past due. Credit notes and payments are excluded, so this is not net payables. Not a historical balance, not reconciled to the general ledger, and not a financial statement. Draft definitions that no finance owner has approved.';
+            case 'AP.PaymentJournalLines':
+                return 'Vendor lines in one currency of one unposted vendor payment journal, as saved now. The amount is debit minus credit. What a line settles is read from its marked open vendor transactions of the same company. The invoice number and due date are those of the marked transaction with the earliest due date. Flags are review items that name a rule, never conclusions: NoPaymentAmount; LargeAmount, at or above the amount given on the request; NoMarkedTransaction; MarkedInOtherCompany, which is not read; PaymentAfterDueDate; PaymentBeforeDueDate, more than the days given on the request; CashDiscountDatePassed, the payment date is after the cash discount date and no discount is marked to be taken. Bank accounts, bank details and their changes, bank balances, and cash forecasts are not read, and invoice matching and duplicate rules are not applied. It is not an approval, and payments still need independent verification. Draft definitions that no finance owner has approved.';
             case 'AR.OpenCustomerInvoices':
                 return 'Open customer invoice lines as open now, in one transaction currency. The as-of date only decides what is overdue and the days past due. Credit notes and payments are excluded, so this is not net receivables. Not a historical balance, not a collection risk assessment, not reconciled to the general ledger, and not a financial statement. Draft definitions that no finance owner has approved.';
         }
@@ -88,6 +92,8 @@ internal final class FCC_FinSemanticCatalog
             case 'AP.DuplicateInvoices':
                 return 'Draft';
             case 'AP.OpenVendorInvoices':
+                return 'Draft';
+            case 'AP.PaymentJournalLines':
                 return 'Draft';
             case 'AR.OpenCustomerInvoices':
                 return 'Draft';
@@ -164,6 +170,15 @@ internal final class FCC_FinSemanticCatalog
             }
         }
 
+        if (_datasetId == 'AP.PaymentJournalLines')
+        {
+            switch (_groupBy)
+            {
+                case 'PaymentLine':
+                    return 'PaymentLine';
+            }
+        }
+
         if (_datasetId == 'AR.OpenCustomerInvoices')
         {
             switch (_groupBy)
@@ -221,6 +236,14 @@ internal final class FCC_FinSemanticCatalog
                 return FCC_FinMetric::construct('AP.OpenInvoiceLineCount', 1, 'Draft',
                     'Count',
                     'Number of open vendor invoice lines included in the amount.');
+            case 'AP.PaymentJournalAmount':
+                return FCC_FinMetric::construct('AP.PaymentJournalAmount', 1, 'Draft',
+                    'TransactionCurrency',
+                    'Debit minus credit of the vendor lines of the journal in one currency.');
+            case 'AP.PaymentJournalLineCount':
+                return FCC_FinMetric::construct('AP.PaymentJournalLineCount', 1, 'Draft',
+                    'Count',
+                    'Number of vendor lines of the journal in one currency.');
             case 'AR.OpenInvoiceAmount':
                 return FCC_FinMetric::construct('AR.OpenInvoiceAmount', 1, 'Draft',
                     'TransactionCurrency',
