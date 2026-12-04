@@ -1,6 +1,6 @@
 # Data Model
 
-> Status: **Draft**, 2026-12-03. Covers the custom objects, the standard D365 data the Finance Agent reads, and how it maps to the tool contracts. The Finance Agent service adds **no tables, fields, enums, or data entities**; it logs its calls in the Finance Intelligence request log (deployed to DEV 2026-12-01). The Finance Assistant adds one settings table, and Finance Intelligence adds one request log table.
+> Status: **Draft**, 2026-12-04. Covers the custom objects, the standard D365 data the Finance Agent reads, and how it maps to the tool contracts. The Finance Agent service adds **no tables, fields, enums, or data entities**; it logs its calls in the Finance Intelligence request log (deployed to DEV 2026-12-01). The Finance Assistant adds one settings table, and Finance Intelligence adds one request log table.
 
 ## 1. Custom objects
 
@@ -17,8 +17,8 @@
 | `FCC_FinanceAgentVendorAgingRequest` / `Response`, `FCC_FinanceAgentAgingBucket` | Data contracts | Aging input, output, and bucket |
 | `FCC_FinCloseStatusRequest` / `Response`, `FCC_FinCloseTask` | Data contracts | Close status input, output, and one task (deployed to DEV 2026-12-01; tests passed) |
 | `FCC_FinCloseStatusTest` | SysTest class | 4 close status tests, passed 2026-12-01 |
-| `FCC_FinAgentContextResponse`, `FCC_FinAgentContextCompany` | Data contracts | Conversation defaults and one company (2026-12-03, **built, not deployed**) |
-| `FCC_FinAgentContextTest` | SysTest class | 2 tests, not run |
+| `FCC_FinAgentContextResponse`, `FCC_FinAgentContextCompany` | Data contracts | Conversation defaults and one company (deployed to DEV 2026-12-04) |
+| `FCC_FinAgentContextTest` | SysTest class | 2 tests, passed 2026-12-04 |
 | `FCC_FinanceAgentInquire` | Security privilege | Invoke the three service operations |
 | `FCC_FinanceAgentInquireDuty` | Security duty | Holds this privilege and `FCC_FinPayablesInquire` |
 | `FCC_FinanceAgentReader` | Security role | Assigned to agent users per legal entity |

@@ -1,6 +1,6 @@
 # HR Agent: overview
 
-> Status: **Deployed to DEV and running; not working yet**, 2026-12-04. SysTests: 13 of 27 passed, **14 failed** (2026-12-04). A validation defect rejects HR dataset, report, and several HR operation requests. No operation called over HTTP, no generated file opened. No connector or agent exists.
+> Status: **Deployed to DEV; all 27 SysTests pass**, 2026-12-04. No operation called over HTTP, no generated file opened, no connector or agent yet, and the assistant is not set up.
 
 **Contents:** [Design](#design) · [Operations](#operations) · [Roles](#roles) · [Security and privacy](#security-and-privacy) · [Verification](#verification) · [What you need to do](#what-you-need-to-do) · [Requirement coverage](#requirement-coverage) · [Open decisions](#open-decisions)
 
@@ -15,7 +15,7 @@
 
 ## Design
 
-The HR Agent follows the [agent blueprint](../standards/agent-blueprint.md): Copilot Studio agent → direct connector → D365 custom services, as the signed-in user. One difference from the Finance Agent: it can **write HR requests** (see [open decision HR-11](#open-decisions)). Users see the name **HR Assistant** (author, 2026-12-01), as with the Finance Assistant; the requirements call it Enterprise HR Copilot. The [HR Assistant inside D365](#hr-assistant-inside-d365) is built, not deployed.
+The HR Agent follows the [agent blueprint](../standards/agent-blueprint.md): Copilot Studio agent → direct connector → D365 custom services, as the signed-in user. One difference from the Finance Agent: it can **write HR requests** (see [open decision HR-11](#open-decisions)). Users see the name **HR Assistant** (author, 2026-12-01), as with the Finance Assistant; the requirements call it Enterprise HR Copilot. The [HR Assistant inside D365](#hr-assistant-inside-d365) is deployed to DEV, not set up.
 
 | Object | Role |
 |---|---|
@@ -27,7 +27,7 @@ The HR Agent follows the [agent blueprint](../standards/agent-blueprint.md): Cop
 | `FCC_HrAgentTable`, `…Renderer` | Result table; CSV, HTML, Excel, and PDF output |
 | `FCC_HrAgentCase` | Request and escalation records |
 | `FCC_AgentGuard`, `FCC_AgentAuditLog` | Shared checks and request log |
-| `FCC_HrAgentServiceTest`, `FCC_HrAgentCatalogServiceTest` | 12 and 11 SysTests, not run |
+| `FCC_HrAgentServiceTest`, `FCC_HrAgentCatalogServiceTest` | 12 and 11 SysTests, passed 2026-12-04 |
 | [Connector definition](../../../hr-agent/connector/hr-agent-d365-direct.swagger.json) | 22 actions |
 
 The model references the **Leave** module. Excel files use the EPPlus library that ships with D365.
@@ -79,7 +79,7 @@ Assign per legal entity.
 
 **System administrators pass every HR role check**, so they can read every audience and decide others' requests.
 
-A code review on 2026-12-01 found privacy defects (individual pay visible, thresholds counting records, unshared manager notes, identifiable sensitive cases) and runtime faults. They were fixed in source; the fixes are **untested**.
+A code review on 2026-12-01 found privacy defects (individual pay visible, thresholds counting records, unshared manager notes, identifiable sensitive cases) and runtime faults. They were fixed in source; the 27 SysTests pass (2026-12-04), which cover part of them.
 
 Known remaining limits: comparing small-group totals from different times can still reveal changes; an IBAN typed with spaces may pass the check.
 
@@ -92,7 +92,7 @@ Known remaining limits: comparing small-group totals from different times can st
 
 ## HR Assistant inside D365
 
-Source built; **not deployed or tested in D365**. It is the [shared assistant control](../standards/agent-blueprint.md#5-assistant-inside-d365-one-shared-control) with the HR profile.
+Deployed to DEV; **not set up or tried in D365**. It is the [shared assistant control](../standards/agent-blueprint.md#5-assistant-inside-d365-one-shared-control) with the HR profile.
 
 | Item | Detail |
 |---|---|
@@ -114,7 +114,7 @@ Source built; **not deployed or tested in D365**. It is the [shared assistant co
 | Isolated X++ compile of the whole model, all changes together | 0 errors; 14 warnings, none in HR objects |
 | **DEV deployment (2026-12-02)** | Model imported (115 files; repository and package store identical), built in the package store (0 errors, 14 warnings), tables `FCC_AgentAuditLog`, `FCC_HrAgentCase`, `FCC_HrAssistantParameters` and 7 roles, 4 duties, 4 privileges synchronized; columns checked in the database. The batch service was stopped for the build and started again. Backup and logs in the `Documents\FinanceAgent` folder (`backup-20261202-1222`, `build-20261202-1223.*`) |
 | Connector | 22 operations, generated from the X++ contracts |
-| SysTests (27: 12 service, 11 catalogue, 4 assistant) | 13 of 27 passed, **14 failed** (2026-12-04). The 4 assistant tests pass. Most failures return `INVALID_PARAMETER`; **likely cause:** `FCC_AgentGuard::isPlainText` writes its pattern with single backslashes in an X++ string, unlike `isSearchText`, so valid and empty values are rejected. Others fail with a duplicate global address book name while creating test workers. Neither is fixed |
+| SysTests (27: 12 service, 11 catalogue, 4 assistant) | **27 of 27 passed** in DEV (2026-12-04), after two fixes: a validation pattern in `FCC_AgentGuard::isPlainText` rejected valid and empty values, and the test helpers created people with a blank party number |
 | Generated Excel, PDF, CSV, HTML files | **Never opened** |
 | HTTP calls, connector, agent | **Not done** |
 
@@ -123,7 +123,7 @@ Source built; **not deployed or tested in D365**. It is the [shared assistant co
 | # | Step | Why it needs you |
 |---|---|---|
 | 1 | Settle HR-11 and the privacy risks above | Policy decision |
-| 2 | Fix the two test failure causes, then rerun the 27 tests ([steps](../deployment-guide.md#49-hr-agent)) | Approval to change and deploy |
+| 2 | Call the operations over HTTP as a real user and open one file of each format | A signed-in user and HR test data |
 | 3 | Assign roles to test users; link users to workers; confirm HR test data | Access decision |
 | 4 | Create the connector and agent; add the playbooks as knowledge; build the file-download flow | Your tenant sign-in |
 | 5 | Approve the artwork colors (logos approved 2026-12-02) | Design choice |

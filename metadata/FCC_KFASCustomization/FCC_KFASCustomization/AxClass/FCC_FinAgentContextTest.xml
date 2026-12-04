@@ -40,16 +40,17 @@ internal final class FCC_FinAgentContextTest extends SysTestCase
 			<Method>
 				<Name>ensureLedger</Name>
 				<Source><![CDATA[
-    // The test partition may hold a company without a ledger.
+    // The test partition may hold a company without a ledger. The table is read directly first, so
+    // that no empty result is cached before the ledger exists.
     private void ensureLedger()
     {
         Ledger ledger;
 
-        if (!Ledger::accountingCurrency(CompanyInfo::current()))
-        {
-            select forupdate firstonly ledger
-                where ledger.PrimaryForLegalEntity == CompanyInfo::current();
+        select forupdate firstonly ledger
+            where ledger.PrimaryForLegalEntity == CompanyInfo::current();
 
+        if (!ledger.AccountingCurrency)
+        {
             ledger.PrimaryForLegalEntity = CompanyInfo::current();
             ledger.Name                  = 'FCCTCTX';
             ledger.AccountingCurrency    = 'XTS';
@@ -63,6 +64,11 @@ internal final class FCC_FinAgentContextTest extends SysTestCase
                 ledger.doInsert();
             }
         }
+
+        flush Ledger;
+
+        this.assertTrue(Ledger::accountingCurrency(CompanyInfo::current()) != '',
+            'The test company needs an accounting currency.');
     }
 
 ]]></Source>

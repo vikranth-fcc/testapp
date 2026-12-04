@@ -1,6 +1,6 @@
 # Security Services
 
-> Status: **Draft**, 2026-12-03.
+> Status: **Draft**, 2026-12-04.
 
 ## Model
 
@@ -79,7 +79,7 @@ The service reads vendor tables on the user's behalf after its own role check; t
 
 ## User context
 
-`getUserContext` (2026-12-03, **built, not deployed**) is granted by the three privileges `FCC_FinanceAgentInquire`, `FCC_FinReceivablesInquire`, and `FCC_FinApReviewInquire`. It lists only companies in which the caller holds one of those agent roles for the company, or is a system administrator. It returns company IDs, names, and accounting currencies, no finance data, and grants nothing: every inquiry checks the role again. Every call is logged.
+`getUserContext` (deployed to DEV 2026-12-04; tests passed) is granted by the three privileges `FCC_FinanceAgentInquire`, `FCC_FinReceivablesInquire`, and `FCC_FinApReviewInquire`. It lists only companies in which the caller holds one of those agent roles for the company, or is a system administrator. It returns company IDs, names, and accounting currencies, no finance data, and grants nothing: every inquiry checks the role again. Every call is logged.
 
 ## Finance Intelligence query
 

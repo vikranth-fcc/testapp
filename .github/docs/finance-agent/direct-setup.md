@@ -1,6 +1,6 @@
 # Finance Agent: direct setup (no Azure API)
 
-> Status: **In use in development**, 2026-12-03. This is the path that runs today. In the development environment the connector tests passed: sign-in with a managed identity, vendor balances and overdue invoices reconciled to the database, and a second company was denied. The Copilot Studio agent passed the overdue summary, ranking, clarification, other-company, write-refusal, and off-topic tests. Paging, timeout, and failure tests are not yet run. The agent was published on 2026-11-30. The [API setup](api-setup.md) remains the option for production.
+> Status: **In use in development**, 2026-12-04. This is the path that runs today. In the development environment the connector tests passed: sign-in with a managed identity, vendor balances and overdue invoices reconciled to the database, and a second company was denied. The Copilot Studio agent passed the overdue summary, ranking, clarification, other-company, write-refusal, and off-topic tests. Paging, timeout, and failure tests are not yet run. The agent was published on 2026-11-30. The [API setup](api-setup.md) remains the option for production.
 
 ## What differs from the API design
 
@@ -83,7 +83,7 @@ Run the valid, clarification, authorization, write-refusal, and failure tests in
 
 ## Conversation defaults (2026-12-03)
 
-The action `getUserContext` lets the agent use the user's company, accounting currency, and today instead of asking. After the model is deployed (build, restart, and a security synchronization of the three privileges):
+The action `getUserContext` lets the agent use the user's company, accounting currency, and today instead of asking. The model was deployed to DEV on 2026-12-04. Remaining steps in the tenant:
 
 1. **Power Apps:** update the existing connector from the definition (now **six** actions) and check **Security**.
 2. **Copilot Studio:** add `getUserContext` to the main agent and to both child agents, with **User authentication**.

@@ -170,7 +170,7 @@ internal final class FCC_AgentGuard
     {
         return strLen(_value) <= _maximumLength
             && System.Text.RegularExpressions.Regex::IsMatch(_value,
-                '^(?!\s)(?![\s\S]*\s\z)[^\p{C}\p{Zl}\p{Zp}]*\z');
+                '^(?!\\s)(?![\\s\\S]*\\s\\z)[^\\p{C}\\p{Zl}\\p{Zp}]*\\z');
     }
 
 ]]></Source>

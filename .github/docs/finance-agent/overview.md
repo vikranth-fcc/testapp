@@ -1,6 +1,6 @@
 # Finance Agent: functional and technical overview
 
-> Status: **Tested in development**, 2026-12-03. The agent runs through the direct connector and is published. The Azure API is not deployed. Not approved for production. Items marked **Author review** need confirmation.
+> Status: **Tested in development**, 2026-12-04. The agent runs through the direct connector and is published. The Azure API is not deployed. Not approved for production. Items marked **Author review** need confirmation.
 
 **Contents:** [Functional](#1-functional-overview) · [Technical](#2-technical-overview) · [Security](#3-security) · [Setup and operations](#4-setup-and-operations) · [Test status](#5-test-status) · [Limitations and next steps](#6-limitations-and-next-steps)
 
@@ -125,7 +125,7 @@ Path: `POST /api/services/FCC_FinanceAgentServiceGroup/FCC_FinanceAgentService/<
 | `summarizeVendorAging` | `dataAreaId`, `asOfDate`, `currencyCode`, `bucketDays` (1–6 increasing limits) | Amount and line count per bucket, totals, calculation basis |
 | `runFinancialQuery` (deployed to DEV 2026-12-01) | Dataset `AP.OpenVendorInvoices` or `AR.OpenCustomerInvoices`, grouping, `dataAreaId`, `asOfDate`, `currencyCode`, filters | Rows and totals for payables or receivables, with metric definitions (Draft). Pass-through to `FCC_FinIntelligenceService` |
 | `getFinancialCloseStatus` (deployed to DEV 2026-12-01; tests passed) | `dataAreaId`, `asOfDate`, `openOnly`, `top` (1–100) | Counts of tasks not started, in progress, complete, and past due; the next tasks; names tasks, never people |
-| `getUserContext` (2026-12-03, **built, not deployed**) | None | `today`, `defaultCompany`, `companyCount`, and companies (ID, name, accounting currency, available areas). No `dataAreaId` or finance data |
+| `getUserContext` (deployed to DEV 2026-12-04; tests passed) | None | `today`, `defaultCompany`, `companyCount`, and companies (ID, name, accounting currency, available areas). No `dataAreaId` or finance data |
 
 All responses include `errorCode`, `errorMessage`, `dataAreaId`, `retrievedAtUtc`, and `isComplete`.
 
