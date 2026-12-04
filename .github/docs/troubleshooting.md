@@ -108,3 +108,7 @@ Direct connector: `INVALID_PARAMETER`, `COMPANY_CONTEXT_REQUIRED`, and `AUTHORIZ
 | Posting ambiguity, tax or statutory uncertainty, segregation-of-duties conflict, anything affecting financial close | Finance owner |
 
 **Author review:** add names and contact channels for each owner. Keep personal contact details out of the repo; name a team or distribution list instead.
+
+## Every HR request returns `INVALID_PARAMETER`
+
+Seen in the HR SysTests (2026-12-04). Likely cause: a regular expression in an X++ string literal with single backslashes (`FCC_AgentGuard::isPlainText`); write `\s` and `\z`, as `isSearchText` does. Not yet fixed or confirmed by a rerun.

@@ -20,7 +20,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 | Purchase invoice review datasets (AP-02, AP-03 flags) | Deployed to DEV 2026-12-03; 70 of 70 X++ tests passed. Role not assigned, connector not re-imported, agent not set up |
 | Resizable assistant window | Files published to DEV 2026-12-01; 178 browser checks passed; not yet tried in D365 |
 | Azure API and API connector | Built, 176 of 176 unit tests passed; not deployed |
-| HR Agent backend: 22 operations, 47 datasets, files, drafts, requests; HR Assistant | Deployed to DEV 2026-12-02 (built, database synchronized); needs a web server restart; 27 X++ tests written, none run. Requirement areas: 12 built, 7 agent rules, 21 partial |
+| HR Agent backend: 22 operations, 47 datasets, files, drafts, requests; HR Assistant | Deployed to DEV and running; 13 of 27 passed, **14 failed** (2026-12-04), so not usable yet. Requirement areas: 12 built, 7 agent rules, 21 partial |
 
 ### Changes
 
@@ -77,6 +77,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 
 ### Open
 
+- [ ] HR Agent: fix the `isPlainText` pattern and the duplicate test worker names, redeploy, and rerun the 27 tests.
 - [ ] Conversation defaults: deploy to DEV, update the connector, add `getUserContext` to the main and child agents, paste the instructions, and run trial steps 1 to 12.
 - [ ] Paste the current instructions into the agent, publish, and rerun the agent tests.
 - [ ] Paging, timeout, and failure tests.
