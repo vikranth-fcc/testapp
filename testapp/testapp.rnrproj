@@ -384,6 +384,16 @@
       <Name>FCC_FinCloseStatusResponse</Name>
       <Link>Classes\FCC_FinCloseStatusResponse</Link>
     </Content>
+    <Content Include="AxClass\FCC_HrAgentContextCompany">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentContextCompany</Name>
+      <Link>Classes\FCC_HrAgentContextCompany</Link>
+    </Content>
+    <Content Include="AxClass\FCC_HrAgentContextResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentContextResponse</Name>
+      <Link>Classes\FCC_HrAgentContextResponse</Link>
+    </Content>
     <Content Include="AxClass\FCC_FinAgentContextCompany">
       <SubType>Content</SubType>
       <Name>FCC_FinAgentContextCompany</Name>

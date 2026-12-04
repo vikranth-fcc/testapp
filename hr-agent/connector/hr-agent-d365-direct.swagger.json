@@ -31,6 +31,31 @@
     }
   ],
   "paths": {
+    "/FCC_HrAgentService/getUserContext": {
+      "post": {
+        "operationId": "getUserContext",
+        "summary": "Today, my companies, roles and employee number",
+        "description": "Today's date, the companies in which the signed-in user holds an HR Agent role with those roles, a suggested default company, and the user's own employee number. Call it once at the start of a conversation and use the values as defaults instead of asking. Check errorCode first.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": false,
+            "schema": {
+              "$ref": "#/definitions/GetUserContextBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Result, or an error code",
+            "schema": {
+              "$ref": "#/definitions/UserContextResponse"
+            }
+          }
+        }
+      }
+    },
     "/FCC_HrAgentService/getMyProfile": {
       "post": {
         "operationId": "getMyProfile",
@@ -2305,6 +2330,84 @@
             "requestId",
             "decision"
           ]
+        }
+      }
+    },
+    "GetUserContextBody": {
+      "type": "object",
+      "properties": {}
+    },
+    "UserContextResponse": {
+      "type": "object",
+      "properties": {
+        "errorCode": {
+          "type": "string",
+          "description": "Empty when successful"
+        },
+        "errorMessage": {
+          "type": "string",
+          "description": "Message when errorCode is not empty"
+        },
+        "correlationId": {
+          "type": "string",
+          "description": "Log reference"
+        },
+        "sourceSystem": {
+          "type": "string",
+          "description": "Source system"
+        },
+        "retrievedAtUtc": {
+          "type": "string",
+          "description": "Retrieval time in UTC"
+        },
+        "today": {
+          "type": "string",
+          "description": "Today's date, yyyy-MM-dd, in the user's time zone"
+        },
+        "defaultCompany": {
+          "type": "string",
+          "description": "The only company, else the user's own employer or D365 default company; may be empty"
+        },
+        "personnelNumber": {
+          "type": "string",
+          "description": "The user's own employee number; empty when the user is not linked to a worker"
+        },
+        "employeeName": {
+          "type": "string",
+          "description": "The user's own name"
+        },
+        "companyCount": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Companies available"
+        },
+        "isComplete": {
+          "type": "boolean",
+          "description": "False when more companies exist than are listed"
+        },
+        "companies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "dataAreaId": {
+                "type": "string",
+                "description": "Company ID"
+              },
+              "name": {
+                "type": "string",
+                "description": "Company name"
+              },
+              "roles": {
+                "type": "string",
+                "description": "The user's HR Agent roles there, comma separated"
+              },
+              "ownEmployment": {
+                "type": "boolean",
+                "description": "The user is employed there"
+              }
+            }
+          }
         }
       }
     }

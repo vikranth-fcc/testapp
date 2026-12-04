@@ -1,0 +1,175 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_HrAgentContextResponse</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The defaults of a conversation with the HR Agent: today, the user's companies and roles, and the user's own employee number.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_HrAgentContextResponse
+{
+    str errorCode;
+    str errorMessage;
+    str correlationId;
+    str sourceSystem;
+    str retrievedAtUtc;
+    str today;
+    str defaultCompany;
+    str personnelNumber;
+    str employeeName;
+    int companyCount;
+    boolean isComplete;
+    List companies;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmErrorCode</Name>
+				<Source><![CDATA[
+    [DataMember('errorCode')]
+    public str parmErrorCode(str _errorCode = errorCode)
+    {
+        errorCode = _errorCode;
+        return errorCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmErrorMessage</Name>
+				<Source><![CDATA[
+    [DataMember('errorMessage')]
+    public str parmErrorMessage(str _errorMessage = errorMessage)
+    {
+        errorMessage = _errorMessage;
+        return errorMessage;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCorrelationId</Name>
+				<Source><![CDATA[
+    [DataMember('correlationId')]
+    public str parmCorrelationId(str _correlationId = correlationId)
+    {
+        correlationId = _correlationId;
+        return correlationId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmSourceSystem</Name>
+				<Source><![CDATA[
+    [DataMember('sourceSystem')]
+    public str parmSourceSystem(str _sourceSystem = sourceSystem)
+    {
+        sourceSystem = _sourceSystem;
+        return sourceSystem;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRetrievedAtUtc</Name>
+				<Source><![CDATA[
+    [DataMember('retrievedAtUtc')]
+    public str parmRetrievedAtUtc(str _retrievedAtUtc = retrievedAtUtc)
+    {
+        retrievedAtUtc = _retrievedAtUtc;
+        return retrievedAtUtc;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmToday</Name>
+				<Source><![CDATA[
+    [DataMember('today')]
+    public str parmToday(str _today = today)
+    {
+        today = _today;
+        return today;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDefaultCompany</Name>
+				<Source><![CDATA[
+    [DataMember('defaultCompany')]
+    public str parmDefaultCompany(str _defaultCompany = defaultCompany)
+    {
+        defaultCompany = _defaultCompany;
+        return defaultCompany;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPersonnelNumber</Name>
+				<Source><![CDATA[
+    [DataMember('personnelNumber')]
+    public str parmPersonnelNumber(str _personnelNumber = personnelNumber)
+    {
+        personnelNumber = _personnelNumber;
+        return personnelNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmEmployeeName</Name>
+				<Source><![CDATA[
+    [DataMember('employeeName')]
+    public str parmEmployeeName(str _employeeName = employeeName)
+    {
+        employeeName = _employeeName;
+        return employeeName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCompanyCount</Name>
+				<Source><![CDATA[
+    [DataMember('companyCount')]
+    public int parmCompanyCount(int _companyCount = companyCount)
+    {
+        companyCount = _companyCount;
+        return companyCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmIsComplete</Name>
+				<Source><![CDATA[
+    [DataMember('isComplete')]
+    public boolean parmIsComplete(boolean _isComplete = isComplete)
+    {
+        isComplete = _isComplete;
+        return isComplete;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCompanies</Name>
+				<Source><![CDATA[
+    [DataMember('companies'),
+        AifCollectionType('_companies', Types::Class, classStr(FCC_HrAgentContextCompany)),
+        AifCollectionType('return', Types::Class, classStr(FCC_HrAgentContextCompany))]
+    public List parmCompanies(List _companies = companies)
+    {
+        companies = _companies;
+        return companies;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

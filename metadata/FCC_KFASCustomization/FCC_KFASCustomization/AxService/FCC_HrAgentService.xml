@@ -65,5 +65,9 @@
 			<Name>getSpanOfControl</Name>
 			<Method>getSpanOfControl</Method>
 		</AxServiceOperation>
+		<AxServiceOperation>
+			<Name>getUserContext</Name>
+			<Method>getUserContext</Method>
+		</AxServiceOperation>
 	</ServiceOperations>
 </AxService>

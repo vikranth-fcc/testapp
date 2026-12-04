@@ -1,6 +1,6 @@
 # Integration Services
 
-> Status: **Draft**, 2026-12-03.
+> Status: **Draft**, 2026-12-04.
 
 ## Principles
 

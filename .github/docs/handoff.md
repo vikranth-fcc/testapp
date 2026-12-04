@@ -23,9 +23,9 @@ Checked on 2026-12-03.
 
 | Item | State |
 |---|---|
-| `main` | Includes the work up to pull request 13 (HR fixes and conversation defaults) |
+| `main` | Includes the work up to pull request 14. The HR defaults and translations of 2026-12-04 are **not committed** |
 | Current branch | `feature/finance-intelligence-architecture` |
-| DEV compared with the repository | **Source identical** after the deployment of 2026-12-04 (conversation defaults and HR fixes; build 0 errors, security synchronized, services restarted; 111 of 111 Finance and HR X++ tests passed). Backups: `Documents\FinanceAgent\backup-20261204-0625-ctxhr` and `backup-20261204-0630-testfix` |
+| DEV compared with the repository | **Source identical** (372 files) after the HR deployment of 2026-12-04; 113 of 113 Finance and HR X++ tests passed. Backup: `Documents\FinanceAgent\backup-20261204-0753-hrup` |
 
 On another computer, clone the repository and check out `main`.
 
@@ -43,7 +43,7 @@ On another computer, clone the repository and check out `main`.
 | Long answers | Publish the updated instructions; then [file output](finance-agent/instructions.md#3-plan-for-long-answers) | Author |
 | Catalogued query | Call it over HTTP as a real user and compare `USMF` figures with the three operations; then add it to the connector and agent | A signed-in test |
 | Finance Intelligence | Analysis layer: period comparison needs history (daily snapshots or posted transactions) | Decision; definitions have no approver |
-| HR Agent and HR Assistant | Deployed to DEV; 27 of 27 tests pass (2026-12-04). Next: roles and a test user linked to a worker, HTTP calls, connector, agent, Entra app, assistant settings ([steps](hr-agent/overview.md#what-you-need-to-do)); HR-11 and privacy decisions | Author |
+| HR Agent and HR Assistant | Everything buildable without the tenant is deployed to DEV (2026-12-04). Next: connector, agent, Entra apps, assistant settings from the package in `Documents\HrAgent` ([setup](hr-agent/agent-setup.md)); HR-11 and privacy decisions; file download flow | Author |
 | Window language and language switch | Deployed to DEV; [check it](#open-work-window-language-and-the-language-switch) | Author |
 | Conversation defaults (asked 2026-12-03) | Deployed to DEV 2026-12-04; tenant steps: [setup](finance-agent/direct-setup.md#conversation-defaults-2026-12-03). Paste-ready texts and connector are in `Documents\FinanceAgent` with the suffix `20261203-defaults` | Author |
 | Earlier model objects | **Out of scope** (author decision, 2026-12-01): the [findings](services/security.md#findings-in-earlier-model-objects) are recorded but not worked on. Do not raise them again for the agent work | None |

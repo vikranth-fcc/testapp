@@ -15,9 +15,146 @@ public final class FCC_HrAgentService
     private const str AgentName = 'HR';
     private const int MaximumRows = 100;
     private const int MaximumNameLength = 100;
+    private const int MaximumCompanies = 50;
 }
 ]]></Declaration>
 		<Methods>
+			<Method>
+				<Name>getUserContext</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Today, the companies in which the user holds an HR Agent role, with those roles, and the
+    /// user's own employee number, so that the agent need not ask for them. It returns nothing
+    /// about other people and grants nothing: every inquiry checks the role again.
+    /// </summary>
+    public FCC_HrAgentContextResponse getUserContext()
+    {
+        boolean completed;
+        str     correlationId = guid2Str(newGuid());
+
+        try
+        {
+            FCC_HrAgentContextResponse  response = this.readUserContext();
+            str                         errorCode = response.parmCompanyCount() ? '' : 'AUTHORIZATION_DENIED';
+
+            // When the log cannot be written, the call fails and no data is returned.
+            this.writeLog('getUserContext', '', errorCode ? errorCode : 'SUCCESS',
+                response.parmCompanies().elements(), correlationId);
+
+            response.parmErrorCode(errorCode);
+            response.parmErrorMessage(this.errorMessage(errorCode));
+            response.parmCorrelationId(correlationId);
+            response.parmSourceSystem('D365 Human Resources');
+            response.parmRetrievedAtUtc(this.utcNowText());
+
+            completed = true;
+
+            return response;
+        }
+        finally
+        {
+            // Every unexpected exception is logged, whatever its type.
+            if (!completed)
+            {
+                this.writeLog('getUserContext', '', 'FAILED', 0, correlationId);
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readUserContext</Name>
+				<Source><![CDATA[
+    private FCC_HrAgentContextResponse readUserContext()
+    {
+        FCC_HrAgentContextResponse  response = new FCC_HrAgentContextResponse();
+        List                        companies = new List(Types::Class);
+        HcmWorkerRecId              worker = FCC_HrAgentData::workerOfUser(curUserId());
+        CompanyInfo                 companyInfo;
+        HcmEmployment               employment;
+        UserInfo                    userInfo;
+        str                         onlyCompany;
+        str                         userCompany;
+        str                         employedCompany;
+        int                         matched;
+
+        response.parmToday(FCC_AgentGuard::toIsoDate(
+            DateTimeUtil::getSystemDate(DateTimeUtil::getUserPreferredTimeZone())));
+
+        select firstonly company from userInfo
+            where userInfo.id == curUserId();
+
+        while select companyInfo
+            order by DataArea
+        {
+            // A company without any current employment holds no HR data to ask about.
+            select firstonly RecId from employment
+                where employment.LegalEntity == companyInfo.RecId;
+
+            if (!employment.RecId)
+            {
+                continue;
+            }
+
+            str         companyId = companyInfo.DataArea;
+            container   held = FCC_HrAgentCatalog::rolesOf(companyId);
+
+            if (!conLen(held))
+            {
+                continue;
+            }
+
+            boolean own = worker && FCC_HrAgentData::currentEmployment(worker, companyId).RecId != 0;
+
+            matched++;
+            onlyCompany = companyId;
+
+            if (companyId == userInfo.company)
+            {
+                userCompany = companyId;
+            }
+
+            // The user's own employer, preferring the one that is also the D365 default company.
+            if (own && (!employedCompany || companyId == userInfo.company))
+            {
+                employedCompany = companyId;
+            }
+
+            if (companies.elements() < MaximumCompanies)
+            {
+                FCC_HrAgentContextCompany item = new FCC_HrAgentContextCompany();
+
+                item.parmDataAreaId(companyId);
+                item.parmCompanyName(companyInfo.name());
+                item.parmRoles(FCC_HrAgentCatalog::rolesText(companyId));
+                item.parmOwnEmployment(own);
+                companies.addEnd(item);
+            }
+        }
+
+        if (worker && matched)
+        {
+            HcmWorker       workerRecord = HcmWorker::find(worker);
+            DirPartyTable   party;
+
+            select firstonly Name from party
+                where party.RecId == workerRecord.Person;
+
+            response.parmPersonnelNumber(workerRecord.PersonnelNumber);
+            response.parmEmployeeName(party.Name);
+        }
+
+        response.parmDefaultCompany(matched == 1 ? onlyCompany : (employedCompany ? employedCompany : userCompany));
+        response.parmCompanyCount(matched);
+        response.parmCompanies(companies);
+        response.parmIsComplete(companies.elements() == matched);
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
 			<Method>
 				<Name>getMyProfile</Name>
 				<Source><![CDATA[

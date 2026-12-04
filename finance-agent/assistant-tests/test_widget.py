@@ -1103,9 +1103,20 @@ def language_tests(browser, shots):
     page = open_page(browser, init=TWO_TRANSPORTS, scripts=(SHARED, HR_PROFILE), language="ar")
     page.evaluate("c => FCC_FinanceAssistant.mount(c, hr.transport)", HR_CONFIG)
     page.click(HR + " .fcc-fa-launcher", force=True)
-    check("HR shows translated window texts around its English texts",
+    check("HR is translated",
           page.inner_text(HR + " form button") == texts["ui"]["ar"]["send"]
-          and "HR question" in page.get_attribute(HR + " textarea", "placeholder"))
+          and page.get_attribute(HR + " textarea", "placeholder") == texts["profiles"]["hr"]["ar"]["placeholder"])
+    labels = page.locator(HR + " .fcc-fa-chips button").all_inner_texts()
+    wanted = [a["label"] for a in texts["profiles"]["hr"]["ar"]["actions"][:5]]
+    check("HR suggestions are in the chosen language and follow the role", labels == wanted, labels)
+    page.click(HR + " .fcc-fa-chips button >> nth=1")
+    value = page.input_value(HR + " textarea")
+    check("a translated HR suggestion leaves the dates to the user",
+          value == texts["profiles"]["hr"]["ar"]["actions"][1]["text"].replace("{company}", "usmf"), value)
+    english = texts["profiles"]["hr"]["en"]["actions"]
+    source = (RESOURCES / "Scripts" / HR_PROFILE).read_text(encoding="utf-8")
+    check("the English HR texts match the profile file",
+          all(("'%s', '%s'" % (a["label"], a["text"])) in source for a in english) and len(english) == 26)
     page.click(HR + " " + globe)
     color = css(page, HR + " .fcc-fa-languages button.fcc-fa-current", "backgroundColor")
     check("the HR picker uses the HR color", color == "rgb(109, 40, 217)", color)

@@ -107,6 +107,7 @@ Both tables are not stored per company.
 | Object | Type | Purpose |
 |---|---|---|
 | `FCC_HrAssistantParameters` | Table | Settings: `Enabled`, `AllowDictation`, `TenantId`, `ClientId`, `AgentUrl`, `EnabledLanguages`; identifiers and settings only |
+| `FCC_HrAgentContextResponse`, `FCC_HrAgentContextCompany` | Data contracts | HR conversation defaults (deployed to DEV 2026-12-04) |
 | `FCC_HrAssistantAccess`, `FCC_HrAssistantSetup` | Classes; setup also an action menu item | Visibility and administrator dialog |
 | `FCC_DefaultDashboard_HrAssistant_Extension` | Class extension | Adds the shared control |
 | `FCC_HrAssistantTest` | SysTest class | Not yet run |
