@@ -1,0 +1,149 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinAgentContextTest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The defaults the Finance Agent reads at the start of a conversation.
+/// </summary>
+/// <remarks>
+/// Each test runs in a transaction that is always rolled back. Run as a system administrator.
+/// </remarks>
+internal final class FCC_FinAgentContextTest extends SysTestCase
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>setUp</Name>
+				<Source><![CDATA[
+    public void setUp()
+    {
+        super();
+        ttsbegin;
+        this.ensureLedger();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tearDown</Name>
+				<Source><![CDATA[
+    public void tearDown()
+    {
+        ttsabort;
+        super();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>ensureLedger</Name>
+				<Source><![CDATA[
+    // The test partition may hold a company without a ledger.
+    private void ensureLedger()
+    {
+        Ledger ledger;
+
+        if (!Ledger::accountingCurrency(CompanyInfo::current()))
+        {
+            select forupdate firstonly ledger
+                where ledger.PrimaryForLegalEntity == CompanyInfo::current();
+
+            ledger.PrimaryForLegalEntity = CompanyInfo::current();
+            ledger.Name                  = 'FCCTCTX';
+            ledger.AccountingCurrency    = 'XTS';
+
+            if (ledger.RecId)
+            {
+                ledger.doUpdate();
+            }
+            else
+            {
+                ledger.doInsert();
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>current</Name>
+				<Source><![CDATA[
+    private FCC_FinAgentContextCompany current(FCC_FinAgentContextResponse _response)
+    {
+        ListEnumerator companies = _response.parmCompanies().getEnumerator();
+
+        while (companies.moveNext())
+        {
+            FCC_FinAgentContextCompany item = companies.current();
+
+            if (item.parmDataAreaId() == curext())
+            {
+                return item;
+            }
+        }
+
+        return null;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>returnsTheCompanyItsCurrencyAndTodayAndLogs</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void returnsTheCompanyItsCurrencyAndTodayAndLogs()
+    {
+        FCC_FinAgentContextResponse response = new FCC_FinanceAgentService().getUserContext();
+        FCC_FinAgentContextCompany  company  = this.current(response);
+        FCC_AgentAuditLog           log;
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals(FCC_FinanceAgentGuard::toIsoDate(
+            DateTimeUtil::getSystemDate(DateTimeUtil::getUserPreferredTimeZone())), response.parmToday());
+        this.assertTrue(company != null, 'The current company must be listed for a system administrator.');
+        this.assertEquals(Ledger::accountingCurrency(CompanyInfo::current()), company.parmCurrencyCode());
+        this.assertTrue(company.parmVendorInvoices());
+
+        if (response.parmCompanyCount() == 1)
+        {
+            this.assertEquals(curext(), response.parmDefaultCompany());
+        }
+
+        select firstonly log
+            order by log.RecId desc
+            where log.Operation == 'getUserContext';
+
+        this.assertEquals('SUCCESS', log.Outcome);
+        this.assertEquals(response.parmCompanies().elements(), log.ReturnedRows);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>aUserWithoutRolesGetsNoCompany</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void aUserWithoutRolesGetsNoCompany()
+    {
+        SecurityUserRole securityUserRole;
+
+        while select forupdate securityUserRole
+            where securityUserRole.User == curUserId()
+        {
+            securityUserRole.doDelete();
+        }
+
+        FCC_FinAgentContextResponse response = new FCC_FinanceAgentService().getUserContext();
+
+        this.assertEquals('AUTHORIZATION_DENIED', response.parmErrorCode());
+        this.assertEquals(0, response.parmCompanies().elements());
+        this.assertEquals('', response.parmDefaultCompany());
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

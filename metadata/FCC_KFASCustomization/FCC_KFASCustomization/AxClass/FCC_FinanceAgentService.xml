@@ -20,6 +20,7 @@ public final class FCC_FinanceAgentService
     private const int MaxBuckets = 6;
     private const int MaxBucketDays = 3650;
     private const int MaxCloseTasks = 100;
+    private const int MaxContextCompanies = 50;
 }
 ]]></Declaration>
 		<Methods>
@@ -313,6 +314,127 @@ public final class FCC_FinanceAgentService
     public FCC_FinQueryResponse runFinancialQuery(FCC_FinQueryRequest _request)
     {
         return new FCC_FinIntelligenceService().runFinancialQuery(_request);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>getUserContext</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The companies in which the user holds a Finance Agent role, with their accounting currencies,
+    /// and today's date, so that the agent need not ask for them. It returns no finance data and
+    /// grants nothing: every inquiry checks the role again.
+    /// </summary>
+    public FCC_FinAgentContextResponse getUserContext()
+    {
+        FCC_FinAgentContextResponse response;
+
+        try
+        {
+            response = this.readUserContext();
+        }
+        catch (Exception::CLRError)
+        {
+            this.logCall('getUserContext', '', 'FAILED', 0);
+            throw error('The inquiry failed.');
+        }
+        catch (Exception::Error)
+        {
+            this.logCall('getUserContext', '', 'FAILED', 0);
+            throw error('The inquiry failed.');
+        }
+
+        str errorCode = response.parmErrorCode();
+
+        // When the log cannot be written, the call fails and no data is returned.
+        this.logCall('getUserContext', '', errorCode ? errorCode : 'SUCCESS',
+            errorCode ? 0 : response.parmCompanies().elements());
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readUserContext</Name>
+				<Source><![CDATA[
+    private FCC_FinAgentContextResponse readUserContext()
+    {
+        FCC_FinAgentContextResponse response = new FCC_FinAgentContextResponse();
+        List                        companies = new List(Types::Class);
+        CompanyInfo                 companyInfo;
+        UserInfo                    userInfo;
+        str                         onlyCompany;
+        str                         userCompany;
+        int                         matched;
+
+        response.parmSourceSystem('D365 Finance');
+        response.parmRetrievedAtUtc(DateTimeUtil::toStr(DateTimeUtil::utcNow()) + 'Z');
+        response.parmToday(FCC_FinanceAgentGuard::toIsoDate(
+            DateTimeUtil::getSystemDate(DateTimeUtil::getUserPreferredTimeZone())));
+
+        select firstonly company from userInfo
+            where userInfo.id == curUserId();
+
+        while select companyInfo
+            order by DataArea
+        {
+            str     companyId      = companyInfo.DataArea;
+            boolean vendorInvoices = FCC_FinanceAgentGuard::canReadCompany(companyId);
+            boolean receivables    = FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinReceivablesReader), companyId);
+            boolean purchaseReview = FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinApReviewReader), companyId);
+
+            if (!vendorInvoices && !receivables && !purchaseReview)
+            {
+                continue;
+            }
+
+            CurrencyCode currencyCode = Ledger::accountingCurrency(companyInfo.RecId);
+
+            // A company without a ledger holds no finance data to ask about.
+            if (!currencyCode)
+            {
+                continue;
+            }
+
+            matched++;
+            onlyCompany = companyId;
+
+            if (companyId == userInfo.company)
+            {
+                userCompany = companyId;
+            }
+
+            if (companies.elements() < MaxContextCompanies)
+            {
+                FCC_FinAgentContextCompany item = new FCC_FinAgentContextCompany();
+
+                item.parmDataAreaId(companyId);
+                item.parmCompanyName(companyInfo.name());
+                item.parmCurrencyCode(currencyCode);
+                item.parmVendorInvoices(vendorInvoices);
+                item.parmReceivables(receivables);
+                item.parmPurchaseReview(purchaseReview);
+                companies.addEnd(item);
+            }
+        }
+
+        if (!matched)
+        {
+            response.parmErrorCode('AUTHORIZATION_DENIED');
+            response.parmErrorMessage('No company is available to this user.');
+            response.parmCompanies(companies);
+            return response;
+        }
+
+        // One company is used without asking. With several, the user's own default company is suggested.
+        response.parmDefaultCompany(matched == 1 ? onlyCompany : userCompany);
+        response.parmCompanyCount(matched);
+        response.parmCompanies(companies);
+        response.parmIsComplete(companies.elements() == matched);
+
+        return response;
     }
 
 ]]></Source>

@@ -17,6 +17,8 @@
 | `FCC_FinanceAgentVendorAgingRequest` / `Response`, `FCC_FinanceAgentAgingBucket` | Data contracts | Aging input, output, and bucket |
 | `FCC_FinCloseStatusRequest` / `Response`, `FCC_FinCloseTask` | Data contracts | Close status input, output, and one task (deployed to DEV 2026-12-01; tests passed) |
 | `FCC_FinCloseStatusTest` | SysTest class | 4 close status tests, passed 2026-12-01 |
+| `FCC_FinAgentContextResponse`, `FCC_FinAgentContextCompany` | Data contracts | Conversation defaults and one company (2026-12-03, **built, not deployed**) |
+| `FCC_FinAgentContextTest` | SysTest class | 2 tests, not run |
 | `FCC_FinanceAgentInquire` | Security privilege | Invoke the three service operations |
 | `FCC_FinanceAgentInquireDuty` | Security duty | Holds this privilege and `FCC_FinPayablesInquire` |
 | `FCC_FinanceAgentReader` | Security role | Assigned to agent users per legal entity |

@@ -13,7 +13,7 @@
 | Component | Technology | Location | Status |
 |---|---|---|---|
 | Finance Agent | Microsoft Copilot Studio custom agent | Power Platform environment | Published (2026-11-30); core tests passed in Copilot Studio |
-| Direct connector | OpenAPI 2.0, `Finance Agent D365 Direct`; five actions (three vendor, close status, catalogued query) | `finance-agent/connector/finance-agent-d365-direct.swagger.json` | Connector tests passed for the first three; the definition with five actions is not imported yet |
+| Direct connector | OpenAPI 2.0, `Finance Agent D365 Direct`; six actions (three vendor, close status, catalogued query, user context) | `finance-agent/connector/finance-agent-d365-direct.swagger.json` | Connector tests passed for the first three; the definition with five actions is not imported yet |
 | Finance Agent service | X++ custom service `FCC_FinanceAgentService` | Model `FCC_KFASCustomization` (USR) | Deployed; 29 X++ tests passed |
 | Finance Assistant | X++ extensible control and browser script | Same model | Deployed; **live test in progress** |
 | Catalogued query | X++ custom service `FCC_FinIntelligenceService` | Same model | Deployed; 18 X++ tests passed (2026-12-01); **not offered to the agent** |
@@ -67,6 +67,7 @@ sequenceDiagram
 | `summarizeVendorBalances` | Top vendors by open invoice amount |
 | `summarizeVendorAging` | Open invoice amounts by days past due |
 | `getFinancialCloseStatus` (deployed to DEV 2026-12-01; tests passed) | Tasks of active period close projects: counts, past due, next tasks. Reads `LedgerPeriodCloseProjectTask`, `LedgerPeriodCloseProject`, `LedgerPeriodCloseArea`; the model now references **ApplicationWorkspaces** |
+| `getUserContext` (2026-12-03, **built, not deployed**) | Conversation defaults: the companies where the user holds a Finance Agent reader, receivables, or purchase review role (or System administrator), each with its accounting currency, a suggested company, and today in the user's time zone. Reads `CompanyInfo`, `Ledger`, `UserInfo`, and role assignments. Companies without a ledger are left out; at most 50 are listed |
 
 Field mapping: [data model](data-model.md#3-contract-mapping). Inputs and outputs: [overview](finance-agent/overview.md#24-service-operations).
 

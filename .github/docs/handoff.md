@@ -25,7 +25,7 @@ Checked on 2026-12-03.
 |---|---|
 | `main` | Includes the finished window language work, merged through a pull request on 2026-12-03 |
 | Current branch | `feature/finance-intelligence-architecture` |
-| DEV compared with the repository | **Source identical** after the window language deployment of 2026-12-03 (build 0 errors, both assistant settings tables synchronized, web server and batch restarted, 12 of 12 assistant X++ tests passed). Backup: `Documents\FinanceAgent\backup-20261203-1736-lang`. Not yet seen in a D365 browser session |
+| DEV compared with the repository | **Behind** since 2026-12-03: the conversation defaults (`getUserContext`, three privileges) are not deployed. The window language deployment of that day is in DEV (12 of 12 assistant X++ tests passed; backup `Documents\FinanceAgent\backup-20261203-1736-lang`) |
 
 On another computer, clone the repository and check out `main`.
 
@@ -45,6 +45,7 @@ On another computer, clone the repository and check out `main`.
 | Finance Intelligence | Analysis layer: period comparison needs history (daily snapshots or posted transactions) | Decision; definitions have no approver |
 | HR Agent and HR Assistant | Deployed to DEV 2026-12-02 (code and database). **Done, with your approval (HR-11 included):** web server (IIS Express) and batch service restarted; 27 assistant resource files copied to the web root (backup in `Documents\FinanceAgent\webroot-resources-backup-20261202-1231`); browser test of the assistant window passes 178/178. **Left off at:** running the 27 HR X++ tests and the four changed Finance test classes with `vstest.console.exe` against the model DLL (test adapter path not yet found), then assigning HR roles to a test user (user and worker link to be named). Then you: connector, agent, Entra app, assistant settings ([steps](hr-agent/overview.md#what-you-need-to-do)) | Author |
 | Window language and language switch | Deployed to DEV; [check it](#open-work-window-language-and-the-language-switch) | Author |
+| Conversation defaults (asked 2026-12-03) | Built, compiled, merged into `main`, **not deployed**: [setup](finance-agent/direct-setup.md#conversation-defaults-2026-12-03). Paste-ready texts and connector are in `Documents\FinanceAgent` with the suffix `20261203-defaults` | Author |
 | Earlier model objects | **Out of scope** (author decision, 2026-12-01): the [findings](services/security.md#findings-in-earlier-model-objects) are recorded but not worked on. Do not raise them again for the agent work | None |
 
 ## Open work: consultant priorities (AP invoice, bank reconciliation, AR collection)

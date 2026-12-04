@@ -139,7 +139,7 @@ public class ContractTests
         Assert.NotNull(direct["paths"]![$"/{tool}"]!["post"]);
         // The exact set, so that an added action fails here until it is reviewed.
         Assert.Equal(
-            new[] { "/getFinancialCloseStatus", "/getOverdueVendorInvoices", "/runFinancialQuery", "/summarizeVendorAging", "/summarizeVendorBalances" },
+            new[] { "/getFinancialCloseStatus", "/getOverdueVendorInvoices", "/getUserContext", "/runFinancialQuery", "/summarizeVendorAging", "/summarizeVendorBalances" },
             direct["paths"]!.AsObject().Select(p => p.Key).Order(StringComparer.Ordinal));
 
         // The direct path pages by position instead of a token, and its service ranks.

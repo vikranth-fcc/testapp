@@ -77,6 +77,10 @@ The service reads vendor tables on the user's behalf after its own role check; t
 
 `getFinancialCloseStatus` (deployed to DEV 2026-12-01; tests passed) sits behind `FCC_FinanceAgentInquire`, so every Finance Agent reader can call it for the companies assigned. It returns task names, areas, dates, and counts from the standard period close workspace: no amounts and no people. It is logged like the other operations. **Author review:** whether close status needs its own role.
 
+## User context
+
+`getUserContext` (2026-12-03, **built, not deployed**) is granted by the three privileges `FCC_FinanceAgentInquire`, `FCC_FinReceivablesInquire`, and `FCC_FinApReviewInquire`. It lists only companies in which the caller holds one of those agent roles for the company, or is a system administrator. It returns company IDs, names, and accounting currencies, no finance data, and grants nothing: every inquiry checks the role again. Every call is logged.
+
 ## Finance Intelligence query
 
 `FCC_FinanceAgentReader` → `FCC_FinanceAgentInquireDuty` → `FCC_FinPayablesInquire` (`runFinancialQuery`, through both `FCC_FinIntelligenceService` and the pass-through in `FCC_FinanceAgentService`; each domain privilege grants both entry points). Existing readers therefore gain this operation after deployment; it returns the same payables data. The company check is the same as for the existing operations. Extensible data security policies are applied by the platform; they have not been tested here. Financial dimension restrictions are **not** evaluated. Every query and denial is logged in the shared `FCC_AgentAuditLog` without financial values.

@@ -1,0 +1,137 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinAgentContextResponse</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The defaults of a conversation with the Finance Agent: the user's companies, their accounting
+/// currencies, and today's date.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_FinAgentContextResponse
+{
+    str errorCode;
+    str errorMessage;
+    str sourceSystem;
+    str retrievedAtUtc;
+    str today;
+    str defaultCompany;
+    int companyCount;
+    boolean isComplete;
+    List companies;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmErrorCode</Name>
+				<Source><![CDATA[
+    [DataMember('errorCode')]
+    public str parmErrorCode(str _errorCode = errorCode)
+    {
+        errorCode = _errorCode;
+        return errorCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmErrorMessage</Name>
+				<Source><![CDATA[
+    [DataMember('errorMessage')]
+    public str parmErrorMessage(str _errorMessage = errorMessage)
+    {
+        errorMessage = _errorMessage;
+        return errorMessage;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmSourceSystem</Name>
+				<Source><![CDATA[
+    [DataMember('sourceSystem')]
+    public str parmSourceSystem(str _sourceSystem = sourceSystem)
+    {
+        sourceSystem = _sourceSystem;
+        return sourceSystem;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRetrievedAtUtc</Name>
+				<Source><![CDATA[
+    [DataMember('retrievedAtUtc')]
+    public str parmRetrievedAtUtc(str _retrievedAtUtc = retrievedAtUtc)
+    {
+        retrievedAtUtc = _retrievedAtUtc;
+        return retrievedAtUtc;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmToday</Name>
+				<Source><![CDATA[
+    [DataMember('today')]
+    public str parmToday(str _today = today)
+    {
+        today = _today;
+        return today;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDefaultCompany</Name>
+				<Source><![CDATA[
+    [DataMember('defaultCompany')]
+    public str parmDefaultCompany(str _defaultCompany = defaultCompany)
+    {
+        defaultCompany = _defaultCompany;
+        return defaultCompany;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCompanyCount</Name>
+				<Source><![CDATA[
+    [DataMember('companyCount')]
+    public int parmCompanyCount(int _companyCount = companyCount)
+    {
+        companyCount = _companyCount;
+        return companyCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmIsComplete</Name>
+				<Source><![CDATA[
+    [DataMember('isComplete')]
+    public boolean parmIsComplete(boolean _isComplete = isComplete)
+    {
+        isComplete = _isComplete;
+        return isComplete;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCompanies</Name>
+				<Source><![CDATA[
+    [DataMember('companies'),
+        AifCollectionType('_companies', Types::Class, classStr(FCC_FinAgentContextCompany)),
+        AifCollectionType('return', Types::Class, classStr(FCC_FinAgentContextCompany))]
+    public List parmCompanies(List _companies = companies)
+    {
+        companies = _companies;
+        return companies;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -21,6 +21,31 @@
   },
   "security": [{ "oauth2": [] }],
   "paths": {
+    "/getUserContext": {
+      "post": {
+        "operationId": "getUserContext",
+        "summary": "Companies, currencies and today",
+        "description": "The companies in which the signed-in user holds a Finance Agent role, each with its name and accounting currency, a suggested default company, and today's date. Call it once at the start of a conversation and use the values as defaults instead of asking the user. It returns no finance data. Check errorCode first.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": false,
+            "schema": {
+              "$ref": "#/definitions/ContextBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Defaults, or an error code",
+            "schema": {
+              "$ref": "#/definitions/ContextResponse"
+            }
+          }
+        }
+      }
+    },
     "/getOverdueVendorInvoices": {
       "post": {
         "operationId": "getOverdueVendorInvoices",
@@ -108,6 +133,80 @@
     }
   },
   "definitions": {
+    "ContextBody": {
+      "type": "object",
+      "properties": {}
+    },
+    "ContextResponse": {
+      "type": "object",
+      "properties": {
+        "errorCode": {
+          "type": "string",
+          "description": "Empty when successful"
+        },
+        "errorMessage": {
+          "type": "string",
+          "description": "Message for the user when errorCode is not empty"
+        },
+        "sourceSystem": {
+          "type": "string",
+          "description": "Source system"
+        },
+        "retrievedAtUtc": {
+          "type": "string",
+          "description": "Retrieval time in UTC"
+        },
+        "today": {
+          "type": "string",
+          "description": "Today's date, yyyy-MM-dd, in the user's time zone"
+        },
+        "defaultCompany": {
+          "type": "string",
+          "description": "The only company, or the user's default company when it is among several; may be empty"
+        },
+        "companyCount": {
+          "type": "integer",
+          "format": "int32",
+          "description": "Companies available to the user"
+        },
+        "isComplete": {
+          "type": "boolean",
+          "description": "False when more companies exist than are listed"
+        },
+        "companies": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "dataAreaId": {
+                "type": "string",
+                "description": "Company ID"
+              },
+              "name": {
+                "type": "string",
+                "description": "Company name"
+              },
+              "currencyCode": {
+                "type": "string",
+                "description": "Accounting currency of the company"
+              },
+              "vendorInvoices": {
+                "type": "boolean",
+                "description": "Vendor invoices and close status are available"
+              },
+              "receivables": {
+                "type": "boolean",
+                "description": "Customer invoices are available"
+              },
+              "purchaseReview": {
+                "type": "boolean",
+                "description": "Purchase review is available"
+              }
+            }
+          }
+        }
+      }
+    },
     "OverdueBody": {
       "type": "object",
       "required": ["_request"],
