@@ -1,6 +1,6 @@
 # Finance Agent Read-Only Tool Contracts
 
-> Status: **API path, not deployed**, 2026-12-03. The direct connector that runs today uses [its own definition](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json): same three operations, with `errorCode` and `afterRecId` paging.
+> Status: **API path, not deployed**, 2026-12-04. The direct connector that runs today uses [its own definition](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json): same three operations, with `errorCode` and `afterRecId` paging.
 
 These read-only contracts describe the three implemented tools as exposed by the API, and list ideas for later tools.
 
@@ -127,7 +127,7 @@ Return aggregated expense information for a bounded company, period, currency, a
 
 ## `getUserContext`
 
-**Direct connector only** (2026-12-03, **built, not deployed**); no input and no JSON Schema for the API path. Output: `errorCode`, `errorMessage`, `sourceSystem`, `retrievedAtUtc`, `today`, `defaultCompany` (the only company, else the user's default company when listed, else empty), `companyCount`, `isComplete`, and `companies` (`dataAreaId`, `name`, `currencyCode`, `vendorInvoices`, `receivables`, `purchaseReview`). `AUTHORIZATION_DENIED` when no company is available. The agent uses it for defaults; inquiries still require their inputs explicitly.
+**Direct connector only** (deployed to DEV 2026-12-04; tests passed; not yet called over HTTP); no input and no JSON Schema for the API path. Output: `errorCode`, `errorMessage`, `sourceSystem`, `retrievedAtUtc`, `today`, `defaultCompany` (the only company, else the user's default company when listed, else empty), `companyCount`, `isComplete`, and `companies` (`dataAreaId`, `name`, `currencyCode`, `vendorInvoices`, `receivables`, `purchaseReview`). `AUTHORIZATION_DENIED` when no company is available. The agent uses it for defaults; inquiries still require their inputs explicitly.
 
 ## `getReconciliationExceptions`
 

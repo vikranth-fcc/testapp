@@ -1,6 +1,6 @@
 # Troubleshooting
 
-> Status: **Draft**, 2026-12-03. These are known and expected failure modes for the X++ build and the Finance Agent. Add a row whenever an incident teaches something new.
+> Status: **Draft**, 2026-12-04. These are known and expected failure modes for the X++ build and the Finance Agent. Add a row whenever an incident teaches something new.
 
 ## First step: identify the path
 
@@ -111,4 +111,8 @@ Direct connector: `INVALID_PARAMETER`, `COMPANY_CONTEXT_REQUIRED`, and `AUTHORIZ
 
 ## Every HR request returns `INVALID_PARAMETER`
 
-Seen in the HR SysTests (2026-12-04). Likely cause: a regular expression in an X++ string literal with single backslashes (`FCC_AgentGuard::isPlainText`); write `\s` and `\z`, as `isSearchText` does. Not yet fixed or confirmed by a rerun.
+Seen in the HR SysTests (2026-12-04) and fixed the same day. Cause: a regular expression in an X++ string literal with single backslashes (`FCC_AgentGuard::isPlainText`); write `\s` and `\z`, as `isSearchText` does. Confirmed by the rerun.
+
+## SysTest fails with a duplicate record in the Global address book
+
+Two `DirPerson` records inserted with `doInsert` and a blank `PartyNumber` collide. Set a unique party number in the test helper.

@@ -1,6 +1,6 @@
 # Handoff: where the work stands
 
-> Status: **Current**, 2026-12-03. Written so that another person or AI assistant account, or a fresh chat window, can continue. Update it when work changes hands, and remove what the other documents already cover.
+> Status: **Current**, 2026-12-04. Written so that another person or AI assistant account, or a fresh chat window, can continue. Update it when work changes hands, and remove what the other documents already cover.
 
 **Contents:** [Start here](#start-here) · [Repository state](#repository-state) · [Next work](#next-work) · [Open work: window language](#open-work-window-language-and-the-language-switch) · [Starting a new window](#starting-a-new-window) · [Open request: usage tracking](#open-request-agent-usage-tracking) · [Working rules](#working-rules) · [How to verify and deploy](#how-to-verify-and-deploy) · [What is not in Git](#what-is-not-in-git)
 
@@ -23,9 +23,9 @@ Checked on 2026-12-03.
 
 | Item | State |
 |---|---|
-| `main` | Includes the finished window language work, merged through a pull request on 2026-12-03 |
+| `main` | Includes the work up to pull request 12. The HR fixes, one test fix, and these document updates are **not committed** |
 | Current branch | `feature/finance-intelligence-architecture` |
-| DEV compared with the repository | **Behind** since 2026-12-03: the conversation defaults (`getUserContext`, three privileges) are not deployed. The window language deployment of that day is in DEV (12 of 12 assistant X++ tests passed; backup `Documents\FinanceAgent\backup-20261203-1736-lang`) |
+| DEV compared with the repository | **Source identical** after the deployment of 2026-12-04 (conversation defaults and HR fixes; build 0 errors, security synchronized, services restarted; 111 of 111 Finance and HR X++ tests passed). Backups: `Documents\FinanceAgent\backup-20261204-0625-ctxhr` and `backup-20261204-0630-testfix` |
 
 On another computer, clone the repository and check out `main`.
 
@@ -43,9 +43,9 @@ On another computer, clone the repository and check out `main`.
 | Long answers | Publish the updated instructions; then [file output](finance-agent/instructions.md#3-plan-for-long-answers) | Author |
 | Catalogued query | Call it over HTTP as a real user and compare `USMF` figures with the three operations; then add it to the connector and agent | A signed-in test |
 | Finance Intelligence | Analysis layer: period comparison needs history (daily snapshots or posted transactions) | Decision; definitions have no approver |
-| HR Agent and HR Assistant | Deployed to DEV; tests run 2026-12-04: 13 of 27 passed, **14 failed** (2026-12-04). [Cause and state](hr-agent/overview.md#verification). Next: fix, redeploy, rerun; then roles, connector, agent, Entra app, assistant settings ([steps](hr-agent/overview.md#what-you-need-to-do)) | Approval, then author |
+| HR Agent and HR Assistant | Deployed to DEV; 27 of 27 tests pass (2026-12-04). Next: roles and a test user linked to a worker, HTTP calls, connector, agent, Entra app, assistant settings ([steps](hr-agent/overview.md#what-you-need-to-do)); HR-11 and privacy decisions | Author |
 | Window language and language switch | Deployed to DEV; [check it](#open-work-window-language-and-the-language-switch) | Author |
-| Conversation defaults (asked 2026-12-03) | Built, compiled, merged into `main`, **not deployed**: [setup](finance-agent/direct-setup.md#conversation-defaults-2026-12-03). Paste-ready texts and connector are in `Documents\FinanceAgent` with the suffix `20261203-defaults` | Author |
+| Conversation defaults (asked 2026-12-03) | Deployed to DEV 2026-12-04; tenant steps: [setup](finance-agent/direct-setup.md#conversation-defaults-2026-12-03). Paste-ready texts and connector are in `Documents\FinanceAgent` with the suffix `20261203-defaults` | Author |
 | Earlier model objects | **Out of scope** (author decision, 2026-12-01): the [findings](services/security.md#findings-in-earlier-model-objects) are recorded but not worked on. Do not raise them again for the agent work | None |
 
 ## Open work: consultant priorities (AP invoice, bank reconciliation, AR collection)

@@ -1,6 +1,6 @@
 # Functional Specification
 
-> Status: **Draft**, 2026-12-03. This covers the read-only **Finance Agent**, the Finance Assistant, and the first catalogued query. The HR Agent is specified separately: [requirements](hr-agent/requirements.md) and [built scope](hr-agent/overview.md#requirement-coverage). Earlier customizations in the model `FCC_KFASCustomization` are not specified here. Add a section for each feature.
+> Status: **Draft**, 2026-12-04. This covers the read-only **Finance Agent**, the Finance Assistant, and the first catalogued query. The HR Agent is specified separately: [requirements](hr-agent/requirements.md) and [built scope](hr-agent/overview.md#requirement-coverage). Earlier customizations in the model `FCC_KFASCustomization` are not specified here. Add a section for each feature.
 >
 > Items marked **Author review** need confirmation from the business or solution owner.
 
@@ -111,7 +111,7 @@ Each successful answer contains:
 | AC-22 | Customer invoice lines show the standard dispute status; the dispute filter splits lines and totals into undisputed and disputed, and is rejected for other groupings and for vendors. Reminder drafts are written by the agent from these rows only, exclude disputed lines, and are never sent by the agent | `FCC_FinReceivablesQueryTest` (passed in DEV, 2026-12-02); agent behavior not yet tested |
 | AC-23 | Matching and duplicate checks return only flagged records, with the rule names, the numbers compared or the related invoice, and the counts checked and flagged; values that do not apply are rejected; the datasets are refused without the purchase review role; each call is logged. The agent presents flags as items to check, never as conclusions | `FCC_FinApReviewTest` (passed in DEV on test data, 2026-12-03); agent behavior not tested |
 | AC-24 | The first opening offers only the enabled languages; the chosen one applies to the window texts, quick questions, and dictation; Arabic mirrors the window; one enabled language means no choice | `test_widget.py` (230 passed, 2026-12-03); X++ setting tests in `FCC_FinanceAssistantTest` (passed in DEV, 2026-12-03) |
-| AC-25 | A user with one company is not asked for company, currency, or date; a user with several is asked for the company once; follow-ups change only what the user changes | [Trial steps](finance-agent/instructions.md#trial-steps) 9 to 12 and `FCC_FinAgentContextTest` (not run) |
+| AC-25 | A user with one company is not asked for company, currency, or date; a user with several is asked for the company once; follow-ups change only what the user changes | [Trial steps](finance-agent/instructions.md#trial-steps) 9 to 12 (not run) and `FCC_FinAgentContextTest` (passed, 2026-12-04) |
 | AC-20 | The receivables query totals and ages open customer invoices, ranks customers, ignores credits, and is refused without the receivables role | `FCC_FinReceivablesQueryTest` (passed in DEV on test data, 2026-12-01); live reconciliation (open) |
 
 ### HR Agent (backend built, not verified)

@@ -1,6 +1,6 @@
 # Technical Design
 
-> Status: **Draft**, 2026-12-03. The Finance Agent runs in the development environment through the **direct connector**. The Azure API is built and unit tested but **not deployed**. Nothing is approved for production.
+> Status: **Draft**, 2026-12-04. The Finance Agent runs in the development environment through the **direct connector**. The Azure API is built and unit tested but **not deployed**. Nothing is approved for production.
 >
 > Items marked **Author review** need confirmation.
 
@@ -67,7 +67,7 @@ sequenceDiagram
 | `summarizeVendorBalances` | Top vendors by open invoice amount |
 | `summarizeVendorAging` | Open invoice amounts by days past due |
 | `getFinancialCloseStatus` (deployed to DEV 2026-12-01; tests passed) | Tasks of active period close projects: counts, past due, next tasks. Reads `LedgerPeriodCloseProjectTask`, `LedgerPeriodCloseProject`, `LedgerPeriodCloseArea`; the model now references **ApplicationWorkspaces** |
-| `getUserContext` (2026-12-03, **built, not deployed**) | Conversation defaults: the companies where the user holds a Finance Agent reader, receivables, or purchase review role (or System administrator), each with its accounting currency, a suggested company, and today in the user's time zone. Reads `CompanyInfo`, `Ledger`, `UserInfo`, and role assignments. Companies without a ledger are left out; at most 50 are listed |
+| `getUserContext` (deployed to DEV 2026-12-04; tests passed) | Conversation defaults: the companies where the user holds a Finance Agent reader, receivables, or purchase review role (or System administrator), each with its accounting currency, a suggested company, and today in the user's time zone. Reads `CompanyInfo`, `Ledger`, `UserInfo`, and role assignments. Companies without a ledger are left out; at most 50 are listed |
 
 Field mapping: [data model](data-model.md#3-contract-mapping). Inputs and outputs: [overview](finance-agent/overview.md#24-service-operations).
 

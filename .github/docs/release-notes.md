@@ -20,12 +20,12 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 | Purchase invoice review datasets (AP-02, AP-03 flags) | Deployed to DEV 2026-12-03; 70 of 70 X++ tests passed. Role not assigned, connector not re-imported, agent not set up |
 | Resizable assistant window | Files published to DEV 2026-12-01; 178 browser checks passed; not yet tried in D365 |
 | Azure API and API connector | Built, 176 of 176 unit tests passed; not deployed |
-| HR Agent backend: 22 operations, 47 datasets, files, drafts, requests; HR Assistant | Deployed to DEV and running; 13 of 27 passed, **14 failed** (2026-12-04), so not usable yet. Requirement areas: 12 built, 7 agent rules, 21 partial |
+| HR Agent backend: 22 operations, 47 datasets, files, drafts, requests; HR Assistant | Deployed to DEV; 27 of 27 HR X++ tests passed (2026-12-04). No HTTP call, connector, or agent. Requirement areas: 12 built, 7 agent rules, 21 partial |
 
 ### Changes
 
 **Added**
-- Conversation defaults and behavior (2026-12-03, **built, not deployed**): operation `getUserContext` (companies, accounting currencies, suggested company, today), connector action, 2 X++ tests (compiled, not run), and instructions that stop asking for known values, keep context across follow-ups, lead with the headline, and offer next questions (main text 7,884 characters). BR-24 and BR-25.
+- Conversation defaults and behavior (**deployed to DEV 2026-12-04**): operation `getUserContext` (companies, accounting currencies, suggested company, today), connector action, 2 X++ tests (passed), and instructions that stop asking for known values, keep context across follow-ups, lead with the headline, and offer next questions (main text 7,884 characters). BR-24 and BR-25.
 - Assistant window language (**deployed to DEV 2026-12-03**, 12 of 12 assistant X++ tests passed): picker and Arabic mirroring styles, administrator on/off setting for both assistants (`EnabledLanguages`, control properties `Languages` and `UserLanguage`), D365 user language suggestion, 3 new X++ tests, 230 browser checks passed, and a 30-question multilingual set (not run).
 - [Consultant feedback and gap analysis](finance-agent/priority-agents.md) (2026-12-02): priorities AP invoice, bank reconciliation, AR collection. Documentation only; nothing built. AP-01, PAY-01, and BANK-01 are not implemented (AP-02, AP-03, and the AR step are listed separately); BR-15 changed to allow review flags (author, 2026-12-02); P-3 to P-9 set as working defaults awaiting owner confirmation; AR collection step written the same day: dispute status and the `disputeScope` filter on customer invoice lines (standard `CustDispute`), 2 X++ tests, schema, connector definition, and the reminder-draft rules in the receivables instruction block. Built and deployed to DEV 2026-12-02 (backup `backup-20261202-1941-ar`); 52 X++ tests passed (21 receivables, 11 payables query, 20 security). A test found and fixed one defect before release: the dispute status followed the user's language. Connector re-import, agent instructions, and an agent test are still the author's steps.
 - [Consultant workbook, stored in full](finance-agent/consultant-workbook.md) (2026-12-02): all four sheets including the hidden opportunity register (10 areas), the standard D365 process (10 rows), and 12 AI scenarios with their input, decision rule, integration approach, and acceptance test. Scenario IDs carry a `WB-` prefix because the specification already uses `FA-01`. The priorities page now separates the workbook's ratings from the accepted order. Human-control points added to [security](services/security.md#consultant-workbook-human-control-points), illustrative integration approaches to [integrations](services/integrations.md#illustrative-integration-approaches-from-the-consultant-workbook), and data sources to the [data model](data-model.md#5-data-sources-named-by-the-consultant-workbook). Documentation only; **all of it is desired, nothing is built.**
@@ -49,6 +49,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 - Shared agent objects `FCC_AgentGuard` and `FCC_AgentAuditLog`; agent blueprint. Model reference to **Leave**.
 
 **Fixed**
+- HR requests were rejected as invalid by a mistyped validation pattern (`FCC_AgentGuard::isPlainText`); two HR test helpers collided on a blank party number. All 111 Finance and HR X++ tests pass (2026-12-04; backups `backup-20261204-0625-ctxhr` and `-0630-testfix`).
 - A contract test still expected three actions in the direct connector definition; it now checks the exact five (2026-12-03; 176 of 176 pass).
 
 **Changed**
@@ -77,8 +78,8 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 
 ### Open
 
-- [ ] HR Agent: fix the `isPlainText` pattern and the duplicate test worker names, redeploy, and rerun the 27 tests.
-- [ ] Conversation defaults: deploy to DEV, update the connector, add `getUserContext` to the main and child agents, paste the instructions, and run trial steps 1 to 12.
+- [x] HR test failures fixed and redeployed; 27 of 27 pass (2026-12-04).
+- [ ] Conversation defaults (deployed 2026-12-04): update the connector, add `getUserContext` to the main and child agents, paste the instructions, and run trial steps 1 to 12.
 - [ ] Paste the current instructions into the agent, publish, and rerun the agent tests.
 - [ ] Paging, timeout, and failure tests.
 - [ ] Run the [assistant live tests](finance-agent/assistant.md#live-tests-still-to-do) and check a real file download.

@@ -48,6 +48,8 @@ internal final class FCC_HrAgentCatalogServiceTest extends SysTestCase
         HcmWorker       worker;
         HcmEmployment   employment;
 
+        // A blank party number would collide with the second person of a test.
+        person.PartyNumber = _personnelNumber;
         person.Name = _name;
         person.doInsert();
 
