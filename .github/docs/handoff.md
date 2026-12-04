@@ -23,7 +23,7 @@ Checked on 2026-12-03.
 
 | Item | State |
 |---|---|
-| `main` | Includes the work up to pull request 12. The HR fixes, one test fix, and these document updates are **not committed** |
+| `main` | Includes the work up to pull request 13 (HR fixes and conversation defaults) |
 | Current branch | `feature/finance-intelligence-architecture` |
 | DEV compared with the repository | **Source identical** after the deployment of 2026-12-04 (conversation defaults and HR fixes; build 0 errors, security synchronized, services restarted; 111 of 111 Finance and HR X++ tests passed). Backups: `Documents\FinanceAgent\backup-20261204-0625-ctxhr` and `backup-20261204-0630-testfix` |
 
