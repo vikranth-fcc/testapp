@@ -64,6 +64,17 @@ internal final class FCC_FinQueryValidator
 
         str datasetId = FCC_FinSemanticCatalog::dataset(_request.parmDatasetId());
 
+        if (FCC_FinPaymentReviewEngine::handles(datasetId))
+        {
+            return FCC_FinPaymentReviewEngine::accepts(_request, groupBy) ? '' : 'INVALID_PARAMETER';
+        }
+
+        // Values of the payment review dataset are rejected elsewhere, not ignored.
+        if (FCC_FinPaymentReviewEngine::hasPaymentValues(_request))
+        {
+            return 'INVALID_PARAMETER';
+        }
+
         if (FCC_FinApReviewEngine::handles(datasetId))
         {
             return FCC_FinApReviewEngine::accepts(_request, datasetId, groupBy) ? '' : 'INVALID_PARAMETER';

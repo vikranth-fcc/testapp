@@ -45,6 +45,10 @@ public final class FCC_FinQueryRow
     str relatedInvoiceDate;
     real relatedInvoiceAmount;
     str relatedCurrencyCode;
+    str paymentDate;
+    real paymentAmount;
+    str cashDiscountDate;
+    int markedTransactionCount;
 }
 ]]></Declaration>
 		<Methods>
@@ -479,6 +483,54 @@ public final class FCC_FinQueryRow
     {
         relatedCurrencyCode = _relatedCurrencyCode;
         return relatedCurrencyCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPaymentDate</Name>
+				<Source><![CDATA[
+    [DataMember('paymentDate')]
+    public str parmPaymentDate(str _paymentDate = paymentDate)
+    {
+        paymentDate = _paymentDate;
+        return paymentDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPaymentAmount</Name>
+				<Source><![CDATA[
+    [DataMember('paymentAmount')]
+    public real parmPaymentAmount(real _paymentAmount = paymentAmount)
+    {
+        paymentAmount = _paymentAmount;
+        return paymentAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCashDiscountDate</Name>
+				<Source><![CDATA[
+    [DataMember('cashDiscountDate')]
+    public str parmCashDiscountDate(str _cashDiscountDate = cashDiscountDate)
+    {
+        cashDiscountDate = _cashDiscountDate;
+        return cashDiscountDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmMarkedTransactionCount</Name>
+				<Source><![CDATA[
+    [DataMember('markedTransactionCount')]
+    public int parmMarkedTransactionCount(int _markedTransactionCount = markedTransactionCount)
+    {
+        markedTransactionCount = _markedTransactionCount;
+        return markedTransactionCount;
     }
 
 ]]></Source>

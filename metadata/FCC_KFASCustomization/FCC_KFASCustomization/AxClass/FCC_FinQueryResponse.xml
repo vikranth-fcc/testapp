@@ -28,6 +28,8 @@ public final class FCC_FinQueryResponse
     int matchedRowCount;
     boolean isComplete;
     int64 nextRecId;
+    real totalPaymentAmount;
+    int excludedLineCount;
 }
 ]]></Declaration>
 		<Methods>
@@ -270,6 +272,36 @@ public final class FCC_FinQueryResponse
     {
         nextRecId = _nextRecId;
         return nextRecId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmTotalPaymentAmount</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Payment review only: the total of the vendor lines of the journal in the currency.
+    /// </summary>
+    [DataMember('totalPaymentAmount')]
+    public real parmTotalPaymentAmount(real _totalPaymentAmount = totalPaymentAmount)
+    {
+        totalPaymentAmount = _totalPaymentAmount;
+        return totalPaymentAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmExcludedLineCount</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Payment review only: journal lines that are not vendor lines in the currency.
+    /// </summary>
+    [DataMember('excludedLineCount')]
+    public int parmExcludedLineCount(int _excludedLineCount = excludedLineCount)
+    {
+        excludedLineCount = _excludedLineCount;
+        return excludedLineCount;
     }
 
 ]]></Source>

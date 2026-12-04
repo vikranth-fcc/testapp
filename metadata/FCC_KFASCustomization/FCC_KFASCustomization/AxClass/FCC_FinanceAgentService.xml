@@ -384,8 +384,9 @@ public final class FCC_FinanceAgentService
             boolean vendorInvoices = FCC_FinanceAgentGuard::canReadCompany(companyId);
             boolean receivables    = FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinReceivablesReader), companyId);
             boolean purchaseReview = FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinApReviewReader), companyId);
+            boolean paymentReview  = FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinPaymentReviewReader), companyId);
 
-            if (!vendorInvoices && !receivables && !purchaseReview)
+            if (!vendorInvoices && !receivables && !purchaseReview && !paymentReview)
             {
                 continue;
             }
@@ -416,6 +417,7 @@ public final class FCC_FinanceAgentService
                 item.parmVendorInvoices(vendorInvoices);
                 item.parmReceivables(receivables);
                 item.parmPurchaseReview(purchaseReview);
+                item.parmPaymentReview(paymentReview);
                 companies.addEnd(item);
             }
         }

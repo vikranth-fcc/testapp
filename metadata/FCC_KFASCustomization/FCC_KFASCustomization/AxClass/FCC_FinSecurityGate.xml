@@ -35,6 +35,9 @@ internal final class FCC_FinSecurityGate
             case 'AP.InvoiceMatching':
             case 'AP.DuplicateInvoices':
                 return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinApReviewReader), _dataAreaId);
+
+            case 'AP.PaymentJournalLines':
+                return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinPaymentReviewReader), _dataAreaId);
         }
 
         return false;

@@ -57,7 +57,8 @@ Asked 2026-12-02 from the consultant workbook. Full analysis, decisions P-1 to P
 | A. AR collection: dispute status and `disputeScope` filter, reminder-draft rules | **Done in DEV** (built, 52 X++ tests passed), committed 2026-12-03. Author's steps left: re-import the connector, paste the instructions, test with the agent |
 | B. AP: datasets for purchase order lines, product receipts, pending and posted vendor invoices; then AP-02 matching and AP-03 duplicate flags | **Deployed to DEV 2026-12-03, 70 of 70 X++ tests passed;** committed and pushed 2026-12-03 (`271b9a5`). Author's steps left: assign the role to the test user (`USMF`), re-import the connector, set up both child agents, run the [child agent trial](finance-agent/instructions.md#trial-steps), compare with D365 ([state](finance-agent/priority-agents.md#7-build-step-b-ap-invoice-review-deployed-to-dev)) |
 | C. AP-01 invoice extraction | [Backlog, open](finance-agent/priority-agents.md#8-backlog-ap-invoice-file-reading-ap-01): set aside by the author, 2026-12-03 |
-| D. PAY-01, E. bank reconciliation | Not started; each needs a decision in priority-agents.md section 5 |
+| D. PAY-01 payment journal review | [First version](finance-agent/priority-agents.md#9-build-step-d-payment-journal-review-in-the-repository-only) on branch `feature/pay01-payment-review` (worktree `..\testapp-pay01`): compiles; not committed unless the log says so, not deployed, tests not run |
+| E. Bank reconciliation | Not started; needs a decision in priority-agents.md section 5 |
 
 **Local files for step A (not in Git, they hold environment details):** in `Documents\FinanceAgent` on the development VM: `finance-agent-d365-direct.<environment>.20261202.swagger.json` (connector, host and tenant filled in) and `agent-instructions-20261202.txt` (the text to paste, 7,974 characters; 8,095 if line breaks count twice; superseded by the [current instructions](finance-agent/instructions.md)).
 

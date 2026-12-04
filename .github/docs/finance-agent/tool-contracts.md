@@ -139,6 +139,10 @@ Return unresolved finance integration or reconciliation exceptions for a bounded
 
 Input beyond the common query values: `fromDate` (required, at most 366 days before `asOfDate`), `invoiceStatus` (`Pending` or `Posted`; invoices, matching, duplicates), `purchaseOrder` (order lines, receipts, matching), `duplicateWindowDays` (duplicates; 0 means 7, at most 31), at most one vendor account, `top` 1 to 100, `afterRecId`. Output rows and the rules behind `flags`: [technical design](../technical-design.md#4-catalogued-query). `totalOutstandingAmount` is 0; for matching and duplicates `totalInvoiceLineCount` is the number checked and `matchedRowCount` the number flagged, and only flagged rows are returned. A pending invoice without an invoice date is included by the date it was entered and flagged `MissingInvoiceDate`. A duplicate row shows the related invoice's number, status (`PostedTransaction` for a posted entry such as a journal), date, amount, and currency. Definitions are Draft. A flag is a review item, never a conclusion.
 
+## `runFinancialQuery`: payment review dataset
+
+In the repository only (written 2026-12-04, compiles (0 errors) on a temporary copy; not deployed, X++ tests not run, not tried with the agent). `datasetId` `AP.PaymentJournalLines` with `groupBy` `PaymentLine`; `paymentJournal` and `top` required; `largeAmount` and `earlyPaymentDays` optional. Adds `totalPaymentAmount` and `excludedLineCount` to the response and `paymentDate`, `paymentAmount`, `cashDiscountDate`, and `markedTransactionCount` to a row. Error code `JOURNAL_NOT_AVAILABLE`: no unposted vendor payment journal with that number in the company. Definition: [run-financial-query.schema.json](../../../finance-agent/contracts/run-financial-query.schema.json).
+
 ## Error contract
 
 ```json
