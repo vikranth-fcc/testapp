@@ -127,7 +127,7 @@ Return aggregated expense information for a bounded company, period, currency, a
 
 ## `getUserContext`
 
-**Direct connector only** (deployed to DEV 2026-12-04; tests passed; not yet called over HTTP); no input and no JSON Schema for the API path. Output: `errorCode`, `errorMessage`, `sourceSystem`, `retrievedAtUtc`, `today`, `defaultCompany` (the only company, else the user's default company when listed, else empty), `companyCount`, `isComplete`, and `companies` (`dataAreaId`, `name`, `currencyCode`, `vendorInvoices`, `receivables`, `purchaseReview`). `AUTHORIZATION_DENIED` when no company is available. The agent uses it for defaults; inquiries still require their inputs explicitly.
+**Direct connector only** (deployed to DEV 2026-12-04; tests passed; not yet called over HTTP); no input and no JSON Schema for the API path. Output: `errorCode`, `errorMessage`, `sourceSystem`, `retrievedAtUtc`, `today`, `defaultCompany` (the only company, else the user's default company when listed, else empty), `companyCount`, `isComplete`, and `companies` (`dataAreaId`, `name`, `currencyCode`, `vendorInvoices`, `receivables`, `purchaseReview`, `paymentReview`). `AUTHORIZATION_DENIED` when no company is available. The agent uses it for defaults; inquiries still require their inputs explicitly.
 
 ## `getReconciliationExceptions`
 
