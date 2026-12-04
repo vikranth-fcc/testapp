@@ -2,7 +2,7 @@
 
 > Status: **Draft**, 2026-12-03. Source: the consultant workbook "D365FO Finance AI Agent, Finance Task" (2026-12-02), stored in full in [consultant-workbook.md](consultant-workbook.md), and the Accounts Payable requirements document that came with it. Both describe **desired** capabilities, not current status. **Provenance:** the workbook's file properties indicate sheets 2 to 4 were generated with an AI tool (created by `openpyxl`; the one cell comment is authored by "OpenAI") and then edited by a person; it is a starting hypothesis, not validated consultant analysis ([details](consultant-workbook.md)). "The consultant" below means the workbook author. The gap analysis below was checked against the repository only, not against a running environment. **Author review:** who wrote and reviewed the workbook, and the approver of the priorities.
 
-**Contents:** [Full workbook](consultant-workbook.md) · [Feedback](#1-feedback) · [Gap analysis](#2-gap-analysis) · [Conflicts with current rules](#3-conflicts-with-current-rules) · [Proposed order](#4-proposed-order) · [Decisions](#5-decisions) · [Build step A](#6-build-step-a-ar-collection-deployed-to-dev-2026-12-02) · [Build step B](#7-build-step-b-ap-invoice-review-deployed-to-dev) · [Backlog: AP-01](#8-backlog-ap-invoice-file-reading-ap-01) · [Build step D](#9-build-step-d-payment-journal-review-in-the-repository-only)
+**Contents:** [Full workbook](consultant-workbook.md) · [Feedback](#1-feedback) · [Gap analysis](#2-gap-analysis) · [Conflicts with current rules](#3-conflicts-with-current-rules) · [Proposed order](#4-proposed-order) · [Decisions](#5-decisions) · [Build step A](#6-build-step-a-ar-collection-deployed-to-dev-2026-12-02) · [Build step B](#7-build-step-b-ap-invoice-review-deployed-to-dev) · [Backlog: AP-01](#8-backlog-ap-invoice-file-reading-ap-01) · [Build step D](#9-build-step-d-payment-journal-review-deployed-to-dev)
 
 ## 1. Feedback
 
@@ -30,7 +30,7 @@ The requirements document asks for this check before any development.
 | **AP-01** read invoice PDF, extract fields | Nothing. No upload path, no extraction | Not built. Reader decided as a working default ([P-3](#5-decisions)) |
 | **AP-02** compare invoice with purchase order and product receipt | Read-only datasets for order lines, receipts, and pending and posted invoices, and matching review flags: deployed to DEV 2026-12-03 ([section 7](#7-build-step-b-ap-invoice-review-deployed-to-dev)) | X++ tests pass; not tried with the agent. No tolerance is read from D365 |
 | **AP-03** duplicate detection | Duplicate review flags over pending and posted invoice history: deployed to DEV 2026-12-03 | X++ tests pass; not tried with the agent |
-| **PAY-01** payment proposal review | A first version over one unposted vendor payment journal is in the repository ([section 9](#9-build-step-d-payment-journal-review-in-the-repository-only)); bank-detail change history is not read | Not deployed or tested in D365. A proposal not yet transferred to a journal is not read; bank-change flags need a decision on access |
+| **PAY-01** payment proposal review | A first version over one unposted vendor payment journal is deployed to DEV ([section 9](#9-build-step-d-payment-journal-review-deployed-to-dev)); bank-detail change history is not read | Not tried with the agent or on a real proposal. A proposal not yet transferred to a journal is not read; bank-change flags need a decision on access |
 | **BANK-01** statement lines, matching, classification, exceptions | Nothing. No bank dataset, security object, or definition | Not built. Needs bank statement and bank transaction datasets, a decision on which reconciliation feature is in use, and matching rules |
 | **AR-01** overdue customers, summaries, high-risk balances | Dataset `AR.OpenCustomerInvoices` (overdue lines, top customers, aging) deployed to DEV; own role; not yet offered to the agent | Connector re-import and instruction block still to do. Risk ranking and disputes not built |
 | AR-01 disputed invoices | Dispute status per line and a dispute filter written 2026-12-02 (standard `CustDispute`) | Built and deployed to DEV; X++ tests pass; agent not yet tested |
@@ -54,7 +54,7 @@ Smallest step that delivers a priority first, each one read-only and deployed on
 | A | AR collection: finish what exists (re-import connector, paste receivables block), then add dispute and risk fields, and reminder drafts | Most already built; fewest new decisions |
 | B | AP invoice: datasets for purchase order lines, product receipts, and pending and posted vendor invoices, then AP-02 and AP-03 as analyses over them | Priority 1; needs no file upload. The PDF reader (AP-01) follows once the datasets give it something to compare with |
 | C | AP-01 invoice extraction with source references and confidence handling | [Backlog](#8-backlog-ap-invoice-file-reading-ap-01) (author, 2026-12-03) |
-| D | PAY-01 payment proposal review | [First version written](#9-build-step-d-payment-journal-review-in-the-repository-only) on working defaults; bank changes stay out (P-7) |
+| D | PAY-01 payment proposal review | [First version deployed](#9-build-step-d-payment-journal-review-deployed-to-dev) on working defaults; bank changes stay out (P-7) |
 | E | Bank reconciliation exception report and match suggestions | Needs the reconciliation feature decision; largest new surface |
 
 The workbook ranks AP first, bank second, AR third. Step A comes first here only because it is mostly built; the author may prefer the consultant's order, and then B to D come first.
@@ -132,16 +132,16 @@ Behavior and rules: [technical design](../technical-design.md#4-catalogued-query
 | Unclear or missing fields | Reported as unreadable and sent to the AP queue; no threshold defined |
 | Accuracy test | 5 to 10 sample invoices with correct values |
 
-## 9. Build step D: payment journal review (in the repository only)
+## 9. Build step D: payment journal review (deployed to DEV)
 
-**State, 2026-12-04:** written 2026-12-04, compiles (0 errors) on a temporary copy; not deployed, X++ tests not run, not tried with the agent. Written on the branch `feature/pay01-payment-review` after the author asked to continue pending development.
+**State, 2026-12-04:** deployed to DEV 2026-12-04, X++ tests passed; not called over HTTP, not tried with the agent. Merged into `main` (pull request 15) and deployed the same day with a backup (build 0 errors, three security objects synchronized); 121 of 121 model X++ tests passed after two corrections to the test setup (the test vendor and its party record).
 
 | Piece | Content |
 |---|---|
 | Dataset `AP.PaymentJournalLines`, grouping `PaymentLine` | Vendor lines in one currency of **one unposted vendor payment journal**; totals of the whole journal in that currency, and the count of lines left out |
 | Class `FCC_FinPaymentReviewEngine` | Query and flag rules |
 | Role, duty, privilege `FCC_FinPaymentReview*` | **Finance Agent payment review reader**, per company |
-| `FCC_FinPaymentReviewTest` | 7 tests written, **none run** |
+| `FCC_FinPaymentReviewTest` | 8 tests, **passed in DEV** 2026-12-04 |
 | Other changes | Request, row, and response values; `paymentReview` in `getUserContext`; JSON Schema (request rules and connector alignment checked by `QueryContractTests`; 190 of 190 .NET tests passed 2026-12-04); direct connector definition; semantic model `payment-review.json` |
 | Child agent text | [Written](instructions.md#2f-payment-review-child-agent-draft-not-tried), not tried |
 
@@ -161,8 +161,8 @@ Flags: `NoPaymentAmount`, `LargeAmount`, `NoMarkedTransaction`, `MarkedInOtherCo
 
 **Open (Author review):**
 
-- How D365 marks settlements for proposal-generated lines, and the cash discount values, are covered only by test records written for this version: compare with a real journal.
+- A read-only count in DEV on 2026-12-04 found the 2 existing marked vendor payment journal lines stored as the query reads them (`SpecTrans` from `LedgerJournalTrans` to `VendTransOpen`, same company). Neither is in `USMF`, which has no marked payment line. Lines generated by a payment proposal and cash discount values are still unconfirmed: compare a real journal.
 - Every line of a page reads its marked transactions; performance on large journals is not measured.
 - Without the bank-change check, a changed vendor bank account is not noticed: independent verification must continue.
 
-**Next, each needing approval:** merge the branch; deploy to DEV and synchronize the three security objects; run the tests; assign the role to a test user for `USMF`; re-import the connector; create the child agent; compare one journal with D365.
+**To do (author):** create a `USMF` payment journal with a payment proposal and leave it unposted; assign the role to a test user for `USMF`; re-import the connector; create the child agent; compare one journal with D365.
