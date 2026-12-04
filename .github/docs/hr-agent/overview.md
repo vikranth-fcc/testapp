@@ -1,6 +1,6 @@
 # HR Agent: overview
 
-> Status: **Deployed to DEV (model imported, built, database synchronized), 2026-12-02; not yet running or tested.** The new code runs only after the web server (AOS) is restarted. No SysTest has been run, no operation called, no generated file opened. No connector, agent, or assistant exists. Assistant resource files are not copied.
+> Status: **Deployed to DEV and running; not working yet**, 2026-12-04. SysTests: 13 of 27 passed, **14 failed** (2026-12-04). A validation defect rejects HR dataset, report, and several HR operation requests. No operation called over HTTP, no generated file opened. No connector or agent exists.
 
 **Contents:** [Design](#design) · [Operations](#operations) · [Roles](#roles) · [Security and privacy](#security-and-privacy) · [Verification](#verification) · [What you need to do](#what-you-need-to-do) · [Requirement coverage](#requirement-coverage) · [Open decisions](#open-decisions)
 
@@ -114,7 +114,7 @@ Source built; **not deployed or tested in D365**. It is the [shared assistant co
 | Isolated X++ compile of the whole model, all changes together | 0 errors; 14 warnings, none in HR objects |
 | **DEV deployment (2026-12-02)** | Model imported (115 files; repository and package store identical), built in the package store (0 errors, 14 warnings), tables `FCC_AgentAuditLog`, `FCC_HrAgentCase`, `FCC_HrAssistantParameters` and 7 roles, 4 duties, 4 privileges synchronized; columns checked in the database. The batch service was stopped for the build and started again. Backup and logs in the `Documents\FinanceAgent` folder (`backup-20261202-1222`, `build-20261202-1223.*`) |
 | Connector | 22 operations, generated from the X++ contracts |
-| SysTests (27: 12 service, 11 catalogue, 4 assistant) | **Not run** |
+| SysTests (27: 12 service, 11 catalogue, 4 assistant) | 13 of 27 passed, **14 failed** (2026-12-04). The 4 assistant tests pass. Most failures return `INVALID_PARAMETER`; **likely cause:** `FCC_AgentGuard::isPlainText` writes its pattern with single backslashes in an X++ string, unlike `isSearchText`, so valid and empty values are rejected. Others fail with a duplicate global address book name while creating test workers. Neither is fixed |
 | Generated Excel, PDF, CSV, HTML files | **Never opened** |
 | HTTP calls, connector, agent | **Not done** |
 
@@ -123,7 +123,7 @@ Source built; **not deployed or tested in D365**. It is the [shared assistant co
 | # | Step | Why it needs you |
 |---|---|---|
 | 1 | Settle HR-11 and the privacy risks above | Policy decision |
-| 2 | Restart the web server (AOS), copy the assistant resource files, then run the 27 tests ([steps](../deployment-guide.md#49-hr-agent)); import, build, and database sync were done on 2026-12-02 | Changes the shared environment |
+| 2 | Fix the two test failure causes, then rerun the 27 tests ([steps](../deployment-guide.md#49-hr-agent)) | Approval to change and deploy |
 | 3 | Assign roles to test users; link users to workers; confirm HR test data | Access decision |
 | 4 | Create the connector and agent; add the playbooks as knowledge; build the file-download flow | Your tenant sign-in |
 | 5 | Approve the artwork colors (logos approved 2026-12-02) | Design choice |
