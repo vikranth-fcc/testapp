@@ -26,6 +26,17 @@ internal final class FCC_FinPaymentReviewTest extends SysTestCase
     {
         super();
         ttsbegin;
+
+        // A journal line accepts a vendor only when the vendor exists in the company.
+        DirOrganization organization;
+        VendTable       vendor;
+
+        organization.Name = 'FCC payment review test vendor';
+        organization.insert();
+
+        vendor.AccountNum = TestVendor;
+        vendor.Party      = organization.RecId;
+        vendor.doInsert();
     }
 
 ]]></Source>

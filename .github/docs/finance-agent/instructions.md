@@ -247,7 +247,7 @@ If 1, 3, 8, or 9 fails, stop and report. Fallbacks to decide then for 1 or 3: a 
 
 ## 2F. Payment review child agent (draft, not tried)
 
-For `AP.PaymentJournalLines` ([priority-agents.md](priority-agents.md#9-build-step-d-payment-journal-review-in-the-repository-only)). **Do not set up until the dataset is deployed to DEV**; it is not part of the current trial.
+For `AP.PaymentJournalLines` ([priority-agents.md](priority-agents.md#9-build-step-d-payment-journal-review-deployed-to-dev)). Deployed to DEV 2026-12-04; set it up after the current trial.
 
 **Main agent:** add this line after the other child agent lines at the end of the **Scope** paragraph, and select the child where `/Payment review` stands. The main text then has 45 characters more than the size stated above.
 

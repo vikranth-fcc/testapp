@@ -23,9 +23,9 @@ Checked on 2026-12-03.
 
 | Item | State |
 |---|---|
-| `main` | Includes the work up to pull request 14. The HR defaults and translations of 2026-12-04 are **not committed** |
+| `main` | Includes the work up to pull request 15 (payment review; HR context and translations), 2026-12-04 |
 | Current branch | `feature/finance-intelligence-architecture` |
-| DEV compared with the repository | **Source identical** (372 files) after the HR deployment of 2026-12-04; 113 of 113 Finance and HR X++ tests passed. Backup: `Documents\FinanceAgent\backup-20261204-0753-hrup` |
+| DEV compared with the repository | **Source identical** (377 files) after the payment review deployment of 2026-12-04; 121 of 121 model X++ tests passed. Backups: `Documents\FinanceAgent\backup-20261204-0825-pay01` and `backup-20261204-0832-pay01fix` |
 
 On another computer, clone the repository and check out `main`.
 
@@ -57,7 +57,7 @@ Asked 2026-12-02 from the consultant workbook. Full analysis, decisions P-1 to P
 | A. AR collection: dispute status and `disputeScope` filter, reminder-draft rules | **Done in DEV** (built, 52 X++ tests passed), committed 2026-12-03. Author's steps left: re-import the connector, paste the instructions, test with the agent |
 | B. AP: datasets for purchase order lines, product receipts, pending and posted vendor invoices; then AP-02 matching and AP-03 duplicate flags | **Deployed to DEV 2026-12-03, 70 of 70 X++ tests passed;** committed and pushed 2026-12-03 (`271b9a5`). Author's steps left: assign the role to the test user (`USMF`), re-import the connector, set up both child agents, run the [child agent trial](finance-agent/instructions.md#trial-steps), compare with D365 ([state](finance-agent/priority-agents.md#7-build-step-b-ap-invoice-review-deployed-to-dev)) |
 | C. AP-01 invoice extraction | [Backlog, open](finance-agent/priority-agents.md#8-backlog-ap-invoice-file-reading-ap-01): set aside by the author, 2026-12-03 |
-| D. PAY-01 payment journal review | [First version](finance-agent/priority-agents.md#9-build-step-d-payment-journal-review-in-the-repository-only) on branch `feature/pay01-payment-review` (worktree `..\testapp-pay01`): compiles; not committed unless the log says so, not deployed, tests not run |
+| D. PAY-01 payment journal review | [First version](finance-agent/priority-agents.md#9-build-step-d-payment-journal-review-deployed-to-dev) merged (pull request 15) and deployed to DEV 2026-12-04; author's tenant steps and a real journal comparison are open |
 | E. Bank reconciliation | Not started; needs a decision in priority-agents.md section 5 |
 
 **Local files for step A (not in Git, they hold environment details):** in `Documents\FinanceAgent` on the development VM: `finance-agent-d365-direct.<environment>.20261202.swagger.json` (connector, host and tenant filled in) and `agent-instructions-20261202.txt` (the text to paste, 7,974 characters; 8,095 if line breaks count twice; superseded by the [current instructions](finance-agent/instructions.md)).
@@ -141,6 +141,8 @@ Standing instructions from the author:
 **Deploy to DEV** ([guide](deployment-guide.md)): confirm the differences are expected; back up `bin`, `XppMetadata`, source, and descriptor of the model; stop the batch service and the web server; import; build; synchronize only the changed tables and security objects; check the table columns; restart; run the tests. After a command-line build, also [copy the assistant resource files](deployment-guide.md#46-finance-assistant-in-d365).
 
 Learned the hard way: hand-written object XML with properties out of order is [silently ignored](troubleshooting.md).
+
+**Paste-ready Finance texts, 2026-12-04 (not in Git, `Documents\FinanceAgent`):** `agent-main-20261204.txt`, three `agent-child-*-20261204.txt` files, and the filled-in connector file ending `20261204.swagger.json`. The older `20261203` files are superseded.
 
 ## What is not in Git
 

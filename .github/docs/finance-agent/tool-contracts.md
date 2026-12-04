@@ -141,7 +141,7 @@ Input beyond the common query values: `fromDate` (required, at most 366 days bef
 
 ## `runFinancialQuery`: payment review dataset
 
-In the repository only (written 2026-12-04, compiles (0 errors) on a temporary copy; not deployed, X++ tests not run, not tried with the agent). `datasetId` `AP.PaymentJournalLines` with `groupBy` `PaymentLine`; `paymentJournal` and `top` required; `largeAmount` and `earlyPaymentDays` optional. Adds `totalPaymentAmount` and `excludedLineCount` to the response and `paymentDate`, `paymentAmount`, `cashDiscountDate`, and `markedTransactionCount` to a row. Error code `JOURNAL_NOT_AVAILABLE`: no unposted vendor payment journal with that number in the company. Definition: [run-financial-query.schema.json](../../../finance-agent/contracts/run-financial-query.schema.json).
+In the repository only (deployed to DEV 2026-12-04, X++ tests passed; not called over HTTP, not tried with the agent). `datasetId` `AP.PaymentJournalLines` with `groupBy` `PaymentLine`; `paymentJournal` and `top` required; `largeAmount` and `earlyPaymentDays` optional. Adds `totalPaymentAmount` and `excludedLineCount` to the response and `paymentDate`, `paymentAmount`, `cashDiscountDate`, and `markedTransactionCount` to a row. Error code `JOURNAL_NOT_AVAILABLE`: no unposted vendor payment journal with that number in the company. Definition: [run-financial-query.schema.json](../../../finance-agent/contracts/run-financial-query.schema.json).
 
 ## Error contract
 
