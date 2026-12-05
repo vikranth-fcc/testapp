@@ -34,12 +34,13 @@ testapp/
 │   ├── assistant-text/             Draft window translations (Arabic, Hindi, Telugu, Malayalam, English)
 │   └── assistant-tests/            Browser tests of the Finance Assistant
 ├── hr-agent/
-│   ├── assets/                     Source artwork of the HR Assistant
+│   ├── assets/                     Source artwork of the HR Assistant and the HR agent app icons
 │   └── connector/                  HR Agent direct connector definition
 ├── metadata/                       X++ source of the FCC_KFASCustomization model
 ├── scripts/
 │   ├── sync-model.ps1              Copies model source between the package store and Git
 │   ├── build-assistant-images.ps1  Makes the assistant images used by D365
+│   ├── build-agent-icons.ps1       Makes the HR agent app icons
 │   ├── patch-hr-chest-label.py     Copies the HR chest label onto the two HR frames that lack it
 │   ├── build-assistant-text.py     Checks the draft window translations and writes them into the assistant script
 │   └── build-semantic-catalog.py   Generates the semantic catalog class
@@ -238,7 +239,7 @@ Every response includes `dataAreaId`, `retrievedAtUtc`, and `isComplete`; the AP
 - The Finance Assistant has no verified live answer yet.
 - The direct connector path logs requests in D365 (DEV) but has no log viewing or retention rule; the API path is not deployed.
 - The earlier objects in the model are not documented and have [security findings](services/security.md#findings-in-earlier-model-objects).
-- The HR Agent is not deployed or tested, and its requirements text is [incomplete](hr-agent/requirements.md).
+- The HR Agent backend is deployed to DEV and its X++ tests pass, but no operation has been called over HTTP and there is no connector or agent; its requirements text is [incomplete](hr-agent/requirements.md).
 - Environment topology, versions, and named owners are **TBD**.
 
 ## Keeping documentation current (automated)

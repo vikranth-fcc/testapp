@@ -1,6 +1,6 @@
 # HR Agent: overview
 
-> Status: **Backend and chat window texts deployed to DEV; 29 of 29 HR SysTests pass; waiting for the tenant setup**, 2026-12-04. No operation called over HTTP, no generated file opened, no connector or agent yet, and the assistant is not set up.
+> Status: **Backend and chat window texts deployed to DEV; 29 of 29 HR SysTests pass; waiting for the tenant setup**, 2026-12-04; agent app icons made 2026-12-05. No operation called over HTTP, no generated file opened, no connector or agent yet, and the assistant is not set up.
 
 **Contents:** [Design](#design) · [Operations](#operations) · [Roles](#roles) · [Security and privacy](#security-and-privacy) · [Verification](#verification) · [What you need to do](#what-you-need-to-do) · [Requirement coverage](#requirement-coverage) · [Open decisions](#open-decisions)
 
@@ -106,6 +106,7 @@ Deployed to DEV; **not set up or tried in D365**. It is the [shared assistant co
 | Window | Movable and resizable, as in the shared control. Offers the shared window languages, set in HR Assistant setup; HR greeting and suggestions are translated (drafts; 233 browser checks passed; deployed to DEV 2026-12-04) |
 | Artwork in the model | Built from the HR source artwork (2026-12-02 set): purple style sheet; the launcher is a head-only picture on a light disc |
 | HR source artwork | `hr-agent/assets/hr-assistant/`, 1254 × 1254 transparent PNGs: `neutral-smile`, `eyes-opened`, `thinking`, `half-blink`, `full-blink`, `head-slightly-left`, `head-slightly-right`, `loud-laugh`, `image-on-d365` (head only, launcher), and `head-turned-extra` (spare pose, not used). Every frame carries the "Human Resources / AI Agent" chest label. A numeric comparison with the resting face found the same body and icons in every frame (mean difference 4 to 9 of 255); only heads and faces differ. The Microsoft and Dynamics marks are part of the pictures |
+| App icons for the agent | `hr-agent/assets/app-icons/`: `color.png` (192 x 192) and `outline.png` (32 x 32, white on transparent), made by `scripts/build-agent-icons.ps1` from the head-only artwork; also in the setup package. Not uploaded to any agent. Sizes follow the [Teams icon guidance](https://learn.microsoft.com/microsoftteams/platform/concepts/design/design-teams-app-icon-store-appbar). **Author review:** the look, and the Microsoft logo on a small icon |
 | Artwork still needed | None. To change a picture, replace the file and run `scripts/build-assistant-images.ps1 -Agent Hr`. The author approved the Microsoft and Dynamics logos in the artwork (2026-12-02). **Author review:** approve the colors. `scripts/patch-hr-chest-label.py` and `original/` belong to the earlier set and are no longer needed; running the script would overwrite `eyes-opened` and `thinking` |
 
 ## Verification
