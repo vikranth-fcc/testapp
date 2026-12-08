@@ -123,7 +123,7 @@ Two `DirPerson` records inserted with `doInsert` and a blank `PartyNumber` colli
 
 ## A custom connector is missing from the agent's tool search
 
-Seen in DEV on 2026-12-08 with `HR Agent D365 Direct`: **Add a tool** listed it once, then no longer, although the connector existed in Power Apps and the one action already added worked. Reloading and a new browser tab did not help. Cause not known. Retry later; do not recreate the connector, which would need a new redirect address and federated credential.
+Seen in DEV on 2026-12-08 with `HR Agent D365 Direct`: **Add a tool** listed it once, then no longer, although the connector existed in Power Apps and the one action already added worked. Reloading and a new browser tab did not help. Cause not known. It was listed again on a later retry the same day. Retry later; do not recreate the connector, which would need a new redirect address and federated credential.
 
 ## Payment review returns `JOURNAL_NOT_AVAILABLE`
 

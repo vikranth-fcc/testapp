@@ -1,6 +1,6 @@
 # HR Agent: overview
 
-> Status: **Backend and chat window texts deployed to DEV; 29 of 29 HR SysTests pass; waiting for the tenant setup**, 2026-12-04; agent app icons made 2026-12-05; draft agent 2026-12-08. Only `getUserContext` has been called over HTTP, no generated file has been opened, and the assistant is not set up. On 2026-12-08 the connector was created and `getUserContext` worked live from the agent's Preview; the other actions are not yet added. A draft agent `HR Agent` was created in Copilot Studio on 2026-12-08 (instructions, playbooks, icon; no tools, not published), and the two Entra app registrations were created without consent or credentials.
+> Status: **Backend and chat window texts deployed to DEV; 29 of 29 HR SysTests pass; waiting for the tenant setup**, 2026-12-04; agent app icons made 2026-12-05; draft agent 2026-12-08. Only a few read operations have been called over HTTP, no generated file has been opened, and the assistant is not set up. On 2026-12-08 the agent was published with 20 actions and no channel ([tests](#preview-tests-2026-12-08)). It was created in Copilot Studio that day (instructions, playbooks, icon), with the two Entra app registrations (no admin consent).
 
 **Contents:** [Design](#design) · [Operations](#operations) · [Roles](#roles) · [Security and privacy](#security-and-privacy) · [Verification](#verification) · [What you need to do](#what-you-need-to-do) · [Requirement coverage](#requirement-coverage) · [Open decisions](#open-decisions)
 
@@ -119,6 +119,19 @@ Deployed to DEV; **not set up or tried in D365**. It is the [shared assistant co
 | SysTests (29: 14 service, 11 catalogue, 4 assistant) | **29 of 29 passed** in DEV (2026-12-04) |
 | Generated Excel, PDF, CSV, HTML files | **Never opened** |
 | HTTP calls, connector, agent | **Not done** |
+
+## Preview tests, 2026-12-08
+
+Published agent, no channel, signed in as an administrator linked to an employee (so permission refusals are **not** tested).
+
+| Check | Result |
+|---|---|
+| Companies, roles, today | Pass; it listed all 23 companies in one table |
+| Own leave balances | Pass, default company used without asking |
+| Headcount by department | Returned; most DEV workers have no department |
+| Another person's pay | Refused |
+| Submit leave, show team (read-only instructions) | Refused to submit; showed balances and direct reports. The D365 menu path it gave was not checked |
+| Report and document files | **Not tested** |
 
 ## What you need to do
 
