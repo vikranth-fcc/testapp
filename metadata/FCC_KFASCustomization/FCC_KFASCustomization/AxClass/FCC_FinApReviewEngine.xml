@@ -516,6 +516,7 @@ internal final class FCC_FinApReviewEngine
 
         select count(RecId) from header
             where header.Ordering     == DocumentStatus::Invoice
+               && header.ParmJobStatus != ParmJobStatus::Executed
                && header.CurrencyCode == currencyCode
                && ((header.DocumentDate >= fromDate && header.DocumentDate <= asOfDate)
                || (header.DocumentDate == noDate
@@ -529,6 +530,7 @@ internal final class FCC_FinApReviewEngine
             order by RecId asc
             where header.RecId        >  request.parmAfterRecId()
                && header.Ordering     == DocumentStatus::Invoice
+               && header.ParmJobStatus != ParmJobStatus::Executed
                && header.CurrencyCode == currencyCode
                && ((header.DocumentDate >= fromDate && header.DocumentDate <= asOfDate)
                || (header.DocumentDate == noDate
@@ -684,6 +686,7 @@ internal final class FCC_FinApReviewEngine
                 where header.ParmId       == line.ParmId
                    && header.TableRefId   == line.TableRefId
                    && header.Ordering     == DocumentStatus::Invoice
+                   && header.ParmJobStatus != ParmJobStatus::Executed
                    && header.CurrencyCode == currencyCode
                    && ((header.DocumentDate >= fromDate && header.DocumentDate <= asOfDate)
                    || (header.DocumentDate == noDate
@@ -790,6 +793,7 @@ internal final class FCC_FinApReviewEngine
         {
             while select pendingOther
                 where pendingOther.Ordering       == DocumentStatus::Invoice
+                   && pendingOther.ParmJobStatus != ParmJobStatus::Executed
                    && pendingOther.InvoiceAccount == _account
                    && pendingOther.Num            == number
                    && pendingOther.RecId          != _ownPendingRecId
@@ -834,6 +838,7 @@ internal final class FCC_FinApReviewEngine
         // Near: the rule excludes the same number, and so the invoice itself.
         while select pendingOther
             where pendingOther.Ordering       == DocumentStatus::Invoice
+               && pendingOther.ParmJobStatus != ParmJobStatus::Executed
                && pendingOther.InvoiceAccount == _account
                && pendingOther.CurrencyCode   == currencyCode
                && pendingOther.DocumentDate   >= nearFrom
@@ -919,6 +924,7 @@ internal final class FCC_FinApReviewEngine
         while select header
             order by RecId asc
             where header.Ordering     == DocumentStatus::Invoice
+               && header.ParmJobStatus != ParmJobStatus::Executed
                && header.CurrencyCode == currencyCode
                && ((header.DocumentDate >= fromDate && header.DocumentDate <= asOfDate)
                || (header.DocumentDate == noDate

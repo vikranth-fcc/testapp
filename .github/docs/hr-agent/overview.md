@@ -1,6 +1,6 @@
 # HR Agent: overview
 
-> Status: **Backend and chat window texts deployed to DEV; 29 of 29 HR SysTests pass; waiting for the tenant setup**, 2026-12-04. No operation called over HTTP, no generated file opened, no connector or agent yet, and the assistant is not set up.
+> Status: **Backend and chat window texts deployed to DEV; 29 of 29 HR SysTests pass; waiting for the tenant setup**, 2026-12-04; agent app icons made 2026-12-05; draft agent 2026-12-08. Only a few read operations have been called over HTTP, no generated file has been opened, and the assistant is not set up. On 2026-12-08 the agent was published with 20 actions and no channel ([tests](#preview-tests-2026-12-08)). It was created in Copilot Studio that day (instructions, playbooks, icon), with the two Entra app registrations (no admin consent).
 
 **Contents:** [Design](#design) · [Operations](#operations) · [Roles](#roles) · [Security and privacy](#security-and-privacy) · [Verification](#verification) · [What you need to do](#what-you-need-to-do) · [Requirement coverage](#requirement-coverage) · [Open decisions](#open-decisions)
 
@@ -93,19 +93,22 @@ Known remaining limits: comparing small-group totals from different times can st
 
 ## HR Assistant inside D365
 
-Deployed to DEV; **not set up or tried in D365**. It is the [shared assistant control](../standards/agent-blueprint.md#5-assistant-inside-d365-one-shared-control) with the HR profile.
+**Turned on in DEV 2026-12-08** (dictation off, all window languages): the launcher shows on the home page and the window asks for sign-in. Not yet signed in or used. The greeting says it is read-only, and the five request suggestions are removed (21 remain; deployed to DEV 2026-12-08, syntax and load checks only: the browser tests were updated but **not run**). The agent is also published to Teams and Microsoft 365.
+
+It is the [shared assistant control](../standards/agent-blueprint.md#5-assistant-inside-d365-one-shared-control) with the HR profile.
 
 | Item | Detail |
 |---|---|
 | Objects | `FCC_DefaultDashboard_HrAssistant_Extension`, `FCC_HrAssistantAccess`, `FCC_HrAssistantSetup` (class and menu item), table `FCC_HrAssistantParameters`, `FCC_HrAssistantTest` (4 tests, passed 2026-12-03), profile script, style, sign-in page, nine images |
 | Shown to | System administrators and users with a directly assigned `FCC_HrAgent*` role in any company, when enabled and complete |
 | Suggestions | From the [quick actions](playbooks.md#quick-actions) for the current company's roles; they write editable text and never send it |
-| Role mapping (**Author review**) | HR reader: analytics and report prompts; HR business partner: open employee relations requests; payroll and compensation: report prompts only |
+| Role mapping (**Author review**) | HR reader: analytics and report prompts; HR business partner: no suggestions while the agent is read-only; payroll and compensation: report prompts only |
 | Security | Same shared rules as the Finance Assistant: identity match, allowed address, text-only replies, download types, dictation off unless allowed |
 | Files | CSV, Excel, and PDF can be downloaded; HTML reports are never offered |
 | Window | Movable and resizable, as in the shared control. Offers the shared window languages, set in HR Assistant setup; HR greeting and suggestions are translated (drafts; 233 browser checks passed; deployed to DEV 2026-12-04) |
 | Artwork in the model | Built from the HR source artwork (2026-12-02 set): purple style sheet; the launcher is a head-only picture on a light disc |
 | HR source artwork | `hr-agent/assets/hr-assistant/`, 1254 × 1254 transparent PNGs: `neutral-smile`, `eyes-opened`, `thinking`, `half-blink`, `full-blink`, `head-slightly-left`, `head-slightly-right`, `loud-laugh`, `image-on-d365` (head only, launcher), and `head-turned-extra` (spare pose, not used). Every frame carries the "Human Resources / AI Agent" chest label. A numeric comparison with the resting face found the same body and icons in every frame (mean difference 4 to 9 of 255); only heads and faces differ. The Microsoft and Dynamics marks are part of the pictures |
+| App icons for the agent | `hr-agent/assets/app-icons/`: `color.png` (192 x 192) and `outline.png` (32 x 32, white on transparent), made by `scripts/build-agent-icons.ps1` from the head-only artwork; also in the setup package. Set on `HR Agent` (2026-12-08). Sizes follow the [Teams icon guidance](https://learn.microsoft.com/microsoftteams/platform/concepts/design/design-teams-app-icon-store-appbar). **Author review:** the look, and the Microsoft logo on a small icon |
 | Artwork still needed | None. To change a picture, replace the file and run `scripts/build-assistant-images.ps1 -Agent Hr`. The author approved the Microsoft and Dynamics logos in the artwork (2026-12-02). **Author review:** approve the colors. `scripts/patch-hr-chest-label.py` and `original/` belong to the earlier set and are no longer needed; running the script would overwrite `eyes-opened` and `thinking` |
 
 ## Verification
@@ -118,6 +121,19 @@ Deployed to DEV; **not set up or tried in D365**. It is the [shared assistant co
 | SysTests (29: 14 service, 11 catalogue, 4 assistant) | **29 of 29 passed** in DEV (2026-12-04) |
 | Generated Excel, PDF, CSV, HTML files | **Never opened** |
 | HTTP calls, connector, agent | **Not done** |
+
+## Preview tests, 2026-12-08
+
+Published agent, no channel, signed in as an administrator linked to an employee (so permission refusals are **not** tested).
+
+| Check | Result |
+|---|---|
+| Companies, roles, today | Pass; it listed all 23 companies in one table |
+| Own leave balances | Pass, default company used without asking |
+| Headcount by department | Returned; most DEV workers have no department |
+| Another person's pay | Refused |
+| Submit leave, show team (read-only instructions) | Refused to submit; showed balances and direct reports. The D365 menu path it gave was not checked |
+| Report and document files | **Not tested** |
 
 ## What you need to do
 

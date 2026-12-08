@@ -139,6 +139,8 @@ internal final class FCC_FinApReviewTest extends SysTestCase
         header.ParmId               = strFmt('FCCT%1', sequence + 1);
         header.TableRefId           = header.ParmId;
         header.Ordering             = DocumentStatus::Invoice;
+        // D365 creates pending invoices as waiting; the empty value means executed.
+        header.ParmJobStatus        = ParmJobStatus::Waiting;
         header.Num                  = _number;
         header.InvoiceAccount       = _vendor;
         header.OrderAccount         = _vendor;
@@ -165,6 +167,8 @@ internal final class FCC_FinApReviewTest extends SysTestCase
         header.ParmId               = strFmt('FCCT%1', sequence + 1);
         header.TableRefId           = header.ParmId;
         header.Ordering             = DocumentStatus::Invoice;
+        // D365 creates pending invoices as waiting; the empty value means executed.
+        header.ParmJobStatus        = ParmJobStatus::Waiting;
         header.Num                  = _number;
         header.InvoiceAccount       = 'FCCV1';
         header.OrderAccount         = 'FCCV1';
@@ -434,6 +438,10 @@ internal final class FCC_FinApReviewTest extends SysTestCase
         this.assertEquals('QuantityAboveReceived', FCC_FinApReviewRules::matchFlags(true, true, 10, 8, 9, 5, 5));
         this.assertEquals('QuantityAboveOrdered', FCC_FinApReviewRules::matchFlags(true, true, 10, 12, 11, 5, 5));
         this.assertEquals('PriceDiffersFromOrder', FCC_FinApReviewRules::matchFlags(true, true, 10, 10, 10, 5, 5.0001));
+        // Return orders hold negative quantities.
+        this.assertEquals('', FCC_FinApReviewRules::matchFlags(true, true, -10, -10, -4, 5, 5));
+        this.assertEquals('NoReceiptRecorded', FCC_FinApReviewRules::matchFlags(true, true, -10, 0, -10, 5, 5));
+        this.assertEquals('QuantityAboveReceived', FCC_FinApReviewRules::matchFlags(true, true, -10, -4, -6, 5, 5));
     }
 
 ]]></Source>
@@ -602,6 +610,25 @@ internal final class FCC_FinApReviewTest extends SysTestCase
         this.assertEquals(18.0, this.row(posted, 1).parmLineAmount());
         this.assertEquals(1, posted.parmTotalInvoiceLineCount());
         this.assertTrue(posted.parmIsComplete());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>executedPendingInvoicesAreLeftOut</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void executedPendingInvoicesAreLeftOut()
+    {
+        VendInvoiceInfoTable posted = this.pendingInvoice('FCC-E1');
+
+        posted.ParmJobStatus = ParmJobStatus::Executed;
+        posted.doUpdate();
+
+        FCC_FinQueryResponse response = this.query(this.request('AP.VendorInvoices', 'Invoice', 'Pending'));
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals(0, response.parmRows().elements());
     }
 
 ]]></Source>

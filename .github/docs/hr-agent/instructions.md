@@ -1,6 +1,8 @@
 # HR Agent: agent instructions
 
-> Status: **Draft, never tried in an agent**, 2026-12-04 (23 operations). Paste the [common block](../standards/agent-common-instructions.md#the-common-block) (voice) first, then this block (together 7,949 characters, line breaks counted once), into the agent's **Instructions** field and add [playbooks.md](playbooks.md) as a knowledge source. Change text here first. There is almost no room left: a new rule needs a cut elsewhere.
+> Status: **Draft; a read-only variant is published and briefly tested**, 2026-12-08 (the text below covers 23 operations). Paste the [common block](../standards/agent-common-instructions.md#the-common-block) (voice) first, then this block (together 7,949 characters, line breaks counted once), into the agent's **Instructions** field and add [playbooks.md](playbooks.md) as a knowledge source. Change text here first. There is almost no room left: a new rule needs a cut elsewhere.
+
+**Read-only variant in the tenant (2026-12-08).** The published agent has no request actions (HR-11 is open), so its pasted text replaces the **Actions** section with a read-only rule (never offer to submit, approve, reject, list, or draft a request), drops the line naming the three request tools, answers unclear policy questions with "HR can clarify it", and tells users with a sensitive matter to contact the owner directly. Restore the text below when the request actions are added.
 
 ```text
 # Role

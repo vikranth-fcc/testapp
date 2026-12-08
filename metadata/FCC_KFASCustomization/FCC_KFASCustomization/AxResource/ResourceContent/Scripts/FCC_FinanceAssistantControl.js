@@ -284,7 +284,7 @@
         "profiles": {
             "hr": {
                 "en": {
-                    "greeting": "Hello! I am the **HR Assistant**. I can help with HR questions, such as leave, pay statements, team information, and HR requests, as far as your HR roles allow. I cannot change HR records; a request that you confirm is recorded in D365 for a person to decide.",
+                    "greeting": "Hello! I am the **HR Assistant**. I can help with HR questions, such as leave, pay statements, and team information, as far as your HR roles allow. I am read-only: I cannot submit or approve requests or change HR records.",
                     "placeholder": "Ask an HR question\u2026",
                     "footer": "Confidential HR data. Check answers in D365 before relying on them.",
                     "actions": [
@@ -293,20 +293,12 @@
                             "text": "Check my leave balance in company {company} as of {date}."
                         },
                         {
-                            "label": "Apply for leave",
-                            "text": "I want to apply for leave in company {company} from "
-                        },
-                        {
                             "label": "Show my payslips",
                             "text": "Show my payslips in company {company}."
                         },
                         {
                             "label": "My benefits",
                             "text": "Show my benefits in company {company}."
-                        },
-                        {
-                            "label": "My reimbursement status",
-                            "text": "Show the status of my reimbursement requests in company {company}."
                         },
                         {
                             "label": "Team leave calendar",
@@ -321,10 +313,6 @@
                             "text": "Give me a performance summary of my team in company {company} as of {date}."
                         },
                         {
-                            "label": "My approval queue",
-                            "text": "Show the requests waiting for my approval in company {company}."
-                        },
-                        {
                             "label": "Team skill assessment",
                             "text": "Assess the skills of my team in company {company} from the recorded skills and training."
                         },
@@ -335,10 +323,6 @@
                         {
                             "label": "Workforce planning",
                             "text": "Help me with workforce planning for company {company} as of {date}."
-                        },
-                        {
-                            "label": "Open employee relations requests",
-                            "text": "Show the open employee relations requests in company {company}."
                         },
                         {
                             "label": "Talent and succession risk",
@@ -355,10 +339,6 @@
                         {
                             "label": "Candidate qualifications",
                             "text": "Show candidate qualifications in company {company} for "
-                        },
-                        {
-                            "label": "Request an interview slot",
-                            "text": "Request an interview slot in company {company} for "
                         },
                         {
                             "label": "Headcount dashboard",
@@ -395,7 +375,7 @@
                     ]
                 },
                 "ar": {
-                    "greeting": "\u0645\u0631\u062d\u0628\u064b\u0627! \u0623\u0646\u0627 **HR Assistant**. \u0623\u0633\u0627\u0639\u062f\u0643 \u0641\u064a \u0623\u0633\u0626\u0644\u0629 \u0627\u0644\u0645\u0648\u0627\u0631\u062f \u0627\u0644\u0628\u0634\u0631\u064a\u0629\u060c \u0645\u062b\u0644 \u0627\u0644\u0625\u062c\u0627\u0632\u0627\u062a \u0648\u0643\u0634\u0648\u0641 \u0627\u0644\u0631\u0648\u0627\u062a\u0628 \u0648\u0645\u0639\u0644\u0648\u0645\u0627\u062a \u0627\u0644\u0641\u0631\u064a\u0642 \u0648\u0637\u0644\u0628\u0627\u062a HR\u060c \u062d\u0633\u0628 \u0635\u0644\u0627\u062d\u064a\u0627\u062a\u0643. \u0644\u0627 \u0623\u063a\u064a\u0651\u0631 \u0633\u062c\u0644\u0627\u062a HR\u061b \u0648\u0627\u0644\u0637\u0644\u0628 \u0627\u0644\u0630\u064a \u062a\u0624\u0643\u062f\u0647 \u064a\u064f\u0633\u062c\u064e\u0651\u0644 \u0641\u064a D365 \u0644\u064a\u0642\u0631\u0651\u0631 \u0641\u064a\u0647 \u0634\u062e\u0635 \u0645\u0633\u0624\u0648\u0644.",
+                    "greeting": "\u0645\u0631\u062d\u0628\u064b\u0627! \u0623\u0646\u0627 **HR Assistant**. \u0623\u0633\u0627\u0639\u062f\u0643 \u0641\u064a \u0623\u0633\u0626\u0644\u0629 \u0627\u0644\u0645\u0648\u0627\u0631\u062f \u0627\u0644\u0628\u0634\u0631\u064a\u0629\u060c \u0645\u062b\u0644 \u0627\u0644\u0625\u062c\u0627\u0632\u0627\u062a \u0648\u0643\u0634\u0648\u0641 \u0627\u0644\u0631\u0648\u0627\u062a\u0628 \u0648\u0645\u0639\u0644\u0648\u0645\u0627\u062a \u0627\u0644\u0641\u0631\u064a\u0642\u060c \u062d\u0633\u0628 \u0635\u0644\u0627\u062d\u064a\u0627\u062a\u0643. \u0623\u0646\u0627 \u0644\u0644\u0642\u0631\u0627\u0621\u0629 \u0641\u0642\u0637: \u0644\u0627 \u0623\u0642\u062f\u0651\u0645 \u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0648\u0644\u0627 \u0623\u0639\u062a\u0645\u062f\u0647\u0627 \u0648\u0644\u0627 \u0623\u063a\u064a\u0651\u0631 \u0633\u062c\u0644\u0627\u062a HR.",
                     "placeholder": "\u0627\u0633\u0623\u0644 \u0633\u0624\u0627\u0644\u0627\u064b \u0639\u0646 \u0627\u0644\u0645\u0648\u0627\u0631\u062f \u0627\u0644\u0628\u0634\u0631\u064a\u0629\u2026",
                     "footer": "\u0628\u064a\u0627\u0646\u0627\u062a HR \u0633\u0631\u064a\u0629. \u062a\u062d\u0642\u0651\u0642 \u0645\u0646 \u0627\u0644\u0625\u062c\u0627\u0628\u0627\u062a \u0641\u064a D365 \u0642\u0628\u0644 \u0627\u0644\u0627\u0639\u062a\u0645\u0627\u062f \u0639\u0644\u064a\u0647\u0627.",
                     "actions": [
@@ -404,20 +384,12 @@
                             "text": "\u0627\u0639\u0631\u0636 \u0631\u0635\u064a\u062f \u0625\u062c\u0627\u0632\u0627\u062a\u064a \u0641\u064a \u0627\u0644\u0634\u0631\u0643\u0629 {company} \u062d\u062a\u0649 \u062a\u0627\u0631\u064a\u062e {date}."
                         },
                         {
-                            "label": "\u0637\u0644\u0628 \u0625\u062c\u0627\u0632\u0629",
-                            "text": "\u0623\u0631\u064a\u062f \u062a\u0642\u062f\u064a\u0645 \u0637\u0644\u0628 \u0625\u062c\u0627\u0632\u0629 \u0641\u064a \u0627\u0644\u0634\u0631\u0643\u0629 {company} \u0645\u0646 \u062a\u0627\u0631\u064a\u062e "
-                        },
-                        {
                             "label": "\u0643\u0634\u0648\u0641 \u0631\u0627\u062a\u0628\u064a",
                             "text": "\u0627\u0639\u0631\u0636 \u0643\u0634\u0648\u0641 \u0631\u0627\u062a\u0628\u064a \u0641\u064a \u0627\u0644\u0634\u0631\u0643\u0629 {company}."
                         },
                         {
                             "label": "\u0645\u0632\u0627\u064a\u0627\u064a",
                             "text": "\u0627\u0639\u0631\u0636 \u0645\u0632\u0627\u064a\u0627\u064a \u0641\u064a \u0627\u0644\u0634\u0631\u0643\u0629 {company}."
-                        },
-                        {
-                            "label": "\u062d\u0627\u0644\u0629 \u0637\u0644\u0628\u0627\u062a \u0627\u0644\u062a\u0639\u0648\u064a\u0636",
-                            "text": "\u0627\u0639\u0631\u0636 \u062d\u0627\u0644\u0629 \u0637\u0644\u0628\u0627\u062a \u062a\u0639\u0648\u064a\u0636 \u0627\u0644\u0645\u0635\u0627\u0631\u064a\u0641 \u0627\u0644\u062e\u0627\u0635\u0629 \u0628\u064a \u0641\u064a \u0627\u0644\u0634\u0631\u0643\u0629 {company}."
                         },
                         {
                             "label": "\u062a\u0642\u0648\u064a\u0645 \u0625\u062c\u0627\u0632\u0627\u062a \u0627\u0644\u0641\u0631\u064a\u0642",
@@ -432,10 +404,6 @@
                             "text": "\u0623\u0639\u0637\u0646\u064a \u0645\u0644\u062e\u0635 \u0623\u062f\u0627\u0621 \u0641\u0631\u064a\u0642\u064a \u0641\u064a \u0627\u0644\u0634\u0631\u0643\u0629 {company} \u062d\u062a\u0649 \u062a\u0627\u0631\u064a\u062e {date}."
                         },
                         {
-                            "label": "\u0637\u0644\u0628\u0627\u062a \u0628\u0627\u0646\u062a\u0638\u0627\u0631 \u0645\u0648\u0627\u0641\u0642\u062a\u064a",
-                            "text": "\u0627\u0639\u0631\u0636 \u0627\u0644\u0637\u0644\u0628\u0627\u062a \u0627\u0644\u062a\u064a \u062a\u0646\u062a\u0638\u0631 \u0645\u0648\u0627\u0641\u0642\u062a\u064a \u0641\u064a \u0627\u0644\u0634\u0631\u0643\u0629 {company}."
-                        },
-                        {
                             "label": "\u062a\u0642\u064a\u064a\u0645 \u0645\u0647\u0627\u0631\u0627\u062a \u0627\u0644\u0641\u0631\u064a\u0642",
                             "text": "\u0642\u064a\u0651\u0645 \u0645\u0647\u0627\u0631\u0627\u062a \u0641\u0631\u064a\u0642\u064a \u0641\u064a \u0627\u0644\u0634\u0631\u0643\u0629 {company} \u0645\u0646 \u0627\u0644\u0645\u0647\u0627\u0631\u0627\u062a \u0648\u0627\u0644\u062a\u062f\u0631\u064a\u0628 \u0627\u0644\u0645\u0633\u062c\u0651\u0644."
                         },
@@ -446,10 +414,6 @@
                         {
                             "label": "\u062a\u062e\u0637\u064a\u0637 \u0627\u0644\u0642\u0648\u0649 \u0627\u0644\u0639\u0627\u0645\u0644\u0629",
                             "text": "\u0633\u0627\u0639\u062f\u0646\u064a \u0641\u064a \u062a\u062e\u0637\u064a\u0637 \u0627\u0644\u0642\u0648\u0649 \u0627\u0644\u0639\u0627\u0645\u0644\u0629 \u0644\u0644\u0634\u0631\u0643\u0629 {company} \u062d\u062a\u0649 \u062a\u0627\u0631\u064a\u062e {date}."
-                        },
-                        {
-                            "label": "\u0637\u0644\u0628\u0627\u062a \u0639\u0644\u0627\u0642\u0627\u062a \u0627\u0644\u0645\u0648\u0638\u0641\u064a\u0646",
-                            "text": "\u0627\u0639\u0631\u0636 \u0637\u0644\u0628\u0627\u062a \u0639\u0644\u0627\u0642\u0627\u062a \u0627\u0644\u0645\u0648\u0638\u0641\u064a\u0646 \u0627\u0644\u0645\u0641\u062a\u0648\u062d\u0629 \u0641\u064a \u0627\u0644\u0634\u0631\u0643\u0629 {company}."
                         },
                         {
                             "label": "\u0645\u062e\u0627\u0637\u0631 \u0627\u0644\u0645\u0648\u0627\u0647\u0628 \u0648\u0627\u0644\u062a\u0639\u0627\u0642\u0628",
@@ -466,10 +430,6 @@
                         {
                             "label": "\u0645\u0624\u0647\u0644\u0627\u062a \u0627\u0644\u0645\u0631\u0634\u062d\u064a\u0646",
                             "text": "\u0627\u0639\u0631\u0636 \u0645\u0624\u0647\u0644\u0627\u062a \u0627\u0644\u0645\u0631\u0634\u062d\u064a\u0646 \u0641\u064a \u0627\u0644\u0634\u0631\u0643\u0629 {company} \u0644\u0640 "
-                        },
-                        {
-                            "label": "\u0637\u0644\u0628 \u0645\u0648\u0639\u062f \u0645\u0642\u0627\u0628\u0644\u0629",
-                            "text": "\u0627\u0637\u0644\u0628 \u0645\u0648\u0639\u062f \u0645\u0642\u0627\u0628\u0644\u0629 \u0641\u064a \u0627\u0644\u0634\u0631\u0643\u0629 {company} \u0644\u0640 "
                         },
                         {
                             "label": "\u0644\u0648\u062d\u0629 \u0623\u0639\u062f\u0627\u062f \u0627\u0644\u0645\u0648\u0638\u0641\u064a\u0646",
@@ -506,7 +466,7 @@
                     ]
                 },
                 "hi": {
-                    "greeting": "\u0928\u092e\u0938\u094d\u0924\u0947! \u092e\u0948\u0902 **HR Assistant** \u0939\u0942\u0901\u0964 \u0906\u092a\u0915\u0940 HR roles \u0915\u0947 \u0905\u0928\u0941\u0938\u093e\u0930 \u092e\u0948\u0902 leave, pay statements, team \u0915\u0940 \u091c\u093e\u0928\u0915\u093e\u0930\u0940 \u0914\u0930 HR requests \u091c\u0948\u0938\u0947 \u0938\u0935\u093e\u0932\u094b\u0902 \u092e\u0947\u0902 \u092e\u0926\u0926 \u0915\u0930\u0924\u093e \u0939\u0942\u0901\u0964 \u092e\u0948\u0902 HR records \u0928\u0939\u0940\u0902 \u092c\u0926\u0932\u0924\u093e; \u091c\u093f\u0938 request \u0915\u0940 \u0906\u092a \u092a\u0941\u0937\u094d\u091f\u093f \u0915\u0930\u0924\u0947 \u0939\u0948\u0902, \u0935\u0939 D365 \u092e\u0947\u0902 \u0926\u0930\u094d\u091c \u0939\u094b\u0924\u0940 \u0939\u0948 \u0924\u093e\u0915\u093f \u0915\u094b\u0908 \u0935\u094d\u092f\u0915\u094d\u0924\u093f \u0928\u093f\u0930\u094d\u0923\u092f \u0932\u0947\u0964",
+                    "greeting": "\u0928\u092e\u0938\u094d\u0924\u0947! \u092e\u0948\u0902 **HR Assistant** \u0939\u0942\u0901\u0964 \u0906\u092a\u0915\u0940 HR roles \u0915\u0947 \u0905\u0928\u0941\u0938\u093e\u0930 \u092e\u0948\u0902 leave, pay statements \u0914\u0930 team \u0915\u0940 \u091c\u093e\u0928\u0915\u093e\u0930\u0940 \u091c\u0948\u0938\u0947 \u0938\u0935\u093e\u0932\u094b\u0902 \u092e\u0947\u0902 \u092e\u0926\u0926 \u0915\u0930\u0924\u093e \u0939\u0942\u0901\u0964 \u092e\u0948\u0902 \u0915\u0947\u0935\u0932 \u092a\u0922\u093c \u0938\u0915\u0924\u093e \u0939\u0942\u0901: requests \u091c\u092e\u093e \u092f\u093e approve \u0928\u0939\u0940\u0902 \u0915\u0930\u0924\u093e \u0914\u0930 HR records \u0928\u0939\u0940\u0902 \u092c\u0926\u0932\u0924\u093e\u0964",
                     "placeholder": "HR \u0938\u0947 \u091c\u0941\u0921\u093c\u093e \u0938\u0935\u093e\u0932 \u092a\u0942\u091b\u0947\u0902\u2026",
                     "footer": "\u0917\u094b\u092a\u0928\u0940\u092f HR \u0921\u0947\u091f\u093e\u0964 \u092d\u0930\u094b\u0938\u093e \u0915\u0930\u0928\u0947 \u0938\u0947 \u092a\u0939\u0932\u0947 D365 \u092e\u0947\u0902 \u091c\u093e\u0901\u091a\u0947\u0902\u0964",
                     "actions": [
@@ -515,20 +475,12 @@
                             "text": "\u0915\u0902\u092a\u0928\u0940 {company} \u092e\u0947\u0902 {date} \u0924\u0915 \u092e\u0947\u0930\u093e leave balance \u0926\u093f\u0916\u093e\u0907\u090f\u0964"
                         },
                         {
-                            "label": "Leave \u0915\u0947 \u0932\u093f\u090f \u0906\u0935\u0947\u0926\u0928",
-                            "text": "\u092e\u0948\u0902 \u0915\u0902\u092a\u0928\u0940 {company} \u092e\u0947\u0902 leave \u0915\u0947 \u0932\u093f\u090f \u0906\u0935\u0947\u0926\u0928 \u0915\u0930\u0928\u093e \u091a\u093e\u0939\u0924\u093e \u0939\u0942\u0901, \u0924\u093e\u0930\u0940\u0916 \u0938\u0947 "
-                        },
-                        {
                             "label": "\u092e\u0947\u0930\u0940 payslips",
                             "text": "\u0915\u0902\u092a\u0928\u0940 {company} \u092e\u0947\u0902 \u092e\u0947\u0930\u0940 payslips \u0926\u093f\u0916\u093e\u0907\u090f\u0964"
                         },
                         {
                             "label": "\u092e\u0947\u0930\u0947 benefits",
                             "text": "\u0915\u0902\u092a\u0928\u0940 {company} \u092e\u0947\u0902 \u092e\u0947\u0930\u0947 benefits \u0926\u093f\u0916\u093e\u0907\u090f\u0964"
-                        },
-                        {
-                            "label": "\u092e\u0947\u0930\u0947 reimbursement \u0915\u0940 \u0938\u094d\u0925\u093f\u0924\u093f",
-                            "text": "\u0915\u0902\u092a\u0928\u0940 {company} \u092e\u0947\u0902 \u092e\u0947\u0930\u0940 reimbursement requests \u0915\u0940 \u0938\u094d\u0925\u093f\u0924\u093f \u0926\u093f\u0916\u093e\u0907\u090f\u0964"
                         },
                         {
                             "label": "Team leave calendar",
@@ -543,10 +495,6 @@
                             "text": "\u0915\u0902\u092a\u0928\u0940 {company} \u092e\u0947\u0902 {date} \u0924\u0915 \u092e\u0947\u0930\u0940 team \u0915\u093e performance \u0938\u093e\u0930\u093e\u0902\u0936 \u0926\u0940\u091c\u093f\u090f\u0964"
                         },
                         {
-                            "label": "\u092e\u0947\u0930\u0940 approval queue",
-                            "text": "\u0915\u0902\u092a\u0928\u0940 {company} \u092e\u0947\u0902 \u092e\u0947\u0930\u0940 approval \u0915\u0947 \u0932\u093f\u090f \u0930\u0941\u0915\u0940 requests \u0926\u093f\u0916\u093e\u0907\u090f\u0964"
-                        },
-                        {
                             "label": "Team skill assessment",
                             "text": "\u0915\u0902\u092a\u0928\u0940 {company} \u092e\u0947\u0902 \u0926\u0930\u094d\u091c skills \u0914\u0930 training \u0915\u0947 \u0906\u0927\u093e\u0930 \u092a\u0930 \u092e\u0947\u0930\u0940 team \u0915\u0940 skills \u0915\u093e \u0906\u0915\u0932\u0928 \u0915\u0940\u091c\u093f\u090f\u0964"
                         },
@@ -557,10 +505,6 @@
                         {
                             "label": "Workforce planning",
                             "text": "\u0915\u0902\u092a\u0928\u0940 {company} \u0915\u0947 \u0932\u093f\u090f {date} \u0924\u0915 workforce planning \u092e\u0947\u0902 \u092e\u0926\u0926 \u0915\u0940\u091c\u093f\u090f\u0964"
-                        },
-                        {
-                            "label": "\u0916\u0941\u0932\u0940 employee relations requests",
-                            "text": "\u0915\u0902\u092a\u0928\u0940 {company} \u092e\u0947\u0902 \u0916\u0941\u0932\u0940 employee relations requests \u0926\u093f\u0916\u093e\u0907\u090f\u0964"
                         },
                         {
                             "label": "Talent \u0914\u0930 succession risk",
@@ -577,10 +521,6 @@
                         {
                             "label": "Candidate \u0915\u0940 \u092f\u094b\u0917\u094d\u092f\u0924\u093e\u090f\u0901",
                             "text": "\u0915\u0902\u092a\u0928\u0940 {company} \u092e\u0947\u0902 candidate \u0915\u0940 \u092f\u094b\u0917\u094d\u092f\u0924\u093e\u090f\u0901 \u0926\u093f\u0916\u093e\u0907\u090f, \u0907\u0938\u0915\u0947 \u0932\u093f\u090f "
-                        },
-                        {
-                            "label": "Interview slot \u0915\u093e \u0905\u0928\u0941\u0930\u094b\u0927",
-                            "text": "\u0915\u0902\u092a\u0928\u0940 {company} \u092e\u0947\u0902 interview slot \u0915\u093e \u0905\u0928\u0941\u0930\u094b\u0927 \u0915\u0940\u091c\u093f\u090f, \u0907\u0938\u0915\u0947 \u0932\u093f\u090f "
                         },
                         {
                             "label": "Headcount dashboard",
@@ -617,7 +557,7 @@
                     ]
                 },
                 "te": {
-                    "greeting": "\u0c28\u0c2e\u0c38\u0c4d\u0c15\u0c3e\u0c30\u0c02! \u0c28\u0c47\u0c28\u0c41 **HR Assistant**. \u0c2e\u0c40 HR roles \u0c05\u0c28\u0c41\u0c2e\u0c24\u0c3f\u0c02\u0c1a\u0c3f\u0c28\u0c02\u0c24 \u0c35\u0c30\u0c15\u0c41 leave, pay statements, team \u0c38\u0c2e\u0c3e\u0c1a\u0c3e\u0c30\u0c02, HR requests \u0c35\u0c02\u0c1f\u0c3f \u0c2a\u0c4d\u0c30\u0c36\u0c4d\u0c28\u0c32\u0c4d\u0c32\u0c4b \u0c38\u0c39\u0c3e\u0c2f\u0c02 \u0c1a\u0c47\u0c38\u0c4d\u0c24\u0c3e\u0c28\u0c41. HR records \u0c28\u0c41 \u0c28\u0c47\u0c28\u0c41 \u0c2e\u0c3e\u0c30\u0c4d\u0c1a\u0c28\u0c41; \u0c2e\u0c40\u0c30\u0c41 \u0c28\u0c3f\u0c30\u0c4d\u0c27\u0c3e\u0c30\u0c3f\u0c02\u0c1a\u0c3f\u0c28 request \u0c28\u0c3f\u0c30\u0c4d\u0c23\u0c2f\u0c02 \u0c15\u0c4b\u0c38\u0c02 D365 \u0c32\u0c4b \u0c28\u0c2e\u0c4b\u0c26\u0c41 \u0c05\u0c35\u0c41\u0c24\u0c41\u0c02\u0c26\u0c3f.",
+                    "greeting": "\u0c28\u0c2e\u0c38\u0c4d\u0c15\u0c3e\u0c30\u0c02! \u0c28\u0c47\u0c28\u0c41 **HR Assistant**. \u0c2e\u0c40 HR roles \u0c05\u0c28\u0c41\u0c2e\u0c24\u0c3f\u0c02\u0c1a\u0c3f\u0c28\u0c02\u0c24 \u0c35\u0c30\u0c15\u0c41 leave, pay statements, team \u0c38\u0c2e\u0c3e\u0c1a\u0c3e\u0c30\u0c02 \u0c35\u0c02\u0c1f\u0c3f \u0c2a\u0c4d\u0c30\u0c36\u0c4d\u0c28\u0c32\u0c4d\u0c32\u0c4b \u0c38\u0c39\u0c3e\u0c2f\u0c02 \u0c1a\u0c47\u0c38\u0c4d\u0c24\u0c3e\u0c28\u0c41. \u0c28\u0c47\u0c28\u0c41 \u0c1a\u0c26\u0c35\u0c21\u0c02 \u0c2e\u0c3e\u0c24\u0c4d\u0c30\u0c2e\u0c47 \u0c1a\u0c47\u0c2f\u0c17\u0c32\u0c28\u0c41: requests \u0c38\u0c2e\u0c30\u0c4d\u0c2a\u0c3f\u0c02\u0c1a\u0c28\u0c41, approve \u0c1a\u0c47\u0c2f\u0c28\u0c41, HR records \u0c2e\u0c3e\u0c30\u0c4d\u0c1a\u0c28\u0c41.",
                     "placeholder": "HR \u0c2a\u0c4d\u0c30\u0c36\u0c4d\u0c28 \u0c05\u0c21\u0c17\u0c02\u0c21\u0c3f\u2026",
                     "footer": "\u0c17\u0c4b\u0c2a\u0c4d\u0c2f\u0c2e\u0c48\u0c28 HR \u0c21\u0c47\u0c1f\u0c3e. \u0c06\u0c27\u0c3e\u0c30\u0c2a\u0c21\u0c47 \u0c2e\u0c41\u0c02\u0c26\u0c41 D365 \u0c32\u0c4b \u0c38\u0c30\u0c3f\u0c1a\u0c42\u0c21\u0c02\u0c21\u0c3f.",
                     "actions": [
@@ -626,20 +566,12 @@
                             "text": "\u0c15\u0c02\u0c2a\u0c46\u0c28\u0c40 {company} \u0c32\u0c4b {date} \u0c28\u0c3e\u0c1f\u0c3f\u0c15\u0c3f \u0c28\u0c3e leave balance \u0c1a\u0c42\u0c2a\u0c3f\u0c02\u0c1a\u0c02\u0c21\u0c3f."
                         },
                         {
-                            "label": "Leave \u0c15\u0c4b\u0c38\u0c02 \u0c26\u0c30\u0c16\u0c3e\u0c38\u0c4d\u0c24\u0c41",
-                            "text": "\u0c15\u0c02\u0c2a\u0c46\u0c28\u0c40 {company} \u0c32\u0c4b leave \u0c15\u0c4b\u0c38\u0c02 \u0c26\u0c30\u0c16\u0c3e\u0c38\u0c4d\u0c24\u0c41 \u0c1a\u0c47\u0c2f\u0c3e\u0c32\u0c28\u0c41\u0c15\u0c41\u0c02\u0c1f\u0c41\u0c28\u0c4d\u0c28\u0c3e\u0c28\u0c41, \u0c24\u0c47\u0c26\u0c40 \u0c28\u0c41\u0c02\u0c21\u0c3f "
-                        },
-                        {
                             "label": "\u0c28\u0c3e payslips",
                             "text": "\u0c15\u0c02\u0c2a\u0c46\u0c28\u0c40 {company} \u0c32\u0c4b \u0c28\u0c3e payslips \u0c1a\u0c42\u0c2a\u0c3f\u0c02\u0c1a\u0c02\u0c21\u0c3f."
                         },
                         {
                             "label": "\u0c28\u0c3e benefits",
                             "text": "\u0c15\u0c02\u0c2a\u0c46\u0c28\u0c40 {company} \u0c32\u0c4b \u0c28\u0c3e benefits \u0c1a\u0c42\u0c2a\u0c3f\u0c02\u0c1a\u0c02\u0c21\u0c3f."
-                        },
-                        {
-                            "label": "\u0c28\u0c3e reimbursement \u0c38\u0c4d\u0c25\u0c3f\u0c24\u0c3f",
-                            "text": "\u0c15\u0c02\u0c2a\u0c46\u0c28\u0c40 {company} \u0c32\u0c4b \u0c28\u0c3e reimbursement requests \u0c38\u0c4d\u0c25\u0c3f\u0c24\u0c3f \u0c1a\u0c42\u0c2a\u0c3f\u0c02\u0c1a\u0c02\u0c21\u0c3f."
                         },
                         {
                             "label": "Team leave calendar",
@@ -654,10 +586,6 @@
                             "text": "\u0c15\u0c02\u0c2a\u0c46\u0c28\u0c40 {company} \u0c32\u0c4b {date} \u0c28\u0c3e\u0c1f\u0c3f\u0c15\u0c3f \u0c28\u0c3e team performance \u0c38\u0c3e\u0c30\u0c3e\u0c02\u0c36\u0c02 \u0c07\u0c35\u0c4d\u0c35\u0c02\u0c21\u0c3f."
                         },
                         {
-                            "label": "\u0c28\u0c3e approval queue",
-                            "text": "\u0c15\u0c02\u0c2a\u0c46\u0c28\u0c40 {company} \u0c32\u0c4b \u0c28\u0c3e approval \u0c15\u0c4b\u0c38\u0c02 \u0c0e\u0c26\u0c41\u0c30\u0c41\u0c1a\u0c42\u0c38\u0c4d\u0c24\u0c41\u0c28\u0c4d\u0c28 requests \u0c1a\u0c42\u0c2a\u0c3f\u0c02\u0c1a\u0c02\u0c21\u0c3f."
-                        },
-                        {
                             "label": "Team skill assessment",
                             "text": "\u0c15\u0c02\u0c2a\u0c46\u0c28\u0c40 {company} \u0c32\u0c4b \u0c28\u0c2e\u0c4b\u0c26\u0c48\u0c28 skills, training \u0c06\u0c27\u0c3e\u0c30\u0c02\u0c17\u0c3e \u0c28\u0c3e team skills \u0c05\u0c02\u0c1a\u0c28\u0c3e \u0c35\u0c47\u0c2f\u0c02\u0c21\u0c3f."
                         },
@@ -668,10 +596,6 @@
                         {
                             "label": "Workforce planning",
                             "text": "\u0c15\u0c02\u0c2a\u0c46\u0c28\u0c40 {company} \u0c15\u0c3f {date} \u0c28\u0c3e\u0c1f\u0c3f\u0c15\u0c3f workforce planning \u0c32\u0c4b \u0c38\u0c39\u0c3e\u0c2f\u0c02 \u0c1a\u0c47\u0c2f\u0c02\u0c21\u0c3f."
-                        },
-                        {
-                            "label": "Open employee relations requests",
-                            "text": "\u0c15\u0c02\u0c2a\u0c46\u0c28\u0c40 {company} \u0c32\u0c4b open employee relations requests \u0c1a\u0c42\u0c2a\u0c3f\u0c02\u0c1a\u0c02\u0c21\u0c3f."
                         },
                         {
                             "label": "Talent, succession risk",
@@ -688,10 +612,6 @@
                         {
                             "label": "Candidate \u0c05\u0c30\u0c4d\u0c39\u0c24\u0c32\u0c41",
                             "text": "\u0c15\u0c02\u0c2a\u0c46\u0c28\u0c40 {company} \u0c32\u0c4b candidate \u0c05\u0c30\u0c4d\u0c39\u0c24\u0c32\u0c41 \u0c1a\u0c42\u0c2a\u0c3f\u0c02\u0c1a\u0c02\u0c21\u0c3f, \u0c26\u0c40\u0c28\u0c3f \u0c15\u0c4b\u0c38\u0c02 "
-                        },
-                        {
-                            "label": "Interview slot \u0c05\u0c2d\u0c4d\u0c2f\u0c30\u0c4d\u0c25\u0c28",
-                            "text": "\u0c15\u0c02\u0c2a\u0c46\u0c28\u0c40 {company} \u0c32\u0c4b interview slot \u0c05\u0c2d\u0c4d\u0c2f\u0c30\u0c4d\u0c25\u0c3f\u0c02\u0c1a\u0c02\u0c21\u0c3f, \u0c26\u0c40\u0c28\u0c3f \u0c15\u0c4b\u0c38\u0c02 "
                         },
                         {
                             "label": "Headcount dashboard",
@@ -728,7 +648,7 @@
                     ]
                 },
                 "ml": {
-                    "greeting": "\u0d28\u0d2e\u0d38\u0d4d\u0d15\u0d3e\u0d30\u0d02! \u0d1e\u0d3e\u0d7b **HR Assistant** \u0d06\u0d23\u0d4d. \u0d28\u0d3f\u0d19\u0d4d\u0d19\u0d33\u0d41\u0d1f\u0d46 HR roles \u0d05\u0d28\u0d41\u0d35\u0d26\u0d3f\u0d15\u0d4d\u0d15\u0d41\u0d28\u0d4d\u0d28\u0d24\u0d4d\u0d30 leave, pay statements, team \u0d35\u0d3f\u0d35\u0d30\u0d19\u0d4d\u0d19\u0d7e, HR requests \u0d24\u0d41\u0d1f\u0d19\u0d4d\u0d19\u0d3f\u0d2f \u0d1a\u0d4b\u0d26\u0d4d\u0d2f\u0d19\u0d4d\u0d19\u0d33\u0d3f\u0d7d \u0d38\u0d39\u0d3e\u0d2f\u0d3f\u0d15\u0d4d\u0d15\u0d3e\u0d02. HR records \u0d1e\u0d3e\u0d7b \u0d2e\u0d3e\u0d31\u0d4d\u0d31\u0d3f\u0d32\u0d4d\u0d32; \u0d28\u0d3f\u0d19\u0d4d\u0d19\u0d7e \u0d38\u0d4d\u0d25\u0d3f\u0d30\u0d40\u0d15\u0d30\u0d3f\u0d15\u0d4d\u0d15\u0d41\u0d28\u0d4d\u0d28 request \u0d12\u0d30\u0d3e\u0d7e \u0d24\u0d40\u0d30\u0d41\u0d2e\u0d3e\u0d28\u0d3f\u0d15\u0d4d\u0d15\u0d3e\u0d28\u0d3e\u0d2f\u0d3f D365-\u0d7d \u0d30\u0d47\u0d16\u0d2a\u0d4d\u0d2a\u0d46\u0d1f\u0d41\u0d24\u0d4d\u0d24\u0d41\u0d02.",
+                    "greeting": "\u0d28\u0d2e\u0d38\u0d4d\u0d15\u0d3e\u0d30\u0d02! \u0d1e\u0d3e\u0d7b **HR Assistant** \u0d06\u0d23\u0d4d. \u0d28\u0d3f\u0d19\u0d4d\u0d19\u0d33\u0d41\u0d1f\u0d46 HR roles \u0d05\u0d28\u0d41\u0d35\u0d26\u0d3f\u0d15\u0d4d\u0d15\u0d41\u0d28\u0d4d\u0d28\u0d24\u0d4d\u0d30 leave, pay statements, team \u0d35\u0d3f\u0d35\u0d30\u0d19\u0d4d\u0d19\u0d7e \u0d24\u0d41\u0d1f\u0d19\u0d4d\u0d19\u0d3f\u0d2f \u0d1a\u0d4b\u0d26\u0d4d\u0d2f\u0d19\u0d4d\u0d19\u0d33\u0d3f\u0d7d \u0d38\u0d39\u0d3e\u0d2f\u0d3f\u0d15\u0d4d\u0d15\u0d3e\u0d02. \u0d0e\u0d28\u0d3f\u0d15\u0d4d\u0d15\u0d4d \u0d35\u0d3e\u0d2f\u0d3f\u0d15\u0d4d\u0d15\u0d3e\u0d7b \u0d2e\u0d3e\u0d24\u0d4d\u0d30\u0d2e\u0d47 \u0d15\u0d34\u0d3f\u0d2f\u0d42: requests \u0d38\u0d2e\u0d7c\u0d2a\u0d4d\u0d2a\u0d3f\u0d15\u0d4d\u0d15\u0d41\u0d15\u0d2f\u0d4b approve \u0d1a\u0d46\u0d2f\u0d4d\u0d2f\u0d41\u0d15\u0d2f\u0d4b HR records \u0d2e\u0d3e\u0d31\u0d4d\u0d31\u0d41\u0d15\u0d2f\u0d4b \u0d07\u0d32\u0d4d\u0d32.",
                     "placeholder": "HR \u0d38\u0d02\u0d2c\u0d28\u0d4d\u0d27\u0d3f\u0d1a\u0d4d\u0d1a\u0d4d \u0d1a\u0d4b\u0d26\u0d3f\u0d15\u0d4d\u0d15\u0d42\u2026",
                     "footer": "\u0d30\u0d39\u0d38\u0d4d\u0d2f HR \u0d35\u0d3f\u0d35\u0d30\u0d19\u0d4d\u0d19\u0d7e. \u0d06\u0d36\u0d4d\u0d30\u0d2f\u0d3f\u0d15\u0d4d\u0d15\u0d41\u0d28\u0d4d\u0d28\u0d24\u0d3f\u0d28\u0d4d \u0d2e\u0d41\u0d2e\u0d4d\u0d2a\u0d4d D365-\u0d7d \u0d2a\u0d30\u0d3f\u0d36\u0d4b\u0d27\u0d3f\u0d15\u0d4d\u0d15\u0d41\u0d15.",
                     "actions": [
@@ -737,20 +657,12 @@
                             "text": "\u0d15\u0d2e\u0d4d\u0d2a\u0d28\u0d3f {company}-\u0d7d {date} \u0d35\u0d30\u0d46\u0d2f\u0d41\u0d33\u0d4d\u0d33 \u0d0e\u0d28\u0d4d\u0d31\u0d46 leave balance \u0d15\u0d3e\u0d23\u0d3f\u0d15\u0d4d\u0d15\u0d42."
                         },
                         {
-                            "label": "Leave \u0d05\u0d2a\u0d47\u0d15\u0d4d\u0d37\u0d3f\u0d15\u0d4d\u0d15\u0d41\u0d15",
-                            "text": "\u0d15\u0d2e\u0d4d\u0d2a\u0d28\u0d3f {company}-\u0d7d leave-\u0d28\u0d4d \u0d05\u0d2a\u0d47\u0d15\u0d4d\u0d37\u0d3f\u0d15\u0d4d\u0d15\u0d23\u0d02, \u0d24\u0d40\u0d2f\u0d24\u0d3f \u0d2e\u0d41\u0d24\u0d7d "
-                        },
-                        {
                             "label": "\u0d0e\u0d28\u0d4d\u0d31\u0d46 payslips",
                             "text": "\u0d15\u0d2e\u0d4d\u0d2a\u0d28\u0d3f {company}-\u0d32\u0d46 \u0d0e\u0d28\u0d4d\u0d31\u0d46 payslips \u0d15\u0d3e\u0d23\u0d3f\u0d15\u0d4d\u0d15\u0d42."
                         },
                         {
                             "label": "\u0d0e\u0d28\u0d4d\u0d31\u0d46 benefits",
                             "text": "\u0d15\u0d2e\u0d4d\u0d2a\u0d28\u0d3f {company}-\u0d32\u0d46 \u0d0e\u0d28\u0d4d\u0d31\u0d46 benefits \u0d15\u0d3e\u0d23\u0d3f\u0d15\u0d4d\u0d15\u0d42."
-                        },
-                        {
-                            "label": "Reimbursement \u0d38\u0d4d\u0d25\u0d3f\u0d24\u0d3f",
-                            "text": "\u0d15\u0d2e\u0d4d\u0d2a\u0d28\u0d3f {company}-\u0d32\u0d46 \u0d0e\u0d28\u0d4d\u0d31\u0d46 reimbursement requests-\u0d28\u0d4d\u0d31\u0d46 \u0d38\u0d4d\u0d25\u0d3f\u0d24\u0d3f \u0d15\u0d3e\u0d23\u0d3f\u0d15\u0d4d\u0d15\u0d42."
                         },
                         {
                             "label": "Team leave calendar",
@@ -765,10 +677,6 @@
                             "text": "\u0d15\u0d2e\u0d4d\u0d2a\u0d28\u0d3f {company}-\u0d7d {date} \u0d35\u0d30\u0d46\u0d2f\u0d41\u0d33\u0d4d\u0d33 \u0d0e\u0d28\u0d4d\u0d31\u0d46 team performance \u0d1a\u0d41\u0d30\u0d41\u0d15\u0d4d\u0d15\u0d02 \u0d24\u0d30\u0d42."
                         },
                         {
-                            "label": "\u0d0e\u0d28\u0d4d\u0d31\u0d46 approval queue",
-                            "text": "\u0d15\u0d2e\u0d4d\u0d2a\u0d28\u0d3f {company}-\u0d7d \u0d0e\u0d28\u0d4d\u0d31\u0d46 approval \u0d15\u0d3e\u0d24\u0d4d\u0d24\u0d3f\u0d30\u0d3f\u0d15\u0d4d\u0d15\u0d41\u0d28\u0d4d\u0d28 requests \u0d15\u0d3e\u0d23\u0d3f\u0d15\u0d4d\u0d15\u0d42."
-                        },
-                        {
                             "label": "Team skill assessment",
                             "text": "\u0d15\u0d2e\u0d4d\u0d2a\u0d28\u0d3f {company}-\u0d7d \u0d30\u0d47\u0d16\u0d2a\u0d4d\u0d2a\u0d46\u0d1f\u0d41\u0d24\u0d4d\u0d24\u0d3f\u0d2f skills, training \u0d05\u0d1f\u0d3f\u0d38\u0d4d\u0d25\u0d3e\u0d28\u0d2e\u0d3e\u0d15\u0d4d\u0d15\u0d3f \u0d0e\u0d28\u0d4d\u0d31\u0d46 team-\u0d28\u0d4d\u0d31\u0d46 skills \u0d35\u0d3f\u0d32\u0d2f\u0d3f\u0d30\u0d41\u0d24\u0d4d\u0d24\u0d42."
                         },
@@ -779,10 +687,6 @@
                         {
                             "label": "Workforce planning",
                             "text": "\u0d15\u0d2e\u0d4d\u0d2a\u0d28\u0d3f {company}-\u0d28\u0d4d {date} \u0d35\u0d30\u0d46\u0d2f\u0d41\u0d33\u0d4d\u0d33 workforce planning-\u0d7d \u0d38\u0d39\u0d3e\u0d2f\u0d3f\u0d15\u0d4d\u0d15\u0d42."
-                        },
-                        {
-                            "label": "Open employee relations requests",
-                            "text": "\u0d15\u0d2e\u0d4d\u0d2a\u0d28\u0d3f {company}-\u0d32\u0d46 open employee relations requests \u0d15\u0d3e\u0d23\u0d3f\u0d15\u0d4d\u0d15\u0d42."
                         },
                         {
                             "label": "Talent, succession risk",
@@ -799,10 +703,6 @@
                         {
                             "label": "Candidate \u0d2f\u0d4b\u0d17\u0d4d\u0d2f\u0d24\u0d15\u0d7e",
                             "text": "\u0d15\u0d2e\u0d4d\u0d2a\u0d28\u0d3f {company}-\u0d32\u0d46 candidate \u0d2f\u0d4b\u0d17\u0d4d\u0d2f\u0d24\u0d15\u0d7e \u0d15\u0d3e\u0d23\u0d3f\u0d15\u0d4d\u0d15\u0d42, \u0d07\u0d24\u0d3f\u0d28\u0d3e\u0d2f\u0d3f "
-                        },
-                        {
-                            "label": "Interview slot \u0d05\u0d2d\u0d4d\u0d2f\u0d7c\u0d24\u0d4d\u0d25\u0d28",
-                            "text": "\u0d15\u0d2e\u0d4d\u0d2a\u0d28\u0d3f {company}-\u0d7d interview slot \u0d05\u0d2d\u0d4d\u0d2f\u0d7c\u0d24\u0d4d\u0d25\u0d3f\u0d15\u0d4d\u0d15\u0d42, \u0d07\u0d24\u0d3f\u0d28\u0d3e\u0d2f\u0d3f "
                         },
                         {
                             "label": "Headcount dashboard",

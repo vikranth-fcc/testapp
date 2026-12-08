@@ -6,7 +6,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 
 ## Unreleased
 
-**Current as of:** 2026-12-03
+**Current as of:** 2026-12-08
 **Environment Targets:** development only. Nothing is in UAT or production.
 
 ### What is in this release
@@ -26,6 +26,9 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 ### Changes
 
 **Added**
+- Tenant setup (2026-12-08): Finance and HR agents **published** to Teams and Microsoft 365 (Finance with two Skills and six actions; HR with 20 read, report, and draft actions and read-only instructions); HR Assistant window turned on in DEV; test user Finance roles limited to `USMF`; two HR app registrations.
+- Finance agent Teams icons (2026-12-08) in `finance-agent/assets/app-icons/`, from the head picture the author supplied, made by the same script as the HR icons; not yet uploaded to the agent.
+- HR agent app icons (2026-12-05) in `hr-agent/assets/app-icons/`, made by `scripts/build-agent-icons.ps1`; set on `HR Agent` 2026-12-08.
 - **Payment journal review (PAY-01 first version; deployed to DEV 2026-12-04, X++ tests passed; not called over HTTP, not tried with the agent):** dataset `AP.PaymentJournalLines` with review flags, class `FCC_FinPaymentReviewEngine`, its own role, 7 tests, new request, row, and response values, error code `JOURNAL_NOT_AVAILABLE`, `paymentReview` in `getUserContext`, JSON Schema, connector definition, and a child agent text. The request log now records the code of an engine refusal. Built on [working defaults](finance-agent/priority-agents.md#9-build-step-d-payment-journal-review-deployed-to-dev) that no owner has approved.
 - HR Agent (**deployed to DEV 2026-12-04**, 113 of 113 Finance and HR X++ tests passed; backup `backup-20261204-0753-hrup`): `getUserContext` and connector action (23 actions), instructions with defaults and conversation rules, HR assistant texts in four more languages (drafts; 233 browser checks passed). Connector, agent, and sign-in app are still the author's steps.
 - Conversation defaults and behavior (**deployed to DEV 2026-12-04**): operation `getUserContext` (companies, accounting currencies, suggested company, today), connector action, 2 X++ tests (passed), and instructions that stop asking for known values, keep context across follow-ups, lead with the headline, and offer next questions (main text 7,884 characters). BR-24 and BR-25.
@@ -52,6 +55,8 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 - Shared agent objects `FCC_AgentGuard` and `FCC_AgentAuditLog`; agent blueprint. Model reference to **Leave**.
 
 **Fixed**
+- HR Assistant window (2026-12-08, deployed to DEV): the greeting no longer says requests are recorded, and five suggestions that need request actions are removed, in all five languages. Browser tests updated, not run.
+- Code review of 2026-12-08, **deployed to DEV the same day** (build 0 errors; 122 of 122 model X++ tests and 190 of 190 .NET tests passed; the connector definition is not yet re-imported): purchase review no longer reads pending invoice records whose posting job has run; quantity flags work for return orders and credit notes; `getUserContext` always lists the user's own company; the query schema accepts the payment review flags; the direct connector definition no longer holds an unresolved reference and its field types and descriptions are corrected.
 - HR requests were rejected as invalid by a mistyped validation pattern (`FCC_AgentGuard::isPlainText`); two HR test helpers collided on a blank party number. All 111 Finance and HR X++ tests pass (2026-12-04; backups `backup-20261204-0625-ctxhr` and `-0630-testfix`).
 - A contract test still expected three actions in the direct connector definition; it now checks the exact five (2026-12-03; 176 of 176 pass).
 
@@ -102,9 +107,9 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 - [ ] Tenant steps ([list](finance-agent/direct-setup.md#7-new-actions-in-the-same-connector-close-status-and-the-catalogued-query)): re-import the connector, add the two new actions to the agent, paste the receivables and short-answer blocks, set up the close child agent, assign the receivables role to a test user, and compare figures with D365.
 - [ ] Publish the long answer instructions; build [file output](finance-agent/instructions.md#3-plan-for-long-answers) after the data protection approval.
 - [ ] Design [agent usage tracking](handoff.md#open-request-agent-usage-tracking) after the privacy decisions.
-- [ ] HR Assistant: approve artwork and role mapping; deploy with the shared control and retest the Finance Assistant live.
-- [ ] HR Agent: approve DEV deployment, run its tests, assign roles, create connector and agent ([steps](hr-agent/overview.md#what-you-need-to-do)).
-- [ ] HR Agent: answer HR-01 to HR-11 (HR-11: writing requests), approve privacy handling, supply the rest of the requirements, and approve the HR Assistant artwork (including the chest label added to two frames).
+- [ ] HR Assistant (deployed to DEV, not set up): approve the artwork colors and role mapping, set it up, and retest the Finance Assistant live.
+- [ ] HR Agent: assign roles, link a test user to an employee, create connector and agent ([steps](hr-agent/overview.md#what-you-need-to-do)).
+- [ ] HR Agent: answer HR-01 to HR-11 (HR-11: writing requests), approve privacy handling, and supply the rest of the requirements.
 - [ ] Consultant workbook ([author review list](finance-agent/consultant-workbook.md#8-author-review)): name the consultant and approver; confirm the source of the success measures and of PAY-01 under priority 1; set the thresholds the scenarios leave open; decide which approaches may become write operations; check menu paths in DEV; decide whether cash application, journals, close, budget, fixed assets, and inventory enter the build order.
 - [ ] Purchase invoice review: assign the role to the test user for `USMF`, re-import the connector, set up the financial close and purchase review child agents, run the [child agent trial](finance-agent/instructions.md#trial-steps), compare with D365, and time matching and duplicates.
 - [ ] Payment review: confirm the [working defaults](finance-agent/priority-agents.md#9-build-step-d-payment-journal-review-deployed-to-dev), create an unposted `USMF` payment journal by proposal, assign the role, re-import the connector, create the child agent, and compare with D365.

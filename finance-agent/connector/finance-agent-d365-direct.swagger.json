@@ -509,6 +509,7 @@
           ],
           "properties": {
             "datasetId": {
+              "type": "string",
               "x-ms-summary": "Dataset",
               "description": "AP.OpenVendorInvoices: open vendor invoices. AR.OpenCustomerInvoices: open customer invoices. Purchase review: AP.PurchaseOrderLines, AP.ProductReceipts, AP.VendorInvoices, AP.InvoiceMatching, AP.DuplicateInvoices. Payment review: AP.PaymentJournalLines.",
               "enum": [
@@ -523,6 +524,7 @@
               ]
             },
             "groupBy": {
+              "type": "string",
               "enum": [
                 "InvoiceLine",
                 "Vendor",
@@ -545,7 +547,7 @@
               "description": "Legal entity ID, for example USMF. One company only."
             },
             "asOfDate": {
-              "$ref": "#/$defs/date",
+              "type": "string",
               "x-ms-summary": "As-of date",
               "description": "Format yyyy-MM-dd. It decides what is overdue; it does not reconstruct past balances."
             },
@@ -565,7 +567,7 @@
               "type": "string",
               "enum": ["", "All", "Undisputed", "DisputedOnly"],
               "x-ms-summary": "Dispute filter",
-              "description": "Customer invoices with grouping InvoiceLine only. Undisputed leaves out lines with an open customer dispute; DisputedOnly returns only those lines."
+              "description": "Customer invoices with grouping InvoiceLine only. Undisputed leaves out lines whose customer dispute has status Disputed (a promise to pay stays); DisputedOnly returns only the Disputed lines."
             },
             "fromDate": {
               "type": "string",
@@ -882,7 +884,7 @@
         "excludedLineCount": {"type": "integer", "format": "int32", "description": "Payment review only: journal lines not included."},
         "isComplete": {
           "type": "boolean",
-          "description": "False only when more pages exist."
+          "description": "False when further pages exist, or when the payment journal is not available."
         },
         "nextRecId": {
           "type": "integer",

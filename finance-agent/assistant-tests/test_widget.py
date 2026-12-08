@@ -576,10 +576,8 @@ HR_CONFIG = dict(CONFIG, profile="hr", clientId="33333333-3333-3333-3333-3333333
                  agentUrl=AGENT_URL.replace("test_agent", "hr_agent"), roles="Employee")
 FINANCE = "#fcc-finance-assistant"
 HR = "#fcc-hr-assistant"
-EMPLOYEE_ACTIONS = ["Check my leave balance", "Apply for leave", "Show my payslips", "My benefits",
-                    "My reimbursement status"]
-MANAGER_ACTIONS = ["Team leave calendar", "Team skills", "Team performance summary", "My approval queue",
-                   "Team skill assessment"]
+EMPLOYEE_ACTIONS = ["Check my leave balance", "Show my payslips", "My benefits"]
+MANAGER_ACTIONS = ["Team leave calendar", "Team skills", "Team performance summary", "Team skill assessment"]
 REPORT_ACTIONS = ["Generate Excel report", "Generate PDF report", "Export CSV"]
 # One fake transport per assistant, so that the sessions can be told apart.
 TWO_TRANSPORTS = """
@@ -675,17 +673,18 @@ def profile_tests(browser, shots):
     value = page.input_value(HR + " textarea")
     check("a suggestion writes the question without sending it",
           value.startswith("Check my leave balance in company usmf as of 20") and page.evaluate("hr.sent.length") == 0, value)
-    page.click(HR + " .fcc-fa-chips button:has-text('Apply for leave')")
+    page.evaluate(mount, dict(HR_CONFIG, roles="Recruiter"))
+    page.click(HR + " .fcc-fa-launcher", force=True) if page.locator(HR + " .fcc-fa-panel").is_hidden() else None
+    page.click(HR + " .fcc-fa-chips button:has-text('Candidate qualifications')")
     value = page.input_value(HR + " textarea")
-    check("leave dates are left to the user", value.endswith("in company usmf from "), value)
+    check("an open choice is left to the user", value.endswith("in company usmf for "), value)
 
     for roles, expected in [
             ("Employee,Manager", EMPLOYEE_ACTIONS + MANAGER_ACTIONS),
-            ("HRBusinessPartner", ["Open employee relations requests"]),
+            ("HRBusinessPartner", []),
             ("HRReader", ["Attrition analysis", "Workforce planning", "Talent and succession risk"] + REPORT_ACTIONS +
              ["Download workforce summary"]),
-            ("Recruiter", ["Open requisitions", "Hiring pipeline", "Candidate qualifications",
-                           "Request an interview slot"] + REPORT_ACTIONS),
+            ("Recruiter", ["Open requisitions", "Hiring pipeline", "Candidate qualifications"] + REPORT_ACTIONS),
             ("Executive", ["Headcount dashboard", "Workforce health", "Executive briefing", "Diversity metrics"] +
              REPORT_ACTIONS + ["Download workforce summary"]),
             ("Payroll", REPORT_ACTIONS), ("Compensation", REPORT_ACTIONS), ("", [])]:
@@ -695,7 +694,9 @@ def profile_tests(browser, shots):
 
     every = "Employee,Manager,HRReader,HRBusinessPartner,Recruiter,Payroll,Compensation,Executive"
     page.evaluate(mount, dict(HR_CONFIG, roles=every, companyId="frrt"))
-    check("every role gets all 26 suggestions", len(chips(page)) == 26, len(chips(page)))
+    check("every role gets all 21 suggestions", len(chips(page)) == 21, len(chips(page)))
+    check("no suggestion offers a request the read-only agent cannot make",
+          not any(w in " ".join(chips(page)).lower() for w in ("apply", "approval", "reimbursement", "request")), chips(page))
     row, log = box(page, HR + " .fcc-fa-chips"), box(page, HR + " .fcc-fa-log")
     check("many suggestions leave room for the conversation", row["height"] <= 93 and log["height"] > 150, (row, log))
     page.click(HR + " .fcc-fa-chips button:has-text('Download workforce summary')")

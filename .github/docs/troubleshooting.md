@@ -117,6 +117,14 @@ Seen in the HR SysTests (2026-12-04) and fixed the same day. Cause: a regular ex
 
 Two `DirPerson` records inserted with `doInsert` and a blank `PartyNumber` collide. Set a unique party number in the test helper.
 
+## A test pending vendor invoice is not returned
+
+`VendInvoiceInfoTable.ParmJobStatus` defaults to `Executed` (value 0), and the purchase review leaves executed records out, as standard D365 does. A test that inserts a header directly must set `ParmJobStatus::Waiting`.
+
+## A custom connector is missing from the agent's tool search
+
+Seen in DEV on 2026-12-08 with `HR Agent D365 Direct`: **Add a tool** listed it once, then no longer, although the connector existed in Power Apps and the one action already added worked. Reloading and a new browser tab did not help. Cause not known. It was listed again on a later retry the same day. Retry later; do not recreate the connector, which would need a new redirect address and federated credential.
+
 ## Payment review returns `JOURNAL_NOT_AVAILABLE`
 
 For the [payment review](finance-agent/priority-agents.md#9-build-step-d-payment-journal-review-deployed-to-dev): check the company, the journal number, that the journal is a vendor payment journal, and that it is not yet posted. A payment proposal that has not been transferred to a journal is not read.

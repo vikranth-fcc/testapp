@@ -1,6 +1,6 @@
 # Finance Agent: functional and technical overview
 
-> Status: **Tested in development**, 2026-12-04. The agent runs through the direct connector and is published. The Azure API is not deployed. Not approved for production. Items marked **Author review** need confirmation.
+> Status: **Tested in development**, 2026-12-08. The agent runs through the direct connector and is published. The Azure API is not deployed. Not approved for production. Items marked **Author review** need confirmation.
 
 **Contents:** [Functional](#1-functional-overview) · [Technical](#2-technical-overview) · [Security](#3-security) · [Setup and operations](#4-setup-and-operations) · [Test status](#5-test-status) · [Limitations and next steps](#6-limitations-and-next-steps)
 
@@ -113,6 +113,7 @@ sequenceDiagram
 | API, core library, unit tests | `finance-agent/api/` |
 | Tool contracts for the API path | [`tool-contracts.json`](../../../finance-agent/tool-contracts.json) |
 | Model source sync script | `scripts/sync-model.ps1` |
+| Teams app icons | `finance-agent/assets/app-icons/`: `color.png` (192 x 192, made from `head-source.png`, the head picture the author supplied on 2026-12-08, which carries no Microsoft logo) and `outline.png` (32 x 32), made by `scripts/build-agent-icons.ps1`. Made 2026-12-08; not yet uploaded to the agent |
 
 ### 2.4 Service operations
 

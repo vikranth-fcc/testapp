@@ -1,6 +1,6 @@
 # HR Agent: agent and automation setup
 
-> Status: **Design, nothing created**, 2026-12-04. Portal steps need the author's tenant sign-in. **Author review:** product behavior named here (flow file output, knowledge sources, connectors) was not checked against current Microsoft documentation; confirm each step in the portal.
+> Status: **Agent published (Teams and Microsoft 365, 20 actions) and the D365 window turned on; no flows**, 2026-12-08. Portal steps need the author's tenant sign-in. **Author review:** product behavior named here (flow file output, knowledge sources, connectors) was not checked against current Microsoft documentation; confirm each step in the portal.
 
 **Contents:** [Order](#order) · [Connector and agent](#connector-and-agent) · [File download flow](#file-download-flow) · [Escalation notice flow](#escalation-notice-flow) · [Monthly review flow](#monthly-review-flow) · [Policy library](#policy-library) · [Not covered](#not-covered)
 
@@ -21,7 +21,7 @@ Do the [D365 deployment](../deployment-guide.md#49-hr-agent) first (done in DEV,
 1. Create the custom connector `HR Agent D365 Direct` from the [definition](../../../hr-agent/connector/hr-agent-d365-direct.swagger.json), following [direct setup](../finance-agent/direct-setup.md). Type the host and tenant values only in the portal.
 2. System administrators pass every HR check; test with ordinary users.
 3. To keep the agent read-only (decision HR-11), leave out `submitHrRequest`, `getHrRequests`, and `decideHrRequest`.
-4. Create the agent `HR Agent`. Require sign-in.
+4. Create the agent `HR Agent`. Require sign-in. Set its icon from the [app icons](overview.md#hr-assistant-inside-d365).
 5. Add the connector actions as tools, each with **end-user credentials**.
 6. Paste [the instructions](instructions.md) and add [playbooks.md](playbooks.md) as a knowledge source.
 7. Add suggested prompts from [quick actions](playbooks.md#quick-actions).

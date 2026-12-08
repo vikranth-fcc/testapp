@@ -368,6 +368,7 @@ public final class FCC_FinanceAgentService
         str                         onlyCompany;
         str                         userCompany;
         int                         matched;
+        int                         otherCompanies;
 
         response.parmSourceSystem('D365 Finance');
         response.parmRetrievedAtUtc(DateTimeUtil::toStr(DateTimeUtil::utcNow()) + 'Z');
@@ -407,8 +408,14 @@ public final class FCC_FinanceAgentService
                 userCompany = companyId;
             }
 
-            if (companies.elements() < MaxContextCompanies)
+            // One place is kept for the user's own company, so that a suggested company is always listed.
+            if (companyId == userInfo.company || otherCompanies < MaxContextCompanies - 1)
             {
+                if (companyId != userInfo.company)
+                {
+                    otherCompanies++;
+                }
+
                 FCC_FinAgentContextCompany item = new FCC_FinAgentContextCompany();
 
                 item.parmDataAreaId(companyId);

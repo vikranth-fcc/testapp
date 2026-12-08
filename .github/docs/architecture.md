@@ -1,6 +1,6 @@
 # Solution Architecture
 
-> Current as of 2026-12-03. The repository contains the X++ project `testapp/testapp.rnrproj` for model **`FCC_KFASCustomization`** (USR layer) and the Finance Agent implementation under `finance-agent/`. The Finance Agent X++ service is deployed in the development environment and used through the direct connector; the Azure API is not deployed. Items still marked **TBD** need confirmation from the deployed Finance & Operations environments, LCS, and source control.
+> Current as of 2026-12-08. The repository contains the X++ project `testapp/testapp.rnrproj` for model **`FCC_KFASCustomization`** (USR layer) and the Finance Agent implementation under `finance-agent/`. The Finance Agent X++ service is deployed in the development environment and used through the direct connector; the Azure API is not deployed. Items still marked **TBD** need confirmation from the deployed Finance & Operations environments, LCS, and source control.
 
 ## Repository inventory
 
@@ -10,7 +10,7 @@
 | X++ project | `testapp/testapp.rnrproj`: model `FCC_KFASCustomization`, USR layer, .NET Framework 4.6, Dynamics build tasks 17.0 |
 | Build settings | Cross-references on; App Checker rules off; DB sync in build off; online deploy off |
 | X++ objects in the project | 17 Finance Agent objects (12 classes including one test class, 1 service, 1 service group, 1 privilege, 1 duty, 1 role) and 24 Finance Assistant objects (6 classes including one test class, 1 table, 1 action menu item, 1 menu extension, 15 resources). Also 37 Finance Intelligence, close status, and user context objects (25 classes including six test classes, 1 table, 1 service, 4 privileges, 3 duties, 3 roles; purchase review deployed to DEV 2026-12-03, payment review 2026-12-04). Also 97 HR Agent, HR Assistant, and shared agent objects (63 classes including three test classes, 3 tables, 2 services, 1 service group, 4 privileges, 4 duties, 7 roles, 1 action menu item, 12 resources). Source of the whole model is under `metadata/` |
-| Integration artifacts | Direct and API connector definitions in `finance-agent/connector/`, `finance-agent/tool-contracts.json`, `finance-agent/contracts/`, `finance-agent/semantic-model/`, `finance-agent/api/` (.NET 10 Azure Functions app and tests), `hr-agent/connector/` |
+| Integration artifacts | Direct and API connector definitions in `finance-agent/connector/`, `finance-agent/tool-contracts.json`, `finance-agent/contracts/`, `finance-agent/semantic-model/`, `finance-agent/api/` (.NET 10 Azure Functions app and tests), `hr-agent/connector/`, `hr-agent/assets/app-icons/`, `finance-agent/assets/app-icons/` |
 | Not in repository | Deployed Function App, Entra app registrations, custom connector instance, Copilot Studio export |
 
 ## Finance Agent architecture (current)
@@ -30,7 +30,7 @@ Details: [technical design](technical-design.md). The Azure API path is built an
 
 ## Further agents
 
-The assistant inside D365 is one shared control with a Finance and an HR profile. Every agent follows the [agent blueprint](standards/agent-blueprint.md): the Finance Agent's flow with its own name, images, colors, instructions, and operations. The [HR Agent](hr-agent/overview.md) backend is the first to follow it and is not deployed.
+The assistant inside D365 is one shared control with a Finance and an HR profile. Every agent follows the [agent blueprint](standards/agent-blueprint.md): the Finance Agent's flow with its own name, images, colors, instructions, and operations. The [HR Agent](hr-agent/overview.md) is the first to follow it: its backend is deployed to DEV, with no connector or agent yet.
 
 ## Solution overview
 
