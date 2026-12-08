@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_AgentLogCleanupController</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Opens the retention cleanup of the agent request log. It can be run in batch.
+/// </summary>
+public final class FCC_AgentLogCleanupController extends SysOperationServiceController
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>main</Name>
+				<Source><![CDATA[
+    public static void main(Args _args)
+    {
+        FCC_AgentLogCleanupController controller = new FCC_AgentLogCleanupController(
+            classStr(FCC_AgentLogCleanupService),
+            methodStr(FCC_AgentLogCleanupService, run),
+            SysOperationExecutionMode::Synchronous);
+
+        controller.parmDialogCaption("Delete old agent log entries");
+        controller.startOperation();
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

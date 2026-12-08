@@ -1,6 +1,6 @@
 # Deployment Guide
 
-> Status: **Draft**, 2026-12-03. This turns the process in the [engineering rules](standards/engineering.md#deployment-process) into executable steps for the X++ model, the Finance Agent, the Finance Assistant, and the catalogued query. Only development has been deployed. Steps marked **Author review** depend on pipeline or environment details that are not yet recorded.
+> Status: **Draft**, 2026-12-08. This turns the process in the [engineering rules](standards/engineering.md#deployment-process) into executable steps for the X++ model, the Finance Agent, the Finance Assistant, and the catalogued query. Only development has been deployed. Steps marked **Author review** depend on pipeline or environment details that are not yet recorded.
 
 ## 1. Promotion path
 
@@ -133,6 +133,8 @@ Used in DEV on 2026-12-01 to deploy Finance changes while the HR Agent stays out
 The close status adds a model reference (`ApplicationWorkspaces`), so its deployment (2026-12-01) also updated the model descriptor in the package store. The descriptor also carries the **Leave** reference of the HR Agent, which is harmless without HR objects.
 
 Left out on 2026-12-01: all `FCC_Hr*` objects, `FCC_AgentAuditLog`, the system administration menu extension, and the assistant page file, which loads the HR files. These still differ between Git and DEV.
+
+**Request log timing, screen, and cleanup** (deployed to DEV 2026-12-08; 126 of 126 model X++ tests passed). Import and build, then synchronize the table `FCC_AgentAuditLog` (new column `DurationMs`), the privilege `FCC_AgentLogView`, the duty `FCC_AgentLogViewDuty`, and the role `FCC_AgentLogReader`. Run `FCC_AgentAuditLogTest` and the agent tests, then open **System administration → Agent request log**. In DEV the security sync also passed `-midisplaylist` and `-miactionlist` for the two menu items, and `SyncEngine.exe` connected with integrated security. Rollback: restore the previous model build; the extra column can stay.
 
 ### 4.9 HR Agent
 

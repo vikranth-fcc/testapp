@@ -1,6 +1,6 @@
 # Data Model
 
-> Status: **Draft**, 2026-12-04. Covers the custom objects, the standard D365 data the Finance Agent reads, and how it maps to the tool contracts. The Finance Agent service adds **no tables, fields, enums, or data entities**; it logs its calls in the Finance Intelligence request log (deployed to DEV 2026-12-01). The Finance Assistant adds one settings table, and Finance Intelligence adds one request log table.
+> Status: **Draft**, 2026-12-08. Covers the custom objects, the standard D365 data the Finance Agent reads, and how it maps to the tool contracts. The Finance Agent service adds **no tables, fields, enums, or data entities**; it logs its calls in the Finance Intelligence request log (deployed to DEV 2026-12-01). The Finance Assistant adds one settings table, and Finance Intelligence adds one request log table.
 
 ## 1. Custom objects
 
@@ -100,7 +100,8 @@ Source is under `metadata/FCC_KFASCustomization/`. These objects are not referen
 
 Both tables are not stored per company.
 
-- `FCC_AgentAuditLog` (one log for every agent): `RequestedBy`, `Agent`, `Operation`, `CompanyRequested`, `Outcome`, `ReturnedRows`, `CorrelationId`, `Roles`, `RiskLevel`, `Subject` (dataset or report), `Detail` (short `name=value;` list), created date, time, and user. No names or HR values.
+- `FCC_AgentAuditLog` (one log for every agent): `RequestedBy`, `Agent`, `Operation`, `CompanyRequested`, `Outcome`, `ReturnedRows`, `CorrelationId`, `Roles`, `RiskLevel`, `Subject` (dataset or report), `Detail` (short `name=value;` list), `DurationMs` (time in D365; deployed to DEV 2026-12-08), created date, time, and user. No names or HR values.
+- Request log tools (deployed to DEV 2026-12-08): form and display menu item `FCC_AgentAuditLog`; privilege `FCC_AgentLogView`, duty `FCC_AgentLogViewDuty`, role `FCC_AgentLogReader`; retention cleanup `FCC_AgentLogCleanupContract`, `…Service`, `…Controller` with action menu item `FCC_AgentLogCleanup`; tests `FCC_AgentAuditLogTest`.
 - `FCC_HrAgentCase`: `CaseId` (unique), `Company`, `Category`, `Subject`, `Details`, `Worker`, `RequestedBy`, `Status`, `RiskLevel`, `Owner`, `DecidedBy`, `DecisionNote`, created and modified. **May hold sensitive free text.** **Author review:** retention and who may read both tables.
 
 **Standard sources:** `DirPersonUser`, `DirPartyTable`, `DirPartyLocation`, `LogisticsPostalAddress`, `LogisticsElectronicAddress`; `HcmWorker`, `HcmEmployment`, `HcmWorkerPrimaryPosition`, `HcmPosition` with `Detail`, `Duration`, `WorkerAssignment`, `Hierarchy`; `HcmTitle`, `OMOperatingUnit`; `LeaveBankTransaction`, `LeaveRequest`, `LeaveRequestDetail`, `LeaveType`, `HRMParameters`; `HcmPersonSkill`, `HcmSkill`, `HcmRatingLevel`, `HcmPersonCertificate`, `HcmCertificateType`, `HcmPersonEducation` and lookups, `HcmPersonProfessionalExperience`, `HcmPersonPrivateDetails` (birth date for self and age aggregates, gender for aggregates), personal contact, payroll tax code and region, course type and job preference tables, `HcmWorkerBankAccount` (masked), `HcmPersonLoan`, `HcmLoanItem`; `HRMCompFixedEmpl`, `HcmWorkerEnrolledBenefit`, `HcmBenefit`, `HcmBenefitPlan`, `PayrollPayStatement`; `HRMCourseAttendee`, `HRMCourseTable`, `HcmGoal`, `HcmPerfJournal`; `HRMRecruitingTable`, `HRMApplication`, `HcmApplicant`. Rules: [HR contracts](hr-agent/tool-contracts.md#calculation-rules).

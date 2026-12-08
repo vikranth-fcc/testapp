@@ -19,6 +19,21 @@
 				<MenuItemType>Action</MenuItemType>
 			</MenuElement>
 		</AxMenuExtensionElement>
+		<AxMenuExtensionElement xmlns="">
+			<MenuElement xmlns=""
+				i:type="AxMenuElementMenuItem">
+				<Name>FCC_AgentAuditLog</Name>
+				<MenuItemName>FCC_AgentAuditLog</MenuItemName>
+			</MenuElement>
+		</AxMenuExtensionElement>
+		<AxMenuExtensionElement xmlns="">
+			<MenuElement xmlns=""
+				i:type="AxMenuElementMenuItem">
+				<Name>FCC_AgentLogCleanup</Name>
+				<MenuItemName>FCC_AgentLogCleanup</MenuItemName>
+				<MenuItemType>Action</MenuItemType>
+			</MenuElement>
+		</AxMenuExtensionElement>
 	</Elements>
 	<MenuElementModifications />
 	<PropertyModifications />

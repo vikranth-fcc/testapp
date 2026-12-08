@@ -1,0 +1,114 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_AgentAuditLogTest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Tests of the shared request log and its retention cleanup.
+/// </summary>
+class FCC_AgentAuditLogTest extends SysTestCase
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>durationIsStored</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void durationIsStored()
+    {
+        str correlationId = guid2Str(newGuid());
+
+        FCC_AgentAuditLog::record('Finance', 'test', '', 'SUCCESS', 1, correlationId, '', '', '', '', 1234);
+
+        this.assertEquals(1234, this.logged(correlationId).DurationMs);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>serviceCallIsTimed</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void serviceCallIsTimed()
+    {
+        FCC_AgentAuditLog log;
+
+        new FCC_FinanceAgentService().getUserContext();
+
+        select firstonly log
+            order by log.RecId desc
+            where log.Operation == 'getUserContext'
+               && log.RequestedBy == curUserId();
+
+        this.assertTrue(log.RecId != 0);
+        this.assertTrue(log.DurationMs >= 0);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>cleanupRefusesShortRetention</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void cleanupRefusesShortRetention()
+    {
+        FCC_AgentLogCleanupContract contract = new FCC_AgentLogCleanupContract();
+        str                         correlationId = guid2Str(newGuid());
+        boolean                     refused;
+
+        FCC_AgentAuditLog::record('Finance', 'test', '', 'SUCCESS', 1, correlationId);
+        contract.parmKeepDays(0);
+
+        try
+        {
+            new FCC_AgentLogCleanupService().run(contract);
+        }
+        catch (Exception::Error)
+        {
+            refused = true;
+        }
+
+        this.assertTrue(refused);
+        this.assertTrue(this.logged(correlationId).RecId != 0);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>cleanupKeepsRecentEntries</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void cleanupKeepsRecentEntries()
+    {
+        FCC_AgentLogCleanupContract contract = new FCC_AgentLogCleanupContract();
+        str                         correlationId = guid2Str(newGuid());
+
+        FCC_AgentAuditLog::record('Finance', 'test', '', 'SUCCESS', 1, correlationId);
+        contract.parmKeepDays(30);
+
+        new FCC_AgentLogCleanupService().run(contract);
+
+        this.assertTrue(this.logged(correlationId).RecId != 0);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>logged</Name>
+				<Source><![CDATA[
+    private FCC_AgentAuditLog logged(str _correlationId)
+    {
+        FCC_AgentAuditLog log;
+
+        select firstonly log
+            where log.CorrelationId == _correlationId;
+
+        return log;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

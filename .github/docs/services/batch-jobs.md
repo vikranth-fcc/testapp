@@ -1,6 +1,6 @@
 # Batch Services
 
-> This document sets the standard for batch work in `FCC_KFASCustomization`. The Finance Agent has no batch jobs. **Author review:** the earlier class `FCC_VendorRequestController` extends `SysOperationServiceController` (asynchronous); describe it in the inventory.
+> This document sets the standard for batch work in `FCC_KFASCustomization`. The agents have one on-demand job, the request log cleanup. **Author review:** the earlier class `FCC_VendorRequestController` extends `SysOperationServiceController` (asynchronous); describe it in the inventory.
 
 ## Framework
 
@@ -30,6 +30,7 @@ Use `SysOperationExecutionMode::ReliableAsynchronous` or batch for work over a f
 | Job | Purpose | Schedule | Batch group | Owner | Restart behavior |
 |---|---|---|---|---|---|
 | `FCC_VendorRequestController` | **Author review** | **Author review** | **Author review** | **Author review** | **Author review** |
+| `FCC_AgentLogCleanupController` (deployed to DEV 2026-12-08) | Delete [agent request log](agent-operations.md#2-what-is-tracked) entries older than the stated days (at least 30) | None; run by hand, can be set to batch | **Author review** | System administrator | One set-based delete; safe to run again |
 
 ## Testing
 

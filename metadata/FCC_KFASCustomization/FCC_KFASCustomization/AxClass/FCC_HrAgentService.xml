@@ -12,6 +12,7 @@
 /// </remarks>
 public final class FCC_HrAgentService
 {
+    private System.Diagnostics.Stopwatch watch;
     private const str AgentName = 'HR';
     private const int MaximumRows = 100;
     private const int MaximumNameLength = 100;
@@ -19,6 +20,26 @@ public final class FCC_HrAgentService
 }
 ]]></Declaration>
 		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    public void new()
+    {
+        watch = System.Diagnostics.Stopwatch::StartNew();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>elapsedMs</Name>
+				<Source><![CDATA[
+    private int elapsedMs()
+    {
+        return System.Convert::ToInt32(watch.get_ElapsedMilliseconds());
+    }
+
+]]></Source>
+			</Method>
 			<Method>
 				<Name>getUserContext</Name>
 				<Source><![CDATA[
@@ -876,7 +897,7 @@ public final class FCC_HrAgentService
     private void writeLog(str _operation, str _dataAreaId, str _outcome, int _rows, str _correlationId)
     {
         FCC_AgentAuditLog::record(AgentName, _operation, _dataAreaId, _outcome, _rows, _correlationId,
-            FCC_HrAgentCatalog::rolesText(_dataAreaId), this.riskLevel(_operation));
+            FCC_HrAgentCatalog::rolesText(_dataAreaId), this.riskLevel(_operation), '', '', this.elapsedMs());
     }
 
 ]]></Source>

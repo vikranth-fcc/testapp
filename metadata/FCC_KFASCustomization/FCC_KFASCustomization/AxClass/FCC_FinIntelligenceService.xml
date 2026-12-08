@@ -9,9 +9,30 @@
 /// </summary>
 public final class FCC_FinIntelligenceService
 {
+    private System.Diagnostics.Stopwatch watch;
 }
 ]]></Declaration>
 		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    public void new()
+    {
+        watch = System.Diagnostics.Stopwatch::StartNew();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>elapsedMs</Name>
+				<Source><![CDATA[
+    private int elapsedMs()
+    {
+        return System.Convert::ToInt32(watch.get_ElapsedMilliseconds());
+    }
+
+]]></Source>
+			</Method>
 			<Method>
 				<Name>runFinancialQuery</Name>
 				<Source><![CDATA[
@@ -57,19 +78,19 @@ public final class FCC_FinIntelligenceService
             }
             catch (Exception::CLRError)
             {
-                FCC_FinAuditLog::record('runFinancialQuery', _request.parmDataAreaId(), response, 'FAILED');
+                FCC_FinAuditLog::record('runFinancialQuery', _request.parmDataAreaId(), response, 'FAILED', this.elapsedMs());
                 throw error('The financial query failed.');
             }
             catch (Exception::Error)
             {
-                FCC_FinAuditLog::record('runFinancialQuery', _request.parmDataAreaId(), response, 'FAILED');
+                FCC_FinAuditLog::record('runFinancialQuery', _request.parmDataAreaId(), response, 'FAILED', this.elapsedMs());
                 throw error('The financial query failed.');
             }
         }
 
         // When the log cannot be written, the call fails and no data is returned.
         FCC_FinAuditLog::record('runFinancialQuery', _request.parmDataAreaId(), response,
-            response.parmErrorCode() ? response.parmErrorCode() : 'SUCCESS');
+            response.parmErrorCode() ? response.parmErrorCode() : 'SUCCESS', this.elapsedMs());
 
         return response;
     }

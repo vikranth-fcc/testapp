@@ -25,7 +25,7 @@ Checked on 2026-12-05.
 |---|---|
 | `main` | Includes the work up to pull request 17 (payment review documentation), 2026-12-04 |
 | Current branch | `feature/finance-intelligence-architecture` |
-| DEV compared with the repository | **Source identical** (377 files) after the code review deployment of 2026-12-08; 122 of 122 model X++ tests passed. The 27 assistant resource files on the web root were identical on 2026-12-05. Backups: `Documents\FinanceAgentackup-20261208-0748-review` (before the fixes) and `backup-20261208-0756-reviewfix` |
+| DEV compared with the repository | **Source identical** (387 files) after the request log deployment of 2026-12-08; 126 of 126 model X++ tests passed. The 27 assistant resource files on the web root were identical on 2026-12-05. Backups: `Documents\FinanceAgentackup-20261208-0748-review` (before the fixes) and `backup-20261208-0756-reviewfix` |
 
 On another computer, clone the repository and check out `main`.
 
@@ -101,6 +101,8 @@ To keep the cost down, tell each window its task and let it read only [this hand
 Asked on 2026-12-01. **Nothing is designed or built.**
 
 **Requested:** for each agent, record the agent name, who uses it, their chat history, credits used, and the questions it refused or failed to answer, to improve the agent over time.
+
+**Since 2026-12-08:** cost, speed, and tracking are described in [agent operations](services/agent-operations.md). Call timing, a log screen, a reader role, a retention cleanup, and shorter-path instructions are committed on this branch (not pushed). The D365 part is **deployed to DEV** (126 of 126 X++ tests; backup `backup-20261208-1832-agentlog`); the instructions are **not pasted** (tasks in `Documents\FinanceAgent\browser-tasks-20261208-run.md`). Chat history, credits per question, and refused questions are still not captured.
 
 **What exists:** the request logs (the shared `FCC_AgentAuditLog` for every agent; `FCC_FinAuditLog` holds only earlier Finance rows) hold no conversation text. The three Finance Agent operations are logged in DEV since 2026-12-01. The assistant window keeps no history.
 

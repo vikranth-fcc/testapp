@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_AgentLogCleanupContract</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// How many days of agent request log to keep. There is no default: the person running the job decides.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_AgentLogCleanupContract
+{
+    int keepDays;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmKeepDays</Name>
+				<Source><![CDATA[
+    [DataMemberAttribute('keepDays'), SysOperationLabelAttribute(literalStr("Keep the last (days, at least 30)"))]
+    public int parmKeepDays(int _keepDays = keepDays)
+    {
+        keepDays = _keepDays;
+        return keepDays;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

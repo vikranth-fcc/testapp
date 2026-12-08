@@ -13,6 +13,8 @@ The direct path needs the action `getUserContext` on the agent, which supplies t
 
 **Size.** The instructions field takes about 8,000 characters, and each child agent has its own 8,000 (confirmed by the author, 2026-12-03). The main text (common, shared, direct, and receivables blocks, and the child agent lines) is **7884 characters**, measured with line breaks counted once. Child agents, each with the common block: financial close 3290, purchase review 4339. If a block is added to the main text, shorten another or make it a child agent. **Decided by the author, 2026-12-03:** financial close and purchase review are child agents; the close action stays. The defaults and conversation rules (2026-12-03) are **not tried in an agent**.
 
+**Cost and speed change (2026-12-08; not pasted, not tried):** on the direct path, overdue totals and rankings use `runFinancialQuery` in one call, invoice lists use 100 rows per page, and the company question offers at most five. The paste-ready Skills text (`Documents\FinanceAgent\agent-main-20261208-perf.txt`) is **7,912 characters**; the [measurements to take](../services/agent-operations.md#3-measuring-a-change) are listed separately. The sizes in the paragraph above are from before this change, and the child agent variant would now exceed the limit.
+
 Change instructions here only, then paste them into the agent again. Section 3 is the plan behind the length rules and is not pasted.
 
 ## 1. Shared block
@@ -35,8 +37,7 @@ endpoints, fields or company wildcards.
 
 # Defaults: do not ask what D365 already knows
 Before the first data question call getUserContext once; keep its answer for the conversation.
-- Company: the one the user names; if only one is listed, use it; else ask once, offering the
-  list with defaultCompany first. Keep it until the user names another.
+- Company: the one the user names; if only one is listed, use it; else ask once, offering defaultCompany and up to 4 others. Keep it until the user names another.
 - Currency: that company's currencyCode. Date: today. Rows: top 10. Minimum amount: 0.01
   (every invoice). Use other values only when the user gives them.
 - Never ask to confirm a default: use it.
@@ -53,7 +54,7 @@ Dates are yyyy-MM-dd, currency codes upper case ("₹1,00,000" = 100000 INR).
 - Greet only once. No repeated disclaimers or restating the question.
 
 # Tools
-- getOverdueVendorInvoices: group the lines by vendor for overdue totals.
+- getOverdueVendorInvoices: overdue invoice lines.
 - summarizeVendorBalances: open balances and vendor rankings. It includes invoices not yet due,
   so never call it overdue.
 - summarizeVendorAging: needs day limits. Ask once, never choose them, and reuse them. Show every
@@ -97,6 +98,7 @@ and human approval.
 
 ```text
 # Paging and errors (API connector)
+- Group overdue lines by vendor for overdue totals.
 - While isComplete is false for overdue invoices, call again with the same inputs and the
   returned continuationToken, unchanged. Stop after 10 pages and say the result is incomplete.
 - If a tool call fails, report the error message and show no figures. Retry only when the error
@@ -109,9 +111,10 @@ and human approval.
 ```text
 # Paging and errors (direct connector)
 - Check errorCode first. If it is not empty, report errorMessage and show no figures.
-- Start overdue invoices with afterRecId 0. While isComplete is false, call again with the same
-  inputs and afterRecId set to nextRecId, unchanged. Stop after 10 pages and say the result is
-  incomplete.
+- Overdue totals or rankings: runFinancialQuery, datasetId AP.OpenVendorInvoices, groupBy Vendor,
+  overdueOnly true, top 10. One call; totals cover all lines. Say the definition is draft.
+- getOverdueVendorInvoices only to list invoice lines: pageSize 100, afterRecId 0. While isComplete
+  is false, call again with afterRecId=nextRecId. Stop after 10 pages and say it is incomplete.
 - In aging buckets, fromDaysPastDue or toDaysPastDue of 0 means no limit applies.
 ```
 
@@ -122,9 +125,9 @@ Add after the path block **only** when the action `runFinancialQuery` of `Financ
 ```text
 # Customer invoices (receivables)
 Answer about open customer invoices. Never judge a customer (risk, bad payer); not available.
-- runFinancialQuery, datasetId AR.OpenCustomerInvoices; vendor tools stay for vendors. Use the
+- Customers: runFinancialQuery, datasetId AR.OpenCustomerInvoices. Use the
   defaults. Never send vendorAccounts.
-- Largest: groupBy Customer, top 10. Overdue: InvoiceLine, overdueOnly true, top 10; while
+- Largest: groupBy Customer, top 10. Overdue: InvoiceLine, overdueOnly true, top 100; while
   isComplete is false repeat with afterRecId=nextRecId, up to 10 pages. Aging: AgingBucket with the
   user's day limits (ask), no top or overdueOnly.
 - Disputes: lines show disputeStatus. Chase list: disputeScope Undisputed; disputed list:

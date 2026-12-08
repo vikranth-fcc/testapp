@@ -17,7 +17,7 @@ public class FCC_FinAuditLog extends common
     /// <summary>
     /// Logs one catalogued query with the metric versions it used.
     /// </summary>
-    internal static void record(str _operation, str _companyRequested, FCC_FinQueryResponse _response, str _outcome)
+    internal static void record(str _operation, str _companyRequested, FCC_FinQueryResponse _response, str _outcome, int _durationMs = 0)
     {
         str versions;
 
@@ -34,7 +34,7 @@ public class FCC_FinAuditLog extends common
 
         FCC_FinAuditLog::appendEntry(_operation, _companyRequested, _outcome,
             _outcome == 'SUCCESS' ? _response.parmRows().elements() : 0, _response.parmCorrelationId(),
-            _response.parmDatasetId(), _response.parmGroupBy(), versions);
+            _response.parmDatasetId(), _response.parmGroupBy(), versions, _durationMs);
     }
 
 ]]></Source>
@@ -53,13 +53,14 @@ public class FCC_FinAuditLog extends common
         str _correlationId,
         str _datasetId = '',
         str _groupBy = '',
-        str _metricVersions = '')
+        str _metricVersions = '',
+        int _durationMs = 0)
     {
         // The shared log of every agent. This table keeps only the rows written before the change.
         str detail = (_groupBy ? strFmt('GroupBy=%1;', _groupBy) : '') + (_metricVersions ? strFmt('Metrics=%1', _metricVersions) : '');
 
         FCC_AgentAuditLog::record('Finance', _operation, _companyRequested, _outcome, _returnedRows, _correlationId,
-            '', '', _datasetId, detail);
+            '', '', _datasetId, detail, _durationMs);
     }
 
 ]]></Source>

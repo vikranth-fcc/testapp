@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxSecurityDuty xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_AgentLogViewDuty</Name>
+	<Description>Review which users called which agent operations, with what outcome and how long they took</Description>
+	<Label>Review agent requests</Label>
+	<Privileges>
+		<AxSecurityPrivilegeReference>
+			<Name>FCC_AgentLogView</Name>
+		</AxSecurityPrivilegeReference>
+	</Privileges>
+</AxSecurityDuty>

@@ -1,6 +1,6 @@
 # Technical Design
 
-> Status: **Draft**, 2026-12-04. The Finance Agent runs in the development environment through the **direct connector**. The Azure API is built and unit tested but **not deployed**. Nothing is approved for production.
+> Status: **Draft**, 2026-12-08. The Finance Agent runs in the development environment through the **direct connector**. The Azure API is built and unit tested but **not deployed**. Nothing is approved for production.
 >
 > Items marked **Author review** need confirmation.
 
@@ -202,6 +202,8 @@ A missing delegated scope returns 403. D365 HTTP 500 and unusable responses map 
 | API (not deployed) | `FinanceAgentAudit` log entries; correlation ID sent to D365 as `x-ms-client-request-id`, which the X++ service does not log |
 
 For the API: send telemetry to Application Insights (**Author review:** workspace), and alert on error rate, authorization-denial spikes, timeouts, and incomplete data.
+
+`FCC_AgentAuditLog.DurationMs` (deployed to DEV 2026-12-08) holds the time in D365: each of the four agent services starts a stopwatch in `new()`, which runs once per request, and passes the elapsed milliseconds to the log. Viewing, retention, and end-to-end timing are in [agent operations](services/agent-operations.md).
 
 ## 8. Non-functional targets
 

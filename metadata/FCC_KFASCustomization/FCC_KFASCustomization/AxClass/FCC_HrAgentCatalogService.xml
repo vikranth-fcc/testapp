@@ -9,6 +9,7 @@
 /// </summary>
 public final class FCC_HrAgentCatalogService
 {
+    private System.Diagnostics.Stopwatch watch;
     private const int PageRows = 100;
     private const str SensitiveCategories = '|EmployeeRelations|Compliance|CompensationDispute|Investigation|Termination|';
     private str loadError;
@@ -17,6 +18,26 @@ public final class FCC_HrAgentCatalogService
 }
 ]]></Declaration>
 		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    public void new()
+    {
+        watch = System.Diagnostics.Stopwatch::StartNew();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>elapsedMs</Name>
+				<Source><![CDATA[
+    private int elapsedMs()
+    {
+        return System.Convert::ToInt32(watch.get_ElapsedMilliseconds());
+    }
+
+]]></Source>
+			</Method>
 			<Method>
 				<Name>getMyRoles</Name>
 				<Source><![CDATA[
@@ -1057,7 +1078,8 @@ public final class FCC_HrAgentCatalogService
         str     correlationId = guid2Str(newGuid());
 
         FCC_AgentAuditLog::record('HR', _operation, _dataAreaId, _errorCode ? _errorCode : 'SUCCESS',
-            _errorCode ? 0 : _rows, correlationId, FCC_HrAgentCatalog::rolesText(_dataAreaId), _riskLevel);
+            _errorCode ? 0 : _rows, correlationId, FCC_HrAgentCatalog::rolesText(_dataAreaId), _riskLevel,
+            '', '', this.elapsedMs());
 
         _response.parmErrorCode(_errorCode);
         _response.parmErrorMessage(this.errorMessage(_errorCode));
@@ -1081,7 +1103,7 @@ public final class FCC_HrAgentCatalogService
         }
 
         FCC_AgentAuditLog::record('HR', _operation, _dataAreaId, 'FAILED', 0, guid2Str(newGuid()),
-            FCC_HrAgentCatalog::rolesText(_dataAreaId));
+            FCC_HrAgentCatalog::rolesText(_dataAreaId), '', '', '', this.elapsedMs());
     }
 
 ]]></Source>

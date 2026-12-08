@@ -42,6 +42,8 @@
     <Folder Include="Security Roles\" />
     <Folder Include="Service Groups\" />
     <Folder Include="Services\" />
+    <Folder Include="Forms\" />
+    <Folder Include="Display Menu Items\" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="AxClass\FCC_FinanceAgentAgingBucket">
@@ -853,6 +855,56 @@
       <SubType>Content</SubType>
       <Name>FCC_HrAssistantSetup</Name>
       <Link>Classes\FCC_HrAssistantSetup</Link>
+    </Content>
+    <Content Include="AxClass\FCC_AgentLogCleanupContract">
+      <SubType>Content</SubType>
+      <Name>FCC_AgentLogCleanupContract</Name>
+      <Link>Classes\FCC_AgentLogCleanupContract</Link>
+    </Content>
+    <Content Include="AxClass\FCC_AgentLogCleanupService">
+      <SubType>Content</SubType>
+      <Name>FCC_AgentLogCleanupService</Name>
+      <Link>Classes\FCC_AgentLogCleanupService</Link>
+    </Content>
+    <Content Include="AxClass\FCC_AgentLogCleanupController">
+      <SubType>Content</SubType>
+      <Name>FCC_AgentLogCleanupController</Name>
+      <Link>Classes\FCC_AgentLogCleanupController</Link>
+    </Content>
+    <Content Include="AxClass\FCC_AgentAuditLogTest">
+      <SubType>Content</SubType>
+      <Name>FCC_AgentAuditLogTest</Name>
+      <Link>Classes\FCC_AgentAuditLogTest</Link>
+    </Content>
+    <Content Include="AxForm\FCC_AgentAuditLog">
+      <SubType>Content</SubType>
+      <Name>FCC_AgentAuditLog</Name>
+      <Link>Forms\FCC_AgentAuditLog</Link>
+    </Content>
+    <Content Include="AxMenuItemDisplay\FCC_AgentAuditLog">
+      <SubType>Content</SubType>
+      <Name>FCC_AgentAuditLog</Name>
+      <Link>Display Menu Items\FCC_AgentAuditLog</Link>
+    </Content>
+    <Content Include="AxMenuItemAction\FCC_AgentLogCleanup">
+      <SubType>Content</SubType>
+      <Name>FCC_AgentLogCleanup</Name>
+      <Link>Action Menu Items\FCC_AgentLogCleanup</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\FCC_AgentLogView">
+      <SubType>Content</SubType>
+      <Name>FCC_AgentLogView</Name>
+      <Link>Security Privileges\FCC_AgentLogView</Link>
+    </Content>
+    <Content Include="AxSecurityDuty\FCC_AgentLogViewDuty">
+      <SubType>Content</SubType>
+      <Name>FCC_AgentLogViewDuty</Name>
+      <Link>Security Duties\FCC_AgentLogViewDuty</Link>
+    </Content>
+    <Content Include="AxSecurityRole\FCC_AgentLogReader">
+      <SubType>Content</SubType>
+      <Name>FCC_AgentLogReader</Name>
+      <Link>Security Roles\FCC_AgentLogReader</Link>
     </Content>
     <Content Include="AxClass\FCC_HrAssistantTest">
       <SubType>Content</SubType>

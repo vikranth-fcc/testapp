@@ -75,7 +75,7 @@ Assign per legal entity.
 | Candidates | Skills, certificates, employers; no score or protected data |
 | Requests | Long digit, IBAN, and PAN-like values rejected in text and decision notes; nobody decides their own request or one about themselves; sensitive categories only for the requester, the HR business partner, and system administrators; high-risk counts appear only as one total of 5 or more, for whole past months |
 | Files | Spreadsheet formulas neutralized in CSV, text-only cells in Excel, encoded HTML |
-| Logging | Every call in `FCC_AgentAuditLog` with roles; unexpected failures logged as `FAILED`; fixed operations record a risk level, dataset reads do not. If logging fails, nothing is returned or saved |
+| Logging | Every call in `FCC_AgentAuditLog` with roles; unexpected failures logged as `FAILED`; fixed operations record a risk level, dataset reads do not. If logging fails, nothing is returned or saved. Call timing, a log screen, and retention are [deployed to DEV](../services/agent-operations.md#2-what-is-tracked) |
 | Changes to D365 | Only the request table and the log. No HR master data, leave, or pay is changed |
 
 **System administrators pass every HR role check**, so they can read every audience and decide others' requests.

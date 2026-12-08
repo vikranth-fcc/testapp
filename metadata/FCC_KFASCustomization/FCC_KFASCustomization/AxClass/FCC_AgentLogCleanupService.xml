@@ -1,0 +1,42 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_AgentLogCleanupService</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Deletes agent request log entries older than the retention the caller states.
+/// </summary>
+public final class FCC_AgentLogCleanupService extends SysOperationServiceBase
+{
+    private const int MinimumKeepDays = 30;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>run</Name>
+				<Source><![CDATA[
+    [SysEntryPointAttribute]
+    public void run(FCC_AgentLogCleanupContract _contract)
+    {
+        FCC_AgentAuditLog log;
+
+        if (_contract.parmKeepDays() < MinimumKeepDays)
+        {
+            throw error(strFmt("Keep at least %1 days.", MinimumKeepDays));
+        }
+
+        utcdatetime cutoff = DateTimeUtil::addDays(DateTimeUtil::utcNow(), -_contract.parmKeepDays());
+
+        ttsbegin;
+        delete_from log
+            where log.CreatedDateTime < cutoff;
+        ttscommit;
+
+        info(strFmt("%1 log entries deleted.", log.rowCount()));
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

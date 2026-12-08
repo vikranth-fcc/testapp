@@ -14,6 +14,7 @@
 /// </remarks>
 public final class FCC_FinanceAgentService
 {
+    private System.Diagnostics.Stopwatch watch;
     private const int MaxPageSize = 100;
     private const int MaxVendorFilter = 100;
     private const int MaxTop = 100;
@@ -24,6 +25,26 @@ public final class FCC_FinanceAgentService
 }
 ]]></Declaration>
 		<Methods>
+			<Method>
+				<Name>new</Name>
+				<Source><![CDATA[
+    public void new()
+    {
+        watch = System.Diagnostics.Stopwatch::StartNew();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>elapsedMs</Name>
+				<Source><![CDATA[
+    private int elapsedMs()
+    {
+        return System.Convert::ToInt32(watch.get_ElapsedMilliseconds());
+    }
+
+]]></Source>
+			</Method>
 			<Method>
 				<Name>getOverdueVendorInvoices</Name>
 				<Source><![CDATA[
@@ -453,7 +474,8 @@ public final class FCC_FinanceAgentService
 				<Source><![CDATA[
     private void logCall(str _operation, str _companyRequested, str _outcome, int _returnedRows)
     {
-        FCC_FinAuditLog::appendEntry(_operation, _companyRequested, _outcome, _returnedRows, guid2Str(newGuid()));
+        FCC_FinAuditLog::appendEntry(_operation, _companyRequested, _outcome, _returnedRows, guid2Str(newGuid()),
+            '', '', '', this.elapsedMs());
     }
 
 ]]></Source>

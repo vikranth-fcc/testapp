@@ -1,6 +1,6 @@
 # Security Services
 
-> Status: **Draft**, 2026-12-04.
+> Status: **Draft**, 2026-12-08.
 
 ## Model
 
@@ -99,6 +99,10 @@ The service reads vendor tables on the user's behalf after its own role check; t
 **Purchase invoice review** (deployed to DEV 2026-12-03; tests passed): `FCC_FinApReviewReader` → `FCC_FinApReviewInquireDuty` → `FCC_FinApReviewInquire` (the same operation, both entry points). The security gate requires this role per company for the five purchase review datasets; neither the payables reader nor the receivables reader gets them, and this role opens no open-item dataset; system administrators pass. Rows return vendor accounts and names, order, receipt, and invoice numbers, quantities, prices, and amounts, and for a same-number flag the date, amount, and currency of a posted vendor transaction such as a journal entry; none of these are logged. Vendor bank and payment data are not read. As with the other datasets the privilege grants no table access, extensible data security policies are untested here, and financial dimension restrictions are not evaluated. A review flag can name a record that a person must check; it accuses nobody, and the answer shows no user or worker. Assign per legal entity. The author approved the role, and one role for both order and invoice data, on 2026-12-03, and that in DEV it goes only to the test user, only for `USMF` (not yet assigned). **Author review:** who receives it beyond that.
 
 **Payment review** (deployed to DEV 2026-12-04, X++ tests passed; not called over HTTP, not tried with the agent): `FCC_FinPaymentReviewReader` → `FCC_FinPaymentReviewInquireDuty` → `FCC_FinPaymentReviewInquire` (the same query operation, both entry points, and `getUserContext`). The security gate requires this role per company for `AP.PaymentJournalLines`; no other agent role opens it, and it opens no other dataset; system administrators pass. Rows return vendor accounts and names, payment amounts and dates, an invoice number, and due and discount dates; none of these are logged. No bank account, bank detail, or bank balance is read, and transactions of another company are not read. It checks nothing about a change of vendor bank details, so independent verification stays necessary. **Author review:** the role and who receives it.
+
+## Agent request log access
+
+Deployed to DEV 2026-12-08; the role is not assigned. Role **Agent request log reader** (`FCC_AgentLogReader` → `FCC_AgentLogViewDuty` → `FCC_AgentLogView`) opens the read-only log screen. The log is shared across companies, so the reader sees every company, user, and HR operation name; assign it to auditors and support only. The role does not grant the cleanup, which stays with system administrators. The cleanup deletes audit evidence: it requires a stated number of days, at least 30, and is not scheduled. **Author review:** retention period, who gets the role, and whether HR calls need a separate reader.
 
 ## Consultant workbook: human-control points
 

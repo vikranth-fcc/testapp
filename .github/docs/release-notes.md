@@ -26,6 +26,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 ### Changes
 
 **Added**
+- Agent cost, speed, and tracking (2026-12-08; **deployed to DEV**; build 0 errors, 126 of 126 model X++ tests passed, backup `backup-20261208-1832-agentlog`; no real agent call checked): `DurationMs` in the shared request log for both agents, read-only log screen, role **Agent request log reader**, retention cleanup, 4 X++ tests, and [agent operations](services/agent-operations.md).
 - Tenant setup (2026-12-08): Finance and HR agents **published** to Teams and Microsoft 365 (Finance with two Skills and six actions; HR with 20 read, report, and draft actions and read-only instructions); HR Assistant window turned on in DEV; test user Finance roles limited to `USMF`; two HR app registrations.
 - Finance agent Teams icons (2026-12-08) in `finance-agent/assets/app-icons/`, from the head picture the author supplied, made by the same script as the HR icons; not yet uploaded to the agent.
 - HR agent app icons (2026-12-05) in `hr-agent/assets/app-icons/`, made by `scripts/build-agent-icons.ps1`; set on `HR Agent` 2026-12-08.
@@ -61,6 +62,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 - A contract test still expected three actions in the direct connector definition; it now checks the exact five (2026-12-03; 176 of 176 pass).
 
 **Changed**
+- Instructions (2026-12-08, not pasted): Finance overdue totals in one query and 100 lines per page; HR analytics through `getHrData` so five actions can be removed.
 - Agent instructions: long answers are summarized with at most 10 rows (not yet published to the agent).
 - Catalogued query engine split into a shared base and one class per domain; payables tests must be rerun.
 - Agent instructions are one shared block plus one block per connector path.
@@ -86,6 +88,13 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 
 ### Open
 
+- [x] Request log changes deployed to DEV and tested (2026-12-08).
+- [x] A real Finance agent call is in the log with its duration (2026-12-08).
+- [ ] Open the log screen.
+- [ ] Measure the [baseline](services/agent-operations.md#3-measuring-a-change), paste the new instructions, and measure again.
+- [x] Harness confirmed: both agents on the Microsoft Copilot harness, model Auto (2026-12-08).
+- [ ] Set credit limits; decide retention and log readers.
+- [ ] Backlog, low priority (author, 2026-12-08): [Application Insights](services/agent-operations.md#2-what-is-tracked) for end-to-end response times.
 - [x] HR test failures fixed and redeployed; 27 of 27 pass (2026-12-04).
 - [ ] Conversation defaults (deployed 2026-12-04): update the connector, add `getUserContext` to the main and child agents, paste the instructions, and run trial steps 1 to 12.
 - [ ] Paste the current instructions into the agent, publish, and rerun the agent tests.

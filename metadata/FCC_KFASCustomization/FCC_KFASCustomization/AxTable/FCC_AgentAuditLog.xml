@@ -27,7 +27,8 @@ public class FCC_AgentAuditLog extends common
         str _roles = '',
         str _riskLevel = '',
         str _subject = '',
-        str _detail = '')
+        str _detail = '',
+        int _durationMs = 0)
     {
         FCC_AgentAuditLog log;
 
@@ -44,6 +45,7 @@ public class FCC_AgentAuditLog extends common
         log.RiskLevel        = _riskLevel;
         log.Subject          = _subject;
         log.Detail           = _detail;
+        log.DurationMs       = _durationMs;
         log.insert();
         ttscommit;
     }
@@ -85,56 +87,72 @@ public class FCC_AgentAuditLog extends common
 		<AxTableField xmlns=""
 			i:type="AxTableFieldString">
 			<Name>RequestedBy</Name>
+			<Label>User</Label>
 			<StringSize>20</StringSize>
 		</AxTableField>
 		<AxTableField xmlns=""
 			i:type="AxTableFieldString">
 			<Name>Agent</Name>
+			<Label>Agent</Label>
 			<StringSize>20</StringSize>
 		</AxTableField>
 		<AxTableField xmlns=""
 			i:type="AxTableFieldString">
 			<Name>Operation</Name>
+			<Label>Operation</Label>
 			<StringSize>80</StringSize>
 		</AxTableField>
 		<AxTableField xmlns=""
 			i:type="AxTableFieldString">
 			<Name>CompanyRequested</Name>
+			<Label>Company</Label>
 			<StringSize>5</StringSize>
 		</AxTableField>
 		<AxTableField xmlns=""
 			i:type="AxTableFieldString">
 			<Name>Outcome</Name>
+			<Label>Outcome</Label>
 			<StringSize>40</StringSize>
 		</AxTableField>
 		<AxTableField xmlns=""
 			i:type="AxTableFieldInt">
 			<Name>ReturnedRows</Name>
+			<Label>Rows</Label>
 		</AxTableField>
 		<AxTableField xmlns=""
 			i:type="AxTableFieldString">
 			<Name>CorrelationId</Name>
+			<Label>Correlation ID</Label>
 			<StringSize>40</StringSize>
 		</AxTableField>
 		<AxTableField xmlns=""
 			i:type="AxTableFieldString">
 			<Name>Roles</Name>
+			<Label>Roles</Label>
 			<StringSize>120</StringSize>
 		</AxTableField>
 		<AxTableField xmlns=""
 			i:type="AxTableFieldString">
 			<Name>RiskLevel</Name>
+			<Label>Risk level</Label>
 			<StringSize>20</StringSize>
 		</AxTableField>
 		<AxTableField xmlns=""
 			i:type="AxTableFieldString">
 			<Name>Subject</Name>
+			<Label>Subject</Label>
 			<StringSize>80</StringSize>
 		</AxTableField>
 		<AxTableField xmlns=""
 			i:type="AxTableFieldString">
 			<Name>Detail</Name>
+			<Label>Detail</Label>
 			<StringSize>250</StringSize>
+		</AxTableField>
+		<AxTableField xmlns=""
+			i:type="AxTableFieldInt">
+			<Name>DurationMs</Name>
+			<Label>Duration (ms)</Label>
 		</AxTableField>
 	</Fields>
 	<FullTextIndexes />

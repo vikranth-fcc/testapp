@@ -54,7 +54,7 @@ testapp/
     ├── finance-intelligence/       Charter, architecture, and capability map of the wider program
     ├── hr-agent/                   HR Agent: requirements, design, contracts, instructions
     ├── modules/                    Finance, Procurement, Inventory, Sales, Production, HR
-    ├── services/                   Batch, data management, integration, security, third-party notices
+    ├── services/                   Agent operations, batch, data management, integration, security, third-party notices
     ├── standards/                  Engineering rules, documentation standard, agent roles
     └── prompts/                    Reusable prompts for design, review, testing, and investigation
 ```
@@ -178,6 +178,7 @@ The full rules are in the [engineering rules](standards/engineering.md) and [CON
 | [batch-jobs.md](services/batch-jobs.md) | SysOperation design checklist and batch operations |
 | [data-management.md](services/data-management.md) | DMF, Data Entities, data quality, reconciliation |
 | [integrations.md](services/integrations.md) | Integration principles, patterns, interface catalog |
+| [agent-operations.md](services/agent-operations.md) | Agent cost, speed, request log, and retention; what is and is not tracked |
 | [security.md](services/security.md) | Security model, Finance Agent controls, findings |
 | [third-party-notices.md](services/third-party-notices.md) | Libraries copied into the model |
 
@@ -237,7 +238,7 @@ Every response includes `dataAreaId`, `retrievedAtUtc`, and `isComplete`; the AP
 
 - The agent has not been retested with the [combined instructions](finance-agent/instructions.md).
 - The Finance Assistant has no verified live answer yet.
-- The direct connector path logs requests in D365 (DEV) but has no log viewing or retention rule; the API path is not deployed.
+- Request log timing, a log screen, and a retention cleanup are [deployed to DEV](services/agent-operations.md#2-what-is-tracked) but not tried with a real agent call; no retention period is decided; the API path is not deployed.
 - The earlier objects in the model are not documented and have [security findings](services/security.md#findings-in-earlier-model-objects).
 - The HR Agent backend is deployed to DEV and its X++ tests pass, but no operation has been called over HTTP and there is no connector or agent; its requirements text is [incomplete](hr-agent/requirements.md).
 - Environment topology, versions, and named owners are **TBD**.

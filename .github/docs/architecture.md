@@ -119,6 +119,8 @@ Expected entity categories include customers, vendors, products, released produc
 
 ## Batch framework
 
+The agents have one job, the on-demand [request log cleanup](services/batch-jobs.md#batch-job-inventory) (deployed to DEV 2026-12-08). The system administration menu also has the read-only [agent request log](services/agent-operations.md#2-what-is-tracked).
+
 Long-running and retryable work should use SysOperation with a data contract, service, controller, batch-capable execution, and explicit parameters. Use batch groups to isolate workloads and configure alerts, recurrence, dependencies, and history retention. Avoid unbounded loops, transaction scopes spanning large datasets, and work that cannot be restarted safely.
 
 ## External systems

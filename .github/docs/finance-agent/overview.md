@@ -195,9 +195,9 @@ Development environment, test company `USMF`.
 ## 6. Limitations and next steps
 
 - The tested setup runs in a development environment and the default Power Platform environment.
-- Request logging is deployed to DEV; a record from a real agent call has not been checked, and the log has no viewing page or retention rule.
+- Request logging is deployed to DEV; a record from a real agent call has not been checked, and the log screen, call timing, and cleanup are [deployed to DEV](../services/agent-operations.md#2-what-is-tracked), and no retention period is decided.
 - The [review of 2026-12-01](review-feedback.md#4-accepted-order-and-progress) sets the order of further work.
 - The agent calculates vendor subtotals for overdue lists; check totals on large results.
-- **Author review:** confirm the agent's Copilot Studio harness, billing, and credit limit.
+- The agent is on the Microsoft Copilot harness ([confirmed 2026-12-08](../services/agent-operations.md#1-cost-and-speed)), not the standard harness of the design. **Author review:** keep it, and set a credit limit.
 - **Author review:** finance approval of the invoice definition and totals; security approval of access control and audit.
 - Before production: a controlled environment, a release process, named owners, and a decision on the API path.
