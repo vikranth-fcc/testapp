@@ -1,6 +1,6 @@
 # HR Agent: playbooks
 
-> Status: **Draft**, 2026-12-01. Knowledge source for the agent: response formats, prompt templates, quick actions, and service measures. It contains **no HR policy**.
+> Status: **Draft**, 2026-12-08. The D365 window offers no request suggestions while the agent is read-only (apply for leave, reimbursement status, approval queue, employee relations requests, interview slot); restore them with the request actions (HR-11). Knowledge source for the agent: response formats, prompt templates, quick actions, and service measures. It contains **no HR policy**.
 
 ## Intent map
 
@@ -78,10 +78,10 @@ Use as the agent's suggested prompts. Show only those for the user's roles.
 
 | Audience | Suggested prompts |
 |---|---|
-| Employee | Check my leave balance · Apply for leave · Show my payslips · My benefits · My reimbursement status |
-| Manager | Team leave calendar · Team skills · Team performance summary · My approval queue · Team skill assessment |
-| HR business partner | Attrition analysis · Workforce planning · Open employee relations requests · Talent and succession risk |
-| Recruiter | Open requisitions · Hiring pipeline · Candidate qualifications · Request an interview slot |
+| Employee | Check my leave balance · Show my payslips · My benefits |
+| Manager | Team leave calendar · Team skills · Team performance summary · Team skill assessment |
+| HR business partner | Attrition analysis · Workforce planning · Talent and succession risk |
+| Recruiter | Open requisitions · Hiring pipeline · Candidate qualifications |
 | Executive | Headcount dashboard · Workforce health · Executive briefing · Diversity metrics |
 | Reporting | Generate Excel report · Generate PDF report · Export CSV · Download workforce summary |
 

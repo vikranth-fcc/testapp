@@ -20,23 +20,18 @@
 
     var ACTIONS = [
         [EMPLOYEE, 'Check my leave balance', 'Check my leave balance in company {company} as of {date}.'],
-        [EMPLOYEE, 'Apply for leave', 'I want to apply for leave in company {company} from '],
         [EMPLOYEE, 'Show my payslips', 'Show my payslips in company {company}.'],
         [EMPLOYEE, 'My benefits', 'Show my benefits in company {company}.'],
-        [EMPLOYEE, 'My reimbursement status', 'Show the status of my reimbursement requests in company {company}.'],
         [MANAGER, 'Team leave calendar', 'Show my team leave calendar in company {company} starting {date}.'],
         [MANAGER, 'Team skills', 'Show the skills of my team in company {company}.'],
         [MANAGER, 'Team performance summary', 'Give me a performance summary of my team in company {company} as of {date}.'],
-        [MANAGER, 'My approval queue', 'Show the requests waiting for my approval in company {company}.'],
         [MANAGER, 'Team skill assessment', 'Assess the skills of my team in company {company} from the recorded skills and training.'],
         [HR, 'Attrition analysis', 'Run an attrition analysis for company {company} for the period from '],
         [HR, 'Workforce planning', 'Help me with workforce planning for company {company} as of {date}.'],
-        [['HRBusinessPartner'], 'Open employee relations requests', 'Show the open employee relations requests in company {company}.'],
         [HR, 'Talent and succession risk', 'Review talent and succession risk for company {company} as of {date}.'],
         [RECRUITER, 'Open requisitions', 'Show the open requisitions in company {company}.'],
         [RECRUITER, 'Hiring pipeline', 'Show the hiring pipeline for company {company} as of {date}.'],
         [RECRUITER, 'Candidate qualifications', 'Show candidate qualifications in company {company} for '],
-        [RECRUITER, 'Request an interview slot', 'Request an interview slot in company {company} for '],
         [EXECUTIVE, 'Headcount dashboard', 'Show the headcount dashboard for company {company} as of {date}.'],
         [EXECUTIVE, 'Workforce health', 'Summarize workforce health for company {company} as of {date}.'],
         [EXECUTIVE, 'Executive briefing', 'Prepare an executive HR briefing for company {company} as of {date}.'],
@@ -58,7 +53,7 @@
         agentName: 'HR Agent',
         // Texts in other languages come from the shared script's generated table; these are English.
         textKey: 'hr',
-        greeting: 'Hello! I am the **HR Assistant**. I can help with HR questions, such as leave, pay statements, team information, and HR requests, as far as your HR roles allow. I cannot change HR records; a request that you confirm is recorded in D365 for a person to decide.',
+        greeting: 'Hello! I am the **HR Assistant**. I can help with HR questions, such as leave, pay statements, and team information, as far as your HR roles allow. I am read-only: I cannot submit or approve requests or change HR records.',
         placeholder: 'Ask an HR question\u2026',
         footer: 'Confidential HR data. Check answers in D365 before relying on them.',
         quickActions: function (config, date, language) {

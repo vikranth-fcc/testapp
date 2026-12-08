@@ -30,7 +30,7 @@ testapp/
 │   ├── api/                        .NET 10: core library, Azure Functions app, tests
 │   ├── contracts/                  Schema of the catalogued query
 │   ├── semantic-model/             Draft payables, receivables, and review metric definitions
-│   ├── assets/                     Source artwork of the Finance Assistant
+│   ├── assets/                     Source artwork of the Finance Assistant and the Finance agent app icons
 │   ├── assistant-text/             Draft window translations (Arabic, Hindi, Telugu, Malayalam, English)
 │   └── assistant-tests/            Browser tests of the Finance Assistant
 ├── hr-agent/
@@ -40,7 +40,7 @@ testapp/
 ├── scripts/
 │   ├── sync-model.ps1              Copies model source between the package store and Git
 │   ├── build-assistant-images.ps1  Makes the assistant images used by D365
-│   ├── build-agent-icons.ps1       Makes the HR agent app icons
+│   ├── build-agent-icons.ps1       Makes the Finance and HR agent app icons
 │   ├── patch-hr-chest-label.py     Copies the HR chest label onto the two HR frames that lack it
 │   ├── build-assistant-text.py     Checks the draft window translations and writes them into the assistant script
 │   └── build-semantic-catalog.py   Generates the semantic catalog class
