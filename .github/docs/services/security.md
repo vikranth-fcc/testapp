@@ -76,7 +76,7 @@ The service reads vendor tables on the user's behalf after its own role check; t
 ## Tenant changes, 2026-12-08
 
 - DEV test user: Finance Agent reader, receivables reader, and purchase invoice review reader, each limited to `USMF`.
-- Entra app registrations for the HR Agent, this organization only: `HR Agent Connector` (delegated Dynamics ERP `CustomService.FullAccess`) and `HR Assistant` (single-page application; delegated Power Platform API `CopilotStudio.Copilots.Invoke`). No admin consent, secret, or federated credential yet. Their IDs are kept in Entra, not here.
+- Entra app registrations for the HR Agent, this organization only: `HR Agent Connector` (delegated Dynamics ERP `CustomService.FullAccess`) and `HR Assistant` (single-page application; delegated Power Platform API `CopilotStudio.Copilots.Invoke`). No admin consent or client secret. `HR Agent Connector` has the federated credential and web redirect address of the connector `HR Agent D365 Direct` (managed identity, as for Finance). Their IDs are kept in Entra, not here.
 
 ## Financial close status
 
