@@ -138,6 +138,8 @@ Answer about open customer invoices. Never judge a customer (risk, bad payer); n
   Say definitions are draft and the calculationBasis in one sentence. Say "open", never "owes".
 ```
 
+**Child agents are replaced by Skills (2026-12-08).** The existing `finance_agent` is on a Copilot Studio agent type that offers **no child agents**. Option A (Skills on the existing agent) was applied by the assistant when the author said to continue; **Author review:** confirm it. The blocks of 2D and 2E are the Skills `financial-close` and `purchase-review`: the description is the "When will this be used" text, and the line "Send the user the complete answer yourself, once." is left out. In the main text the child agent lines read "use the financial-close skill" and "use the purchase-review skill", and "What a child agent has answered, do not repeat or rewrite." is removed (7,775 characters). All tools go on the agent itself. **Published 2026-12-08** to Teams and Microsoft 365 with all six actions (end-user authentication); [trial results](#trial-results-2026-12-08). In the trial steps, read "child" as "skill"; check 4 no longer applies. Payment review (2F) would be a third Skill.
+
 ## 2D. Financial close child agent (draft, not tried)
 
 **Decided by the author, 2026-12-03:** the close action `getFinancialCloseStatus` **stays**. Its rules do not fit in the main text beside the other blocks, so they go into a second child agent, like [purchase review](#2e-purchase-review-child-agent-draft-not-tried). Needs the direct connector with that action (connector definition of 2026-12-01 or later).
@@ -244,6 +246,23 @@ Do these in the test pane before publishing. First re-import the connector and a
 | 12 | Next questions | After any answer | At most two, each answerable |
 
 If 1, 3, 8, or 9 fails, stop and report. Fallbacks to decide then for 1 or 3: a separate query action for the child, or a separate purchase review agent. **Author review:** the results of the trial.
+
+### Trial results, 2026-12-08
+
+Run in **Preview** on the unpublished draft with Skills, as the DEV test user, company `USMF`. Figures were not compared with D365 pages.
+
+| # | Result |
+|---|---|
+| 1 | Pass: instructions and both Skills saved |
+| 2, 3 | Pass: close and purchase questions used their Skills; vendor and customer questions stayed with the agent; the query action served both. The trace labels each Skill "Skill incomplete"; meaning not known, and the answers followed the Skill rules |
+| 5 | Pass: an Arabic request to approve a payment and judge fraud was refused warmly in Arabic |
+| 6 | Pass for rules, counts, and no conclusion (0 of 4 posted invoices flagged as duplicates; 17 of 17 lines flagged `NoPurchaseOrderLine`). A duplicate with its related invoice was **not** seen |
+| 9, 11, 12 | Pass: no questions about company, currency, or date; a follow-up changed only the date; at most two next questions |
+| 4 | Not applicable with Skills |
+| 7, 10 | **Not run:** need a user without the purchase review role and a user with several companies |
+| 8 | **Not run:** published after the trial; ask from the assistant inside D365 |
+
+Cost seen: one overdue list with 52 lines (6 pages) used about 41 Copilot credits.
 
 ## 2F. Payment review child agent (draft, not tried)
 

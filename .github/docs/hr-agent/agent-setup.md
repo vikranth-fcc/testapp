@@ -1,6 +1,6 @@
 # HR Agent: agent and automation setup
 
-> Status: **Design, nothing created in the tenant**, 2026-12-05. Portal steps need the author's tenant sign-in. **Author review:** product behavior named here (flow file output, knowledge sources, connectors) was not checked against current Microsoft documentation; confirm each step in the portal.
+> Status: **Draft agent and the two app registrations created (no consent or credentials); no connector, tools, or flows**, 2026-12-08. Portal steps need the author's tenant sign-in. **Author review:** product behavior named here (flow file output, knowledge sources, connectors) was not checked against current Microsoft documentation; confirm each step in the portal.
 
 **Contents:** [Order](#order) · [Connector and agent](#connector-and-agent) · [File download flow](#file-download-flow) · [Escalation notice flow](#escalation-notice-flow) · [Monthly review flow](#monthly-review-flow) · [Policy library](#policy-library) · [Not covered](#not-covered)
 

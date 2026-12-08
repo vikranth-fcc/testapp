@@ -1,6 +1,6 @@
 # HR Agent: overview
 
-> Status: **Backend and chat window texts deployed to DEV; 29 of 29 HR SysTests pass; waiting for the tenant setup**, 2026-12-04; agent app icons made 2026-12-05. No operation called over HTTP, no generated file opened, no connector or agent yet, and the assistant is not set up.
+> Status: **Backend and chat window texts deployed to DEV; 29 of 29 HR SysTests pass; waiting for the tenant setup**, 2026-12-04; agent app icons made 2026-12-05; draft agent 2026-12-08. No operation called over HTTP, no generated file opened, no connector yet, and the assistant is not set up. A draft agent `HR Agent` was created in Copilot Studio on 2026-12-08 (instructions, playbooks, icon; no tools, not published), and the two Entra app registrations were created without consent or credentials.
 
 **Contents:** [Design](#design) · [Operations](#operations) · [Roles](#roles) · [Security and privacy](#security-and-privacy) · [Verification](#verification) · [What you need to do](#what-you-need-to-do) · [Requirement coverage](#requirement-coverage) · [Open decisions](#open-decisions)
 

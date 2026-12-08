@@ -73,6 +73,11 @@ The service reads vendor tables on the user's behalf after its own role check; t
 | Excessive data extraction | Page size ≤ 100 and one company per call. This solution implements no rate limiting (**Author review**) |
 | Maker credentials used for every user | Connector uses per-user OAuth connections, not a shared maker connection |
 
+## Tenant changes, 2026-12-08
+
+- DEV test user: Finance Agent reader, receivables reader, and purchase invoice review reader, each limited to `USMF`.
+- Entra app registrations for the HR Agent, this organization only: `HR Agent Connector` (delegated Dynamics ERP `CustomService.FullAccess`) and `HR Assistant` (single-page application; delegated Power Platform API `CopilotStudio.Copilots.Invoke`). No admin consent, secret, or federated credential yet. Their IDs are kept in Entra, not here.
+
 ## Financial close status
 
 `getFinancialCloseStatus` (deployed to DEV 2026-12-01; tests passed) sits behind `FCC_FinanceAgentInquire`, so every Finance Agent reader can call it for the companies assigned. It returns task names, areas, dates, and counts from the standard period close workspace: no amounts and no people. It is logged like the other operations. **Author review:** whether close status needs its own role.
