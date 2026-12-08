@@ -93,7 +93,9 @@ Known remaining limits: comparing small-group totals from different times can st
 
 ## HR Assistant inside D365
 
-Deployed to DEV; **not set up or tried in D365**. It is the [shared assistant control](../standards/agent-blueprint.md#5-assistant-inside-d365-one-shared-control) with the HR profile.
+**Turned on in DEV 2026-12-08** (dictation off, all window languages): the launcher shows on the home page and the window asks for sign-in. Not yet signed in or used. Some quick suggestions (apply for leave, reimbursement status) ask for things the read-only agent refuses. The agent is also published to Teams and Microsoft 365.
+
+It is the [shared assistant control](../standards/agent-blueprint.md#5-assistant-inside-d365-one-shared-control) with the HR profile.
 
 | Item | Detail |
 |---|---|
