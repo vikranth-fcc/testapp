@@ -6,7 +6,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 
 ## Unreleased
 
-**Current as of:** 2026-12-05
+**Current as of:** 2026-12-08
 **Environment Targets:** development only. Nothing is in UAT or production.
 
 ### What is in this release
@@ -53,6 +53,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 - Shared agent objects `FCC_AgentGuard` and `FCC_AgentAuditLog`; agent blueprint. Model reference to **Leave**.
 
 **Fixed**
+- Code review of 2026-12-08, **deployed to DEV the same day** (build 0 errors; 122 of 122 model X++ tests and 190 of 190 .NET tests passed; the connector definition is not yet re-imported): purchase review no longer reads pending invoice records whose posting job has run; quantity flags work for return orders and credit notes; `getUserContext` always lists the user's own company; the query schema accepts the payment review flags; the direct connector definition no longer holds an unresolved reference and its field types and descriptions are corrected.
 - HR requests were rejected as invalid by a mistyped validation pattern (`FCC_AgentGuard::isPlainText`); two HR test helpers collided on a blank party number. All 111 Finance and HR X++ tests pass (2026-12-04; backups `backup-20261204-0625-ctxhr` and `-0630-testfix`).
 - A contract test still expected three actions in the direct connector definition; it now checks the exact five (2026-12-03; 176 of 176 pass).
 

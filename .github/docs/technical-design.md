@@ -67,7 +67,7 @@ sequenceDiagram
 | `summarizeVendorBalances` | Top vendors by open invoice amount |
 | `summarizeVendorAging` | Open invoice amounts by days past due |
 | `getFinancialCloseStatus` (deployed to DEV 2026-12-01; tests passed) | Tasks of active period close projects: counts, past due, next tasks. Reads `LedgerPeriodCloseProjectTask`, `LedgerPeriodCloseProject`, `LedgerPeriodCloseArea`; the model now references **ApplicationWorkspaces** |
-| `getUserContext` (deployed to DEV 2026-12-04; tests passed) | Conversation defaults: the companies where the user holds a Finance Agent reader, receivables, purchase review, or payment review role (or System administrator), each with its accounting currency, a suggested company, and today in the user's time zone. Reads `CompanyInfo`, `Ledger`, `UserInfo`, and role assignments. Companies without a ledger are left out; at most 50 are listed |
+| `getUserContext` (deployed to DEV 2026-12-04; tests passed) | Conversation defaults: the companies where the user holds a Finance Agent reader, receivables, purchase review, or payment review role (or System administrator), each with its accounting currency, a suggested company, and today in the user's time zone. Reads `CompanyInfo`, `Ledger`, `UserInfo`, and role assignments. Companies without a ledger are left out; at most 50 are listed, and the user's own company is always among them (deployed to DEV 2026-12-08) |
 
 Field mapping: [data model](data-model.md#3-contract-mapping). Inputs and outputs: [overview](finance-agent/overview.md#24-service-operations).
 

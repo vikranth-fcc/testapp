@@ -38,9 +38,11 @@ internal final class FCC_FinApReviewRules
             return 'NoPurchaseOrderLine';
         }
 
-        real ordered  = decRound(_ordered, PriceAndQuantityDecimals);
-        real received = decRound(_received, PriceAndQuantityDecimals);
-        real invoiced = decRound(_invoicedTotal, PriceAndQuantityDecimals);
+        // Return orders hold negative quantities, so compare in the direction of the order.
+        real direction = _ordered < 0 ? -1 : 1;
+        real ordered   = direction * decRound(_ordered, PriceAndQuantityDecimals);
+        real received  = direction * decRound(_received, PriceAndQuantityDecimals);
+        real invoiced  = direction * decRound(_invoicedTotal, PriceAndQuantityDecimals);
 
         if (!_sameCurrency)
         {

@@ -1,6 +1,6 @@
 # Handoff: where the work stands
 
-> Status: **Current**, 2026-12-05. Written so that another person or AI assistant account, or a fresh chat window, can continue. Update it when work changes hands, and remove what the other documents already cover.
+> Status: **Current**, 2026-12-08. Written so that another person or AI assistant account, or a fresh chat window, can continue. Update it when work changes hands, and remove what the other documents already cover.
 
 **Contents:** [Start here](#start-here) · [Repository state](#repository-state) · [Next work](#next-work) · [Open work: window language](#open-work-window-language-and-the-language-switch) · [Starting a new window](#starting-a-new-window) · [Open request: usage tracking](#open-request-agent-usage-tracking) · [Working rules](#working-rules) · [How to verify and deploy](#how-to-verify-and-deploy) · [What is not in Git](#what-is-not-in-git)
 
@@ -25,7 +25,7 @@ Checked on 2026-12-05.
 |---|---|
 | `main` | Includes the work up to pull request 17 (payment review documentation), 2026-12-04 |
 | Current branch | `feature/finance-intelligence-architecture` |
-| DEV compared with the repository | **Source identical** (377 files) and the 27 assistant resource files on the web root identical (checked 2026-12-05; the app icons are not part of the model). 121 of 121 model X++ tests passed after the payment review deployment of 2026-12-04. Backups: `Documents\FinanceAgent\backup-20261204-0825-pay01` and `backup-20261204-0832-pay01fix` |
+| DEV compared with the repository | **Source identical** (377 files) after the code review deployment of 2026-12-08; 122 of 122 model X++ tests passed. The 27 assistant resource files on the web root were identical on 2026-12-05. Backups: `Documents\FinanceAgentackup-20261208-0748-review` (before the fixes) and `backup-20261208-0756-reviewfix` |
 
 On another computer, clone the repository and check out `main`.
 
@@ -143,6 +143,8 @@ Standing instructions from the author:
 Learned the hard way: hand-written object XML with properties out of order is [silently ignored](troubleshooting.md).
 
 **Paste-ready Finance texts, 2026-12-04 (not in Git, `Documents\FinanceAgent`):** `agent-main-20261204.txt`, three `agent-child-*-20261204.txt` files, and the filled-in connector file ending `20261204.swagger.json`. The older `20261203` files are superseded.
+
+**Added 2026-12-08:** the connector file ending `20261208.swagger.json` replaces the `20261204` one, which holds a reference that does not resolve.
 
 **Added 2026-12-05:** `agent-main-20261205-trial.txt` (for the current trial: without the payment review line; 7,816 characters, 7,902 if line breaks count twice) and `agent-main-20261205-with-payment.txt` (for the payment review step; 7,861 and 7,948). Both have the wording of the 20261204 text with wrapped lines joined. In `Documents\HrAgent`: `2-hr-agent-instructions-compact.txt` (same wording; 7,913 and 7,984) and the `icons` folder.
 
