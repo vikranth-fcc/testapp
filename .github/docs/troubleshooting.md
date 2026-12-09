@@ -1,6 +1,6 @@
 # Troubleshooting
 
-> Status: **Draft**, 2026-12-08. These are known and expected failure modes for the X++ build and the Finance Agent. Add a row whenever an incident teaches something new.
+> Status: **Draft**, 2026-12-09. These are known and expected failure modes for the X++ build and the Finance Agent. Add a row whenever an incident teaches something new.
 
 ## First step: identify the path
 
@@ -9,6 +9,7 @@
 | Direct connector (**current**) | Check `errorCode` and `errorMessage` in the reply, then Copilot Studio activity, connector run history, and D365 telemetry. There is no correlation ID. Each call has a record in `FCC_AgentAuditLog` (`Agent` = `Finance`; rows before 2026-12-02 are in `FCC_FinAuditLog`) |
 | Direct connector, failed inquiry | "The inquiry failed" means the query raised an error: look for `FAILED` in `FCC_AgentAuditLog`. If the log itself cannot be written, the call fails and returns no data: check that the table is synchronized |
 | An agent answers slowly | Compare `DurationMs` in the [request log](services/agent-operations.md#2-what-is-tracked) with the time the user waited (rows from 2026-12-08). A small value means the time is in the model or connector; several calls for one question point to the instructions |
+| The agent reports no access although the role is assigned | Check the user on the newest row of the [request log](services/agent-operations.md#3-measuring-a-change). The agent acts as the account of its connector connection, which can differ from the one signed in to Copilot Studio; sign the connection in as the intended user |
 | API (not deployed) | Use the `correlationId` across Copilot Studio, the connector, Application Insights, and D365 |
 
 Never ask users for tokens or passwords. For deep investigations, use the [bug investigation prompt](prompts/bug-investigation.md). Direct connector setup symptoms are in [direct setup](finance-agent/direct-setup.md#if-something-fails).
@@ -129,3 +130,7 @@ Seen in DEV on 2026-12-08 with `HR Agent D365 Direct`: **Add a tool** listed it 
 ## Payment review returns `JOURNAL_NOT_AVAILABLE`
 
 For the [payment review](finance-agent/priority-agents.md#9-build-step-d-payment-journal-review-deployed-to-dev): check the company, the journal number, that the journal is a vendor payment journal, and that it is not yet posted. A payment proposal that has not been transferred to a journal is not read.
+
+## Every evaluation test fails with "The agent rejected this request as invalid"
+
+Seen 2026-12-09 on the HR agent: all 15 tests failed and no credits were used when the evaluation ran as the HR test account; the same set ran under another account. Cause not known; check that account's connection to the agent's tools. Run the evaluation under an account whose preview chat works.

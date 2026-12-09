@@ -450,9 +450,11 @@ public final class FCC_HrAgentCatalogService
                             paragraphs.addEnd('Employment verification');
                             paragraphs.addEnd('Date: ' + FCC_AgentGuard::toIsoDate(today));
                             paragraphs.addEnd('');
-                            paragraphs.addEnd(strFmt('This confirms that %1 (personnel number %2) is currently employed by %3 as %4.',
-                                row.parmName(), row.parmPersonnelNumber(), company.name(),
-                                row.parmPositionDescription() ? row.parmPositionDescription() : row.parmEmploymentType()));
+                            str jobTitle = row.parmTitle() ? row.parmTitle() : row.parmPositionDescription();
+
+                            paragraphs.addEnd(strFmt('This confirms that %1 (personnel number %2) is currently employed by %3.',
+                                row.parmName(), row.parmPersonnelNumber(), company.name()));
+                            paragraphs.addEnd('Job title: ' + (jobTitle ? jobTitle : '[HR to complete]'));
                             paragraphs.addEnd('Current employment started: ' + FCC_AgentGuard::toIsoDate(FCC_HrAgentData::employmentStart(employment)));
                             paragraphs.addEnd('Salary information is not included.');
                             paragraphs.addEnd('');

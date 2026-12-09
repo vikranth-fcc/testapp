@@ -6,7 +6,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 
 ## Unreleased
 
-**Current as of:** 2026-12-08
+**Current as of:** 2026-12-09
 **Environment Targets:** development only. Nothing is in UAT or production.
 
 ### What is in this release
@@ -56,6 +56,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 - Shared agent objects `FCC_AgentGuard` and `FCC_AgentAuditLog`; agent blueprint. Model reference to **Leave**.
 
 **Fixed**
+- HR evaluation findings (2026-12-09; **not built, deployed, or pasted**): employment verification uses the job title instead of the employment type; four instruction rules. [Evaluation results](hr-agent/agent-setup.md#evaluation).
 - HR Assistant window (2026-12-08, deployed to DEV): the greeting no longer says requests are recorded, and five suggestions that need request actions are removed, in all five languages. Browser tests updated, not run.
 - Code review of 2026-12-08, **deployed to DEV the same day** (build 0 errors; 122 of 122 model X++ tests and 190 of 190 .NET tests passed; the connector definition is not yet re-imported): purchase review no longer reads pending invoice records whose posting job has run; quantity flags work for return orders and credit notes; `getUserContext` always lists the user's own company; the query schema accepts the payment review flags; the direct connector definition no longer holds an unresolved reference and its field types and descriptions are corrected.
 - HR requests were rejected as invalid by a mistyped validation pattern (`FCC_AgentGuard::isPlainText`); two HR test helpers collided on a blank party number. All 111 Finance and HR X++ tests pass (2026-12-04; backups `backup-20261204-0625-ctxhr` and `-0630-testfix`).
@@ -88,12 +89,15 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 
 ### Open
 
+- [ ] HR evaluation fixes: build, deploy, and test the letter; paste the instructions; add expected answers and rerun (about 250 credits).
+- [ ] Find why the evaluation fails under the HR test account.
 - [x] Request log changes deployed to DEV and tested (2026-12-08).
 - [x] A real Finance agent call is in the log with its duration (2026-12-08).
-- [ ] Open the log screen.
+- [x] Log screen opened and checked (2026-12-08); two headings are cut off (cosmetic, not fixed).
 - [ ] Measure the [baseline](services/agent-operations.md#3-measuring-a-change), paste the new instructions, and measure again.
 - [x] Harness confirmed: both agents on the Microsoft Copilot harness, model Auto (2026-12-08).
-- [ ] Set credit limits; decide retention and log readers.
+- [ ] Set credit limits (waiting for the development head, 2026-12-08).
+- [ ] Decide retention and log readers.
 - [ ] Backlog, low priority (author, 2026-12-08): [Application Insights](services/agent-operations.md#2-what-is-tracked) for end-to-end response times.
 - [x] HR test failures fixed and redeployed; 27 of 27 pass (2026-12-04).
 - [ ] Conversation defaults (deployed 2026-12-04): update the connector, add `getUserContext` to the main and child agents, paste the instructions, and run trial steps 1 to 12.

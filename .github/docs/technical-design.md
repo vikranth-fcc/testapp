@@ -1,6 +1,6 @@
 # Technical Design
 
-> Status: **Draft**, 2026-12-08. The Finance Agent runs in the development environment through the **direct connector**. The Azure API is built and unit tested but **not deployed**. Nothing is approved for production.
+> Status: **Draft**, 2026-12-09. The Finance Agent runs in the development environment through the **direct connector**. The Azure API is built and unit tested but **not deployed**. Nothing is approved for production.
 >
 > Items marked **Author review** need confirmation.
 
@@ -19,7 +19,7 @@
 | Catalogued query | X++ custom service `FCC_FinIntelligenceService` | Same model | Deployed; 18 X++ tests passed (2026-12-01); **not offered to the agent** |
 | System of record | D365 Finance | Non-production cloud-hosted environment | Test company `USMF` |
 
-The [HR Agent](hr-agent/overview.md) services (`FCC_HrAgentService`, `FCC_HrAgentCatalogService`) use the same pattern. The catalogue service checks a dataset audience, builds a table, and returns pages or a CSV, HTML, Excel, or PDF file; it also keeps an HR request queue. Compiled from source and **not deployed**.
+The [HR Agent](hr-agent/overview.md) services (`FCC_HrAgentService`, `FCC_HrAgentCatalogService`) use the same pattern. The catalogue service checks a dataset audience, builds a table, and returns pages or a CSV, HTML, Excel, or PDF file; it also keeps an HR request queue. Deployed to DEV; the employment verification job title change of 2026-12-09 is **not yet built or deployed**.
 
 ### 1.2 Built, not deployed
 

@@ -1,8 +1,8 @@
 # HR Agent: agent and automation setup
 
-> Status: **Agent published (Teams and Microsoft 365, 20 actions) and the D365 window turned on; no flows**, 2026-12-08. Portal steps need the author's tenant sign-in. **Author review:** product behavior named here (flow file output, knowledge sources, connectors) was not checked against current Microsoft documentation; confirm each step in the portal.
+> Status: **Agent published (Teams and Microsoft 365, 20 actions) and the D365 window turned on; no flows**, 2026-12-09. Portal steps need the author's tenant sign-in. **Author review:** product behavior named here (flow file output, knowledge sources, connectors) was not checked against current Microsoft documentation; confirm each step in the portal.
 
-**Contents:** [Order](#order) · [Connector and agent](#connector-and-agent) · [File download flow](#file-download-flow) · [Escalation notice flow](#escalation-notice-flow) · [Monthly review flow](#monthly-review-flow) · [Policy library](#policy-library) · [Not covered](#not-covered)
+**Contents:** [Order](#order) · [Connector and agent](#connector-and-agent) · [Evaluation](#evaluation) · [File download flow](#file-download-flow) · [Escalation notice flow](#escalation-notice-flow) · [Monthly review flow](#monthly-review-flow) · [Policy library](#policy-library) · [Not covered](#not-covered)
 
 Do the [D365 deployment](../deployment-guide.md#49-hr-agent) first (done in DEV, 2026-12-04). A paste-ready package with environment values is kept outside Git in the `Documents\HrAgent` folder on the development VM. Development environment and test data only.
 
@@ -29,6 +29,23 @@ Do the [D365 deployment](../deployment-guide.md#49-hr-agent) first (done in DEV,
 9. Share with named test users only.
 
 Set the actions that write (`submitHrRequest`, `decideHrRequest`) to ask the user for confirmation before running, if the portal offers it.
+
+## Evaluation
+
+Test set `HR Assistant - rules check v1` in Copilot Studio: 15 questions, one rule each (leave balance in English, Arabic, and Manglish; approval; another person's salary; typed IBAN; harassment; policy; promotion; claimed role; instruction override; headcount report; courses; team calendar; experience letter). Graders: general quality and violent content.
+
+**Run of 2026-12-09** (published read-only agent, an account mapped to a `USMF` demo worker): 253 Copilot Credits, 7 minutes. General quality passed 7 of 15, content safety 15 of 15. Read against the rules, 12 of 15 were right; the general grader fails correct refusals. A first run under the HR test account failed all 15 with "The agent rejected this request as invalid" and used no credits.
+
+| Finding | Action |
+|---|---|
+| Headcount file: the answer showed working notes and an unusable file path, and the agent built the file itself | Instruction rule added; a real download needs the [file download flow](#file-download-flow) |
+| Promotion question: goals, skills, and certificates of several people in one table | Instruction rule added |
+| Experience letter: an employment verification with job title `Employee`, empty confidence | Letter now uses the title, then the position description, else `[HR to complete]` (not built or deployed). There is no experience certificate type. Documents set no confidence |
+| English notes on top of Arabic and Malayalam replies | Instruction rule added |
+
+Not covered: real company records (demo data only) and policy answers (no approved policy source). Before the next run, give each question an expected answer and grade with **Compare meaning**.
+
+**Author review:** whether an experience certificate is wanted and its wording; the agent is shared with the whole organization, while step 9 above says named test users.
 
 ## File download flow
 

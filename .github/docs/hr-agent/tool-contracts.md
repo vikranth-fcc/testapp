@@ -1,6 +1,6 @@
 # HR Agent: tool contracts
 
-> Status: **Built, not deployed**, 2026-12-04. The machine-readable definition is the [direct connector](../../../hr-agent/connector/hr-agent-d365-direct.swagger.json); X++ contracts are the source.
+> Status: **Deployed to DEV; the verification letter change of 2026-12-09 is not**, 2026-12-09. The machine-readable definition is the [direct connector](../../../hr-agent/connector/hr-agent-d365-direct.swagger.json); X++ contracts are the source.
 
 Service: `/api/services/FCC_HrAgentServiceGroup/FCC_HrAgentService/<operation>`, `POST`, body `{ "_request": { … } }`. Operations are read-only except the [request operations](#catalogue-service).
 
@@ -91,6 +91,8 @@ Each dataset returns its own calculation basis. `CERTIFICATION_EXPIRY` looks at 
 | `PROMOTION_PACKET` | HR reader | Personnel number |
 | `OFFER_LETTER` | Recruiter | Application number |
 | `EXECUTIVE_BRIEFING` | HR reader or executive | Empty |
+
+`EMPLOYMENT_VERIFICATION` states name, personnel number, company, job title (position title, else position description, else `[HR to complete]`), and employment start; no salary. The job title line is changed in source and **not yet built or deployed**. There is no experience certificate type.
 
 ## Errors
 
