@@ -102,7 +102,7 @@ The service reads vendor tables on the user's behalf after its own role check; t
 
 **Vendor ledger and sales orders** (deployed to DEV 2026-12-09; role assigned to no one): `AP.VendorBalances`, `AP.InvoiceSettlement`, and `AP.VendorsInMultipleCompanies` use the Finance Agent reader role, like the open vendor invoices; no new role. The cross-company dataset reads `VendTable` only in companies where the user holds that role (`FCC_FinanceAgentGuard::canReadCompany`), so a vendor that also exists in a company the user cannot read is shown without it, and nothing about that company is revealed. `SD.SalesOrders` needs the new role `FCC_FinSalesReader` → `FCC_FinSalesInquireDuty` → `FCC_FinSalesInquire` (the same query operation, both entry points) for the company, because sales data is wider than vendor inquiry. Assign it only to a test user first. Extensible data security policies still apply to the reads; financial dimension restrictions are not evaluated. 
 
-`AR.CustomerInvoices` (in source, not deployed) uses the existing receivables role `FCC_FinReceivablesReader`; no new security object.
+`AR.CustomerInvoices` (deployed to DEV 2026-12-10) uses the existing receivables role `FCC_FinReceivablesReader`; no new security object.
 
 **Test accounts (2026-12-08, author decision):** one non-administrator user for Finance agent tests and another for HR agent tests. The Finance test user's **Finance Agent reader** assignment was limited to `USMF`; its receivables and purchase review assignments still have no company limit, and it holds many other roles, so it does not prove refusals. A reader role added to the administrator account for a test was removed again.
 

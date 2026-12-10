@@ -33,7 +33,7 @@ On another computer, clone the repository and check out `main`.
 
 | Area | Next step | Waiting for |
 |---|---|---|
-| Customer invoice list and all-time sales orders (2026-12-10) | In source and compile-checked, **not deployed**: deploy to DEV with `FCC_FinCustomerInvoiceEngine` (new) and the changed engine, validator, gate, catalog, sales engine, and test classes, run `FCC_FinLedgerSalesTest`, then do the tenant steps below | Author's go-ahead |
+| Customer invoice list and all-time sales orders (2026-12-10) | **Deployed to DEV** (build 0 errors, 142 of 142 model X++ tests passed, backup `backup-20261210-0034-custinvoice`, script `deploy-20261210-custinvoice.ps1`). Tenant steps are the same as for the row below | Author |
 | Finance Agent test round 2026-12-09 | Eight questions had no data. The fix is **deployed to DEV** (build 0 errors, 140 of 140 model X++ tests passed, backup `backup-20261209-ledger`). The tenant steps are not done: re-import the connector, create the Skills `vendor-ledger` and `sales-orders`, paste the main text (7,961 characters), assign `FCC_FinSalesReader` to the test user, then run the [eight checks](finance-agent/testing-and-release.md#vendor-ledger-and-sales-order-tests-2026-12-09-not-run). See [direct setup, section 8](finance-agent/direct-setup.md#8-vendor-ledger-and-sales-order-datasets) | Author |
 | Finance Assistant | [Live tests](finance-agent/assistant.md#live-tests-still-to-do): a second user, visibility without finance access, a real file download, dictation | Author |
 | Dictation | It was turned on in DEV on 2026-11-30. Turn it off if privacy approval is missing | Security owner |

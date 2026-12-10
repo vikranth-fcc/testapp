@@ -26,7 +26,7 @@ CRM/Dataverse, e-commerce, marketplaces, payment services, tax, carriers, wareho
 
 ## Finance Agent
 
-The [catalogued query](../finance-agent/tool-contracts.md#runfinancialquery-vendor-ledger-datasets-and-the-not-due-filter) lists sales orders created in a period (`SD.SalesOrders`, from `SalesTable` and `SalesLine`; deployed to DEV 2026-12-09). In source, not yet deployed: all orders without a start date, and the posted invoices of one customer (`AR.CustomerInvoices`, receivables role). Read only, per company, with the role `FCC_FinSalesReader`.
+The [catalogued query](../finance-agent/tool-contracts.md#runfinancialquery-vendor-ledger-datasets-and-the-not-due-filter) lists sales orders created in a period (`SD.SalesOrders`, from `SalesTable` and `SalesLine`; deployed to DEV 2026-12-09). Deployed to DEV 2026-12-10: all orders without a start date, and the posted invoices of one customer (`AR.CustomerInvoices`, receivables role). Read only, per company, with the role `FCC_FinSalesReader`.
 
 ## Security roles
 

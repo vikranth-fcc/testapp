@@ -53,7 +53,7 @@ No object owns data, so `SaveDataPerCompany` does not apply. The service switche
 | `FCC_FinQueryValidator`, `FCC_FinSecurityGate`, `FCC_FinQueryEngine` | Classes | Rules, access, shared query logic (abstract engine) |
 | `FCC_FinPayablesQueryEngine`, `FCC_FinReceivablesQueryEngine` | Classes | Table reads per domain: `VendTransOpen`/`VendTrans` and `CustTransOpen`/`CustTrans`, names from `VendTable` and `CustTable` (deployed to DEV 2026-12-01). Customer invoice lines also read the standard `CustDispute` (status of the dispute per customer transaction; read only; deployed to DEV 2026-12-02) |
 | `FCC_FinVendorLedgerEngine`, `FCC_FinSalesEngine` | Classes | **Deployed to DEV 2026-12-09 (X++ tests passed; not tried with the agent).** Vendor ledger: net vendor balances (`VendTable`, `VendTransOpen`, `VendTrans`), vendors in several companies (`VendTable.Party` across readable companies), partly and fully settled invoices (`VendTrans`, `VendTransOpen`); datasets in `vendor-ledger.json`. Sales orders: `SalesTable` and `SalesLine`; dataset in `sales.json`. Read only |
-| `FCC_FinCustomerInvoiceEngine` | Class | **In source, not deployed.** Posted customer invoices of one customer (`CustInvoiceJour`, open amount from `CustTrans`); dataset `AR.CustomerInvoices` in `receivables.json`. Read only, receivables role |
+| `FCC_FinCustomerInvoiceEngine` | Class | **Deployed to DEV 2026-12-10.** Posted customer invoices of one customer (`CustInvoiceJour`, open amount from `CustTrans`); dataset `AR.CustomerInvoices` in `receivables.json`. Read only, receivables role |
 | `FCC_FinSalesInquire`, `FCC_FinSalesInquireDuty`, `FCC_FinSalesReader` | Privilege, duty, role | Sales order access for `SD.SalesOrders` (synchronized in DEV 2026-12-09; assigned to no one) |
 | `FCC_FinLedgerSalesTest` | SysTest class | 11 tests for the not-due filter, vendor balances, settled invoices, vendors in several companies (request checks), and sales orders (passed in DEV 2026-12-09) |
 | `FCC_FinQueryRequest`, `FCC_FinQueryRow` (changed) | Data contracts | New request values `notDueOnly`, `balanceType`, `settlementStatus`; new row values `companyId`, `partyNumber`, `companyCount`, `settlementStatus`, `invoiceAmount`, `settledAmount`, `settlementDate`, `salesOrderNumber`, `salesStatus`, `orderDate`, `currencyCode` |
@@ -176,7 +176,7 @@ Read only, by `FCC_FinVendorLedgerEngine` and `FCC_FinSalesEngine`. **Deployed t
 | `CompanyInfo` | Companies to compare | `DataArea`, filtered by the user's Finance Agent reader role |
 | `SalesTable` | Sales order header | `SalesId`, `CustAccount`, `CurrencyCode`, `SalesType` (only Sales), `SalesStatus`, created date and time (UTC) |
 | `SalesLine` | Order amount | `SalesId`, `LineAmount`, `SalesStatus` (not Canceled) |
-| `CustInvoiceJour` | Posted customer invoices (in source, not deployed) | `InvoiceAccount`, `InvoiceId`, `InvoiceDate`, `DueDate`, `SalesId`, `CurrencyCode`, `InvoiceAmount`, `LedgerVoucher` |
+| `CustInvoiceJour` | Posted customer invoices (deployed to DEV 2026-12-10) | `InvoiceAccount`, `InvoiceId`, `InvoiceDate`, `DueDate`, `SalesId`, `CurrencyCode`, `InvoiceAmount`, `LedgerVoucher` |
 
 Request values: `balanceType`, `settlementStatus`, `notDueOnly`, and for sales `fromDate`. The sign rule: a credit balance (owed to the vendor) is a negative open amount in D365 and is returned as a positive balance. Decision needed from the finance owner: whether a net balance across all open transactions is the definition to use for "balance" (the open invoice operations stay gross).
 

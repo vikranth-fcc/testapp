@@ -153,8 +153,8 @@ Eight test questions failed. Cause and fix, so that the same gaps are checked fi
 | Partly or fully settled invoices | Settled items leave the open-item table, so the source never held them | `AP.InvoiceSettlement` reads `VendTrans` |
 | Invoices with a future due date (not accurate) | There was only an overdue filter, so the agent had to page through all lines and select them itself | `notDueOnly` filter |
 | Sales orders of the last 30 days | Out of scope: no sales dataset and no instruction | `SD.SalesOrders` and the sales-orders Skill |
-| All orders of a customer, or a period over a year | `SD.SalesOrders` required a start date at most 366 days back | `fromDate` optional (in source, not deployed) |
-| Invoices of a customer | Only open invoice lines were catalogued, so paid invoices could not be listed | `AR.CustomerInvoices` (in source, not deployed) |
+| All orders of a customer, or a period over a year | `SD.SalesOrders` required a start date at most 366 days back | `fromDate` optional (deployed to DEV 2026-12-10) |
+| Invoices of a customer | Only open invoice lines were catalogued, so paid invoices could not be listed | `AR.CustomerInvoices` (deployed to DEV 2026-12-10) |
 
 When a finance question returns nothing useful, first check that a dataset, a filter, and an instruction exist for it: the agent only answers from catalogued queries. Compare the answers with D365 after deployment (vendor balance report, settlement history, sales order list).
 

@@ -110,8 +110,8 @@ These are the eight questions that had no data in the first test round. Run them
 | 6 | Show fully settled invoices | Each row is closed in D365; the settlement date matches |
 | 7 | Show invoices with a future due date | Only lines due on or after today; the total matches the not-due part of the aging report |
 | 8 | Show all sales orders created in the last 30 days | The count and amount match the D365 sales order list for the same dates; orders in other currencies are reported as not added |
-| 9 | Show all sales orders of one customer, then those of one month | Includes orders older than a year; both counts match the D365 sales order list (needs the second deployment) |
-| 10 | List the invoices of one customer | Paid and open invoices match **Invoice journal** for the account; open amounts match the customer transactions (needs the second deployment) |
+| 9 | Show all sales orders of one customer, then those of one month | Includes orders older than a year; both counts match the D365 sales order list (deployed 2026-12-10) |
+| 10 | List the invoices of one customer | Paid and open invoices match **Invoice journal** for the account; open amounts match the customer transactions (deployed 2026-12-10) |
 
 Also check: the user without the sales order role is refused, a user with one company is not asked for it, and a second page of a long list continues without repeats.
 
