@@ -8,9 +8,9 @@ Fewer tool calls and less text help both.
 
 | Measure | State |
 |---|---|
-| Overdue totals and rankings through `runFinancialQuery` (one call, totals over all lines) instead of paging the invoice list | In the [Finance instructions](../finance-agent/instructions.md#2b-direct-path-block); not pasted, not tried |
-| Invoice line lists at 100 per page; customer overdue lines at 100 per call | Same |
-| Company question offers the default and up to four others | In both instruction texts; not pasted |
+| Overdue totals and rankings through `runFinancialQuery` (one call, totals over all lines) instead of paging the invoice list | Not in the [published text](../finance-agent/agent-texts/main.md); to apply: for overdue totals and rankings, `runFinancialQuery`, `AP.OpenVendorInvoices`, `groupBy` Vendor, `overdueOnly` true, top 10; not tried |
+| Invoice line lists at 100 per page (`pageSize` 100, up to 10 pages); customer overdue lines `top` 100 per call | Not in the published text; to apply |
+| Company question offers the default and up to four others | HR text updated, not pasted. Finance: to apply |
 | HR: remove five actions that `getHrData` or `getUserContext` already cover (`getMyRoles`, `getHeadcountByDepartment`, `getTenureDistribution`, `getWorkforceMovement`, `getSkillInventory`); 20 actions become 15 | HR text updated; actions not removed. Equal results are **not verified** |
 | Lighter model instead of Auto | Offered, not tried |
 | Monthly credit limit per agent | Not set. Waiting for the development head to give the number (asked; 2026-12-08) |

@@ -4,6 +4,8 @@ The single set of rules for where documentation lives and how it stays in step w
 
 ## 1. Location and naming
 
+Rules for all files, including cleanup, are in the [file management standard](file-management.md).
+
 - All new Markdown goes under `.github/docs/`, in the most specific folder, with a lowercase kebab-case filename. Do not create Markdown in the repository root or in source or build folders.
 - Search for an existing document on the topic and update it. Do not create a second document for the same topic.
 - Add every new or moved document to the [documentation index](../README.md) and fix the links that point to it.

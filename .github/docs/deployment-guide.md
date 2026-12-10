@@ -138,6 +138,8 @@ Left out on 2026-12-01: all `FCC_Hr*` objects, `FCC_AgentAuditLog`, the system a
 
 **Request log timing, screen, and cleanup** (deployed to DEV 2026-12-08; 126 of 126 model X++ tests passed). Import and build, then synchronize the table `FCC_AgentAuditLog` (new column `DurationMs`), the privilege `FCC_AgentLogView`, the duty `FCC_AgentLogViewDuty`, and the role `FCC_AgentLogReader`. Run `FCC_AgentAuditLogTest` and the agent tests, then open **System administration → Agent request log**. In DEV the security sync also passed `-midisplaylist` and `-miactionlist` for the two menu items, and `SyncEngine.exe` connected with integrated security. Rollback: restore the previous model build; the extra column can stay.
 
+**Finance report datasets** (deployed to DEV 2026-12-10; build 0 errors; 156 of 156 model X++ tests passed). Import and build, then synchronize the privilege `FCC_FinBankInquire`, the duty `FCC_FinBankInquireDuty`, and the role `FCC_FinBankReader`, restart the services, and run the X++ tests. Backup `backup-20261210-0106-reports`, script `deploy-20261210-reports.ps1` (both outside Git). Rollback: restore the backup.
+
 ### 4.9 HR Agent
 
 Not yet performed. Development first.

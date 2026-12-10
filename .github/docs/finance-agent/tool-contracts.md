@@ -1,6 +1,6 @@
 # Finance Agent Read-Only Tool Contracts
 
-> Status: **API path, not deployed**, 2026-12-09. The direct connector that runs today uses [its own definition](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json): same three operations, with `errorCode` and `afterRecId` paging.
+> Status: **API path, not deployed**, 2026-12-10. The direct connector that runs today uses [its own definition](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json): same three operations, with `errorCode` and `afterRecId` paging.
 
 These read-only contracts describe the three implemented tools as exposed by the API, and list ideas for later tools.
 
@@ -127,7 +127,7 @@ Return aggregated expense information for a bounded company, period, currency, a
 
 ## `getUserContext`
 
-**Direct connector only** (deployed to DEV 2026-12-04; tests passed; not yet called over HTTP); no input and no JSON Schema for the API path. Output: `errorCode`, `errorMessage`, `sourceSystem`, `retrievedAtUtc`, `today`, `defaultCompany` (the only company, else the user's default company when the user has access to it, else empty; it is always listed), `companyCount`, `isComplete`, and `companies` (`dataAreaId`, `name`, `currencyCode`, `vendorInvoices`, `receivables`, `purchaseReview`, `paymentReview`). `AUTHORIZATION_DENIED` when no company is available. The agent uses it for defaults; inquiries still require their inputs explicitly.
+**Direct connector only** (deployed to DEV 2026-12-04; tests passed; not yet called over HTTP); no input and no JSON Schema for the API path. Output: `errorCode`, `errorMessage`, `sourceSystem`, `retrievedAtUtc`, `today`, `defaultCompany` (the only company, else the user's default company when the user has access to it, else empty; it is always listed), `companyCount`, `isComplete`, and `companies` (`dataAreaId`, `name`, `currencyCode`, `vendorInvoices`, `receivables`, `purchaseReview`, `paymentReview`, and `bank`, deployed to DEV 2026-12-10). `AUTHORIZATION_DENIED` when no company is available. The agent uses it for defaults; inquiries still require their inputs explicitly.
 
 ## `getReconciliationExceptions`
 
@@ -157,6 +157,25 @@ In the repository only (deployed to DEV 2026-12-04, X++ tests passed; not called
 | Invoices of a customer (deployed to DEV 2026-12-10) | `AR.CustomerInvoices`, `groupBy` `PostedInvoice`, exactly one `customerAccounts`, optional `fromDate`, `top`, `afterRecId` (keyset) | One row per posted sales order or free text invoice or credit note of that invoice account, oldest first: `invoiceNumber`, `invoiceDate`, `dueDate`, `salesOrderNumber`, `currencyCode`, `invoiceAmount` (includes tax), `outstandingAmount` (open now). `totalOutstandingAmount` is the **invoiced** amount in the requested currency; `excludedLineCount` counts invoices in other currencies. Journal entries posted to the customer are not listed. Needs `FCC_FinReceivablesReader` for the company |
 
 A value that belongs to one dataset is rejected on the others (`INVALID_PARAMETER`), not ignored. New row fields: `companyId`, `partyNumber`, `companyCount`, `settlementStatus`, `invoiceAmount`, `settledAmount`, `settlementDate`, `salesOrderNumber`, `salesStatus`, `orderDate`, `currencyCode`.
+
+## `runFinancialQuery`: finance report datasets
+
+**Deployed to DEV 2026-12-10; X++ tests passed; not tried with the agent, not compared with D365 reports.** Direct connector only. Contract: [`run-financial-query.schema.json`](../../../finance-agent/contracts/run-financial-query.schema.json). Features and roles: [implementation summary](tester-findings.md). All definitions are Draft.
+
+| Request value | Rule |
+|---|---|
+| `datasetId`, `groupBy`, `dataAreaId`, `asOfDate`, `top` | Required. `top` 1 to 100. `asOfDate` is also the last date of a window |
+| `currencyCode` | Optional; empty means every currency, never added together |
+| `fromDate` | Required for `AP.VendorPayments`, `AR.CustomerReceipts`, `BANK.PaymentMethodMovements`; optional for `AP.VendorTransactions`, `AR.PaymentHistory`; at most 3650 days before `asOfDate`; rejected elsewhere |
+| `vendorAccounts`, `customerAccounts` | At most one, on the matching side. `AR.PaymentHistory` needs exactly one customer |
+| `bankAccount` | `BANK.*`, `AP.VendorPayments`, `AR.CustomerReceipts` |
+| `paymentMethod` | The two payment datasets, `BANK.PaymentMethodMovements`, `BANK.UnreconciledTransactions` |
+| `status` | `Pending` or `Reconciled`; `BANK.Reconciliations` grouped by `Reconciliation` only |
+| `agingBasis` | `DueDate` (default) or `InvoiceDate`; the two aging datasets |
+| `settlementStatus`, `invoiceNumber` | `AR.PaymentHistory`: `Open`, `PartiallySettled`, `FullySettled`; one invoice |
+| `afterRecId` | Rows that earlier pages returned (`nextRecId`), at most 100000 |
+
+Response additions: `totals` (one row per currency over every matching record; `totalOutstandingAmount` stays 0 for these datasets), `accountingCurrencyCode` (`BANK.Balances`), and report fields on each row (amounts, aging buckets, cash discount, bank, method, reconciliation; names in the schema). `matchedRowCount` counts all rows before paging. Row flags: `Reversed`, `Cancelled`, `NoBankTransaction`, `SeveralBankAccounts`, `SettledInOtherCompany`, `NoExchangeRate`, `OtherCurrenciesInTotals`.
 
 ## Error contract
 

@@ -6,6 +6,10 @@ Every agent follows `.github/docs/standards/agent-blueprint.md`: same flow as th
 
 X++ source lives in the package store and is copied to `metadata/`. After changing X++ objects run `scripts/sync-model.ps1 Export`; run `Check` before committing.
 
+## New files
+
+Follow `.github/docs/standards/file-management.md`: no copies, one category and location per file, remove stale files. Before creating, moving, or removing any file, with any tool, use the `new-file` skill.
+
 ## Keep documentation in sync — mandatory
 
 Every change to code, configuration, contracts, or infrastructure must update the affected docs **in the same piece of work**. A task is not complete until the docs match. Follow `.github/docs/standards/documentation.md`.

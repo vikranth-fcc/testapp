@@ -41,14 +41,13 @@ testapp/
 │   ├── sync-model.ps1              Copies model source between the package store and Git
 │   ├── build-assistant-images.ps1  Makes the assistant images used by D365
 │   ├── build-agent-icons.ps1       Makes the Finance and HR agent app icons
-│   ├── patch-hr-chest-label.py     Copies the HR chest label onto the two HR frames that lack it
 │   ├── build-assistant-text.py     Checks the draft window translations and writes them into the assistant script
 │   └── build-semantic-catalog.py   Generates the semantic catalog class
 ├── CONTRIBUTING.md                 Contribution standards summary
 └── .github/docs/                   All documentation (this folder)
     ├── README.md                   This index
     ├── (core documents)            Architecture, specification, design, data model, configuration,
-    │                               deployment, troubleshooting, release notes, handoff
+    │                               deployment, troubleshooting, release notes, handoff, backlog
     ├── finance-agent/              Finance Agent and Finance Assistant: design, setup, testing, release,
     │                               consultant priorities and workbook
     ├── finance-intelligence/       Charter, architecture, and capability map of the wider program
@@ -119,6 +118,7 @@ The full rules are in the [engineering rules](standards/engineering.md) and [CON
 | [troubleshooting.md](troubleshooting.md) | Symptoms, causes, fixes, and escalation |
 | [release-notes.md](release-notes.md) | Current release state, open checklist, and template |
 | [handoff.md](handoff.md) | **Taking over the work:** repository state, next steps, open requests, working rules |
+| [backlog.md](backlog.md) | **Open agent work:** one list with ID, priority, status, and owner |
 
 ### Finance Agent — `finance-agent/`
 
@@ -126,7 +126,16 @@ The full rules are in the [engineering rules](standards/engineering.md) and [CON
 |---|---|
 | [overview.md](finance-agent/overview.md) | **Start here:** functional and technical overview, test status, limitations |
 | [capabilities.md](finance-agent/capabilities.md) | Which capabilities exist, what the figures mean, open decisions |
-| [instructions.md](finance-agent/instructions.md) | Copilot Studio instructions: shared block plus one block per connector path |
+| [instructions.md](finance-agent/instructions.md) | How to set up the Copilot Studio instructions, the API path block, and trial results |
+| [main.md](finance-agent/agent-texts/main.md) | Paste-ready main instructions (published) |
+| [financial-close.md](finance-agent/agent-texts/financial-close.md) | Paste-ready text: Financial close |
+| [purchase-review.md](finance-agent/agent-texts/purchase-review.md) | Paste-ready text: Purchase review |
+| [payment-review.md](finance-agent/agent-texts/payment-review.md) | Paste-ready text: Payment review |
+| [vendor-ledger.md](finance-agent/agent-texts/vendor-ledger.md) | Paste-ready text: Vendor ledger |
+| [sales-orders.md](finance-agent/agent-texts/sales-orders.md) | Paste-ready text: Sales orders |
+| [vendor-reports.md](finance-agent/agent-texts/vendor-reports.md) | Paste-ready text: Vendor reports |
+| [customer-reports.md](finance-agent/agent-texts/customer-reports.md) | Paste-ready text: Customer reports |
+| [bank-reports.md](finance-agent/agent-texts/bank-reports.md) | Paste-ready text: Bank reports |
 | [tool-contracts.md](finance-agent/tool-contracts.md) | Readable tool contracts, error contract, orchestration rules |
 | [tool-contracts.json](../../finance-agent/tool-contracts.json) | JSON Schema (draft 2020-12) for the tools |
 | [environment-requirements.md](finance-agent/environment-requirements.md) | Azure, Entra ID, Power Platform, and D365 specifications; test user preparation |
@@ -136,6 +145,7 @@ The full rules are in the [engineering rules](standards/engineering.md) and [CON
 | [testing-and-release.md](finance-agent/testing-and-release.md) | Tests, governance, pilot, completion criteria |
 | [future-scope.md](finance-agent/future-scope.md) | Wider scenarios, rules for new tools and write operations |
 | [priority-agents.md](finance-agent/priority-agents.md) | Consultant feedback of 2026-12-02: AP invoice, bank reconciliation, AR collection; gap analysis and decisions |
+| [tester-findings.md](finance-agent/tester-findings.md) | The 12 tester findings of 2026-12-10: vendor, bank, and customer reports; deployed to DEV, not tried with the agent |
 | [consultant-workbook.md](finance-agent/consultant-workbook.md) | The workbook of 2026-12-02 stored in full (all four sheets, one hidden): priorities, opportunity register, standard D365 process, 12 AI scenarios; possibly AI-generated starting hypothesis (see its provenance note); **desired, not built** |
 | [review-feedback.md](finance-agent/review-feedback.md) | Response to the 2026-12-01 review, **accepted order and progress** |
 | [review-original.md](finance-agent/review-original.md) | The review as received |
@@ -188,6 +198,7 @@ The full rules are in the [engineering rules](standards/engineering.md) and [CON
 |---|---|
 | [engineering.md](standards/engineering.md) | Engineering rules, testing, code review, deployment process, PR standards |
 | [documentation.md](standards/documentation.md) | Where documentation goes and how it stays in sync |
+| [file-management.md](standards/file-management.md) | Where each file goes, no copies, cleanup of stale files and backups |
 | [agent-blueprint.md](standards/agent-blueprint.md) | The common flow every agent follows |
 | [language-support.md](standards/language-support.md) | Arabic, Malayalam, Hindi, Telugu, and English in the chat window: requirements, state, open decisions |
 | [agent-common-instructions.md](standards/agent-common-instructions.md) | The voice block pasted first into every agent: positive, Gulf Arabic, with scope and security taking precedence |

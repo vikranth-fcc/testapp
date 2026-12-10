@@ -115,6 +115,10 @@ These are the eight questions that had no data in the first test round. Run them
 
 Also check: the user without the sales order role is refused, a user with one company is not asked for it, and a second page of a long list continues without repeats.
 
+### Finance report tests (not run)
+
+Ask one question per capability for `USMF` and compare with D365: vendor aging with a discounted invoice (against *Settle transactions*); vendor transactions and balance; bank balances (against the bank account balance); vendor payments and customer receipts by bank and method for one month; reconciliation status; customer outstanding, aging, pending items, and one customer's payment history. Repeat one bank question as a user without the bank role: it must be refused.
+
 ### Accuracy and failure tests
 
 - No matching invoices.

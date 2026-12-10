@@ -66,6 +66,9 @@ No object owns data, so `SaveDataPerCompany` does not apply. The service switche
 | `FCC_FinPaymentReviewInquire`, `FCC_FinPaymentReviewInquireDuty`, `FCC_FinPaymentReviewReader` | Privilege, duty, role | Payment review access (synchronized in DEV 2026-12-04; assigned to no one) |
 | `FCC_FinPaymentReviewTest` | SysTest class | 8 tests, passed in DEV 2026-12-04 |
 | `FCC_FinQueryRequest`, `FCC_FinQueryResponse`, `FCC_FinQueryRow`, `FCC_FinMetric` | Data contracts | Input and output |
+| `FCC_FinReportEngine` and `FCC_FinOpenItemReportEngine`, `FCC_FinStatementReportEngine`, `FCC_FinPaymentReportEngine`, `FCC_FinBankReportEngine` | Classes | **Deployed to DEV 2026-12-10**. The finance report datasets (`finance-reports.json`): base rules and paging, open items on a date, histories, payments and receipts, bank reports. New request values `bankAccount`, `paymentMethod`, `status`, `agingBasis`, `invoiceNumber`; response `totals`, `accountingCurrencyCode`; report row fields. Read only |
+| `FCC_FinBankInquire`, `FCC_FinBankInquireDuty`, `FCC_FinBankReader` | Privilege, duty, role | Bank data access (deployed to DEV 2026-12-10) |
+| `FCC_FinReportTest` | SysTest class | 14 tests (compiled, not run) |
 | `FCC_FinAuditLog` | Table | **Earlier** request log of the Finance Agent. New entries go to the shared `FCC_AgentAuditLog`; this table keeps only the rows written before 2026-12-02 |
 | `FCC_FinPayablesInquire` | Security privilege | Invoke the query |
 | `FCC_FinQueryEngineTest` | SysTest class | Query, security, and log tests |
@@ -179,6 +182,18 @@ Read only, by `FCC_FinVendorLedgerEngine` and `FCC_FinSalesEngine`. **Deployed t
 | `CustInvoiceJour` | Posted customer invoices (deployed to DEV 2026-12-10) | `InvoiceAccount`, `InvoiceId`, `InvoiceDate`, `DueDate`, `SalesId`, `CurrencyCode`, `InvoiceAmount`, `LedgerVoucher` |
 
 Request values: `balanceType`, `settlementStatus`, `notDueOnly`, and for sales `fromDate`. The sign rule: a credit balance (owed to the vendor) is a negative open amount in D365 and is returned as a positive balance. Decision needed from the finance owner: whether a net balance across all open transactions is the definition to use for "balance" (the open invoice operations stay gross).
+
+### 2.4 Finance report sources (deployed to DEV 2026-12-10)
+
+| Report | Standard tables read | Key rule |
+|---|---|---|
+| Aging, customer balances, pending | `VendTrans`/`CustTrans`, `VendSettlement`/`CustSettlement` | Open on a date = `AmountCur` − settled amounts dated up to it |
+| Cash discount | `VendTransCashDisc` (on `VendTransOpen` while open, else on `VendTrans`), `VendSettlement.UtilizedCashDisc` | Tier valid on the date less discount taken, at most its share of the open amount |
+| Vendor transactions | `VendTrans`, `VendSettlement` | Balance = open amount; settlements are not amounts |
+| Payments and receipts | `VendTrans`/`CustTrans` of type Payment, `BankAccountTrans` (voucher and date), `TransactionReversalTrans` | One row per payment transaction; reversed ones and cancelled receipts (`CustTrans.CancelledPayment`) left out. `VendTrans.Cancel` is not used: it is Yes on ordinary transactions |
+| Bank balance and movements | `BankAccountTable`, `BankAccountTrans` (`AmountCur` + `AmountCorrect`), `BankGroup` | Per account and currency; method = `PaymentMode` |
+| Reconciliations | `BankAccountStatement`, `BankReconciliationHeader`, `BankStmtISOAccountStatement`, `BankAccountTrans.Reconciled` | Records and unreconciled transactions counted separately |
+| Reversals | `TransactionReversalTrans` | `Reversed` = Yes |
 
 ## 3. Contract mapping
 

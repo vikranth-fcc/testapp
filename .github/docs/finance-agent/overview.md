@@ -1,6 +1,6 @@
 # Finance Agent: functional and technical overview
 
-> Status: **Tested in development**, 2026-12-08. The agent runs through the direct connector and is published. The Azure API is not deployed. Not approved for production. Items marked **Author review** need confirmation.
+> Status: **Tested in development**, 2026-12-10. The agent runs through the direct connector and is published. The Azure API is not deployed. Not approved for production. Items marked **Author review** need confirmation.
 
 **Contents:** [Functional](#1-functional-overview) · [Technical](#2-technical-overview) · [Security](#3-security) · [Setup and operations](#4-setup-and-operations) · [Test status](#5-test-status) · [Limitations and next steps](#6-limitations-and-next-steps)
 
@@ -125,6 +125,7 @@ Path: `POST /api/services/FCC_FinanceAgentServiceGroup/FCC_FinanceAgentService/<
 | `summarizeVendorBalances` | `dataAreaId`, `asOfDate`, `currencyCode`, `top` (1–100), `vendorAccounts` (optional, up to 100) | Vendors: rank, account, name, currency, open amount, open line count |
 | `summarizeVendorAging` | `dataAreaId`, `asOfDate`, `currencyCode`, `bucketDays` (1–6 increasing limits) | Amount and line count per bucket, totals, calculation basis |
 | `runFinancialQuery` (deployed to DEV 2026-12-01) | A catalogued dataset (open vendor or customer invoices, purchase review, or [payment journal review](priority-agents.md#9-build-step-d-payment-journal-review-deployed-to-dev)), grouping, `dataAreaId`, `asOfDate`, `currencyCode`, filters | Rows and totals for the dataset, with metric definitions (Draft). Purchase and payment review each need their own role. Pass-through to `FCC_FinIntelligenceService` |
+| `runFinancialQuery` finance report datasets (deployed to DEV 2026-12-10) | As above plus `bankAccount`, `paymentMethod`, `status`, `agingBasis`, `invoiceNumber`; currency optional | Rows and `totals` per currency ([contract](tool-contracts.md#runfinancialquery-finance-report-datasets)) |
 | `getFinancialCloseStatus` (deployed to DEV 2026-12-01; tests passed) | `dataAreaId`, `asOfDate`, `openOnly`, `top` (1–100) | Counts of tasks not started, in progress, complete, and past due; the next tasks; names tasks, never people |
 | `getUserContext` (deployed to DEV 2026-12-04; tests passed) | None | `today`, `defaultCompany`, `companyCount`, and companies (ID, name, accounting currency, available areas). No `dataAreaId` or finance data |
 
@@ -151,7 +152,7 @@ Expense trends and unusual-transaction detection are not implemented; see [capab
 | Permission | `FCC_FinanceAgentReader` role → duty → privileges for the three operations, the close status, and the catalogued query `runFinancialQuery` |
 | Company access | The service checks the role assignment and its company restriction |
 | Input | Fixed queries; no caller-supplied tables, fields, filters, or wildcards |
-| Data returned | Only the listed fields; no bank or payment details |
+| Data returned | Only the listed fields. The three vendor operations return no bank or payment details. The [finance report datasets](tester-findings.md) (deployed to DEV 2026-12-10) return payments and company bank data under the separate bank reader role; vendor and customer bank details are not read |
 | Writes | No business data. The service writes only its request log |
 
 The role must be assigned directly, not through a parent role. System administrators pass the company check. See [security services](../services/security.md#finance-agent-security-design).

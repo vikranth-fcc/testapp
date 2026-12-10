@@ -68,7 +68,7 @@ The connector must not expose arbitrary URL paths, query strings, OData filters,
 4. Require an authenticated channel or authenticated web experience.
 5. Do not enable anonymous access.
 6. Save the agent.
-7. Paste the [shared block](instructions.md#1-shared-block) and then the [API path block](instructions.md#2a-api-path-block) into the agent instructions.
+7. Paste the agent instructions as described for the API connector in [agent instructions](instructions.md).
 
 ## 5. Add the custom connector
 

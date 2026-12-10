@@ -1,6 +1,6 @@
 # Finance Agent: direct setup (no Azure API)
 
-> Status: **In use in development**, 2026-12-09. This is the path that runs today. In the development environment the connector tests passed: sign-in with a managed identity, vendor balances and overdue invoices reconciled to the database, and a second company was denied. The Copilot Studio agent passed the overdue summary, ranking, clarification, other-company, write-refusal, and off-topic tests. Paging, timeout, and failure tests are not yet run. The agent was published on 2026-11-30. The [API setup](api-setup.md) remains the option for production.
+> Status: **In use in development**, 2026-12-10. This is the path that runs today. In the development environment the connector tests passed: sign-in with a managed identity, vendor balances and overdue invoices reconciled to the database, and a second company was denied. The Copilot Studio agent passed the overdue summary, ranking, clarification, other-company, write-refusal, and off-topic tests. Paging, timeout, and failure tests are not yet run. The agent was published on 2026-11-30. The [API setup](api-setup.md) remains the option for production.
 
 ## What differs from the API design
 
@@ -60,8 +60,8 @@ Needs an administrator who can register applications and grant consent. No Azure
 
 The instructions are kept in one place: [agent instructions](instructions.md). Paste into the agent, in this order:
 
-1. The [shared block](instructions.md#1-shared-block).
-2. The [direct path block](instructions.md#2b-direct-path-block).
+1. The [common block](../standards/agent-common-instructions.md#the-common-block).
+2. The [main instructions](agent-texts/main.md).
 
 An agent configured before 2026-12-01 still holds the earlier text. Paste the blocks again and rerun the tests in section 6.
 
@@ -105,5 +105,15 @@ Changes since then: the action `getFinancialCloseStatus` stays, and its rules mo
 1. **D365, not the tenant:** assign **Finance Agent receivables reader** to a test user for the test company. It is separate from **Finance Agent reader**, so each user sees only the domains assigned.
 2. **Power Apps → Custom connectors → Finance Agent D365 Direct → Edit.** Import the updated [`finance-agent-d365-direct.swagger.json`](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json) (update the existing connector; do not create a new one, because a new connector is a new identity). The file holds placeholders for the host and tenant: afterwards, on **General** set the **Host** to the D365 host name (no `https://`), and on **Security** check that the sign-in type, client ID, tenant ID, and resource URL are as before. **Update connector**, then on **Test** call `getFinancialCloseStatus` for `USMF`.
 3. **Copilot Studio → the agent → Tools:** add the two new actions, `getFinancialCloseStatus` and `runFinancialQuery`. Adding the connector earlier does not add actions that came later. Set both to **User authentication**.
-4. **Instructions:** replace them with the [common block](../standards/agent-common-instructions.md#the-common-block), the [shared block](instructions.md#1-shared-block), the [direct path block](instructions.md#2b-direct-path-block), and the optional [receivables](instructions.md#2c-receivables-block-optional) block, with one line for each child agent. Create the [financial close](instructions.md#2d-financial-close-child-agent-draft-not-tried) child agent. Publish after the [trial](instructions.md#trial-steps).
+4. **Instructions:** replace them with the [common block](../standards/agent-common-instructions.md#the-common-block), then the [main instructions](agent-texts/main.md). Create the [financial close](instructions.md#2d-financial-close-child-agent-draft-not-tried) child agent. Publish after the [trial](instructions.md#trial-steps).
 5. **Test with the test user:** the next close tasks for `USMF`; customers by open amount; overdue customer invoices; aging with day limits; a user without the receivables role (expect a refusal); a long result (expect 10 rows and an offer to narrow). The definitions are Draft, and the answers must say so. Compare figures with the D365 **Financial period close** workspace and the customer inquiries.
+
+## 9. Finance report datasets (not done)
+
+The author reported on 2026-12-10 that steps 2 to 4 and publishing are done; the report checks in step 5 are pending.
+
+1. Model and security are deployed to DEV (2026-12-10, X++ tests passed). This includes the vendor payments filter fix.
+2. Assign **Finance Agent bank reader** (`FCC_FinBankReader`) for the test company, with the other reader roles the questions need.
+3. Re-import `finance-agent-d365-direct.swagger.json` (new datasets, request values, and `totals`).
+4. Create the Skills `vendor-reports`, `customer-reports`, `bank-reports`, and paste the main text ([instructions](instructions.md#2i-vendor-reports-skill-draft-not-tried)).
+5. Publish, then run the [report checks](testing-and-release.md#finance-report-tests-not-run).

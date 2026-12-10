@@ -1,6 +1,6 @@
 # Finance Agent: capability status and open decisions
 
-> Status: **Draft**, 2026-12-09. "Implemented" means code exists in this repository. It does not mean deployed or verified in D365; see the last column.
+> Status: **Draft**, 2026-12-10. "Implemented" means code exists in this repository. It does not mean deployed or verified in D365; see the last column.
 
 ## 1. Status
 
@@ -13,6 +13,8 @@
 | 5 | Highlight unusual transaction patterns | **Not implemented** | No rule, history query, or threshold | Decisions U-1 to U-7 |
 
 **Added 2026-12-09 (deployed to DEV, X++ tests passed; not offered to the agent yet, not tried):** net vendor balances (credit, debit, zero), vendors in several companies, partly and fully settled vendor invoices, invoices not yet due, and sales orders of a period, through the catalogued query ([contract](tool-contracts.md#runfinancialquery-vendor-ledger-datasets-and-the-not-due-filter)). They answer the eight questions of the 2026-12-09 test round. The statement in section 2 that a figure is "not net payables" holds for the open invoice operations; the vendor balance dataset is the net balance.
+
+**Added 2026-12-10 (deployed to DEV 2026-12-10; X++ tests passed; not offered to the agent until the connector and Skills are updated):** vendor and customer aging, vendor transaction history, vendor payments and customer receipts by bank and method of payment, bank balances, movements, and reconciliations, customer outstanding, pending items, and payment history ([features and limits](tester-findings.md)). Unlike the figures in section 2, these include credits and can be as of a past date. Capabilities 3 and 5 are unchanged.
 
 Financial close status (`getFinancialCloseStatus`) is also deployed to DEV 2026-12-01; tests passed: tasks of the period close workspace, with a Draft definition.
 

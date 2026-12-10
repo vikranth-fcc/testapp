@@ -161,3 +161,12 @@ When a finance question returns nothing useful, first check that a dataset, a fi
 ## A static select on the sales order tables needs the Retail reference
 
 A build fails with "A reference to 'Dynamics.AX.Retail' is required to compile this module" when X++ in the model uses a static `select`, `exists join`, or `doInsert` on `SalesTable` or `SalesLine`: those tables carry extensions from the Retail module, which the model does not reference. Declaring the buffer is fine. Read them with `Query` and `QueryRun` (`FCC_FinSalesEngine`) and insert test records through a `Common` buffer (`FCC_FinLedgerSalesTest`), or add the module reference deliberately. The error position in the build log does not match the source line: find the cause by removing statements from a copy and compiling it (15 seconds, no downtime; see the handoff for the compile-without-touching-D365 recipe).
+
+## Finance report answers look incomplete (2026-12-10 datasets)
+
+| Symptom | Cause and action |
+|---|---|
+| A payment has no bank account (`NoBankTransaction`, `SeveralBankAccounts`) | No single bank transaction has the payment's voucher and date (bridged, summarized, netted, or cross-company). Check the voucher in D365; the report does not guess |
+| `NoExchangeRate` on a bank balance | No rate for the currency on the as-of date; the account is left out of the converted total |
+| `totalOutstandingAmount` is 0 | Expected for report datasets; read `totals` |
+| `INVALID_PARAMETER` | A value does not apply to the dataset, or a required `fromDate` or customer is missing ([rules](finance-agent/tool-contracts.md#runfinancialquery-finance-report-datasets)) |

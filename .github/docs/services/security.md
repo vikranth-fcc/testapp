@@ -36,7 +36,7 @@ Role chain: `FCC_FinanceAgentReader` → `FCC_FinanceAgentInquireDuty` → `FCC_
 | Identity flow | Delegated: calls run as the signed-in user | In use |
 | Tool surface | Three read-only actions, plus the close status once deployed. No write tools. Expense and ledger data are not exposed | In use |
 | Input restriction | Validated in X++. No arbitrary filters, entities, endpoints, or companies. Blank, padded, and over-long vendor or company values cannot widen or redirect a query | Deployed |
-| Data minimization | Only contract fields returned. Vendor bank and payment data never read | Implemented |
+| Data minimization | Only contract fields returned. Vendor bank details are never read. Posted payments and company bank transactions are read only by the [finance reports](#finance-report-datasets), under their own role (deployed to DEV 2026-12-10) | Implemented |
 | Paging integrity | `afterRecId` is unsigned: a changed value is not detected | **Gap** |
 | Audit | Every call to the three operations is logged in the shared `FCC_AgentAuditLog` without financial values; nothing is returned if logging fails (deployed to DEV 2026-12-01) | Real call not yet checked; retention and access **Author review** |
 | Data loss prevention | Power Platform data policy | To configure |
@@ -105,6 +105,20 @@ The service reads vendor tables on the user's behalf after its own role check; t
 `AR.CustomerInvoices` (deployed to DEV 2026-12-10) uses the existing receivables role `FCC_FinReceivablesReader`; no new security object.
 
 **Test accounts (2026-12-08, author decision):** one non-administrator user for Finance agent tests and another for HR agent tests. The Finance test user's **Finance Agent reader** assignment was limited to `USMF`; its receivables and purchase review assignments still have no company limit, and it holds many other roles, so it does not prove refusals. A reader role added to the administrator account for a test was removed again.
+
+## Finance report datasets
+
+Deployed to DEV 2026-12-10; covered by X++ tests, not tried with the agent. Read only, one company per request, same gate and request log as the other catalogued datasets.
+
+| Datasets | Required role for the company |
+|---|---|
+| `AP.VendorAging`, `AP.VendorTransactions` | Finance Agent reader |
+| `AR.CustomerAging`, `AR.CustomerBalances`, `AR.PendingTransactions`, `AR.PaymentHistory` | Receivables reader (bank account shown only with the bank role) |
+| `BANK.*` | `FCC_FinBankReader` |
+| `AP.VendorPayments` | Finance Agent reader **and** bank reader |
+| `AR.CustomerReceipts` | Receivables reader **and** bank reader |
+
+Company bank account IDs, names, balances, and transactions are returned; account numbers, IBAN, and vendor or customer bank details are not read. XDS applies to the queries. **Author review:** who may hold the bank role.
 
 ## Agent request log access
 
