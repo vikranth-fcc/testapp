@@ -1,0 +1,469 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinBankReportEngine</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Bank account balances, movements by method of payment, reconciliations, and unreconciled bank
+/// transactions.
+/// </summary>
+/// <remarks>
+/// A balance is the ledger (book) balance of the posted bank transactions, per bank account and
+/// currency. It is not the bank's available balance, which is not read.
+/// </remarks>
+internal final class FCC_FinBankReportEngine extends FCC_FinReportEngine
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>metricIds</Name>
+				<Source><![CDATA[
+    protected container metricIds()
+    {
+        switch (datasetId)
+        {
+            case 'BANK.Balances':
+                return ['BANK.LedgerBalance'];
+            case 'BANK.PaymentMethodMovements':
+                return ['BANK.NetMovement'];
+            case 'BANK.Reconciliations':
+                return ['BANK.PendingReconciliationCount', 'BANK.UnreconciledAmount'];
+        }
+
+        return ['BANK.UnreconciledAmount'];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>read</Name>
+				<Source><![CDATA[
+    protected void read()
+    {
+        switch (datasetId)
+        {
+            case 'BANK.Balances':
+                this.balances();
+                break;
+            case 'BANK.PaymentMethodMovements':
+                this.movements();
+                break;
+            case 'BANK.Reconciliations':
+                this.reconciliations();
+                break;
+            default:
+                this.unreconciled();
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>setBank</Name>
+				<Source><![CDATA[
+    private void setBank(FCC_FinQueryRow _row, str _bank)
+    {
+        _row.parmBankAccountId(_bank);
+        _row.parmBankAccountName(this.bankAccountName(_bank));
+        _row.parmBankName(this.bankName(_bank));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>balances</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Every bank account, in each currency it holds transactions, with the balance also converted to
+    /// the accounting currency at the exchange rate of the as-of date.
+    /// </summary>
+    private void balances()
+    {
+        BankAccountTable    bankAccount;
+        BankAccountTrans    bankTrans;
+        CompanyBankAccountId filter = bankFilter;
+        CurrencyCode        accountingCurrency = Ledger::accountingCurrency(CompanyInfo::current());
+
+        response.parmAccountingCurrencyCode(accountingCurrency);
+
+        while select bankAccount
+            order by AccountID
+            where (!filter || bankAccount.AccountID == filter)
+        {
+            boolean any = false;
+
+            while select sum(AmountCur), sum(AmountCorrect) from bankTrans
+                group by CurrencyCode
+                where bankTrans.AccountId == bankAccount.AccountID
+                   && bankTrans.TransDate <= asOfDate
+                   && (!currencyCode || bankTrans.CurrencyCode == currencyCode)
+            {
+                this.balance(bankAccount.AccountID, bankTrans.CurrencyCode,
+                    bankTrans.AmountCur + bankTrans.AmountCorrect, accountingCurrency);
+                any = true;
+            }
+
+            // An account without transactions has a zero balance in its own currency.
+            if (!any && (!currencyCode || bankAccount.CurrencyCode == currencyCode))
+            {
+                this.balance(bankAccount.AccountID, bankAccount.CurrencyCode, 0, accountingCurrency);
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>balance</Name>
+				<Source><![CDATA[
+    private void balance(str _bank, CurrencyCode _currency, real _amount, CurrencyCode _accountingCurrency)
+    {
+        FCC_FinQueryRow row = this.groupRow(_bank + '|' + _currency);
+        FCC_FinQueryRow total = this.total(_currency);
+        real converted;
+
+        this.setBank(row, _bank);
+        row.parmCurrencyCode(_currency);
+        row.parmBalanceAmount(_amount);
+        row.parmAccountingCurrencyCode(_accountingCurrency);
+        total.parmBalanceAmount(total.parmBalanceAmount() + _amount);
+        total.parmAccountingCurrencyCode(_accountingCurrency);
+
+        try
+        {
+            converted = _currency == _accountingCurrency || !_amount
+                ? _amount
+                : CurrencyExchangeHelper::curAmount2CurAmount(_amount, _currency, _accountingCurrency, asOfDate);
+
+            row.parmAccountingAmount(converted);
+            total.parmAccountingAmount(total.parmAccountingAmount() + converted);
+        }
+        catch (Exception::Error)
+        {
+            // Without a rate the balance is returned but not converted.
+            row.parmFlags('NoExchangeRate');
+            total.parmFlags('NoExchangeRate');
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>movements</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Per bank account and currency: opening balance, receipts, payments, and closing balance, followed
+    /// by the receipts and payments of each method of payment. Methods have no balance of their own.
+    /// </summary>
+    private void movements()
+    {
+        BankAccountTable    bankAccount;
+        BankAccountTrans    bankTrans;
+        CompanyBankAccountId filter = bankFilter;
+
+        while select bankAccount
+            order by AccountID
+            where (!filter || bankAccount.AccountID == filter)
+        {
+            while select CurrencyCode, PaymentMode, AmountCur, AmountCorrect, TransDate from bankTrans
+                order by CurrencyCode
+                where bankTrans.AccountId == bankAccount.AccountID
+                   && bankTrans.TransDate <= asOfDate
+                   && (!currencyCode || bankTrans.CurrencyCode == currencyCode)
+            {
+                real amount = bankTrans.AmountCur + bankTrans.AmountCorrect;
+                str accountKey = bankAccount.AccountID + '|' + bankTrans.CurrencyCode + '|0';
+
+                // A method filter leaves out the account rows: the balance belongs to the whole account.
+                if (!methodFilter)
+                {
+                    FCC_FinQueryRow account = this.groupRow(accountKey);
+
+                    this.setBank(account, bankAccount.AccountID);
+                    account.parmCurrencyCode(bankTrans.CurrencyCode);
+                    account.parmTransactionType('BankAccount');
+                    account.parmBalanceAmount(account.parmBalanceAmount() + amount);
+
+                    FCC_FinQueryRow total = this.total(bankTrans.CurrencyCode);
+
+                    total.parmBalanceAmount(total.parmBalanceAmount() + amount);
+
+                    if (bankTrans.TransDate < fromDate)
+                    {
+                        account.parmOpeningBalance(account.parmOpeningBalance() + amount);
+                        total.parmOpeningBalance(total.parmOpeningBalance() + amount);
+                    }
+                    else
+                    {
+                        this.addMovement(account, amount);
+                        this.addMovement(total, amount);
+                    }
+                }
+
+                if (bankTrans.TransDate >= fromDate && (!methodFilter || bankTrans.PaymentMode == methodFilter))
+                {
+                    FCC_FinQueryRow method = this.groupRow(
+                        bankAccount.AccountID + '|' + bankTrans.CurrencyCode + '|1' + bankTrans.PaymentMode);
+
+                    this.setBank(method, bankAccount.AccountID);
+                    method.parmCurrencyCode(bankTrans.CurrencyCode);
+                    method.parmTransactionType('PaymentMethod');
+                    method.parmPaymentMethod(bankTrans.PaymentMode);
+                    this.addMovement(method, amount);
+
+                    if (methodFilter)
+                    {
+                        this.addMovement(this.total(bankTrans.CurrencyCode), amount);
+                    }
+                }
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addMovement</Name>
+				<Source><![CDATA[
+    private void addMovement(FCC_FinQueryRow _row, real _amount)
+    {
+        if (_amount > 0)
+        {
+            _row.parmReceiptsAmount(_row.parmReceiptsAmount() + _amount);
+        }
+        else
+        {
+            _row.parmPaymentsAmount(_row.parmPaymentsAmount() - _amount);
+        }
+
+        _row.parmNetMovement(_row.parmNetMovement() + _amount);
+        _row.parmTransactionCount(_row.parmTransactionCount() + 1);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>reconciliations</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reconciliation records of both reconciliation features: bank statements of the standard
+    /// reconciliation, worksheets and imported statements of advanced bank reconciliation.
+    /// Pending records and unreconciled transactions are counted separately.
+    /// </summary>
+    private void reconciliations()
+    {
+        BankAccountTable            bankAccount;
+        BankAccountStatement        statement;
+        BankReconciliationHeader    worksheet;
+        BankStmtISOAccountStatement imported;
+        BankAccountTrans            bankTrans;
+        CompanyBankAccountId        filter = bankFilter;
+
+        while select bankAccount
+            order by AccountID
+            where (!filter || bankAccount.AccountID == filter)
+               && (!currencyCode || bankAccount.CurrencyCode == currencyCode)
+        {
+            str bank = bankAccount.AccountID;
+
+            while select statement
+                where statement.AccountId == bank
+                   && statement.AccountStatementDate <= asOfDate
+                   && !statement.CancelDate
+            {
+                this.reconciliation(bank, 'BankStatement', statement.AccountStatementNum,
+                    statement.AccountStatementDate, statement.ReconcileDate != dateNull());
+            }
+
+            while select worksheet
+                where worksheet.AccountId == bank
+                   && worksheet.CutOffDate <= asOfDate
+            {
+                this.reconciliation(bank, 'Worksheet', worksheet.ReconciliationId,
+                    worksheet.CutOffDate, worksheet.IsReconciled == NoYes::Yes);
+            }
+
+            while select imported
+                where imported.BankAccountTable == bank
+            {
+                TransDate statementDate = DateTimeUtil::date(imported.ToDateTime);
+
+                if (statementDate <= asOfDate)
+                {
+                    this.reconciliation(bank, 'ImportedStatement', imported.Identification,
+                        statementDate, imported.Status == BankStatementStatus::Reconciled);
+                }
+            }
+
+            if (groupBy == 'BankAccount')
+            {
+                FCC_FinQueryRow row = this.groupRow(bank);
+
+                this.setBank(row, bank);
+                row.parmCurrencyCode(bankAccount.CurrencyCode);
+                row.parmReconciliationType(bankAccount.BankReconciliationEnabled == NoYes::Yes ? 'Advanced' : 'Standard');
+
+                while select count(RecId), sum(AmountCur), sum(AmountCorrect) from bankTrans
+                    group by CurrencyCode
+                    where bankTrans.AccountId  == bank
+                       && bankTrans.TransDate  <= asOfDate
+                       && bankTrans.Reconciled == NoYes::No
+                       && (!currencyCode || bankTrans.CurrencyCode == currencyCode)
+                {
+                    real amount = bankTrans.AmountCur + bankTrans.AmountCorrect;
+                    int unmatched = int642int(bankTrans.RecId);
+                    FCC_FinQueryRow total = this.total(bankTrans.CurrencyCode);
+
+                    row.parmUnreconciledCount(row.parmUnreconciledCount() + unmatched);
+                    total.parmUnreconciledCount(total.parmUnreconciledCount() + unmatched);
+                    total.parmUnreconciledAmount(total.parmUnreconciledAmount() + amount);
+
+                    // Only the account's own currency is added up on the account row.
+                    if (bankTrans.CurrencyCode == bankAccount.CurrencyCode)
+                    {
+                        row.parmUnreconciledAmount(amount);
+                    }
+                    else
+                    {
+                        row.parmFlags('OtherCurrenciesInTotals');
+                    }
+                }
+
+                FCC_FinQueryRow accountTotal = this.total(bankAccount.CurrencyCode);
+
+                accountTotal.parmPendingCount(accountTotal.parmPendingCount() + row.parmPendingCount());
+                accountTotal.parmReconciledCount(accountTotal.parmReconciledCount() + row.parmReconciledCount());
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>reconciliation</Name>
+				<Source><![CDATA[
+    private void reconciliation(str _bank, str _type, str _id, TransDate _date, boolean _reconciled)
+    {
+        str status = _reconciled ? 'Reconciled' : 'Pending';
+
+        if (groupBy == 'BankAccount')
+        {
+            FCC_FinQueryRow account = this.groupRow(_bank);
+
+            if (_reconciled)
+            {
+                account.parmReconciledCount(account.parmReconciledCount() + 1);
+            }
+            else
+            {
+                account.parmPendingCount(account.parmPendingCount() + 1);
+            }
+
+            // The latest statement date of the account.
+            str dateText = FCC_FinanceAgentGuard::toIsoDate(_date);
+
+            if (!account.parmStatementDate() || System.String::CompareOrdinal(dateText, account.parmStatementDate()) > 0)
+            {
+                account.parmStatementDate(dateText);
+            }
+
+            return;
+        }
+
+        if (request.parmStatus() && request.parmStatus() != status)
+        {
+            return;
+        }
+
+        FCC_FinQueryRow total = this.total('');
+
+        if (_reconciled)
+        {
+            total.parmReconciledCount(total.parmReconciledCount() + 1);
+        }
+        else
+        {
+            total.parmPendingCount(total.parmPendingCount() + 1);
+        }
+
+        if (!this.takeRow())
+        {
+            return;
+        }
+
+        FCC_FinQueryRow row = new FCC_FinQueryRow();
+
+        this.setBank(row, _bank);
+        row.parmReconciliationType(_type);
+        row.parmReconciliationId(_id);
+        row.parmStatementDate(FCC_FinanceAgentGuard::toIsoDate(_date));
+        row.parmReconciliationStatus(status);
+        row.parmCurrencyCode(BankAccountTable::find(_bank).CurrencyCode);
+        this.addRow(row);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>unreconciled</Name>
+				<Source><![CDATA[
+    private void unreconciled()
+    {
+        BankAccountTrans        bankTrans;
+        CompanyBankAccountId    filter = bankFilter;
+
+        while select bankTrans
+            order by AccountId, TransDate, RecId
+            where bankTrans.TransDate  <= asOfDate
+               && bankTrans.Reconciled == NoYes::No
+               && (!filter || bankTrans.AccountId == filter)
+               && (!currencyCode || bankTrans.CurrencyCode == currencyCode)
+               && (!methodFilter || bankTrans.PaymentMode == methodFilter)
+        {
+            real amount = bankTrans.AmountCur + bankTrans.AmountCorrect;
+            FCC_FinQueryRow total = this.total(bankTrans.CurrencyCode);
+
+            total.parmUnreconciledCount(total.parmUnreconciledCount() + 1);
+            total.parmUnreconciledAmount(total.parmUnreconciledAmount() + amount);
+
+            if (this.takeRow())
+            {
+                FCC_FinQueryRow row = new FCC_FinQueryRow();
+
+                this.setBank(row, bankTrans.AccountId);
+                row.parmTransactionDate(FCC_FinanceAgentGuard::toIsoDate(bankTrans.TransDate));
+                row.parmVoucher(bankTrans.Voucher);
+                row.parmPaymentReference(bankTrans.PaymReference);
+                row.parmPaymentMethod(bankTrans.PaymentMode);
+                row.parmTransactionType(enum2Symbol(enumNum(LedgerTransType), enum2int(bankTrans.LedgerTransType)));
+                row.parmUnreconciledAmount(amount);
+                row.parmCurrencyCode(bankTrans.CurrencyCode);
+                row.parmFlags(bankTrans.Cancel ? 'Cancelled' : '');
+                row.parmTransactionCount(1);
+                this.addRow(row);
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>rankKey</Name>
+				<Source><![CDATA[
+    protected str rankKey(FCC_FinQueryRow _row)
+    {
+        // Balances: the largest first, compared in the accounting currency.
+        if (datasetId == 'BANK.Balances')
+        {
+            return this.descendingKey(_row.parmAccountingAmount());
+        }
+
+        return '';
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

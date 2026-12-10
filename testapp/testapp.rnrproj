@@ -336,6 +336,51 @@
       <Name>FCC_FinCustomerInvoiceEngine</Name>
       <Link>Classes\FCC_FinCustomerInvoiceEngine</Link>
     </Content>
+    <Content Include="AxClass\FCC_FinReportEngine">
+      <SubType>Content</SubType>
+      <Name>FCC_FinReportEngine</Name>
+      <Link>Classes\FCC_FinReportEngine</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinOpenItemReportEngine">
+      <SubType>Content</SubType>
+      <Name>FCC_FinOpenItemReportEngine</Name>
+      <Link>Classes\FCC_FinOpenItemReportEngine</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinStatementReportEngine">
+      <SubType>Content</SubType>
+      <Name>FCC_FinStatementReportEngine</Name>
+      <Link>Classes\FCC_FinStatementReportEngine</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinPaymentReportEngine">
+      <SubType>Content</SubType>
+      <Name>FCC_FinPaymentReportEngine</Name>
+      <Link>Classes\FCC_FinPaymentReportEngine</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinBankReportEngine">
+      <SubType>Content</SubType>
+      <Name>FCC_FinBankReportEngine</Name>
+      <Link>Classes\FCC_FinBankReportEngine</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinReportTest">
+      <SubType>Content</SubType>
+      <Name>FCC_FinReportTest</Name>
+      <Link>Classes\FCC_FinReportTest</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\FCC_FinBankInquire">
+      <SubType>Content</SubType>
+      <Name>FCC_FinBankInquire</Name>
+      <Link>Security Privileges\FCC_FinBankInquire</Link>
+    </Content>
+    <Content Include="AxSecurityDuty\FCC_FinBankInquireDuty">
+      <SubType>Content</SubType>
+      <Name>FCC_FinBankInquireDuty</Name>
+      <Link>Security Duties\FCC_FinBankInquireDuty</Link>
+    </Content>
+    <Content Include="AxSecurityRole\FCC_FinBankReader">
+      <SubType>Content</SubType>
+      <Name>FCC_FinBankReader</Name>
+      <Link>Security Roles\FCC_FinBankReader</Link>
+    </Content>
     <Content Include="AxClass\FCC_FinSalesEngine">
       <SubType>Content</SubType>
       <Name>FCC_FinSalesEngine</Name>

@@ -64,6 +64,45 @@ public class QueryContractTests
     public void Payment_values_are_rejected_for_other_datasets(string name, string json) =>
         Assert.False(Accepts(OpenInvoices, name, JsonNode.Parse(json)));
 
+    private static string Report(string dataset, string groupBy, string extra = "") =>
+        $$"""{"datasetId":"{{dataset}}","groupBy":"{{groupBy}}","dataAreaId":"USMF","asOfDate":"2025-06-30","top":10{{extra}}}""";
+
+    [Theory]
+    [InlineData("AP.VendorAging", "Invoice", "")]
+    [InlineData("AP.VendorAging", "AgingBucket", ",\"agingBasis\":\"InvoiceDate\"")]
+    [InlineData("AP.VendorTransactions", "Vendor", ",\"currencyCode\":\"USD\",\"fromDate\":\"2025-01-01\"")]
+    [InlineData("AP.VendorPayments", "BankVendor", ",\"fromDate\":\"2025-01-01\",\"bankAccount\":\"OPER\"")]
+    [InlineData("AR.CustomerAging", "Customer", ",\"afterRecId\":10")]
+    [InlineData("AR.CustomerBalances", "Customer", "")]
+    [InlineData("AR.PendingTransactions", "Customer", "")]
+    [InlineData("AR.PaymentHistory", "Settlement", ",\"customerAccounts\":[\"C-1\"],\"settlementStatus\":\"Open\"")]
+    [InlineData("AR.CustomerReceipts", "BankMethodCustomer", ",\"fromDate\":\"2025-01-01\",\"paymentMethod\":\"WIRE\"")]
+    [InlineData("BANK.Balances", "BankAccount", "")]
+    [InlineData("BANK.PaymentMethodMovements", "PaymentMethod", ",\"fromDate\":\"2025-01-01\"")]
+    [InlineData("BANK.Reconciliations", "Reconciliation", ",\"status\":\"Pending\"")]
+    [InlineData("BANK.UnreconciledTransactions", "BankTransaction", "")]
+    public void Report_requests_are_accepted(string dataset, string groupBy, string extra) =>
+        Assert.True(Accepts(Report(dataset, groupBy, extra)));
+
+    [Theory]
+    [InlineData("AP.VendorPayments", "Payment", "")]
+    [InlineData("AR.PaymentHistory", "Settlement", "")]
+    [InlineData("AR.CustomerAging", "Invoice", ",\"vendorAccounts\":[\"V-1\"]")]
+    [InlineData("AR.CustomerAging", "Invoice", ",\"bankAccount\":\"OPER\"")]
+    [InlineData("BANK.Balances", "BankAccount", ",\"fromDate\":\"2025-01-01\"")]
+    [InlineData("BANK.Balances", "Vendor", "")]
+    [InlineData("BANK.Reconciliations", "BankAccount", ",\"status\":\"Pending\"")]
+    public void Values_that_do_not_fit_a_report_are_rejected(string dataset, string groupBy, string extra) =>
+        Assert.False(Accepts(Report(dataset, groupBy, extra)));
+
+    [Theory]
+    [InlineData("bankAccount", "\"OPER\"")]
+    [InlineData("paymentMethod", "\"WIRE\"")]
+    [InlineData("agingBasis", "\"DueDate\"")]
+    [InlineData("currencyCode", "\"\"")]
+    public void Report_values_are_rejected_for_other_datasets(string name, string json) =>
+        Assert.False(Accepts(OpenInvoices, name, JsonNode.Parse(json)));
+
     [Fact]
     public void Direct_connector_offers_the_query_values_of_the_schema()
     {

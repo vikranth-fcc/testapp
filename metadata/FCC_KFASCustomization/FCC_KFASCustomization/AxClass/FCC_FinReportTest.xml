@@ -1,0 +1,786 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinReportTest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The finance report datasets: vendor aging with cash discounts, vendor transactions, payments and
+/// receipts by bank, bank balances and reconciliations, and customer balances, aging, pending
+/// transactions, and payment history.
+/// </summary>
+/// <remarks>
+/// Each test runs in a transaction that is always rolled back. Run as a system administrator. The
+/// rows are inserted directly, so these tests check the calculations, not D365 posting.
+/// </remarks>
+internal final class FCC_FinReportTest extends SysTestCase
+{
+    private const str TestCurrency = 'XTS';
+    private const str AsOf = '2025-06-30';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>setUp</Name>
+				<Source><![CDATA[
+    public void setUp()
+    {
+        super();
+        ttsbegin;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tearDown</Name>
+				<Source><![CDATA[
+    public void tearDown()
+    {
+        ttsabort;
+        super();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>request</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRequest request(str _datasetId, str _groupBy)
+    {
+        FCC_FinQueryRequest request = new FCC_FinQueryRequest();
+
+        request.parmDatasetId(_datasetId);
+        request.parmGroupBy(_groupBy);
+        request.parmDataAreaId(curext());
+        request.parmAsOfDate(AsOf);
+        request.parmCurrencyCode(TestCurrency);
+        request.parmTop(100);
+
+        return request;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>forVendor</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRequest forVendor(str _datasetId, str _groupBy, str _account)
+    {
+        FCC_FinQueryRequest request = this.request(_datasetId, _groupBy);
+
+        request.parmVendorAccounts().addEnd(_account);
+
+        return request;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>forCustomer</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRequest forCustomer(str _datasetId, str _groupBy, str _account)
+    {
+        FCC_FinQueryRequest request = this.request(_datasetId, _groupBy);
+
+        request.parmCustomerAccounts().addEnd(_account);
+
+        return request;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>query</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryResponse query(FCC_FinQueryRequest _request)
+    {
+        FCC_FinQueryResponse response = new FCC_FinIntelligenceService().runFinancialQuery(_request);
+
+        this.assertEquals('', response.parmErrorCode());
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>row</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRow row(FCC_FinQueryResponse _response, int _position = 1)
+    {
+        ListEnumerator rows = _response.parmRows().getEnumerator();
+
+        for (int position = 1; position <= _position; position++)
+        {
+            rows.moveNext();
+        }
+
+        return rows.current();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>total</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRow total(FCC_FinQueryResponse _response)
+    {
+        ListEnumerator totals = _response.parmTotals().getEnumerator();
+
+        totals.moveNext();
+
+        return totals.current();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>vendTrans</Name>
+				<Source><![CDATA[
+    // Negative is an invoice, positive a payment or credit note.
+    private VendTrans vendTrans(
+        str             _account,
+        str             _invoice,
+        real            _amount,
+        TransDate       _date,
+        TransDate       _dueDate,
+        LedgerTransType _type = LedgerTransType::Vend,
+        str             _voucher = '',
+        str             _method = '')
+    {
+        VendTrans vendTrans;
+
+        vendTrans.AccountNum   = _account;
+        vendTrans.Invoice      = _invoice;
+        vendTrans.CurrencyCode = TestCurrency;
+        vendTrans.AmountCur    = _amount;
+        vendTrans.TransDate    = _date;
+        vendTrans.DueDate      = _dueDate;
+        vendTrans.TransType    = _type;
+        vendTrans.Voucher      = _voucher ? _voucher : _account + _invoice;
+        vendTrans.PaymMode     = _method;
+        vendTrans.Cancel       = NoYes::Yes; // Yes on ordinary D365 transactions; reports must not exclude on it.
+        vendTrans.doInsert();
+
+        return vendTrans;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>custTrans</Name>
+				<Source><![CDATA[
+    // Positive is an invoice, negative a payment or credit note.
+    private CustTrans custTrans(
+        str             _account,
+        str             _invoice,
+        real            _amount,
+        TransDate       _date,
+        TransDate       _dueDate,
+        LedgerTransType _type = LedgerTransType::Sales,
+        str             _voucher = '',
+        str             _method = '')
+    {
+        CustTrans custTrans;
+
+        custTrans.AccountNum   = _account;
+        custTrans.Invoice      = _invoice;
+        custTrans.CurrencyCode = TestCurrency;
+        custTrans.AmountCur    = _amount;
+        custTrans.TransDate    = _date;
+        custTrans.DueDate      = _dueDate;
+        custTrans.TransType    = _type;
+        custTrans.Voucher      = _voucher ? _voucher : _account + _invoice;
+        custTrans.PaymMode     = _method;
+        custTrans.doInsert();
+
+        return custTrans;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>settleVend</Name>
+				<Source><![CDATA[
+    // The settlement record of one side, with the sign of that transaction.
+    private void settleVend(VendTrans _trans, VendTrans _offset, real _amount, TransDate _date, real _discount = 0)
+    {
+        VendSettlement settlement;
+
+        settlement.AccountNum       = _trans.AccountNum;
+        settlement.TransRecId       = _trans.RecId;
+        settlement.OffsetRecid      = _offset.RecId;
+        settlement.SettleAmountCur  = _amount;
+        settlement.TransDate        = _date;
+        settlement.UtilizedCashDisc = _discount;
+        settlement.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>settleCust</Name>
+				<Source><![CDATA[
+    private void settleCust(CustTrans _invoice, CustTrans _payment, real _amount, TransDate _date)
+    {
+        CustSettlement settlement;
+
+        settlement.AccountNum      = _invoice.AccountNum;
+        settlement.TransRecId      = _invoice.RecId;
+        settlement.OffsetRecid     = _payment.RecId;
+        settlement.OffsetCompany   = curext();
+        settlement.SettleAmountCur = _amount;
+        settlement.TransDate       = _date;
+        settlement.doInsert();
+
+        settlement.clear();
+        settlement.AccountNum      = _invoice.AccountNum;
+        settlement.TransRecId      = _payment.RecId;
+        settlement.OffsetRecid     = _invoice.RecId;
+        settlement.OffsetCompany   = curext();
+        settlement.SettleAmountCur = -_amount;
+        settlement.TransDate       = _date;
+        settlement.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>reverse</Name>
+				<Source><![CDATA[
+    private void reverse(TableId _tableId, RecId _recId)
+    {
+        TransactionReversalTrans reversal;
+
+        reversal.RefTableId = _tableId;
+        reversal.RefRecId   = _recId;
+        reversal.Reversed   = NoYes::Yes;
+        reversal.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>bankAccount</Name>
+				<Source><![CDATA[
+    private void bankAccount(str _account, str _currency = TestCurrency)
+    {
+        BankAccountTable bankAccount;
+
+        bankAccount.AccountID    = _account;
+        bankAccount.Name         = _account;
+        bankAccount.CurrencyCode = _currency;
+        bankAccount.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>bankTrans</Name>
+				<Source><![CDATA[
+    private void bankTrans(
+        str         _account,
+        real        _amount,
+        TransDate   _date,
+        str         _voucher,
+        str         _method = '',
+        NoYes       _reconciled = NoYes::No,
+        str         _currency = TestCurrency)
+    {
+        BankAccountTrans bankTrans;
+
+        bankTrans.AccountId    = _account;
+        bankTrans.AmountCur    = _amount;
+        bankTrans.TransDate    = _date;
+        bankTrans.Voucher      = _voucher;
+        bankTrans.PaymentMode  = _method;
+        bankTrans.Reconciled   = _reconciled;
+        bankTrans.CurrencyCode = _currency;
+        bankTrans.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testVendorAgingCashDiscount</Name>
+				<Source><![CDATA[
+    // Invoice of 1000, 2% if paid by 10 July: eligible on 30 June, lost on 11 July.
+    public void testVendorAgingCashDiscount()
+    {
+        VendTrans invoice = this.vendTrans('RPV1', 'I1', -1000, mkDate(25, 6, 2025), mkDate(25, 7, 2025));
+        VendTransCashDisc discount;
+
+        discount.RefTableId     = tableNum(VendTrans);
+        discount.RefRecId       = invoice.RecId;
+        discount.CashDiscDue    = CashDiscDue::CashDisc;
+        discount.CashDiscdate   = mkDate(10, 7, 2025);
+        discount.CashDiscAmount = -20;
+        discount.doInsert();
+
+        FCC_FinQueryRequest request = this.forVendor('AP.VendorAging', 'Invoice', 'RPV1');
+        FCC_FinQueryRow line = this.row(this.query(request));
+
+        this.assertEquals(1000.0, line.parmOutstandingAmount());
+        this.assertEquals(20.0, line.parmOriginalCashDiscount());
+        this.assertEquals(20.0, line.parmRemainingCashDiscount());
+        this.assertEquals('2025-07-10', line.parmCashDiscountDate());
+        this.assertEquals('NotDue', line.parmAgingBucket());
+
+        request.parmAsOfDate('2025-07-11');
+        line = this.row(this.query(request));
+
+        this.assertEquals(1000.0, line.parmOutstandingAmount());
+        this.assertEquals(20.0, line.parmOriginalCashDiscount());
+        this.assertEquals(0.0, line.parmRemainingCashDiscount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testVendorAgingPartialSettlement</Name>
+				<Source><![CDATA[
+    // 490 paid and 10 discount taken: 500 open, 10 discount left. Before the payment the full amounts.
+    public void testVendorAgingPartialSettlement()
+    {
+        VendTrans invoice = this.vendTrans('RPV2', 'I1', -1000, mkDate(1, 6, 2025), mkDate(1, 8, 2025));
+        VendTrans payment = this.vendTrans('RPV2', '', 490, mkDate(20, 6, 2025), dateNull(), LedgerTransType::Payment, 'P1');
+        VendTransCashDisc discount;
+
+        discount.RefTableId     = tableNum(VendTrans);
+        discount.RefRecId       = invoice.RecId;
+        discount.CashDiscDue    = CashDiscDue::CashDisc;
+        discount.CashDiscdate   = mkDate(10, 7, 2025);
+        discount.CashDiscAmount = -20;
+        discount.doInsert();
+
+        this.settleVend(invoice, payment, -500, mkDate(20, 6, 2025), -10);
+        this.settleVend(payment, invoice, 490, mkDate(20, 6, 2025));
+
+        FCC_FinQueryRequest request = this.forVendor('AP.VendorAging', 'Invoice', 'RPV2');
+        FCC_FinQueryResponse response = this.query(request);
+        FCC_FinQueryRow line = this.row(response);
+
+        // The payment is fully applied, so only the invoice is open.
+        this.assertEquals(1, response.parmMatchedRowCount());
+        this.assertEquals(500.0, line.parmOutstandingAmount());
+        this.assertEquals(10.0, line.parmCashDiscountTaken());
+        this.assertEquals(10.0, line.parmRemainingCashDiscount());
+        this.assertEquals('PartiallySettled', line.parmSettlementStatus());
+
+        request.parmAsOfDate('2025-06-19');
+        line = this.row(this.query(request));
+
+        this.assertEquals(1000.0, line.parmOutstandingAmount());
+        this.assertEquals(20.0, line.parmRemainingCashDiscount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testVendorTransactionsAndBalance</Name>
+				<Source><![CDATA[
+    // A settled invoice, an open invoice, a payment, and a credit note.
+    public void testVendorTransactionsAndBalance()
+    {
+        VendTrans settled = this.vendTrans('RPV3', 'I1', -100, mkDate(1, 3, 2025), mkDate(1, 4, 2025));
+        VendTrans payment = this.vendTrans('RPV3', '', 100, mkDate(1, 4, 2025), dateNull(), LedgerTransType::Payment, 'P3');
+
+        this.settleVend(settled, payment, -100, mkDate(1, 4, 2025));
+        this.settleVend(payment, settled, 100, mkDate(1, 4, 2025));
+        this.vendTrans('RPV3', 'I2', -300, mkDate(1, 5, 2025), mkDate(1, 6, 2025));
+        this.vendTrans('RPV3', 'CN1', 50, mkDate(2, 5, 2025), dateNull());
+
+        FCC_FinQueryResponse response = this.query(this.forVendor('AP.VendorTransactions', 'Transaction', 'RPV3'));
+
+        this.assertEquals(4, response.parmMatchedRowCount());
+        this.assertEquals('FullySettled', this.row(response).parmSettlementStatus());
+        this.assertEquals(250.0, this.total(response).parmBalanceAmount());
+        this.assertEquals(150.0, this.total(response).parmDebitAmount());
+        this.assertEquals(400.0, this.total(response).parmCreditAmount());
+
+        FCC_FinQueryRequest request = this.forVendor('AP.VendorTransactions', 'Vendor', 'RPV3');
+        request.parmFromDate('2025-05-01');
+        FCC_FinQueryRow vendor = this.row(this.query(request));
+
+        this.assertEquals(0.0, vendor.parmOpeningBalance());
+        this.assertEquals(250.0, vendor.parmNetMovement());
+        this.assertEquals(250.0, vendor.parmBalanceAmount());
+        this.assertEquals(0.0, vendor.parmReconciliationDifference());
+        this.assertEquals(2, vendor.parmTransactionCount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testCustomerOutstandingAndPending</Name>
+				<Source><![CDATA[
+    // Unpaid, partly paid, fully paid, and an unapplied receipt.
+    public void testCustomerOutstandingAndPending()
+    {
+        this.custTrans('RPC1', 'S1', 100, mkDate(1, 5, 2025), mkDate(1, 6, 2025));
+        CustTrans partly = this.custTrans('RPC1', 'S2', 200, mkDate(1, 6, 2025), mkDate(1, 8, 2025));
+        CustTrans paid = this.custTrans('RPC1', 'S3', 80, mkDate(1, 3, 2025), mkDate(1, 4, 2025));
+        CustTrans receipt = this.custTrans('RPC1', '', -50, mkDate(5, 6, 2025), dateNull(), LedgerTransType::Payment, 'R1');
+        CustTrans full = this.custTrans('RPC1', '', -80, mkDate(1, 4, 2025), dateNull(), LedgerTransType::Payment, 'R2');
+
+        this.settleCust(partly, receipt, 50, mkDate(5, 6, 2025));
+        this.settleCust(paid, full, 80, mkDate(1, 4, 2025));
+        this.custTrans('RPC1', '', -30, mkDate(10, 6, 2025), dateNull(), LedgerTransType::Payment, 'R3');
+
+        FCC_FinQueryRow customer = this.row(this.query(this.forCustomer('AR.CustomerBalances', 'Customer', 'RPC1')));
+
+        this.assertEquals(250.0, customer.parmOutstandingAmount());
+        this.assertEquals(100.0, customer.parmOverdueAmount());
+        this.assertEquals(150.0, customer.parmNotDueAmount());
+        this.assertEquals(30.0, customer.parmCreditAmount());
+        this.assertEquals(220.0, customer.parmNetAmount());
+        this.assertEquals('2025-06-01', customer.parmDueDate());
+
+        customer = this.row(this.query(this.forCustomer('AR.PendingTransactions', 'Customer', 'RPC1')));
+
+        this.assertEquals(3, customer.parmInvoiceLineCount());
+        this.assertEquals(2, customer.parmOpenInvoiceCount());
+        this.assertEquals(1, customer.parmUnappliedPaymentCount());
+        this.assertEquals(1, customer.parmPartialCount());
+        this.assertEquals(250.0, customer.parmOpenInvoiceAmount());
+        this.assertEquals(30.0, customer.parmUnappliedAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testCustomerAgingBoundaries</Name>
+				<Source><![CDATA[
+    // Due today is not overdue; 30, 31, 60, 61, 90, and 91 days past due on 30 June.
+    public void testCustomerAgingBoundaries()
+    {
+        TransDate day = mkDate(30, 6, 2025);
+
+        this.custTrans('RPC2', 'A0', 1, mkDate(1, 1, 2025), day);
+        this.custTrans('RPC2', 'A1', 2, mkDate(1, 1, 2025), day - 1);
+        this.custTrans('RPC2', 'A30', 4, mkDate(1, 1, 2025), day - 30);
+        this.custTrans('RPC2', 'A31', 8, mkDate(1, 1, 2025), day - 31);
+        this.custTrans('RPC2', 'A60', 16, mkDate(1, 1, 2025), day - 60);
+        this.custTrans('RPC2', 'A61', 32, mkDate(1, 1, 2025), day - 61);
+        this.custTrans('RPC2', 'A90', 64, mkDate(1, 1, 2025), day - 90);
+        this.custTrans('RPC2', 'A91', 128, mkDate(1, 1, 2025), day - 91);
+        this.custTrans('RPC2', 'CN', -3, mkDate(1, 1, 2025), dateNull());
+
+        FCC_FinQueryRow customer = this.row(this.query(this.forCustomer('AR.CustomerAging', 'Customer', 'RPC2')));
+
+        this.assertEquals(1.0, customer.parmNotDueAmount());
+        this.assertEquals(6.0, customer.parmDays0To30());
+        this.assertEquals(24.0, customer.parmDays31To60());
+        this.assertEquals(96.0, customer.parmDays61To90());
+        this.assertEquals(128.0, customer.parmDaysOver90());
+        this.assertEquals(254.0, customer.parmOverdueAmount());
+        this.assertEquals(3.0, customer.parmCreditAmount());
+
+        // The buckets and the credits reconcile to the net balance.
+        this.assertEquals(customer.parmNetAmount(),
+            customer.parmNotDueAmount() + customer.parmDays0To30() + customer.parmDays31To60()
+            + customer.parmDays61To90() + customer.parmDaysOver90() - customer.parmCreditAmount());
+
+        // By invoice date every line is 180 days old.
+        FCC_FinQueryRequest request = this.forCustomer('AR.CustomerAging', 'Customer', 'RPC2');
+        request.parmAgingBasis('InvoiceDate');
+        customer = this.row(this.query(request));
+
+        this.assertEquals(255.0, customer.parmDaysOver90());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testPaymentHistory</Name>
+				<Source><![CDATA[
+    // One receipt settles two invoices, and one invoice takes two receipts.
+    public void testPaymentHistory()
+    {
+        CustTrans first = this.custTrans('RPC3', 'H1', 100, mkDate(1, 2, 2025), mkDate(1, 3, 2025));
+        CustTrans second = this.custTrans('RPC3', 'H2', 100, mkDate(2, 2, 2025), mkDate(2, 3, 2025));
+        CustTrans big = this.custTrans('RPC3', '', -150, mkDate(1, 3, 2025), dateNull(), LedgerTransType::Payment, 'R31');
+        CustTrans small = this.custTrans('RPC3', '', -20, mkDate(5, 3, 2025), dateNull(), LedgerTransType::Payment, 'R32');
+
+        this.settleCust(first, big, 100, mkDate(1, 3, 2025));
+        this.settleCust(second, big, 50, mkDate(1, 3, 2025));
+        this.settleCust(second, small, 20, mkDate(5, 3, 2025));
+
+        FCC_FinQueryRequest request = this.forCustomer('AR.PaymentHistory', 'Settlement', 'RPC3');
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals(3, response.parmMatchedRowCount());
+        this.assertEquals(200.0, this.total(response).parmInvoiceAmount());
+        this.assertEquals(170.0, this.total(response).parmAppliedAmount());
+        this.assertEquals(30.0, this.total(response).parmOutstandingAmount());
+        this.assertEquals(150.0, this.row(response).parmPaymentAmount());
+        this.assertEquals(100.0, this.row(response).parmAppliedAmount());
+
+        request.parmSettlementStatus('PartiallySettled');
+        response = this.query(request);
+
+        this.assertEquals(2, response.parmMatchedRowCount());
+        this.assertEquals('H2', this.row(response).parmInvoiceNumber());
+        this.assertEquals(30.0, this.row(response).parmOutstandingAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testReceiptsReversedAndByMethod</Name>
+				<Source><![CDATA[
+    public void testReceiptsReversedAndByMethod()
+    {
+        this.bankAccount('RPB1');
+        this.custTrans('RPC4', '', -100, mkDate(1, 6, 2025), dateNull(), LedgerTransType::Payment, 'RPR1', 'RPWIRE');
+        this.custTrans('RPC4', '', -40, mkDate(2, 6, 2025), dateNull(), LedgerTransType::Payment, 'RPR2', 'RPCHECK');
+        CustTrans reversed = this.custTrans('RPC4', '', -999, mkDate(3, 6, 2025), dateNull(), LedgerTransType::Payment, 'RPR3', 'RPWIRE');
+
+        this.reverse(reversed.TableId, reversed.RecId);
+        this.bankTrans('RPB1', 100, mkDate(1, 6, 2025), 'RPR1', 'RPWIRE');
+
+        FCC_FinQueryRequest request = this.forCustomer('AR.CustomerReceipts', 'BankMethodCustomer', 'RPC4');
+        request.parmFromDate('2025-06-01');
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals(2, response.parmMatchedRowCount());
+        this.assertEquals(140.0, this.total(response).parmPaymentAmount());
+        this.assertEquals(2, this.total(response).parmTransactionCount());
+        this.assertEquals(1, response.parmExcludedLineCount());
+
+        request.parmPaymentMethod('RPWIRE');
+        response = this.query(request);
+
+        this.assertEquals(100.0, this.total(response).parmPaymentAmount());
+        this.assertEquals('RPB1', this.row(response).parmBankAccountId());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testVendorPaymentsAcrossBanks</Name>
+				<Source><![CDATA[
+    public void testVendorPaymentsAcrossBanks()
+    {
+        this.bankAccount('RPB2');
+        this.bankAccount('RPB3');
+        this.vendTrans('RPV4', '', 70, mkDate(1, 6, 2025), dateNull(), LedgerTransType::Payment, 'RPP1');
+        this.vendTrans('RPV4', '', 30, mkDate(2, 6, 2025), dateNull(), LedgerTransType::Payment, 'RPP2');
+        this.vendTrans('RPV4', '', 5, mkDate(3, 6, 2025), dateNull(), LedgerTransType::Payment, 'RPP3');
+        this.bankTrans('RPB2', -70, mkDate(1, 6, 2025), 'RPP1');
+        this.bankTrans('RPB3', -30, mkDate(2, 6, 2025), 'RPP2');
+
+        FCC_FinQueryRequest request = this.forVendor('AP.VendorPayments', 'BankVendor', 'RPV4');
+        request.parmFromDate('2025-06-01');
+        FCC_FinQueryResponse response = this.query(request);
+
+        // Two banks and one payment without a bank transaction.
+        this.assertEquals(3, response.parmMatchedRowCount());
+        this.assertEquals(105.0, this.total(response).parmPaymentAmount());
+        this.assertEquals('RPB2', this.row(response).parmBankAccountId());
+
+        request.parmBankAccount('RPB3');
+        this.assertEquals(30.0, this.total(this.query(request)).parmPaymentAmount());
+
+        request = this.forVendor('AP.VendorPayments', 'Payment', 'RPV4');
+        request.parmFromDate('2025-06-03');
+        this.assertEquals('NoBankTransaction', this.row(this.query(request)).parmFlags());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testBankBalancesAndCurrencies</Name>
+				<Source><![CDATA[
+    public void testBankBalancesAndCurrencies()
+    {
+        CurrencyCode accounting = Ledger::accountingCurrency(CompanyInfo::current());
+
+        this.bankAccount('RPB4', accounting);
+        this.bankTrans('RPB4', 500, mkDate(1, 6, 2025), 'RPX1', '', NoYes::No, accounting);
+        this.bankTrans('RPB4', -200, mkDate(2, 6, 2025), 'RPX2', '', NoYes::No, accounting);
+        this.bankTrans('RPB4', 999, mkDate(1, 7, 2025), 'RPX3', '', NoYes::No, accounting);
+
+        FCC_FinQueryRequest request = this.request('BANK.Balances', 'BankAccount');
+        request.parmCurrencyCode(accounting);
+        request.parmBankAccount('RPB4');
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals(300.0, this.row(response).parmBalanceAmount());
+        this.assertEquals(300.0, this.row(response).parmAccountingAmount());
+        this.assertEquals(300.0, this.total(response).parmBalanceAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testMovementsByMethod</Name>
+				<Source><![CDATA[
+    public void testMovementsByMethod()
+    {
+        this.bankAccount('RPB5');
+        this.bankTrans('RPB5', 1000, mkDate(1, 5, 2025), 'RPM0');
+        this.bankTrans('RPB5', 200, mkDate(1, 6, 2025), 'RPM1', 'RPWIRE');
+        this.bankTrans('RPB5', -50, mkDate(2, 6, 2025), 'RPM2', 'RPCHECK');
+
+        FCC_FinQueryRequest request = this.request('BANK.PaymentMethodMovements', 'PaymentMethod');
+        request.parmBankAccount('RPB5');
+        request.parmFromDate('2025-06-01');
+        FCC_FinQueryResponse response = this.query(request);
+        FCC_FinQueryRow account = this.row(response);
+
+        // The account row first, then one row per method without a balance.
+        this.assertEquals(3, response.parmMatchedRowCount());
+        this.assertEquals(1000.0, account.parmOpeningBalance());
+        this.assertEquals(200.0, account.parmReceiptsAmount());
+        this.assertEquals(50.0, account.parmPaymentsAmount());
+        this.assertEquals(1150.0, account.parmBalanceAmount());
+        this.assertEquals(0.0, this.row(response, 2).parmBalanceAmount());
+        this.assertEquals(0.0, this.row(response, 2).parmOpeningBalance());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testReconciliations</Name>
+				<Source><![CDATA[
+    // One reconciled and one pending statement; two unreconciled transactions.
+    public void testReconciliations()
+    {
+        BankAccountStatement statement;
+
+        this.bankAccount('RPB6');
+
+        statement.AccountId            = 'RPB6';
+        statement.AccountStatementNum  = 'ST1';
+        statement.AccountStatementDate = mkDate(31, 5, 2025);
+        statement.ReconcileDate        = mkDate(2, 6, 2025);
+        statement.doInsert();
+
+        statement.clear();
+        statement.AccountId            = 'RPB6';
+        statement.AccountStatementNum  = 'ST2';
+        statement.AccountStatementDate = mkDate(30, 6, 2025);
+        statement.doInsert();
+
+        this.bankTrans('RPB6', 10, mkDate(1, 5, 2025), 'RPS1', '', NoYes::Yes);
+        this.bankTrans('RPB6', 40, mkDate(1, 6, 2025), 'RPS2');
+        this.bankTrans('RPB6', -15, mkDate(2, 6, 2025), 'RPS3');
+
+        FCC_FinQueryRequest request = this.request('BANK.Reconciliations', 'BankAccount');
+        request.parmBankAccount('RPB6');
+        FCC_FinQueryRow account = this.row(this.query(request));
+
+        this.assertEquals(1, account.parmPendingCount());
+        this.assertEquals(1, account.parmReconciledCount());
+        this.assertEquals(2, account.parmUnreconciledCount());
+        this.assertEquals(25.0, account.parmUnreconciledAmount());
+
+        request = this.request('BANK.Reconciliations', 'Reconciliation');
+        request.parmBankAccount('RPB6');
+        request.parmStatus('Pending');
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals(1, response.parmMatchedRowCount());
+        this.assertEquals('ST2', this.row(response).parmReconciliationId());
+
+        request = this.request('BANK.UnreconciledTransactions', 'BankTransaction');
+        request.parmBankAccount('RPB6');
+        this.assertEquals(2, this.query(request).parmMatchedRowCount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testCurrenciesAreNotAdded</Name>
+				<Source><![CDATA[
+    // Without a currency every currency is returned, each with its own total.
+    public void testCurrenciesAreNotAdded()
+    {
+        this.custTrans('RPC6', 'M1', 100, mkDate(1, 6, 2025), mkDate(1, 7, 2025));
+        CustTrans other = this.custTrans('RPC6', 'M2', 40, mkDate(1, 6, 2025), mkDate(1, 7, 2025));
+
+        other.selectForUpdate(true);
+        other.CurrencyCode = 'XTT';
+        other.doUpdate();
+
+        FCC_FinQueryRequest request = this.forCustomer('AR.CustomerBalances', 'Customer', 'RPC6');
+        request.parmCurrencyCode('');
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals(2, response.parmMatchedRowCount());
+        this.assertEquals(2, response.parmTotals().elements());
+        this.assertEquals(100.0, this.row(response).parmNetAmount() + this.row(response, 2).parmNetAmount() - 40);
+
+        request.parmCurrencyCode(TestCurrency);
+        this.assertEquals(100.0, this.total(this.query(request)).parmOutstandingAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testPaging</Name>
+				<Source><![CDATA[
+    public void testPaging()
+    {
+        this.custTrans('RPC5', 'P1', 1, mkDate(1, 6, 2025), mkDate(1, 7, 2025));
+        this.custTrans('RPC5', 'P2', 2, mkDate(2, 6, 2025), mkDate(1, 7, 2025));
+
+        FCC_FinQueryRequest request = this.forCustomer('AR.CustomerAging', 'Invoice', 'RPC5');
+        request.parmTop(1);
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertFalse(response.parmIsComplete());
+        this.assertEquals(3.0, this.total(response).parmOutstandingAmount());
+
+        request.parmAfterRecId(response.parmNextRecId());
+        response = this.query(request);
+
+        this.assertTrue(response.parmIsComplete());
+        this.assertEquals('P2', this.row(response).parmInvoiceNumber());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>rejected</Name>
+				<Source><![CDATA[
+    private void rejected(FCC_FinQueryRequest _request)
+    {
+        this.assertEquals('INVALID_PARAMETER', new FCC_FinIntelligenceService().runFinancialQuery(_request).parmErrorCode());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testRejectedValues</Name>
+				<Source><![CDATA[
+    // A value that does not apply is rejected, not ignored.
+    public void testRejectedValues()
+    {
+        FCC_FinQueryRequest request = this.request('AR.PaymentHistory', 'Settlement');
+        this.rejected(request);
+
+        request = this.request('AR.CustomerReceipts', 'Customer');
+        this.rejected(request);
+
+        request = this.request('BANK.Balances', 'BankAccount');
+        request.parmFromDate('2025-01-01');
+        this.rejected(request);
+
+        request = this.forVendor('AR.CustomerAging', 'Invoice', 'ANY');
+        this.rejected(request);
+
+        request = this.request('AP.VendorAging', 'Invoice');
+        request.parmAgingBasis('DocumentDate');
+        this.rejected(request);
+
+        request = this.request('AP.OpenVendorInvoices', 'Vendor');
+        request.parmBankAccount('ANY');
+        this.rejected(request);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

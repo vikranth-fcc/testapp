@@ -42,6 +42,12 @@ internal abstract class FCC_FinQueryEngine
     {
         FCC_FinQueryEngine engine;
 
+        if (FCC_FinReportEngine::handles(_response.parmDatasetId()))
+        {
+            FCC_FinReportEngine::run(_request, _response);
+            return;
+        }
+
         // Vendor ledger and sales order datasets have their own engines and no open-line paging.
         if (FCC_FinVendorLedgerEngine::handles(_response.parmDatasetId()))
         {

@@ -23,6 +23,31 @@ internal final class FCC_FinSecurityGate
     {
         switch (_datasetId)
         {
+            case 'AP.VendorAging':
+            case 'AP.VendorTransactions':
+                return FCC_FinanceAgentGuard::canReadCompany(_dataAreaId);
+
+            case 'AR.CustomerAging':
+            case 'AR.CustomerBalances':
+            case 'AR.PendingTransactions':
+            case 'AR.PaymentHistory':
+                return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinReceivablesReader), _dataAreaId);
+
+            // Payments by bank need both the party side and the bank side.
+            case 'AP.VendorPayments':
+                return FCC_FinanceAgentGuard::canReadCompany(_dataAreaId)
+                    && FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinBankReader), _dataAreaId);
+
+            case 'AR.CustomerReceipts':
+                return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinReceivablesReader), _dataAreaId)
+                    && FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinBankReader), _dataAreaId);
+
+            case 'BANK.Balances':
+            case 'BANK.PaymentMethodMovements':
+            case 'BANK.Reconciliations':
+            case 'BANK.UnreconciledTransactions':
+                return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinBankReader), _dataAreaId);
+
             case 'AP.OpenVendorInvoices':
             case 'AP.VendorBalances':
             case 'AP.InvoiceSettlement':

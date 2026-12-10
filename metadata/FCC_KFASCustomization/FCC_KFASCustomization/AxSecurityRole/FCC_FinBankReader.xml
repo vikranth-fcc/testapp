@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxSecurityRole xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinBankReader</Name>
+	<Description>Read-only bank balance, payment, and reconciliation inquiries of the Finance Agent. Assign per legal entity.</Description>
+	<Label>Finance Agent bank reader</Label>
+	<DirectAccessPermissions />
+	<Duties>
+		<AxSecurityDutyReference>
+			<Name>FCC_FinBankInquireDuty</Name>
+		</AxSecurityDutyReference>
+	</Duties>
+	<Privileges />
+	<SubRoles />
+</AxSecurityRole>

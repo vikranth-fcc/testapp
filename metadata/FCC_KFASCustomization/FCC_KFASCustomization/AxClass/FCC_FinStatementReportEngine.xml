@@ -1,0 +1,365 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinStatementReportEngine</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Vendor transaction history with balances, and the payment history of one customer with the amount
+/// that each payment or credit applied to each invoice.
+/// </summary>
+/// <remarks>
+/// History and balance are different figures. Settlement records are never added as amounts of their
+/// own: they only decide the status and what is still open.
+/// </remarks>
+internal final class FCC_FinStatementReportEngine extends FCC_FinReportEngine
+{
+    private Map settled;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>metricIds</Name>
+				<Source><![CDATA[
+    protected container metricIds()
+    {
+        return datasetId == 'AP.VendorTransactions'
+            ? ['AP.VendorLedgerBalance']
+            : ['AR.AppliedAmount'];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>read</Name>
+				<Source><![CDATA[
+    protected void read()
+    {
+        if (datasetId == 'AP.VendorTransactions')
+        {
+            this.vendorTransactions();
+        }
+        else
+        {
+            this.paymentHistory();
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>vendorTransactions</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Every posted vendor transaction up to the as-of date. The from-date limits the rows and the
+    /// debit and credit totals; the balance covers everything up to the as-of date.
+    /// </summary>
+    private void vendorTransactions()
+    {
+        VendTrans       vendTrans;
+        VendSettlement  vendSettlement;
+        VendAccount     account = vendorFilter;
+        Map             balances = new Map(Types::String, Types::Real);
+        TransDate       noDate = dateNull();
+
+        settled = new Map(Types::Int64, Types::Real);
+
+        while select sum(SettleAmountCur) from vendSettlement
+            group by TransRecId
+            where vendSettlement.TransDate <= asOfDate
+               && (!account || vendSettlement.AccountNum == account)
+            // Only transactions that could still be open on the as-of date.
+            exists join vendTrans
+                where vendTrans.RecId == vendSettlement.TransRecId
+                   && (vendTrans.Closed == noDate || vendTrans.Closed > asOfDate)
+        {
+            settled.insert(vendSettlement.TransRecId, vendSettlement.SettleAmountCur);
+        }
+
+        // What is open on the as-of date is the balance; cross-currency settlements do not net by currency.
+        while select RecId, AccountNum, CurrencyCode, AmountCur, Closed from vendTrans
+            where vendTrans.TransDate <= asOfDate
+               && (!account || vendTrans.AccountNum == account)
+               && (!currencyCode || vendTrans.CurrencyCode == currencyCode)
+        {
+            str key = vendTrans.AccountNum + '|' + vendTrans.CurrencyCode;
+            real balance = balances.exists(key) ? balances.lookup(key) : 0;
+
+            balances.insert(key, balance - this.openAmount(vendTrans.RecId, vendTrans.AmountCur, vendTrans.Closed));
+        }
+
+        while select vendTrans
+            order by AccountNum, TransDate, RecId
+            where vendTrans.TransDate <= asOfDate
+               && (!account || vendTrans.AccountNum == account)
+               && (!currencyCode || vendTrans.CurrencyCode == currencyCode)
+        {
+            str key = vendTrans.AccountNum + '|' + vendTrans.CurrencyCode;
+            boolean inWindow = !fromDate || vendTrans.TransDate >= fromDate;
+            real amount = vendTrans.AmountCur;
+            real debit = amount > 0 ? amount : 0;
+            real credit = amount < 0 ? -amount : 0;
+            FCC_FinQueryRow total = this.total(vendTrans.CurrencyCode);
+
+            this.addAmounts(total, debit, credit, amount, inWindow);
+
+            if (groupBy == 'Vendor')
+            {
+                FCC_FinQueryRow party = this.groupRow(key);
+
+                party.parmVendorAccount(vendTrans.AccountNum);
+                party.parmVendorName(this.vendorName(vendTrans.AccountNum));
+                party.parmCurrencyCode(vendTrans.CurrencyCode);
+                party.parmBalanceAmount(balances.lookup(key));
+                this.addAmounts(party, debit, credit, amount, inWindow);
+                party.parmReconciliationDifference(
+                    decRound(party.parmBalanceAmount() - party.parmOpeningBalance() - party.parmNetMovement(), 2));
+                continue;
+            }
+
+            if (!inWindow || !this.takeRow())
+            {
+                continue;
+            }
+
+            real open = this.openAmount(vendTrans.RecId, vendTrans.AmountCur, vendTrans.Closed);
+            FCC_FinQueryRow row = new FCC_FinQueryRow();
+
+            row.parmVendorAccount(vendTrans.AccountNum);
+            row.parmVendorName(this.vendorName(vendTrans.AccountNum));
+            row.parmTransactionDate(FCC_FinanceAgentGuard::toIsoDate(vendTrans.TransDate));
+            row.parmDueDate(FCC_FinanceAgentGuard::toIsoDate(vendTrans.DueDate));
+            row.parmVoucher(vendTrans.Voucher);
+            row.parmInvoiceNumber(vendTrans.Invoice);
+            row.parmPaymentReference(vendTrans.PaymReference);
+            row.parmTransactionType(enum2Symbol(enumNum(LedgerTransType), enum2int(vendTrans.TransType)));
+            row.parmDebitAmount(debit);
+            row.parmCreditAmount(credit);
+            row.parmCurrencyCode(vendTrans.CurrencyCode);
+            row.parmAccountingAmount(vendTrans.AmountMST);
+            row.parmAccountingCurrencyCode(Ledger::accountingCurrency(CompanyInfo::current()));
+            row.parmSettlementStatus(abs(open) < 0.005 ? 'FullySettled'
+                : (abs(open - vendTrans.AmountCur) < 0.005 ? 'Open' : 'PartiallySettled'));
+            // Same signs as the balance: positive is owed to the vendor.
+            row.parmOutstandingAmount(abs(open) < 0.005 ? 0 : -open);
+            row.parmBalanceAmount(balances.lookup(key));
+            row.parmFlags(this.isReversed(vendTrans.TableId, vendTrans.RecId) ? 'Reversed' : '');
+            row.parmInvoiceLineCount(1);
+            this.addRow(row);
+        }
+
+        // Balances of the currencies, from the vendor balances so that each counts once.
+        MapEnumerator balance = balances.getEnumerator();
+
+        while (balance.moveNext())
+        {
+            str key = balance.currentKey();
+            str currency = subStr(key, strScan(key, '|', 1, strLen(key)) + 1, strLen(key));
+            FCC_FinQueryRow total = this.total(currency);
+            real value = balance.currentValue();
+
+            total.parmBalanceAmount(total.parmBalanceAmount() + value);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addAmounts</Name>
+				<Source><![CDATA[
+    // Positive balance and movement: owed to the vendor.
+    private void addAmounts(FCC_FinQueryRow _row, real _debit, real _credit, real _amount, boolean _inWindow)
+    {
+        if (!_inWindow)
+        {
+            _row.parmOpeningBalance(_row.parmOpeningBalance() - _amount);
+            return;
+        }
+
+        _row.parmDebitAmount(_row.parmDebitAmount() + _debit);
+        _row.parmCreditAmount(_row.parmCreditAmount() + _credit);
+        _row.parmNetMovement(_row.parmNetMovement() - _amount);
+        _row.parmTransactionCount(_row.parmTransactionCount() + 1);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>openAmount</Name>
+				<Source><![CDATA[
+    // The signed amount still open on the as-of date.
+    private real openAmount(RecId _recId, real _amount, TransDate _closed)
+    {
+        if (_closed != dateNull() && _closed <= asOfDate)
+        {
+            return 0;
+        }
+
+        return _amount - (settled.exists(_recId) ? settled.lookup(_recId) : 0);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>rankKey</Name>
+				<Source><![CDATA[
+    protected str rankKey(FCC_FinQueryRow _row)
+    {
+        return _row.parmCurrencyCode() + this.descendingKey(_row.parmBalanceAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>paymentHistory</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// One row per invoice and transaction applied to it; an invoice with nothing applied has one row.
+    /// </summary>
+    private void paymentHistory()
+    {
+        CustTrans   custTrans;
+        CustAccount account = customerFilter;
+        str         invoice = request.parmInvoiceNumber();
+        boolean     showBank = FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinBankReader), request.parmDataAreaId());
+
+        while select custTrans
+            order by TransDate, RecId
+            where custTrans.AccountNum == account
+               && custTrans.Invoice    != ''
+               && custTrans.AmountCur  >  0
+               && custTrans.TransDate  <= asOfDate
+               && (!fromDate || custTrans.TransDate >= fromDate)
+               && (!invoice || custTrans.Invoice == invoice)
+               && (!currencyCode || custTrans.CurrencyCode == currencyCode)
+        {
+            this.invoiceHistory(custTrans, showBank);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>invoiceHistory</Name>
+				<Source><![CDATA[
+    private void invoiceHistory(CustTrans _invoice, boolean _showBank)
+    {
+        CustSettlement  custSettlement;
+        container       offsets;
+        real            applied;
+
+        // Reversed settlements have opposite signs and net to nothing.
+        while select sum(SettleAmountCur) from custSettlement
+            group by OffsetRecid, OffsetCompany
+            where custSettlement.TransRecId == _invoice.RecId
+               && custSettlement.TransDate  <= asOfDate
+        {
+            if (abs(custSettlement.SettleAmountCur) < 0.005)
+            {
+                continue;
+            }
+
+            offsets += [[custSettlement.OffsetRecid, custSettlement.OffsetCompany, custSettlement.SettleAmountCur]];
+            applied += custSettlement.SettleAmountCur;
+        }
+
+        real open = decRound(_invoice.AmountCur - applied, 2);
+        str status = abs(open) < 0.005 ? 'FullySettled' : (abs(applied) < 0.005 ? 'Open' : 'PartiallySettled');
+
+        if (request.parmSettlementStatus() && request.parmSettlementStatus() != status)
+        {
+            return;
+        }
+
+        FCC_FinQueryRow total = this.total(_invoice.CurrencyCode);
+
+        total.parmInvoiceAmount(total.parmInvoiceAmount() + _invoice.AmountCur);
+        total.parmAppliedAmount(total.parmAppliedAmount() + applied);
+        total.parmOutstandingAmount(total.parmOutstandingAmount() + open);
+        total.parmTransactionCount(total.parmTransactionCount() + 1);
+
+        for (int position = 1; position <= max(1, conLen(offsets)); position++)
+        {
+            if (!this.takeRow())
+            {
+                continue;
+            }
+
+            FCC_FinQueryRow row = new FCC_FinQueryRow();
+
+            row.parmCustomerAccount(_invoice.AccountNum);
+            row.parmCustomerName(this.customerName(_invoice.AccountNum));
+            row.parmInvoiceNumber(_invoice.Invoice);
+            row.parmInvoiceDate(FCC_FinanceAgentGuard::toIsoDate(_invoice.TransDate));
+            row.parmDueDate(FCC_FinanceAgentGuard::toIsoDate(_invoice.DueDate));
+            row.parmInvoiceAmount(_invoice.AmountCur);
+            row.parmOutstandingAmount(open);
+            row.parmSettlementStatus(status);
+            row.parmCurrencyCode(_invoice.CurrencyCode);
+            row.parmInvoiceLineCount(1);
+
+            if (conLen(offsets))
+            {
+                this.setPayment(row, conPeek(offsets, position), _showBank);
+            }
+
+            this.addRow(row);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>setPayment</Name>
+				<Source><![CDATA[
+    private void setPayment(FCC_FinQueryRow _row, container _offset, boolean _showBank)
+    {
+        RecId       offsetRecId;
+        DataAreaId  offsetCompany;
+        real        amount;
+        CustTrans   payment;
+
+        [offsetRecId, offsetCompany, amount] = _offset;
+        _row.parmAppliedAmount(amount);
+
+        // A transaction of another company is not read.
+        if (offsetCompany && offsetCompany != request.parmDataAreaId())
+        {
+            _row.parmFlags('SettledInOtherCompany');
+            return;
+        }
+
+        select firstonly payment where payment.RecId == offsetRecId;
+
+        if (!payment.RecId)
+        {
+            return;
+        }
+
+        _row.parmTransactionType(enum2Symbol(enumNum(LedgerTransType), enum2int(payment.TransType)));
+        _row.parmTransactionDate(FCC_FinanceAgentGuard::toIsoDate(payment.TransDate));
+        _row.parmVoucher(payment.Voucher);
+        _row.parmPaymentReference(payment.PaymReference);
+        _row.parmPaymentMethod(payment.PaymMode);
+        // The whole receipt, which may settle several invoices; only appliedAmount belongs to this one.
+        _row.parmPaymentAmount(-payment.AmountCur);
+        _row.parmFlags(this.isReversed(payment.TableId, payment.RecId) ? 'Reversed' : '');
+
+        BankAccountTrans bankTrans;
+
+        if (_showBank && payment.TransType == LedgerTransType::Payment)
+        {
+            bankTrans = BankAccountTrans::findByVoucher(payment.Voucher, payment.TransDate);
+
+            if (bankTrans.RecId)
+            {
+                _row.parmBankAccountId(bankTrans.AccountId);
+                _row.parmBankName(this.bankName(bankTrans.AccountId));
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

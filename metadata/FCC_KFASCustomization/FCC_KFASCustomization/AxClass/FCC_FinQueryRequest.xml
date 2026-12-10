@@ -32,6 +32,11 @@ public final class FCC_FinQueryRequest
     boolean notDueOnly;
     str balanceType;
     str settlementStatus;
+    str bankAccount;
+    str paymentMethod;
+    str status;
+    str agingBasis;
+    str invoiceNumber;
 }
 ]]></Declaration>
 		<Methods>
@@ -358,6 +363,66 @@ public final class FCC_FinQueryRequest
     {
         settlementStatus = _settlementStatus;
         return settlementStatus;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmBankAccount</Name>
+				<Source><![CDATA[
+    [DataMember('bankAccount')]
+    public str parmBankAccount(str _bankAccount = bankAccount)
+    {
+        bankAccount = _bankAccount;
+        return bankAccount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPaymentMethod</Name>
+				<Source><![CDATA[
+    [DataMember('paymentMethod')]
+    public str parmPaymentMethod(str _paymentMethod = paymentMethod)
+    {
+        paymentMethod = _paymentMethod;
+        return paymentMethod;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmStatus</Name>
+				<Source><![CDATA[
+    [DataMember('status')]
+    public str parmStatus(str _status = status)
+    {
+        status = _status;
+        return status;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAgingBasis</Name>
+				<Source><![CDATA[
+    [DataMember('agingBasis')]
+    public str parmAgingBasis(str _agingBasis = agingBasis)
+    {
+        agingBasis = _agingBasis;
+        return agingBasis;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmInvoiceNumber</Name>
+				<Source><![CDATA[
+    [DataMember('invoiceNumber')]
+    public str parmInvoiceNumber(str _invoiceNumber = invoiceNumber)
+    {
+        invoiceNumber = _invoiceNumber;
+        return invoiceNumber;
     }
 
 ]]></Source>

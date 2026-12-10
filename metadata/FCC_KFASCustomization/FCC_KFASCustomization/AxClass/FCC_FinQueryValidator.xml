@@ -29,6 +29,25 @@ internal final class FCC_FinQueryValidator
         }
 
         str groupBy = FCC_FinSemanticCatalog::grouping(_request.parmDatasetId(), _request.parmGroupBy());
+        str reportId = FCC_FinSemanticCatalog::dataset(_request.parmDatasetId());
+
+        // The finance report datasets validate their own values; the currency is optional for them.
+        if (FCC_FinReportEngine::handles(reportId))
+        {
+            return FCC_FinanceAgentGuard::isCompanyId(_request.parmDataAreaId())
+                && FCC_FinReportEngine::accepts(_request, reportId, groupBy) ? '' : 'INVALID_PARAMETER';
+        }
+
+        // Values of the report datasets are rejected elsewhere, not ignored.
+        if (_request.parmBankAccount() != ''
+            || _request.parmPaymentMethod() != ''
+            || _request.parmStatus() != ''
+            || _request.parmAgingBasis() != ''
+            || _request.parmInvoiceNumber() != '')
+        {
+            return 'INVALID_PARAMETER';
+        }
+
         // Customer accounts filter the receivables and sales order datasets; vendor accounts filter the rest.
         boolean receivables = FCC_FinSemanticCatalog::dataset(_request.parmDatasetId()) == 'AR.OpenCustomerInvoices'
             || FCC_FinSemanticCatalog::dataset(_request.parmDatasetId()) == 'SD.SalesOrders'

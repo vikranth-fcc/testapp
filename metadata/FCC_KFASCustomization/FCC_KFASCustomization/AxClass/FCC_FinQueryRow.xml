@@ -60,6 +60,51 @@ public final class FCC_FinQueryRow
     str salesStatus;
     str orderDate;
     str currencyCode;
+    str bankAccountId;
+    str bankName;
+    str bankAccountName;
+    str voucher;
+    str transactionDate;
+    str transactionType;
+    str paymentMethod;
+    str paymentReference;
+    str accountingCurrencyCode;
+    str agingBucket;
+    str reconciliationId;
+    str reconciliationType;
+    str reconciliationStatus;
+    str statementDate;
+    real debitAmount;
+    real creditAmount;
+    real balanceAmount;
+    real accountingAmount;
+    real appliedAmount;
+    real originalCashDiscount;
+    real cashDiscountTaken;
+    real remainingCashDiscount;
+    real overdueAmount;
+    real notDueAmount;
+    real days0To30;
+    real days31To60;
+    real days61To90;
+    real daysOver90;
+    real netAmount;
+    real openInvoiceAmount;
+    real unappliedAmount;
+    real openingBalance;
+    real receiptsAmount;
+    real paymentsAmount;
+    real netMovement;
+    real unreconciledAmount;
+    real reconciliationDifference;
+    int agingDays;
+    int openInvoiceCount;
+    int unappliedPaymentCount;
+    int partialCount;
+    int transactionCount;
+    int pendingCount;
+    int reconciledCount;
+    int unreconciledCount;
 }
 ]]></Declaration>
 		<Methods>
@@ -674,6 +719,546 @@ public final class FCC_FinQueryRow
     {
         currencyCode = _currencyCode;
         return currencyCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmBankAccountId</Name>
+				<Source><![CDATA[
+    [DataMember('bankAccountId')]
+    public str parmBankAccountId(str _bankAccountId = bankAccountId)
+    {
+        bankAccountId = _bankAccountId;
+        return bankAccountId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmBankName</Name>
+				<Source><![CDATA[
+    [DataMember('bankName')]
+    public str parmBankName(str _bankName = bankName)
+    {
+        bankName = _bankName;
+        return bankName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmBankAccountName</Name>
+				<Source><![CDATA[
+    [DataMember('bankAccountName')]
+    public str parmBankAccountName(str _bankAccountName = bankAccountName)
+    {
+        bankAccountName = _bankAccountName;
+        return bankAccountName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmVoucher</Name>
+				<Source><![CDATA[
+    [DataMember('voucher')]
+    public str parmVoucher(str _voucher = voucher)
+    {
+        voucher = _voucher;
+        return voucher;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmTransactionDate</Name>
+				<Source><![CDATA[
+    [DataMember('transactionDate')]
+    public str parmTransactionDate(str _transactionDate = transactionDate)
+    {
+        transactionDate = _transactionDate;
+        return transactionDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmTransactionType</Name>
+				<Source><![CDATA[
+    [DataMember('transactionType')]
+    public str parmTransactionType(str _transactionType = transactionType)
+    {
+        transactionType = _transactionType;
+        return transactionType;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPaymentMethod</Name>
+				<Source><![CDATA[
+    [DataMember('paymentMethod')]
+    public str parmPaymentMethod(str _paymentMethod = paymentMethod)
+    {
+        paymentMethod = _paymentMethod;
+        return paymentMethod;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPaymentReference</Name>
+				<Source><![CDATA[
+    [DataMember('paymentReference')]
+    public str parmPaymentReference(str _paymentReference = paymentReference)
+    {
+        paymentReference = _paymentReference;
+        return paymentReference;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAccountingCurrencyCode</Name>
+				<Source><![CDATA[
+    [DataMember('accountingCurrencyCode')]
+    public str parmAccountingCurrencyCode(str _accountingCurrencyCode = accountingCurrencyCode)
+    {
+        accountingCurrencyCode = _accountingCurrencyCode;
+        return accountingCurrencyCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAgingBucket</Name>
+				<Source><![CDATA[
+    [DataMember('agingBucket')]
+    public str parmAgingBucket(str _agingBucket = agingBucket)
+    {
+        agingBucket = _agingBucket;
+        return agingBucket;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmReconciliationId</Name>
+				<Source><![CDATA[
+    [DataMember('reconciliationId')]
+    public str parmReconciliationId(str _reconciliationId = reconciliationId)
+    {
+        reconciliationId = _reconciliationId;
+        return reconciliationId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmReconciliationType</Name>
+				<Source><![CDATA[
+    [DataMember('reconciliationType')]
+    public str parmReconciliationType(str _reconciliationType = reconciliationType)
+    {
+        reconciliationType = _reconciliationType;
+        return reconciliationType;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmReconciliationStatus</Name>
+				<Source><![CDATA[
+    [DataMember('reconciliationStatus')]
+    public str parmReconciliationStatus(str _reconciliationStatus = reconciliationStatus)
+    {
+        reconciliationStatus = _reconciliationStatus;
+        return reconciliationStatus;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmStatementDate</Name>
+				<Source><![CDATA[
+    [DataMember('statementDate')]
+    public str parmStatementDate(str _statementDate = statementDate)
+    {
+        statementDate = _statementDate;
+        return statementDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDebitAmount</Name>
+				<Source><![CDATA[
+    [DataMember('debitAmount')]
+    public real parmDebitAmount(real _debitAmount = debitAmount)
+    {
+        debitAmount = _debitAmount;
+        return debitAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCreditAmount</Name>
+				<Source><![CDATA[
+    [DataMember('creditAmount')]
+    public real parmCreditAmount(real _creditAmount = creditAmount)
+    {
+        creditAmount = _creditAmount;
+        return creditAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmBalanceAmount</Name>
+				<Source><![CDATA[
+    [DataMember('balanceAmount')]
+    public real parmBalanceAmount(real _balanceAmount = balanceAmount)
+    {
+        balanceAmount = _balanceAmount;
+        return balanceAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAccountingAmount</Name>
+				<Source><![CDATA[
+    [DataMember('accountingAmount')]
+    public real parmAccountingAmount(real _accountingAmount = accountingAmount)
+    {
+        accountingAmount = _accountingAmount;
+        return accountingAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAppliedAmount</Name>
+				<Source><![CDATA[
+    [DataMember('appliedAmount')]
+    public real parmAppliedAmount(real _appliedAmount = appliedAmount)
+    {
+        appliedAmount = _appliedAmount;
+        return appliedAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmOriginalCashDiscount</Name>
+				<Source><![CDATA[
+    [DataMember('originalCashDiscount')]
+    public real parmOriginalCashDiscount(real _originalCashDiscount = originalCashDiscount)
+    {
+        originalCashDiscount = _originalCashDiscount;
+        return originalCashDiscount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCashDiscountTaken</Name>
+				<Source><![CDATA[
+    [DataMember('cashDiscountTaken')]
+    public real parmCashDiscountTaken(real _cashDiscountTaken = cashDiscountTaken)
+    {
+        cashDiscountTaken = _cashDiscountTaken;
+        return cashDiscountTaken;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRemainingCashDiscount</Name>
+				<Source><![CDATA[
+    [DataMember('remainingCashDiscount')]
+    public real parmRemainingCashDiscount(real _remainingCashDiscount = remainingCashDiscount)
+    {
+        remainingCashDiscount = _remainingCashDiscount;
+        return remainingCashDiscount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmOverdueAmount</Name>
+				<Source><![CDATA[
+    [DataMember('overdueAmount')]
+    public real parmOverdueAmount(real _overdueAmount = overdueAmount)
+    {
+        overdueAmount = _overdueAmount;
+        return overdueAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmNotDueAmount</Name>
+				<Source><![CDATA[
+    [DataMember('notDueAmount')]
+    public real parmNotDueAmount(real _notDueAmount = notDueAmount)
+    {
+        notDueAmount = _notDueAmount;
+        return notDueAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDays0To30</Name>
+				<Source><![CDATA[
+    [DataMember('days0To30')]
+    public real parmDays0To30(real _days0To30 = days0To30)
+    {
+        days0To30 = _days0To30;
+        return days0To30;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDays31To60</Name>
+				<Source><![CDATA[
+    [DataMember('days31To60')]
+    public real parmDays31To60(real _days31To60 = days31To60)
+    {
+        days31To60 = _days31To60;
+        return days31To60;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDays61To90</Name>
+				<Source><![CDATA[
+    [DataMember('days61To90')]
+    public real parmDays61To90(real _days61To90 = days61To90)
+    {
+        days61To90 = _days61To90;
+        return days61To90;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDaysOver90</Name>
+				<Source><![CDATA[
+    [DataMember('daysOver90')]
+    public real parmDaysOver90(real _daysOver90 = daysOver90)
+    {
+        daysOver90 = _daysOver90;
+        return daysOver90;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmNetAmount</Name>
+				<Source><![CDATA[
+    [DataMember('netAmount')]
+    public real parmNetAmount(real _netAmount = netAmount)
+    {
+        netAmount = _netAmount;
+        return netAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmOpenInvoiceAmount</Name>
+				<Source><![CDATA[
+    [DataMember('openInvoiceAmount')]
+    public real parmOpenInvoiceAmount(real _openInvoiceAmount = openInvoiceAmount)
+    {
+        openInvoiceAmount = _openInvoiceAmount;
+        return openInvoiceAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmUnappliedAmount</Name>
+				<Source><![CDATA[
+    [DataMember('unappliedAmount')]
+    public real parmUnappliedAmount(real _unappliedAmount = unappliedAmount)
+    {
+        unappliedAmount = _unappliedAmount;
+        return unappliedAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmOpeningBalance</Name>
+				<Source><![CDATA[
+    [DataMember('openingBalance')]
+    public real parmOpeningBalance(real _openingBalance = openingBalance)
+    {
+        openingBalance = _openingBalance;
+        return openingBalance;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmReceiptsAmount</Name>
+				<Source><![CDATA[
+    [DataMember('receiptsAmount')]
+    public real parmReceiptsAmount(real _receiptsAmount = receiptsAmount)
+    {
+        receiptsAmount = _receiptsAmount;
+        return receiptsAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPaymentsAmount</Name>
+				<Source><![CDATA[
+    [DataMember('paymentsAmount')]
+    public real parmPaymentsAmount(real _paymentsAmount = paymentsAmount)
+    {
+        paymentsAmount = _paymentsAmount;
+        return paymentsAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmNetMovement</Name>
+				<Source><![CDATA[
+    [DataMember('netMovement')]
+    public real parmNetMovement(real _netMovement = netMovement)
+    {
+        netMovement = _netMovement;
+        return netMovement;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmUnreconciledAmount</Name>
+				<Source><![CDATA[
+    [DataMember('unreconciledAmount')]
+    public real parmUnreconciledAmount(real _unreconciledAmount = unreconciledAmount)
+    {
+        unreconciledAmount = _unreconciledAmount;
+        return unreconciledAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmReconciliationDifference</Name>
+				<Source><![CDATA[
+    [DataMember('reconciliationDifference')]
+    public real parmReconciliationDifference(real _reconciliationDifference = reconciliationDifference)
+    {
+        reconciliationDifference = _reconciliationDifference;
+        return reconciliationDifference;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAgingDays</Name>
+				<Source><![CDATA[
+    [DataMember('agingDays')]
+    public int parmAgingDays(int _agingDays = agingDays)
+    {
+        agingDays = _agingDays;
+        return agingDays;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmOpenInvoiceCount</Name>
+				<Source><![CDATA[
+    [DataMember('openInvoiceCount')]
+    public int parmOpenInvoiceCount(int _openInvoiceCount = openInvoiceCount)
+    {
+        openInvoiceCount = _openInvoiceCount;
+        return openInvoiceCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmUnappliedPaymentCount</Name>
+				<Source><![CDATA[
+    [DataMember('unappliedPaymentCount')]
+    public int parmUnappliedPaymentCount(int _unappliedPaymentCount = unappliedPaymentCount)
+    {
+        unappliedPaymentCount = _unappliedPaymentCount;
+        return unappliedPaymentCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPartialCount</Name>
+				<Source><![CDATA[
+    [DataMember('partialCount')]
+    public int parmPartialCount(int _partialCount = partialCount)
+    {
+        partialCount = _partialCount;
+        return partialCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmTransactionCount</Name>
+				<Source><![CDATA[
+    [DataMember('transactionCount')]
+    public int parmTransactionCount(int _transactionCount = transactionCount)
+    {
+        transactionCount = _transactionCount;
+        return transactionCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPendingCount</Name>
+				<Source><![CDATA[
+    [DataMember('pendingCount')]
+    public int parmPendingCount(int _pendingCount = pendingCount)
+    {
+        pendingCount = _pendingCount;
+        return pendingCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmReconciledCount</Name>
+				<Source><![CDATA[
+    [DataMember('reconciledCount')]
+    public int parmReconciledCount(int _reconciledCount = reconciledCount)
+    {
+        reconciledCount = _reconciledCount;
+        return reconciledCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmUnreconciledCount</Name>
+				<Source><![CDATA[
+    [DataMember('unreconciledCount')]
+    public int parmUnreconciledCount(int _unreconciledCount = unreconciledCount)
+    {
+        unreconciledCount = _unreconciledCount;
+        return unreconciledCount;
     }
 
 ]]></Source>

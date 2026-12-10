@@ -1,0 +1,586 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinReportEngine</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Base of the finance report datasets: vendor and customer aging, balances, histories, payments,
+/// receipts, and bank reports. It validates the shared values, groups and ranks rows, adds totals per
+/// currency, and returns one page. It changes no business data.
+/// </summary>
+/// <remarks>
+/// <c>currencyCode</c> is optional here; empty means every currency, never added together.
+/// <c>afterRecId</c> is the number of rows that earlier pages returned.
+/// </remarks>
+internal abstract class FCC_FinReportEngine
+{
+    protected const int MaxTop = 100;
+    protected const int MaxOffset = 100000;
+    protected const int MaxWindowDays = 3650;
+
+    protected FCC_FinQueryRequest   request;
+    protected FCC_FinQueryResponse  response;
+    protected str                   datasetId;
+    protected str                   groupBy;
+    protected TransDate             asOfDate;
+    protected TransDate             fromDate;
+    protected CurrencyCode          currencyCode;
+    protected VendAccount           vendorFilter;
+    protected CustAccount           customerFilter;
+    protected CompanyBankAccountId  bankFilter;
+    protected str                   methodFilter;
+    protected boolean               noMatch;
+
+    private Map                     names;
+    private Map                     groups;
+    private Map                     totalsByCurrency;
+    private List                    pageRows;
+    private int                     found;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>handles</Name>
+				<Source><![CDATA[
+    public static boolean handles(str _datasetId)
+    {
+        switch (_datasetId)
+        {
+            case 'AP.VendorAging':
+            case 'AP.VendorTransactions':
+            case 'AP.VendorPayments':
+            case 'AR.CustomerAging':
+            case 'AR.CustomerBalances':
+            case 'AR.PendingTransactions':
+            case 'AR.PaymentHistory':
+            case 'AR.CustomerReceipts':
+            case 'BANK.Balances':
+            case 'BANK.PaymentMethodMovements':
+            case 'BANK.Reconciliations':
+            case 'BANK.UnreconciledTransactions':
+                return true;
+        }
+
+        return false;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>construct</Name>
+				<Source><![CDATA[
+    private static FCC_FinReportEngine construct(str _datasetId)
+    {
+        switch (_datasetId)
+        {
+            case 'AP.VendorAging':
+            case 'AR.CustomerAging':
+            case 'AR.CustomerBalances':
+            case 'AR.PendingTransactions':
+                return new FCC_FinOpenItemReportEngine();
+
+            case 'AP.VendorTransactions':
+            case 'AR.PaymentHistory':
+                return new FCC_FinStatementReportEngine();
+
+            case 'AP.VendorPayments':
+            case 'AR.CustomerReceipts':
+                return new FCC_FinPaymentReportEngine();
+
+            case 'BANK.Balances':
+            case 'BANK.PaymentMethodMovements':
+            case 'BANK.Reconciliations':
+            case 'BANK.UnreconciledTransactions':
+                return new FCC_FinBankReportEngine();
+        }
+
+        throw error('The dataset has no query engine.');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>accepts</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Whether the values fit a report dataset. A value that does not apply is rejected, not ignored.
+    /// </summary>
+    public static boolean accepts(FCC_FinQueryRequest _request, str _datasetId, str _groupBy)
+    {
+        TransDate asOf = FCC_FinanceAgentGuard::parseIsoDate(_request.parmAsOfDate());
+        TransDate start = FCC_FinanceAgentGuard::parseIsoDate(_request.parmFromDate());
+        str currency = _request.parmCurrencyCode();
+        str status = _request.parmStatus();
+        str settlement = _request.parmSettlementStatus();
+        str basis = _request.parmAgingBasis();
+        int top = _request.parmTop();
+        int vendors = _request.parmVendorAccounts() ? _request.parmVendorAccounts().elements() : 0;
+        int customers = _request.parmCustomerAccounts() ? _request.parmCustomerAccounts().elements() : 0;
+        boolean vendorDataset = _datasetId == 'AP.VendorAging' || _datasetId == 'AP.VendorTransactions' || _datasetId == 'AP.VendorPayments';
+        boolean customerDataset = strStartsWith(_datasetId, 'AR.');
+        boolean payments = _datasetId == 'AP.VendorPayments' || _datasetId == 'AR.CustomerReceipts';
+        boolean movements = _datasetId == 'BANK.PaymentMethodMovements';
+        boolean aging = _datasetId == 'AP.VendorAging' || _datasetId == 'AR.CustomerAging';
+
+        if (!_groupBy
+            || asOf == dateNull()
+            || (currency && !FCC_FinanceAgentGuard::isCurrencyCode(currency))
+            || top < 1 || top > MaxTop
+            || _request.parmAfterRecId() < 0 || _request.parmAfterRecId() > MaxOffset
+            || vendors > 1 || customers > 1
+            || (vendors && !vendorDataset)
+            || (customers && !customerDataset)
+            || !FCC_FinReportEngine::isAccount(_request.parmVendorAccounts())
+            || !FCC_FinReportEngine::isAccount(_request.parmCustomerAccounts()))
+        {
+            return false;
+        }
+
+        // Values of the other kinds of dataset.
+        if ((_request.parmBucketDays() && _request.parmBucketDays().elements() > 0)
+            || _request.parmMinimumOutstandingAmount() != 0
+            || _request.parmOverdueOnly()
+            || _request.parmNotDueOnly()
+            || (_request.parmDisputeScope() != '' && _request.parmDisputeScope() != 'All')
+            || _request.parmInvoiceStatus() != ''
+            || _request.parmPurchaseOrder() != ''
+            || _request.parmDuplicateWindowDays() != 0
+            || _request.parmBalanceType() != ''
+            || FCC_FinPaymentReviewEngine::hasPaymentValues(_request))
+        {
+            return false;
+        }
+
+        // A window is required where it bounds the transactions that are read.
+        if (_request.parmFromDate() != '')
+        {
+            if (!(payments || movements || _datasetId == 'AP.VendorTransactions' || _datasetId == 'AR.PaymentHistory')
+                || start == dateNull() || start > asOf || asOf - start > MaxWindowDays)
+            {
+                return false;
+            }
+        }
+        else if (payments || movements)
+        {
+            return false;
+        }
+
+        if (basis != '' && (!aging || (basis != 'DueDate' && basis != 'InvoiceDate')))
+        {
+            return false;
+        }
+
+        if (_request.parmBankAccount() != ''
+            && !(payments || strStartsWith(_datasetId, 'BANK.')))
+        {
+            return false;
+        }
+
+        if (_request.parmPaymentMethod() != ''
+            && !(payments || movements || _datasetId == 'BANK.UnreconciledTransactions'))
+        {
+            return false;
+        }
+
+        if (status != ''
+            && (_datasetId != 'BANK.Reconciliations' || _groupBy != 'Reconciliation' || (status != 'Pending' && status != 'Reconciled')))
+        {
+            return false;
+        }
+
+        if (settlement != ''
+            && (_datasetId != 'AR.PaymentHistory'
+                || (settlement != 'Open' && settlement != 'PartiallySettled' && settlement != 'FullySettled')))
+        {
+            return false;
+        }
+
+        if (_request.parmInvoiceNumber() != '' && _datasetId != 'AR.PaymentHistory')
+        {
+            return false;
+        }
+
+        // A payment history is read for one customer.
+        if (_datasetId == 'AR.PaymentHistory' && customers != 1)
+        {
+            return false;
+        }
+
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isAccount</Name>
+				<Source><![CDATA[
+    private static boolean isAccount(List _accounts)
+    {
+        if (!_accounts)
+        {
+            return true;
+        }
+
+        ListEnumerator accounts = _accounts.getEnumerator();
+
+        while (accounts.moveNext())
+        {
+            str account = accounts.current();
+
+            if (!account || !FCC_FinanceAgentGuard::isVendorAccountInput(account))
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>run</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Runs a query that was validated and authorized.
+    /// </summary>
+    public static void run(FCC_FinQueryRequest _request, FCC_FinQueryResponse _response)
+    {
+        FCC_FinReportEngine engine = FCC_FinReportEngine::construct(_response.parmDatasetId());
+
+        engine.execute(_request, _response);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>read</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads the company data and adds rows, groups, and totals.
+    /// </summary>
+    protected abstract void read()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>metricIds</Name>
+				<Source><![CDATA[
+    protected abstract container metricIds()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>execute</Name>
+				<Source><![CDATA[
+    private void execute(FCC_FinQueryRequest _request, FCC_FinQueryResponse _response)
+    {
+        request          = _request;
+        response         = _response;
+        datasetId        = response.parmDatasetId();
+        groupBy          = response.parmGroupBy();
+        asOfDate         = FCC_FinanceAgentGuard::parseIsoDate(request.parmAsOfDate());
+        fromDate         = FCC_FinanceAgentGuard::parseIsoDate(request.parmFromDate());
+        currencyCode     = request.parmCurrencyCode();
+        methodFilter     = request.parmPaymentMethod();
+        names            = new Map(Types::String, Types::String);
+        groups           = new Map(Types::String, Types::Class);
+        totalsByCurrency = new Map(Types::String, Types::Class);
+        pageRows         = new List(Types::Class);
+
+        // A value longer than its field is never shortened; it matches nothing.
+        str vendor = this.firstValue(request.parmVendorAccounts());
+        str customer = this.firstValue(request.parmCustomerAccounts());
+        str bank = request.parmBankAccount();
+
+        vendorFilter   = vendor;
+        customerFilter = customer;
+        bankFilter     = bank;
+        noMatch = strLen(vendorFilter) != strLen(vendor)
+            || strLen(customerFilter) != strLen(customer)
+            || strLen(bankFilter) != strLen(bank);
+
+        response.parmIsComplete(true);
+
+        if (!noMatch)
+        {
+            changecompany (request.parmDataAreaId())
+            {
+                this.read();
+                this.finish();
+            }
+        }
+
+        List metrics = new List(Types::Class);
+        container ids = this.metricIds();
+
+        for (int position = 1; position <= conLen(ids); position++)
+        {
+            metrics.addEnd(FCC_FinSemanticCatalog::metric(conPeek(ids, position)));
+        }
+
+        List totals = new List(Types::Class);
+        MapEnumerator total = totalsByCurrency.getEnumerator();
+
+        while (total.moveNext())
+        {
+            totals.addEnd(total.currentValue());
+        }
+
+        response.parmMetrics(metrics);
+        response.parmRows(pageRows);
+        response.parmTotals(totals);
+        response.parmMatchedRowCount(found);
+        response.parmTotalInvoiceLineCount(found);
+
+        if (request.parmAfterRecId() + pageRows.elements() < found)
+        {
+            response.parmIsComplete(false);
+            response.parmNextRecId(request.parmAfterRecId() + pageRows.elements());
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>firstValue</Name>
+				<Source><![CDATA[
+    private str firstValue(List _values)
+    {
+        if (!_values || _values.elements() == 0)
+        {
+            return '';
+        }
+
+        ListEnumerator values = _values.getEnumerator();
+        values.moveNext();
+
+        return values.current();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>finish</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Grouped datasets add their groups to the page here, ranked.
+    /// </summary>
+    protected void finish()
+    {
+        MapEnumerator grouped = groups.getEnumerator();
+        Map ranked = new Map(Types::String, Types::Class);
+
+        while (grouped.moveNext())
+        {
+            FCC_FinQueryRow row = grouped.currentValue();
+            ranked.insert(this.rankKey(row) + '|' + grouped.currentKey(), row);
+        }
+
+        MapEnumerator ordered = ranked.getEnumerator();
+        int rank;
+
+        while (ordered.moveNext())
+        {
+            FCC_FinQueryRow row = ordered.currentValue();
+
+            rank++;
+
+            if (this.takeRow())
+            {
+                row.parmRank(rank);
+                pageRows.addEnd(row);
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>rankKey</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sort key of a group; groups are returned in ascending key order.
+    /// </summary>
+    protected str rankKey(FCC_FinQueryRow _row)
+    {
+        return '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>descendingKey</Name>
+				<Source><![CDATA[
+    // A larger amount sorts first.
+    protected str descendingKey(real _amount)
+    {
+        return strRFix(num2Str(10000000000000.0 - _amount, 0, 2, DecimalSeparator::Dot, ThousandSeparator::None), 20);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>takeRow</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Counts a matching row and says whether it belongs to the requested page.
+    /// </summary>
+    protected boolean takeRow()
+    {
+        int position = found;
+
+        found++;
+
+        return position >= request.parmAfterRecId() && pageRows.elements() < request.parmTop();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addRow</Name>
+				<Source><![CDATA[
+    protected void addRow(FCC_FinQueryRow _row)
+    {
+        pageRows.addEnd(_row);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>groupRow</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The accumulating row of a group; a new one is empty.
+    /// </summary>
+    protected FCC_FinQueryRow groupRow(str _key)
+    {
+        if (!groups.exists(_key))
+        {
+            groups.insert(_key, new FCC_FinQueryRow());
+        }
+
+        return groups.lookup(_key);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>total</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The total row of one currency; amounts of different currencies are never added together.
+    /// </summary>
+    protected FCC_FinQueryRow total(str _currency)
+    {
+        if (!totalsByCurrency.exists(_currency))
+        {
+            FCC_FinQueryRow row = new FCC_FinQueryRow();
+
+            row.parmCurrencyCode(_currency);
+            totalsByCurrency.insert(_currency, row);
+        }
+
+        return totalsByCurrency.lookup(_currency);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isReversed</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Whether the vendor or customer transaction was reversed, or is the reversal of one.
+    /// </summary>
+    protected boolean isReversed(TableId _tableId, RecId _recId)
+    {
+        TransactionReversalTrans reversal;
+
+        select firstonly RecId from reversal
+            where reversal.RefTableId == _tableId
+               && reversal.RefRecId   == _recId
+               && reversal.Reversed   == NoYes::Yes;
+
+        return reversal.RecId != 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>vendorName</Name>
+				<Source><![CDATA[
+    protected str vendorName(str _account)
+    {
+        str key = 'V' + _account;
+
+        if (!names.exists(key))
+        {
+            names.insert(key, VendTable::find(_account).name());
+        }
+
+        return names.lookup(key);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>customerName</Name>
+				<Source><![CDATA[
+    protected str customerName(str _account)
+    {
+        str key = 'C' + _account;
+
+        if (!names.exists(key))
+        {
+            names.insert(key, CustTable::find(_account).name());
+        }
+
+        return names.lookup(key);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>bankName</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The name of the bank (bank group), or empty.
+    /// </summary>
+    protected str bankName(str _bankAccount)
+    {
+        str key = 'B' + _bankAccount;
+
+        if (!names.exists(key))
+        {
+            names.insert(key, BankGroup::find(BankAccountTable::find(_bankAccount).BankGroupId).Name);
+        }
+
+        return names.lookup(key);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>bankAccountName</Name>
+				<Source><![CDATA[
+    protected str bankAccountName(str _bankAccount)
+    {
+        str key = 'A' + _bankAccount;
+
+        if (!names.exists(key))
+        {
+            names.insert(key, BankAccountTable::find(_bankAccount).Name);
+        }
+
+        return names.lookup(key);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

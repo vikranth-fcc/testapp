@@ -1,0 +1,477 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinOpenItemReportEngine</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Reports built from what was open on the as-of date: vendor aging with cash discounts, customer
+/// aging, customer outstanding balances, and pending customer transactions.
+/// </summary>
+/// <remarks>
+/// Open on the as-of date is the transaction amount minus the settlements dated up to that day, for
+/// transactions dated up to that day. Amounts are shown from the side of the debt: positive is owed
+/// (by the company to a vendor, or by a customer to the company); negative is a credit note, payment,
+/// or advance that is not yet applied.
+/// </remarks>
+internal final class FCC_FinOpenItemReportEngine extends FCC_FinReportEngine
+{
+    private Map     settled;
+    private Map     discountTaken;
+    private boolean isVendor;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>metricIds</Name>
+				<Source><![CDATA[
+    protected container metricIds()
+    {
+        switch (datasetId)
+        {
+            case 'AP.VendorAging':
+                return ['AP.AgingOpenAmount', 'AP.RemainingCashDiscount'];
+            case 'AR.CustomerAging':
+                return ['AR.AgingOpenAmount'];
+            case 'AR.CustomerBalances':
+                return ['AR.CustomerOutstanding'];
+        }
+
+        return ['AR.PendingTransactionCount'];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>read</Name>
+				<Source><![CDATA[
+    protected void read()
+    {
+        isVendor = datasetId == 'AP.VendorAging';
+        settled = new Map(Types::Int64, Types::Real);
+        discountTaken = new Map(Types::Int64, Types::Real);
+
+        if (isVendor)
+        {
+            this.readVendor();
+        }
+        else
+        {
+            this.readCustomer();
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readVendor</Name>
+				<Source><![CDATA[
+    private void readVendor()
+    {
+        VendTrans       vendTrans;
+        VendSettlement  vendSettlement;
+        VendAccount     account = vendorFilter;
+        TransDate       noDate = dateNull();
+
+        while select sum(SettleAmountCur), sum(UtilizedCashDisc) from vendSettlement
+            group by TransRecId
+            where vendSettlement.TransDate <= asOfDate
+               && (!account || vendSettlement.AccountNum == account)
+            // Only transactions that could still be open on the as-of date.
+            exists join vendTrans
+                where vendTrans.RecId == vendSettlement.TransRecId
+                   && (vendTrans.Closed == noDate || vendTrans.Closed > asOfDate)
+        {
+            settled.insert(vendSettlement.TransRecId, vendSettlement.SettleAmountCur);
+            discountTaken.insert(vendSettlement.TransRecId, vendSettlement.UtilizedCashDisc);
+        }
+
+        while select vendTrans
+            order by AccountNum, TransDate, RecId
+            where vendTrans.TransDate <= asOfDate
+               && (vendTrans.Closed == noDate || vendTrans.Closed > asOfDate)
+               && (!account || vendTrans.AccountNum == account)
+               && (!currencyCode || vendTrans.CurrencyCode == currencyCode)
+        {
+            real open = -(vendTrans.AmountCur - this.settledAmount(vendTrans.RecId));
+
+            if (abs(open) < 0.005)
+            {
+                continue;
+            }
+
+            this.openItem(vendTrans.TableId, vendTrans.RecId, vendTrans.AccountNum, vendTrans.Invoice, vendTrans.Voucher,
+                vendTrans.TransDate, vendTrans.DueDate, -vendTrans.AmountCur, open, vendTrans.CurrencyCode,
+                vendTrans.TransType);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readCustomer</Name>
+				<Source><![CDATA[
+    private void readCustomer()
+    {
+        CustTrans       custTrans;
+        CustSettlement  custSettlement;
+        CustAccount     account = customerFilter;
+        TransDate       noDate = dateNull();
+
+        while select sum(SettleAmountCur) from custSettlement
+            group by TransRecId
+            where custSettlement.TransDate <= asOfDate
+               && (!account || custSettlement.AccountNum == account)
+            exists join custTrans
+                where custTrans.RecId == custSettlement.TransRecId
+                   && (custTrans.Closed == noDate || custTrans.Closed > asOfDate)
+        {
+            settled.insert(custSettlement.TransRecId, custSettlement.SettleAmountCur);
+        }
+
+        while select custTrans
+            order by AccountNum, TransDate, RecId
+            where custTrans.TransDate <= asOfDate
+               && (custTrans.Closed == noDate || custTrans.Closed > asOfDate)
+               && (!account || custTrans.AccountNum == account)
+               && (!currencyCode || custTrans.CurrencyCode == currencyCode)
+        {
+            real open = custTrans.AmountCur - this.settledAmount(custTrans.RecId);
+
+            if (abs(open) < 0.005)
+            {
+                continue;
+            }
+
+            this.openItem(custTrans.TableId, custTrans.RecId, custTrans.AccountNum, custTrans.Invoice, custTrans.Voucher,
+                custTrans.TransDate, custTrans.DueDate, custTrans.AmountCur, open, custTrans.CurrencyCode,
+                custTrans.TransType);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>settledAmount</Name>
+				<Source><![CDATA[
+    private real settledAmount(RecId _recId)
+    {
+        return settled.exists(_recId) ? settled.lookup(_recId) : 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>openItem</Name>
+				<Source><![CDATA[
+    private void openItem(
+        TableId         _tableId,
+        RecId           _recId,
+        str             _account,
+        str             _invoice,
+        str             _voucher,
+        TransDate       _transDate,
+        TransDate       _dueDate,
+        real            _amount,
+        real            _open,
+        CurrencyCode    _currency,
+        LedgerTransType _transType)
+    {
+        boolean debt        = _open > 0;
+        boolean isInvoice   = debt && _invoice != '';
+        boolean isUnapplied = !debt && _transType == LedgerTransType::Payment;
+        boolean overdue     = debt && _dueDate != dateNull() && _dueDate < asOfDate;
+        boolean partial     = abs(_amount - _open) >= 0.005;
+        int     days        = request.parmAgingBasis() == 'InvoiceDate'
+            ? asOfDate - _transDate
+            : (_dueDate == dateNull() ? 0 : asOfDate - _dueDate);
+        str     bucket      = this.bucket(debt, days);
+        real    original;
+        real    taken;
+        real    remaining;
+        TransDate discountDate;
+
+        if (isVendor && debt)
+        {
+            [original, taken, remaining, discountDate] = this.cashDiscount(_tableId, _recId, _amount, _open);
+        }
+
+        FCC_FinQueryRow total = this.total(_currency);
+
+        this.accumulate(total, _open, bucket, overdue, isInvoice, isUnapplied, partial, original, taken, remaining);
+
+        if (groupBy == 'AgingBucket')
+        {
+            FCC_FinQueryRow bucketRow = this.groupRow(_currency + '|' + bucket);
+
+            bucketRow.parmAgingBucket(bucket);
+            bucketRow.parmCurrencyCode(_currency);
+            this.accumulate(bucketRow, _open, bucket, overdue, isInvoice, isUnapplied, partial, original, taken, remaining);
+        }
+        else if (groupBy == 'Vendor' || groupBy == 'Customer')
+        {
+            FCC_FinQueryRow party = this.groupRow(_account + '|' + _currency);
+
+            this.setParty(party, _account);
+            party.parmCurrencyCode(_currency);
+            this.accumulate(party, _open, bucket, overdue, isInvoice, isUnapplied, partial, original, taken, remaining);
+
+            // The earliest due date of what is still owed.
+            str due = FCC_FinanceAgentGuard::toIsoDate(_dueDate);
+
+            if (debt && due && (!party.parmDueDate() || System.String::CompareOrdinal(due, party.parmDueDate()) < 0))
+            {
+                party.parmDueDate(due);
+            }
+        }
+        else if (this.takeRow())
+        {
+            FCC_FinQueryRow row = new FCC_FinQueryRow();
+
+            this.setParty(row, _account);
+            row.parmInvoiceNumber(_invoice);
+            row.parmVoucher(_voucher);
+            row.parmInvoiceDate(FCC_FinanceAgentGuard::toIsoDate(_transDate));
+            row.parmDueDate(FCC_FinanceAgentGuard::toIsoDate(_dueDate));
+            row.parmTransactionType(enum2Symbol(enumNum(LedgerTransType), enum2int(_transType)));
+            row.parmCurrencyCode(_currency);
+            row.parmInvoiceAmount(_amount);
+            row.parmOutstandingAmount(_open);
+            row.parmSettlementStatus(partial ? 'PartiallySettled' : 'Open');
+            row.parmAgingDays(debt ? max(0, days) : 0);
+            row.parmDaysPastDue(overdue ? asOfDate - _dueDate : 0);
+            row.parmAgingBucket(bucket);
+            row.parmOriginalCashDiscount(original);
+            row.parmCashDiscountTaken(taken);
+            row.parmRemainingCashDiscount(remaining);
+            row.parmCashDiscountDate(FCC_FinanceAgentGuard::toIsoDate(discountDate));
+            row.parmInvoiceLineCount(1);
+            this.addRow(row);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>bucket</Name>
+				<Source><![CDATA[
+    // Credits are not aged. By due date, a line that is not past due is NotDue.
+    private str bucket(boolean _debt, int _days)
+    {
+        if (!_debt)
+        {
+            return 'Credit';
+        }
+
+        if (request.parmAgingBasis() != 'InvoiceDate' && _days <= 0)
+        {
+            return 'NotDue';
+        }
+
+        if (_days <= 30)
+        {
+            return 'Days0To30';
+        }
+
+        if (_days <= 60)
+        {
+            return 'Days31To60';
+        }
+
+        return _days <= 90 ? 'Days61To90' : 'Over90';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>accumulate</Name>
+				<Source><![CDATA[
+    private void accumulate(
+        FCC_FinQueryRow _row,
+        real            _open,
+        str             _bucket,
+        boolean         _overdue,
+        boolean         _isInvoice,
+        boolean         _isUnapplied,
+        boolean         _partial,
+        real            _original,
+        real            _taken,
+        real            _remaining)
+    {
+        _row.parmNetAmount(_row.parmNetAmount() + _open);
+        _row.parmInvoiceLineCount(_row.parmInvoiceLineCount() + 1);
+
+        if (_open > 0)
+        {
+            _row.parmOutstandingAmount(_row.parmOutstandingAmount() + _open);
+        }
+        else
+        {
+            _row.parmCreditAmount(_row.parmCreditAmount() - _open);
+        }
+
+        if (_overdue)
+        {
+            _row.parmOverdueAmount(_row.parmOverdueAmount() + _open);
+        }
+        else if (_open > 0)
+        {
+            _row.parmNotDueAmount(_row.parmNotDueAmount() + _open);
+        }
+
+        switch (_bucket)
+        {
+            case 'Days0To30':
+                _row.parmDays0To30(_row.parmDays0To30() + _open);
+                break;
+            case 'Days31To60':
+                _row.parmDays31To60(_row.parmDays31To60() + _open);
+                break;
+            case 'Days61To90':
+                _row.parmDays61To90(_row.parmDays61To90() + _open);
+                break;
+            case 'Over90':
+                _row.parmDaysOver90(_row.parmDaysOver90() + _open);
+                break;
+        }
+
+        if (_isInvoice)
+        {
+            _row.parmOpenInvoiceCount(_row.parmOpenInvoiceCount() + 1);
+            _row.parmOpenInvoiceAmount(_row.parmOpenInvoiceAmount() + _open);
+        }
+
+        if (_isUnapplied)
+        {
+            _row.parmUnappliedPaymentCount(_row.parmUnappliedPaymentCount() + 1);
+            _row.parmUnappliedAmount(_row.parmUnappliedAmount() - _open);
+        }
+
+        // A subset of the lines already counted, never added to them.
+        if (_partial)
+        {
+            _row.parmPartialCount(_row.parmPartialCount() + 1);
+        }
+
+        _row.parmOriginalCashDiscount(_row.parmOriginalCashDiscount() + _original);
+        _row.parmCashDiscountTaken(_row.parmCashDiscountTaken() + _taken);
+        _row.parmRemainingCashDiscount(_row.parmRemainingCashDiscount() + _remaining);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>setParty</Name>
+				<Source><![CDATA[
+    private void setParty(FCC_FinQueryRow _row, str _account)
+    {
+        if (isVendor)
+        {
+            _row.parmVendorAccount(_account);
+            _row.parmVendorName(this.vendorName(_account));
+        }
+        else
+        {
+            _row.parmCustomerAccount(_account);
+            _row.parmCustomerName(this.customerName(_account));
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>rankKey</Name>
+				<Source><![CDATA[
+    protected str rankKey(FCC_FinQueryRow _row)
+    {
+        if (groupBy == 'AgingBucket')
+        {
+            container bucketOrder = ['NotDue', 'Days0To30', 'Days31To60', 'Days61To90', 'Over90', 'Credit'];
+
+            return _row.parmCurrencyCode() + int2Str(conFind(bucketOrder, _row.parmAgingBucket()));
+        }
+
+        return _row.parmCurrencyCode() + this.descendingKey(_row.parmNetAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>cashDiscount</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Original discount (the largest tier of the cash discount lines), discount taken up to the as-of
+    /// date, what can still be taken on the as-of date, and the date up to which it can be taken.
+    /// </summary>
+    /// <remarks>
+    /// The remaining discount is the tier that applies on the as-of date less the discount already
+    /// taken, and never more than that tier's share of the amount still open. It is potential only and
+    /// is not deducted from any balance.
+    /// </remarks>
+    private container cashDiscount(TableId _tableId, RecId _recId, real _amount, real _open)
+    {
+        VendTransCashDisc   discount;
+        VendTransOpen       openTrans;
+        TableId             tableId = _tableId;
+        RecId               refRecId = _recId;
+        real                original;
+        real                tier;
+        real                lastTier;
+        TransDate           tierDate;
+        TransDate           lastDate;
+
+        select firstonly RecId, UseCashDisc from openTrans
+            where openTrans.RefRecId == _recId;
+
+        // The discount lines of an open transaction belong to its open record; of a closed one, to itself.
+        select firstonly RecId from discount
+            where discount.RefTableId == tableNum(VendTransOpen)
+               && discount.RefRecId   == openTrans.RecId;
+
+        if (openTrans.RecId && discount.RecId)
+        {
+            tableId  = tableNum(VendTransOpen);
+            refRecId = openTrans.RecId;
+        }
+
+        while select CashDiscAmount, CashDiscdate from discount
+            order by CashDiscdate asc
+            where discount.RefTableId  == tableId
+               && discount.RefRecId    == refRecId
+               && discount.CashDiscDue == CashDiscDue::CashDisc
+        {
+            original = max(original, abs(discount.CashDiscAmount));
+            lastTier = abs(discount.CashDiscAmount);
+            lastDate = discount.CashDiscdate;
+
+            if (!tierDate && discount.CashDiscdate >= asOfDate)
+            {
+                tier     = abs(discount.CashDiscAmount);
+                tierDate = discount.CashDiscdate;
+            }
+        }
+
+        real taken = discountTaken.exists(_recId) ? abs(discountTaken.lookup(_recId)) : 0;
+
+        // Always: the discount is granted even after its date. Never: no discount.
+        if (openTrans.RecId && openTrans.UseCashDisc == UseCashDisc::Always && !tierDate)
+        {
+            tier     = lastTier;
+            tierDate = lastDate;
+        }
+
+        if (openTrans.RecId && openTrans.UseCashDisc == UseCashDisc::Never)
+        {
+            tier = 0;
+        }
+
+        real share = _amount ? tier * _open / _amount : 0;
+        real remaining = max(0, min(tier - taken, share));
+
+        return [original, taken, decRound(remaining, 2), remaining ? tierDate : dateNull()];
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>
