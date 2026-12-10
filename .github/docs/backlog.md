@@ -29,7 +29,6 @@
 | ID | Item | Priority | Status | Owner / waiting for | Detail |
 |---|---|---|---|---|---|
 | FIN-01 | Test the report datasets for the 12 tester findings and compare figures with D365 reports | — | Testing | Author with the finance coordinator | [Tester findings](finance-agent/tester-findings.md) |
-| FIN-02 | Commit the 12-findings work, which is deployed to DEV but not in Git | — | Open | Author's request to commit | [Handoff](handoff.md#next-work) |
 | FIN-03 | Vendor ledger, settled invoices, sales orders, customer invoice list: confirm roles and Skills are set up, then run the eight checks | — | Open | Author | [Checks](finance-agent/testing-and-release.md#vendor-ledger-and-sales-order-tests-2026-12-09-not-run) |
 | FIN-04 | AR collection (step A): paste the dispute and reminder rules and test with the agent | 3 (consultant) | Open | Author | [Step A](finance-agent/priority-agents.md#6-build-step-a-ar-collection-deployed-to-dev-2026-12-02) |
 | FIN-05 | AP invoice review (step B, AP-02 and AP-03): assign the role, set up the child agent, run the trial, compare with D365 | 1 (consultant) | Open | Author | [Step B](finance-agent/priority-agents.md#7-build-step-b-ap-invoice-review-deployed-to-dev) |
