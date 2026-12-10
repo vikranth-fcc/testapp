@@ -1,6 +1,6 @@
 # Deployment Guide
 
-> Status: **Draft**, 2026-12-08. This turns the process in the [engineering rules](standards/engineering.md#deployment-process) into executable steps for the X++ model, the Finance Agent, the Finance Assistant, and the catalogued query. Only development has been deployed. Steps marked **Author review** depend on pipeline or environment details that are not yet recorded.
+> Status: **Draft**, 2026-12-09. This turns the process in the [engineering rules](standards/engineering.md#deployment-process) into executable steps for the X++ model, the Finance Agent, the Finance Assistant, and the catalogued query. Only development has been deployed. Steps marked **Author review** depend on pipeline or environment details that are not yet recorded.
 
 ## 1. Promotion path
 
@@ -113,6 +113,8 @@ After the table synchronization, confirm that the table has all its columns, inc
 
 Rollback: remove the privilege from the duty and redeploy. The log table can stay.
 
+**Vendor ledger and sales order datasets** (deployed to DEV 2026-12-09; build 0 errors, 11 of 11 new and 140 of 140 model X++ tests passed, backup `backup-20261209-ledger`, script `deploy-20261209-ledger.ps1` in the same folder; the steps below are what it does): new classes `FCC_FinVendorLedgerEngine`, `FCC_FinSalesEngine`, `FCC_FinLedgerSalesTest`, new security objects `FCC_FinSalesInquire`, `FCC_FinSalesInquireDuty`, `FCC_FinSalesReader`, and changed `FCC_FinQueryRequest`, `FCC_FinQueryRow`, `FCC_FinQueryEngine`, `FCC_FinQueryValidator`, `FCC_FinSecurityGate`, `FCC_FinSemanticCatalog` (generated: run `python scripts/build-semantic-catalog.py`), `FCC_FinPayablesQueryEngine`, and `FCC_FinReceivablesQueryEngine`. Same steps as [partial deployment](#48-deploying-part-of-the-model): back up, compile with `xppc` (a compile check without downtime: copy `metadata/FCC_KFASCustomization` to an empty folder and run `xppc.exe` against it, as in the handoff; it found the Retail reference error described in [troubleshooting](troubleshooting.md#a-static-select-on-the-sales-order-tables-needs-the-retail-reference)), `SyncEngine.exe -syncmode=partialsecurity -rolelist=FCC_FinSalesReader`, restart, and run `FCC_FinLedgerSalesTest`, `FCC_FinQueryEngineTest`, `FCC_FinReceivablesQueryTest`. Then follow [direct setup, section 8](finance-agent/direct-setup.md#8-vendor-ledger-and-sales-order-datasets). Rollback: restore the backup.
+
 **Receivables dataset** (deployed to DEV 2026-12-01): needs `FCC_AgentGuard`, which its access check uses, and a security synchronization of `FCC_FinReceivablesInquire`, `FCC_FinReceivablesInquireDuty`, and `FCC_FinReceivablesReader`. Run `FCC_FinReceivablesQueryTest` and `FCC_FinQueryEngineTest`. Assign the role only to test users, then compare figures with D365 customer inquiries. Rollback: restore the model backup.
 
 **Purchase invoice review datasets** (deployed to DEV 2026-12-03; 70 of 70 X++ tests passed): the model descriptor gains the `ProcessAutomation` reference, so copy the descriptor with the model files. Copy `FCC_FinApReview*` classes and security objects and the changed `FCC_FinQuery*`, `FCC_FinSecurityGate`, and `FCC_FinSemanticCatalog` classes, build, synchronize `FCC_FinApReviewInquire`, `FCC_FinApReviewInquireDuty`, and `FCC_FinApReviewReader`, restart, and run `FCC_FinApReviewTest`, `FCC_FinQueryEngineTest`, and `FCC_FinReceivablesQueryTest`. Then re-import the connector and assign the role only to test users. Compare one order, one receipt, and a few invoices with D365, and time a matching and a duplicate request over a large window. In DEV the order was: back up `bin`, `XppMetadata`, model source, and descriptor; stop the batch service and IIS Express; copy the files; `xppc` into the package store; `SyncEngine.exe -syncmode=partialsecurity`; start both. Rollback: restore the model backup, including the descriptor.
@@ -142,7 +144,7 @@ Not yet performed. Development first.
 
 1. `.\scripts\sync-model.ps1 Import -WhatIf`, then `Import`.
 2. Build the model (it now references **Leave**).
-3. Synchronize the tables `FCC_AgentAuditLog`, `FCC_HrAgentCase`, and `FCC_HrAssistantParameters`, the four `FCC_HrAgent*Inquire` privileges, four `FCC_HrAgent*Duty` duties, and seven `FCC_HrAgent*` roles.
+3. Synchronize the tables `FCC_AgentAuditLog`, `FCC_HrAgentCase`, and `FCC_HrAssistantParameters`, the four `FCC_HrAgent*Inquire` privileges, four `FCC_HrAgent*Duty` duties, and eight `FCC_HrAgent*` roles (the HR manager role was added 2026-12-09).
 4. Run `FCC_HrAgentServiceTest`, `FCC_HrAgentCatalogServiceTest`, `FCC_HrAssistantTest`, and the existing model tests.
 5. Assign the roles per company to test users linked to workers.
 6. Compare each operation and dataset with the D365 HR pages for one company, open one file of each format, and try a denied company, a user without a role, and a self-decision.
@@ -150,5 +152,7 @@ Not yet performed. Development first.
 8. Create the agent, paste [the instructions](hr-agent/instructions.md), add the playbooks as knowledge, build the file-download flow, keep every tool on end-user credentials, and share only with test users.
 
 HR Assistant: also synchronize the table `FCC_HrAssistantParameters`, deploy **all** assistant objects together (the shared page file loads the HR files), copy resource files with both the `FCC_FinanceAssistant` and `FCC_HrAssistant` prefixes after a command-line build, run `FCC_HrAssistantTest`, register the app, enter the settings, and repeat the [Finance Assistant live tests](finance-agent/assistant.md#live-tests-still-to-do).
+
+**HR business answers** (deployed to DEV 2026-12-09; 129 of 129 model X++ tests passed): the same steps as the request log change above: back up, stop the batch service and IIS Express, `xppc` into the package store, then `SyncEngine.exe -syncmode=partialsecurity -rolelist=FCC_HrAgentHrManager`, copy `FCC_HrAssistantProfile.js` to `WebRoot\Resources\Scripts`, restart. Run the tests with `vstest.console.exe <model dll> /TestAdapterPath:<Visual Studio Extensions folder that holds Microsoft.Dynamics.TestTools.17.0.TestAdapter.dll>`; the package store `Bin` folder is not the adapter folder. Then re-import the connector (20 actions) and assign `FCC_HrAgentHrManager` only to a test user. Rollback: restore the backup of `bin`, `XppMetadata`, `Descriptor`, and the model.
 
 Rollback: clear the HR Assistant setting, unpublish the agent, remove the role assignments, and redeploy the previous package. The log table can stay.

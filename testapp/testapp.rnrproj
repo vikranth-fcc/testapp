@@ -326,6 +326,41 @@
       <Name>FCC_FinReceivablesQueryEngine</Name>
       <Link>Classes\FCC_FinReceivablesQueryEngine</Link>
     </Content>
+    <Content Include="AxClass\FCC_FinVendorLedgerEngine">
+      <SubType>Content</SubType>
+      <Name>FCC_FinVendorLedgerEngine</Name>
+      <Link>Classes\FCC_FinVendorLedgerEngine</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinCustomerInvoiceEngine">
+      <SubType>Content</SubType>
+      <Name>FCC_FinCustomerInvoiceEngine</Name>
+      <Link>Classes\FCC_FinCustomerInvoiceEngine</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinSalesEngine">
+      <SubType>Content</SubType>
+      <Name>FCC_FinSalesEngine</Name>
+      <Link>Classes\FCC_FinSalesEngine</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinLedgerSalesTest">
+      <SubType>Content</SubType>
+      <Name>FCC_FinLedgerSalesTest</Name>
+      <Link>Classes\FCC_FinLedgerSalesTest</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\FCC_FinSalesInquire">
+      <SubType>Content</SubType>
+      <Name>FCC_FinSalesInquire</Name>
+      <Link>Security Privileges\FCC_FinSalesInquire</Link>
+    </Content>
+    <Content Include="AxSecurityDuty\FCC_FinSalesInquireDuty">
+      <SubType>Content</SubType>
+      <Name>FCC_FinSalesInquireDuty</Name>
+      <Link>Security Duties\FCC_FinSalesInquireDuty</Link>
+    </Content>
+    <Content Include="AxSecurityRole\FCC_FinSalesReader">
+      <SubType>Content</SubType>
+      <Name>FCC_FinSalesReader</Name>
+      <Link>Security Roles\FCC_FinSalesReader</Link>
+    </Content>
     <Content Include="AxClass\FCC_FinReceivablesQueryTest">
       <SubType>Content</SubType>
       <Name>FCC_FinReceivablesQueryTest</Name>
@@ -565,6 +600,11 @@
       <SubType>Content</SubType>
       <Name>FCC_HrAgentDirectoryDuty</Name>
       <Link>Security Duties\FCC_HrAgentDirectoryDuty</Link>
+    </Content>
+    <Content Include="AxSecurityRole\FCC_HrAgentHrManager">
+      <SubType>Content</SubType>
+      <Name>FCC_HrAgentHrManager</Name>
+      <Link>Security Roles\FCC_HrAgentHrManager</Link>
     </Content>
     <Content Include="AxSecurityRole\FCC_HrAgentHrReader">
       <SubType>Content</SubType>

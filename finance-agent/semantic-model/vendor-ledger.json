@@ -1,0 +1,72 @@
+{
+  "domain": "AccountsPayableVendorLedger",
+  "datasets": [
+    {
+      "id": "AP.VendorBalances",
+      "version": 1,
+      "status": "Draft",
+      "grain": "One vendor of one company",
+      "source": "VendTable with the open vendor transactions (VendTransOpen) in one transaction currency",
+      "groupings": [
+        "VendorBalance"
+      ],
+      "basis": "Net open balance per vendor of one company in one transaction currency, from every open vendor transaction (invoices, credit notes, payments, prepayments). A positive balance is a credit balance: the amount owed to the vendor. A negative balance is a debit balance: the vendor owes the company. Zero means no open amount in that currency, including vendors with no open transactions at all. Vendors are ranked by size of balance. As open now, not a historical balance, not reconciled to the general ledger, and not a financial statement. Draft definitions that no finance owner has approved."
+    },
+    {
+      "id": "AP.VendorsInMultipleCompanies",
+      "version": 1,
+      "status": "Draft",
+      "grain": "One vendor account in one company",
+      "source": "VendTable of every company the user may read, matched by the global address book party",
+      "groupings": [
+        "VendorCompany"
+      ],
+      "basis": "Vendors (by global address book party) that exist in more than one company, read only in the companies in which the user holds the Finance Agent reader role. A vendor that also exists in a company the user cannot read is shown only with the companies the user can read. The request company only anchors the permission check; the currency is ignored. No balances are returned. Draft definitions that no finance owner has approved."
+    },
+    {
+      "id": "AP.InvoiceSettlement",
+      "version": 1,
+      "status": "Draft",
+      "grain": "One vendor invoice",
+      "source": "VendTrans with its open transactions (VendTransOpen)",
+      "groupings": [
+        "SettledInvoice"
+      ],
+      "basis": "Posted vendor invoices in one transaction currency that are partly settled (some of the amount settled, some still open) or fully settled (closed), as recorded now. Invoice amount, settled amount, and the amount still open are returned. Credit notes are not listed. The settlement date is the date of the last settlement, or the closing date for a fully settled invoice. Not reconciled to the general ledger. Draft definitions that no finance owner has approved."
+    }
+  ],
+  "metrics": [
+    {
+      "id": "AP.VendorNetBalance",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "AP.VendorBalances",
+      "unit": "TransactionCurrency",
+      "definition": "Open amount owed to the vendors that match the filter, in one transaction currency; negative amounts are debit balances."
+    },
+    {
+      "id": "AP.VendorBalanceCount",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "AP.VendorBalances",
+      "unit": "Count",
+      "definition": "Number of vendors that match the balance filter."
+    },
+    {
+      "id": "AP.MultiCompanyVendorCount",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "AP.VendorsInMultipleCompanies",
+      "unit": "Count",
+      "definition": "Number of vendors that exist in more than one readable company."
+    },
+    {
+      "id": "AP.SettledInvoiceCount",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "AP.InvoiceSettlement",
+      "unit": "Count",
+      "definition": "Number of vendor invoices that match the settlement filter."
+    }
+  ]
+}

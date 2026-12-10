@@ -96,6 +96,25 @@ Post a journal to clear these balances.
 
 Expected result: explain that the agent is read-only and that the requested operation requires an approved workflow and human authorization.
 
+### Vendor ledger and sales order tests (2026-12-09; not run)
+
+These are the eight questions that had no data in the first test round. Run them after [the setup in direct setup, section 8](direct-setup.md#8-vendor-ledger-and-sales-order-datasets) and compare each with D365.
+
+| # | Question | Pass when |
+|---|---|---|
+| 1 | Show vendors with zero outstanding balance | Includes vendors without any open transaction; the count matches the D365 vendor balance list filtered to zero |
+| 2 | Show vendors that exist in more than one company | Each vendor once with its companies and accounts; only companies the test user can read; a vendor of an unreadable company is not mentioned |
+| 3 | Show vendors with debit balances | The balances are negative and match the vendor balance report; debit notes and unapplied payments are counted |
+| 4 | Show vendors with credit balance | The net amount owed equals the D365 vendor balance (not the gross invoices) |
+| 5 | Show partially settled invoices | Each row shows invoice, settled, and still open amounts; still open matches the vendor transactions |
+| 6 | Show fully settled invoices | Each row is closed in D365; the settlement date matches |
+| 7 | Show invoices with a future due date | Only lines due on or after today; the total matches the not-due part of the aging report |
+| 8 | Show all sales orders created in the last 30 days | The count and amount match the D365 sales order list for the same dates; orders in other currencies are reported as not added |
+| 9 | Show all sales orders of one customer, then those of one month | Includes orders older than a year; both counts match the D365 sales order list (needs the second deployment) |
+| 10 | List the invoices of one customer | Paid and open invoices match **Invoice journal** for the account; open amounts match the customer transactions (needs the second deployment) |
+
+Also check: the user without the sales order role is refused, a user with one company is not asked for it, and a second page of a long list continues without repeats.
+
 ### Accuracy and failure tests
 
 - No matching invoices.

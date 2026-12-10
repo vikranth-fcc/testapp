@@ -1,8 +1,8 @@
 # HR Agent: tool contracts
 
-> Status: **Deployed to DEV; the verification letter change of 2026-12-09 is not**, 2026-12-09. The machine-readable definition is the [direct connector](../../../hr-agent/connector/hr-agent-d365-direct.swagger.json); X++ contracts are the source.
+> Status: **Deployed to DEV; the changes of 2026-12-09 (verification letter, HR manager role, nine datasets, organization chart limit) are deployed to DEV; the connector is not re-imported**, 2026-12-09. The machine-readable definition is the [direct connector](../../../hr-agent/connector/hr-agent-d365-direct.swagger.json); X++ contracts are the source.
 
-Service: `/api/services/FCC_HrAgentServiceGroup/FCC_HrAgentService/<operation>`, `POST`, body `{ "_request": { … } }`. Operations are read-only except the [request operations](#catalogue-service).
+Service: `/api/services/FCC_HrAgentServiceGroup/FCC_HrAgentService/<operation>`, `POST`, body `{ "_request": { … } }`. Operations are read-only except the [request operations](#catalogue-service), which are **not in the connector** since 2026-12-09 (the agent writes nothing).
 
 ## Inputs
 
@@ -39,7 +39,7 @@ Every response has `errorCode`, `errorMessage`, `correlationId`, `sourceSystem`,
 
 | Operation | Inputs besides `dataAreaId` | Returns |
 |---|---|---|
-| `getOrganizationChart` | `depth` (1–3); `personnelNumber` empty for yourself (another person needs HR reader) | `level`, number, name, position, manager number |
+| `getOrganizationChart` | `depth` (1–3, always 1 without an HR role); `personnelNumber` empty for yourself (another person needs HR reader or HR manager) | `level`, number, name, position, manager number |
 | `getWorkforceMovement` | `fromDate`, `toDate`: past, at most 366 days. HR reader or executive | Opening and closing headcount, hires, exits, exit rate, months |
 | `getSkillInventory` | | Workers and certified workers per skill |
 | `findCertifiedEmployees` | `certificateTypeId` | Holders with issue and expiry dates |
@@ -68,11 +68,13 @@ A page holds 100 rows; a dataset or report holds at most 5,000, then `isComplete
 
 | Audience | Datasets |
 |---|---|
-| Own data | `MY_PAYSTATEMENTS`, `MY_COMPENSATION`, `MY_BENEFITS`, `MY_TRAINING`, `MY_GOALS`, `MY_PERFORMANCE_JOURNAL`, `MY_CONTACTS`, `MY_EMERGENCY_CONTACTS`, `MY_BANK_ACCOUNTS`, `MY_TAX_INFORMATION`, `MY_EDUCATION`, `MY_EXPERIENCE`, `MY_ASSETS`, `MY_PERSONAL_DETAILS`, `MY_JOB_REQUIREMENTS`, `COURSE_CATALOGUE` |
-| Manager (direct reports) | `TEAM_SKILLS`, `TEAM_CERTIFICATIONS`, `TEAM_GOALS`, `TEAM_TRAINING` |
-| HR reader | `EMPLOYEE_MASTER`, `EMPLOYEE_PROFILE` (`filter` = personnel number), `ORGANIZATION_TREE`, `AGE_DISTRIBUTION` (HR readers only), `CONTACT_DIRECTORY`, `NEW_HIRES`, `EXITS`, `TRANSFERS`, `TRAINING_COMPLIANCE`, `CERTIFICATION_EXPIRY`, `SKILL_GAP`, `LEAVE_BALANCES`, `SUCCESSION_RISK`, `OPEN_POSITIONS`, `AGENT_USAGE` |
+| Own data | `MY_PAYSTATEMENTS`, `MY_COMPENSATION`, `MY_BENEFITS`, `MY_TRAINING`, `MY_GOALS`, `MY_PERFORMANCE_JOURNAL`, `MY_CONTACTS`, `MY_EMERGENCY_CONTACTS`, `MY_BANK_ACCOUNTS`, `MY_TAX_INFORMATION`, `MY_EDUCATION`, `MY_EXPERIENCE`, `MY_ASSETS`, `MY_PERSONAL_DETAILS`, `MY_JOB_REQUIREMENTS`, `COURSE_CATALOGUE`, `MY_REVIEWS`, `MY_FEEDBACK` |
+| Manager (direct reports) | `TEAM_SKILLS`, `TEAM_CERTIFICATIONS`, `TEAM_GOALS`, `TEAM_TRAINING`, `TEAM_REVIEWS`, `TEAM_FEEDBACK` |
+| HR reader | `EMPLOYEE_MASTER`, `EMPLOYEE_PROFILE` (`filter` = personnel number), `ORGANIZATION_TREE`, `AGE_DISTRIBUTION` (HR readers only), `CONTACT_DIRECTORY`, `NEW_HIRES`, `EXITS`, `TRANSFERS`, `TRAINING_COMPLIANCE`, `CERTIFICATION_EXPIRY`, `SKILL_GAP`, `LEAVE_BALANCES`, `SUCCESSION_RISK`, `OPEN_POSITIONS`, `AGENT_USAGE`, `EMPLOYEE_PERSONAL_DETAILS` and `EMPLOYEE_CONTACTS` (`filter` = personnel number, required; HR manager too) |
+| HR manager | `EMPLOYEE_REVIEWS`, `EMPLOYEE_FEEDBACK` (`filter` = personnel number, required) |
+| HR manager or payroll | `EMPLOYEE_PAYSTATEMENTS` (`filter` = personnel number, or empty for everyone paid in the range; `fromDate` and `toDate` as usual) |
 | HR reader or executive | `HEADCOUNT_BY_DEPARTMENT`, `HEADCOUNT_BY_LOCATION`, `TENURE`, `WORKFORCE_MOVEMENT`, `SKILL_INVENTORY`, `DIVERSITY`, `HR_REQUEST_TRENDS` |
-| Payroll | `PAYROLL_SUMMARY` |
+| Payroll | `PAYROLL_SUMMARY` (totals) |
 | Compensation | `COMPENSATION_SUMMARY` |
 | Recruiter | `OPEN_REQUISITIONS`, `HIRING_PIPELINE`, `CANDIDATE_SKILLS` (`filter` = recruitment project) |
 
@@ -92,7 +94,7 @@ Each dataset returns its own calculation basis. `CERTIFICATION_EXPIRY` looks at 
 | `OFFER_LETTER` | Recruiter | Application number |
 | `EXECUTIVE_BRIEFING` | HR reader or executive | Empty |
 
-`EMPLOYMENT_VERIFICATION` states name, personnel number, company, job title (position title, else position description, else `[HR to complete]`), and employment start; no salary. The job title line is changed in source and **not yet built or deployed**. There is no experience certificate type.
+`EMPLOYMENT_VERIFICATION` states name, personnel number, company, job title (position title, else position description, else `[HR to complete]`), and employment start; no salary. The job title line is deployed to DEV (2026-12-09). There is no experience certificate type.
 
 ## Errors
 

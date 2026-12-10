@@ -1,6 +1,6 @@
 # Technical Design
 
-> Status: **Draft**, 2026-12-09. The Finance Agent runs in the development environment through the **direct connector**. The Azure API is built and unit tested but **not deployed**. Nothing is approved for production.
+> Status: **Draft**, 2026-12-10. The Finance Agent runs in the development environment through the **direct connector**. The Azure API is built and unit tested but **not deployed**. Nothing is approved for production.
 >
 > Items marked **Author review** need confirmation.
 
@@ -19,7 +19,7 @@
 | Catalogued query | X++ custom service `FCC_FinIntelligenceService` | Same model | Deployed; 18 X++ tests passed (2026-12-01); **not offered to the agent** |
 | System of record | D365 Finance | Non-production cloud-hosted environment | Test company `USMF` |
 
-The [HR Agent](hr-agent/overview.md) services (`FCC_HrAgentService`, `FCC_HrAgentCatalogService`) use the same pattern. The catalogue service checks a dataset audience, builds a table, and returns pages or a CSV, HTML, Excel, or PDF file; it also keeps an HR request queue. Deployed to DEV; the employment verification job title change of 2026-12-09 is **not yet built or deployed**.
+The [HR Agent](hr-agent/overview.md) services (`FCC_HrAgentService`, `FCC_HrAgentCatalogService`) use the same pattern. The catalogue service checks a dataset audience, builds a table, and returns pages or a CSV, HTML, Excel, or PDF file; it also keeps an HR request queue that the agent no longer reaches (request actions left out of the connector, 2026-12-09). Deployed to DEV, including the HR manager role, individual pay statements, reviews and feedback, and the direct-reports organization chart (2026-12-09; the connector is not re-imported); the employment verification job title change of 2026-12-09 is **not yet built or deployed**.
 
 ### 1.2 Built, not deployed
 
@@ -124,6 +124,17 @@ Flags (`FCC_FinApReviewRules`, no tolerance, compared to four decimals): `NoPurc
 Contract: `finance-agent/contracts/run-financial-query.schema.json`. Not yet called over HTTP. Design: [Finance Intelligence architecture](finance-intelligence/architecture.md#built-so-far).
 
 **Payment review** (PAY-01; deployed to DEV 2026-12-04, X++ tests passed; not called over HTTP, not tried with the agent). One dataset, `AP.PaymentJournalLines`, grouping `PaymentLine`, handled by `FCC_FinPaymentReviewEngine`. Request: `paymentJournal` (required), `top` and `afterRecId` for paging, and optional `largeAmount` and `earlyPaymentDays` (0 means no flag); other filters are rejected. Response: `totalPaymentAmount` and the line count of the whole journal in the currency, `excludedLineCount` for the other lines, and one page of lines with their flags. A journal that does not exist, is posted, or is not a vendor payment journal returns `JOURNAL_NOT_AVAILABLE`, which is also what the request log records. Marked transactions of another company are not read. Rules: [BR-24](functional-specification.md#5-business-rules); defaults: [priority-agents.md](finance-agent/priority-agents.md#9-build-step-d-payment-journal-review-deployed-to-dev).
+
+**Vendor ledger, sales orders, and not-due** (deployed to DEV 2026-12-09; 11 of 11 new tests and 140 of 140 model X++ tests passed; not tried with the agent). Added after eight test questions had no data. Contract and request rules: [tool contracts](finance-agent/tool-contracts.md#runfinancialquery-vendor-ledger-datasets-and-the-not-due-filter).
+- `FCC_FinVendorLedgerEngine` handles `AP.VendorBalances`, `AP.VendorsInMultipleCompanies`, and `AP.InvoiceSettlement`; `FCC_FinSalesEngine` handles `SD.SalesOrders`. `FCC_FinQueryEngine::run` dispatches to them, and `FCC_FinQueryValidator` calls their `accepts` before anything is read. A value of one dataset is rejected on the others.
+- **Vendor balances:** net open amount per vendor of one company and currency, from every open vendor transaction (`VendTransOpen` joined to `VendTrans` for the currency), so credit notes, payments, and prepayments count. Every `VendTable` record is read, so a vendor without open transactions has balance 0. Credit means the net is owed to the vendor (open amount negative). Vendors are ranked by absolute balance with `FCC_FinanceAgentService::insertRanked`; the page is an offset (`afterRecId` = vendors already returned) over a ranking built in memory, which is why the offset is capped at 100000.
+- **Vendors in several companies:** loops over the companies in which `FCC_FinanceAgentGuard::canReadCompany` is true, reads `VendTable` in each with `changecompany`, and groups by `VendTable.Party`. A party with at least two companies is returned; paging is by party record. No balances are read.
+- **Settled invoices:** posted invoices are `VendTrans` with an invoice number and a negative amount in the currency. Fully settled: `Closed` is set (on or before the as-of date). Partly settled: not closed and `SettleAmountCur` is not zero; the amount still open is the sum of the invoice's `VendTransOpen` rows, and settled = invoice amount − still open. A settlement window (`fromDate`) filters `Closed` or `LastSettleDate`. Keyset paging by `VendTrans.RecId`.
+- **Not due:** `notDueOnly` adds `DueDate >= asOfDate` to the open-item selects of `FCC_FinPayablesQueryEngine` and `FCC_FinReceivablesQueryEngine`; it is rejected with `overdueOnly`, `AgingBucket`, and datasets without open items.
+- **Sales orders:** `SalesTable` of type Sales created in the window (`createdDateTime`, UTC), with the line amount per order summed from non-cancelled `SalesLine` rows. All currencies are listed; the total adds only the requested currency, and the other orders are counted in `excludedLineCount`. Security: role `FCC_FinSalesReader` → duty `FCC_FinSalesInquireDuty` → privilege `FCC_FinSalesInquire`. The vendor ledger datasets use the Finance Agent reader role like the open vendor invoices.
+- **Customer invoices and all-time orders (in source, compiled 2026-12-10, not deployed, tests not run):** `FCC_FinCustomerInvoiceEngine` handles `AR.CustomerInvoices`: `CustInvoiceJour` by `InvoiceAccount` and invoice date, read with `Query`; the open amount is `CustTrans.AmountCur - SettleAmountCur` matched by account, invoice, voucher, and date. It uses the receivables role. `SD.SalesOrders` accepts an empty `fromDate` and no longer limits the window to 366 days.
+- **Sales order reads are dynamic.** A static `select` or join on `SalesTable` or `SalesLine` makes the compiler ask for the Retail module reference, so `FCC_FinSalesEngine` builds `Query` and `QueryRun` objects instead, and the test class inserts sales records through a `Common` buffer. The status is returned with `enum2Symbol`, which gives a harmless cast warning for the extensible enum `SalesStatus`.
+- Verified in DEV: the build, the tests with test data, and the `VendTrans` field names. Not yet verified: a live call as a real user, and the figures against D365 pages.
 
 ## 5. X++ design
 

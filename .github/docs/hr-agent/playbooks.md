@@ -1,21 +1,21 @@
 # HR Agent: playbooks
 
-> Status: **Draft**, 2026-12-08. The D365 window offers no request suggestions while the agent is read-only (apply for leave, reimbursement status, approval queue, employee relations requests, interview slot); restore them with the request actions (HR-11). Knowledge source for the agent: response formats, prompt templates, quick actions, and service measures. It contains **no HR policy**.
+> Status: **Draft**, 2026-12-09. The D365 window offers no request suggestions while the agent is read-only (apply for leave, reimbursement status, approval queue, employee relations requests, interview slot); they stay out: the agent writes nothing (HR-11 resolved, 2026-12-09). Knowledge source for the agent: response formats, prompt templates, quick actions, and service measures. It contains **no HR policy**.
 
 ## Intent map
 
 | Intent area | Use |
 |---|---|
-| Leave | Balance: `getMyLeaveBalances`. Team: `getTeamLeaveCalendar`. Request or cancel: `submitHrRequest` |
-| Payroll | `MY_PAYSTATEMENTS`; payroll role: `PAYROLL_SUMMARY` |
+| Leave | Balance: `getMyLeaveBalances`. Team: `getTeamLeaveCalendar`. Request or cancel: the agent cannot; the user asks HR |
+| Payroll | `MY_PAYSTATEMENTS`; payroll role: `PAYROLL_SUMMARY`; HR manager and payroll: `EMPLOYEE_PAYSTATEMENTS` (one person or everyone) |
 | Benefits | `MY_BENEFITS` |
-| Reimbursements | `submitHrRequest` (`Reimbursement`); status: `getHrRequests` |
-| Personal information | `MY_PERSONAL_DETAILS`, `MY_CONTACTS`; changes: `submitHrRequest` |
+| Reimbursements | Not available; the user asks HR |
+| Personal information | `MY_PERSONAL_DETAILS`, `MY_CONTACTS`; HR: `EMPLOYEE_PERSONAL_DETAILS`, `EMPLOYEE_CONTACTS`; changes: the user asks HR |
 | Employment verification | `generateHrDocument` `EMPLOYMENT_VERIFICATION` |
-| Team management and performance | `getMyDirectReports`, `TEAM_GOALS`, `MANAGER_REVIEW` |
-| Approvals | `getHrRequests` (`Queue`), `decideHrRequest` |
-| Employee relations, compliance, investigations | Escalation format, `submitHrRequest` |
-| Hiring, candidates, referrals | `OPEN_REQUISITIONS`, `HIRING_PIPELINE`, `CANDIDATE_SKILLS`; referrals: `submitHrRequest` (`HiringRequest`) |
+| Team management and performance | `getMyDirectReports`, `TEAM_GOALS`, `TEAM_REVIEWS`, `TEAM_FEEDBACK`, `MANAGER_REVIEW`; own: `MY_REVIEWS`, `MY_FEEDBACK` |
+| Approvals | Not available; HR and managers decide in D365 |
+| Employee relations, compliance, investigations | Escalation format; the HR Manager receives the matter (nothing is recorded) |
+| Hiring, candidates, referrals | `OPEN_REQUISITIONS`, `HIRING_PIPELINE`, `CANDIDATE_SKILLS`; referrals: the user asks HR |
 | Succession | `SUCCESSION_RISK` |
 | Learning and skills | `COURSE_CATALOGUE`, `MY_JOB_REQUIREMENTS`, `MY_TRAINING`, `TRAINING_COMPLIANCE`, `SKILL_GAP`, `CERTIFICATION_EXPIRY` |
 | Executive analytics | `getWorkforceMovement`, aggregated datasets, `EXECUTIVE_BRIEFING` |

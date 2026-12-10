@@ -1,6 +1,6 @@
 # Finance Agent: direct setup (no Azure API)
 
-> Status: **In use in development**, 2026-12-04. This is the path that runs today. In the development environment the connector tests passed: sign-in with a managed identity, vendor balances and overdue invoices reconciled to the database, and a second company was denied. The Copilot Studio agent passed the overdue summary, ranking, clarification, other-company, write-refusal, and off-topic tests. Paging, timeout, and failure tests are not yet run. The agent was published on 2026-11-30. The [API setup](api-setup.md) remains the option for production.
+> Status: **In use in development**, 2026-12-09. This is the path that runs today. In the development environment the connector tests passed: sign-in with a managed identity, vendor balances and overdue invoices reconciled to the database, and a second company was denied. The Copilot Studio agent passed the overdue summary, ranking, clarification, other-company, write-refusal, and off-topic tests. Paging, timeout, and failure tests are not yet run. The agent was published on 2026-11-30. The [API setup](api-setup.md) remains the option for production.
 
 ## What differs from the API design
 
@@ -89,6 +89,10 @@ The action `getUserContext` lets the agent use the user's company, accounting cu
 2. **Copilot Studio:** add `getUserContext` to the main agent and to both child agents, with **User authentication**.
 3. Paste the current [instructions](instructions.md) again and run the [trial steps](instructions.md#trial-steps).
 4. Give each user's role assignments organization conditions for their companies; an assignment without conditions covers every company, so the agent then has to ask which one.
+
+## 8. Vendor ledger and sales order datasets
+
+Deployed to DEV 2026-12-09 (build and tests passed); the tenant steps below have **not** been done. (1) re-import `finance-agent-d365-direct.swagger.json` into the connector (the request has `notDueOnly`, `balanceType`, `settlementStatus`, five more `datasetId` and `groupBy` values, including `AR.CustomerInvoices`, which is **in source only until the next DEV deployment**, and new row fields) and check that all actions still show; (2) assign **Finance Agent sales order reader** to the Finance test user for `USMF` (the vendor ledger datasets need no new role); (3) create the Skills [vendor-ledger](instructions.md#2g-vendor-ledger-skill-draft-not-tried) and [sales-orders](instructions.md#2h-sales-orders-skill-draft-not-tried), attach `runFinancialQuery` and `getUserContext` to them, and paste the changed main text (7,993 characters); (4) ask the eight questions of the test round, then compare each answer with D365: vendor balance report, vendor settlement history, vendor accounts of the other companies, the sales order list.
 
 ## 7. New actions in the same connector: close status and the catalogued query
 

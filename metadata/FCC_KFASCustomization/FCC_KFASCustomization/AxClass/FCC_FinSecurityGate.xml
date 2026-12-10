@@ -24,9 +24,17 @@ internal final class FCC_FinSecurityGate
         switch (_datasetId)
         {
             case 'AP.OpenVendorInvoices':
+            case 'AP.VendorBalances':
+            case 'AP.InvoiceSettlement':
                 return FCC_FinanceAgentGuard::canReadCompany(_dataAreaId);
 
+            case 'AP.VendorsInMultipleCompanies':
+                // The request company anchors the check; the engine reads only the companies the user may read.
+                return FCC_FinanceAgentGuard::canReadCompany(_dataAreaId);
+            case 'SD.SalesOrders':
+                return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinSalesReader), _dataAreaId);
             case 'AR.OpenCustomerInvoices':
+            case 'AR.CustomerInvoices':
                 return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinReceivablesReader), _dataAreaId);
 
             case 'AP.PurchaseOrderLines':

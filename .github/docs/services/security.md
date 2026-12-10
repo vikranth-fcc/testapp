@@ -1,6 +1,6 @@
 # Security Services
 
-> Status: **Draft**, 2026-12-08.
+> Status: **Draft**, 2026-12-10.
 
 ## Model
 
@@ -100,6 +100,10 @@ The service reads vendor tables on the user's behalf after its own role check; t
 
 **Payment review** (deployed to DEV 2026-12-04, X++ tests passed; not called over HTTP, not tried with the agent): `FCC_FinPaymentReviewReader` → `FCC_FinPaymentReviewInquireDuty` → `FCC_FinPaymentReviewInquire` (the same query operation, both entry points, and `getUserContext`). The security gate requires this role per company for `AP.PaymentJournalLines`; no other agent role opens it, and it opens no other dataset; system administrators pass. Rows return vendor accounts and names, payment amounts and dates, an invoice number, and due and discount dates; none of these are logged. No bank account, bank detail, or bank balance is read, and transactions of another company are not read. It checks nothing about a change of vendor bank details, so independent verification stays necessary. **Author review:** the role and who receives it.
 
+**Vendor ledger and sales orders** (deployed to DEV 2026-12-09; role assigned to no one): `AP.VendorBalances`, `AP.InvoiceSettlement`, and `AP.VendorsInMultipleCompanies` use the Finance Agent reader role, like the open vendor invoices; no new role. The cross-company dataset reads `VendTable` only in companies where the user holds that role (`FCC_FinanceAgentGuard::canReadCompany`), so a vendor that also exists in a company the user cannot read is shown without it, and nothing about that company is revealed. `SD.SalesOrders` needs the new role `FCC_FinSalesReader` → `FCC_FinSalesInquireDuty` → `FCC_FinSalesInquire` (the same query operation, both entry points) for the company, because sales data is wider than vendor inquiry. Assign it only to a test user first. Extensible data security policies still apply to the reads; financial dimension restrictions are not evaluated. 
+
+`AR.CustomerInvoices` (in source, not deployed) uses the existing receivables role `FCC_FinReceivablesReader`; no new security object.
+
 **Test accounts (2026-12-08, author decision):** one non-administrator user for Finance agent tests and another for HR agent tests. The Finance test user's **Finance Agent reader** assignment was limited to `USMF`; its receivables and purchase review assignments still have no company limit, and it holds many other roles, so it does not prove refusals. A reader role added to the administrator account for a test was removed again.
 
 ## Agent request log access
@@ -133,9 +137,9 @@ Points that touch this security design:
 
 ## HR Agent
 
-Compiled, **not deployed or tested**. Seven roles, assigned per legal entity ([what each gives](../hr-agent/overview.md#roles)): `FCC_HrAgentSelfService` → `…SelfDuty` → `…SelfInquire` and `…CatalogInquire`; `…HrReader` → `…DirectoryDuty` → `…DirectoryInquire` and `…CatalogInquire`; `…CaseOwner`, `…Recruiter`, `…Payroll`, `…Compensation`, `…Executive` → `…CatalogDuty` → `…CatalogInquire`.
+Eight roles are deployed to DEV, including `FCC_HrAgentHrManager` (2026-12-09, no user holds it yet). Eight roles, assigned per legal entity ([what each gives](../hr-agent/overview.md#roles)): `FCC_HrAgentSelfService` → `…SelfDuty` → `…SelfInquire` and `…CatalogInquire`; `…HrReader` and `…HrManager` → `…DirectoryDuty` → `…DirectoryInquire` and `…CatalogInquire`; `…CaseOwner`, `…Recruiter`, `…Payroll`, `…Compensation`, `…Executive` → `…CatalogDuty` → `…CatalogInquire`.
 
-The catalogue privilege lets any of these roles call the operations; X++ then authorizes each dataset, document, and decision. The role check follows direct assignments only and lets System administrator pass. The agent writes HR request records and its log, nothing else. Controls, data returned, and open risks: [HR Agent security](../hr-agent/overview.md#security-and-privacy).
+The catalogue privilege lets any of these roles call the operations; X++ then authorizes each dataset, document, and decision. The role check follows direct assignments only and lets System administrator pass. The agent writes nothing in D365 except its log (the request actions were removed from the connector on 2026-12-09; the X++ operations remain). Controls, data returned, and open risks: [HR Agent security](../hr-agent/overview.md#security-and-privacy).
 
 `…Executive` also holds `…ExecutiveDuty` → `…MovementInquire`. Segregation of duties: nobody decides their own request or one about themselves. System administrators pass every HR role check. **Author review:** whether payroll, compensation, and HR business partner roles may be combined. Do not give this agent organization-wide access without a separate privacy decision.
 

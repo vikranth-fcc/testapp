@@ -604,6 +604,111 @@ internal final class FCC_HrAgentCatalogServiceTest extends SysTestCase
 
 ]]></Source>
 			</Method>
+			<Method>
+				<Name>hrManagerAndPayrollReadOthersPayAndOnlyHrManagerReadsReviews</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void hrManagerAndPayrollReadOthersPayAndOnlyHrManagerReadsReviews()
+    {
+        this.employee('FCCHC-1', 'Fcchc Alpha');
+
+        this.onlyRole(roleStr(FCC_HrAgentHrManager));
+        this.assertEquals('', this.read('EMPLOYEE_PAYSTATEMENTS', 'FCCHC-1'));
+        this.assertEquals('', this.read('EMPLOYEE_PAYSTATEMENTS'));
+        this.assertEquals('', this.read('EMPLOYEE_PERSONAL_DETAILS', 'FCCHC-1'));
+        this.assertEquals('', this.read('EMPLOYEE_CONTACTS', 'FCCHC-1'));
+        this.assertEquals('', this.read('EMPLOYEE_REVIEWS', 'FCCHC-1'));
+        this.assertEquals('', this.read('EMPLOYEE_FEEDBACK', 'FCCHC-1'));
+        this.assertEquals('', this.read('HEADCOUNT_BY_DEPARTMENT'));
+        this.assertEquals('INVALID_PARAMETER', this.read('EMPLOYEE_REVIEWS'));
+        this.assertEquals('EMPLOYEE_NOT_FOUND', this.read('EMPLOYEE_PAYSTATEMENTS', 'FCCHC-NONE'));
+        this.assertEquals('AUTHORIZATION_DENIED', this.read('PAYROLL_SUMMARY'));
+
+        this.onlyRole(roleStr(FCC_HrAgentPayroll));
+        this.assertEquals('', this.read('EMPLOYEE_PAYSTATEMENTS', 'FCCHC-1'));
+        this.assertEquals('AUTHORIZATION_DENIED', this.read('EMPLOYEE_PERSONAL_DETAILS', 'FCCHC-1'));
+        this.assertEquals('AUTHORIZATION_DENIED', this.read('EMPLOYEE_REVIEWS', 'FCCHC-1'));
+
+        this.onlyRole(roleStr(FCC_HrAgentHrReader));
+        this.assertEquals('', this.read('EMPLOYEE_PERSONAL_DETAILS', 'FCCHC-1'));
+        this.assertEquals('', this.read('EMPLOYEE_CONTACTS', 'FCCHC-1'));
+        this.assertEquals('AUTHORIZATION_DENIED', this.read('EMPLOYEE_PAYSTATEMENTS', 'FCCHC-1'));
+        this.assertEquals('AUTHORIZATION_DENIED', this.read('EMPLOYEE_REVIEWS', 'FCCHC-1'));
+        this.assertEquals('AUTHORIZATION_DENIED', this.read('EMPLOYEE_FEEDBACK', 'FCCHC-1'));
+
+        this.onlyRole(roleStr(FCC_HrAgentSelfService));
+        this.assertEquals('AUTHORIZATION_DENIED', this.read('EMPLOYEE_PAYSTATEMENTS'));
+        this.assertEquals('AUTHORIZATION_DENIED', this.read('EMPLOYEE_PERSONAL_DETAILS', 'FCCHC-1'));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>reviewsAndFeedbackCanBeReadByTheEmployeeAndTheManager</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void reviewsAndFeedbackCanBeReadByTheEmployeeAndTheManager()
+    {
+        HcmWorkerRecId manager = this.employee('FCCHC-1', 'Fcchc Alpha');
+
+        this.manages(manager, this.employee('FCCHC-2', 'Fcchc Beta'));
+        this.linkCurrentUser(manager);
+
+        container datasets = ['MY_REVIEWS', 'MY_FEEDBACK', 'TEAM_REVIEWS', 'TEAM_FEEDBACK'];
+
+        for (int i = 1; i <= conLen(datasets); i++)
+        {
+            str datasetId = conPeek(datasets, i);
+
+            this.assertEquals('', this.read(datasetId), datasetId);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>aManagerWithoutAnHrRoleSeesDirectReportsOnly</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void aManagerWithoutAnHrRoleSeesDirectReportsOnly()
+    {
+        HcmWorkerRecId  manager = this.employee('FCCHC-1', 'Fcchc Alpha');
+        HcmWorkerRecId  report = this.employee('FCCHC-2', 'Fcchc Beta');
+        HcmWorkerRecId  below = this.employee('FCCHC-3', 'Fcchc Gamma');
+
+        this.manages(manager, report);
+
+        HcmPositionHierarchy    hierarchy;
+        HcmPositionRecId        belowPosition = this.place(below, 'FCCHC-P3');
+
+        hierarchy.Position = belowPosition;
+        HcmPosition             reportPosition;
+
+        select firstonly RecId from reportPosition
+            where reportPosition.PositionId == 'FCCHC-P2';
+
+        hierarchy.ParentPosition = reportPosition.RecId;
+        hierarchy.PositionHierarchyType = HcmPositionHierarchyType::lineHierarchyType();
+        hierarchy.ValidFrom = DateTimeUtil::newDateTime(mkDate(1, 1, 2024), 0);
+        hierarchy.ValidTo = DateTimeUtil::maxValue();
+        hierarchy.doInsert();
+
+        this.linkCurrentUser(manager);
+
+        FCC_HrAgentOrgRequest request = new FCC_HrAgentOrgRequest();
+
+        request.parmDataAreaId(curext());
+        request.parmDepth(3);
+
+        this.onlyRole(roleStr(FCC_HrAgentSelfService));
+        this.assertEquals(2, new FCC_HrAgentService().getOrganizationChart(request).parmItems().elements());
+
+        this.addRole(roleStr(FCC_HrAgentHrManager));
+        this.assertEquals(3, new FCC_HrAgentService().getOrganizationChart(request).parmItems().elements());
+    }
+
+]]></Source>
+			</Method>
 		</Methods>
 	</SourceCode>
 </AxClass>

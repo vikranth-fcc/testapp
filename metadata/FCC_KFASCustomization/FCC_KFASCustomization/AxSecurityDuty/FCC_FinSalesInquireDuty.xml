@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxSecurityDuty xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinSalesInquireDuty</Name>
+	<Description>Inquire into sales orders through the Finance Agent</Description>
+	<Label>Inquire into Finance Agent sales order data</Label>
+	<Privileges>
+		<AxSecurityPrivilegeReference>
+			<Name>FCC_FinSalesInquire</Name>
+		</AxSecurityPrivilegeReference>
+	</Privileges>
+</AxSecurityDuty>

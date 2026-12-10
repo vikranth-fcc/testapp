@@ -29,7 +29,10 @@ internal final class FCC_FinQueryValidator
         }
 
         str groupBy = FCC_FinSemanticCatalog::grouping(_request.parmDatasetId(), _request.parmGroupBy());
-        boolean receivables = FCC_FinSemanticCatalog::dataset(_request.parmDatasetId()) == 'AR.OpenCustomerInvoices';
+        // Customer accounts filter the receivables and sales order datasets; vendor accounts filter the rest.
+        boolean receivables = FCC_FinSemanticCatalog::dataset(_request.parmDatasetId()) == 'AR.OpenCustomerInvoices'
+            || FCC_FinSemanticCatalog::dataset(_request.parmDatasetId()) == 'SD.SalesOrders'
+            || FCC_FinSemanticCatalog::dataset(_request.parmDatasetId()) == 'AR.CustomerInvoices';
         List accounts = receivables ? _request.parmCustomerAccounts() : _request.parmVendorAccounts();
         List otherAccounts = receivables ? _request.parmVendorAccounts() : _request.parmCustomerAccounts();
         int accountCount = accounts ? accounts.elements() : 0;
@@ -64,6 +67,16 @@ internal final class FCC_FinQueryValidator
 
         str datasetId = FCC_FinSemanticCatalog::dataset(_request.parmDatasetId());
 
+        // Values that belong to one kind of dataset are rejected elsewhere, not ignored.
+        boolean openInvoices = datasetId == 'AP.OpenVendorInvoices' || datasetId == 'AR.OpenCustomerInvoices';
+
+        if ((_request.parmNotDueOnly() && !openInvoices)
+            || ((_request.parmBalanceType() != '' || _request.parmSettlementStatus() != '')
+                && !FCC_FinVendorLedgerEngine::handles(datasetId)))
+        {
+            return 'INVALID_PARAMETER';
+        }
+
         if (FCC_FinPaymentReviewEngine::handles(datasetId))
         {
             return FCC_FinPaymentReviewEngine::accepts(_request, groupBy) ? '' : 'INVALID_PARAMETER';
@@ -73,6 +86,21 @@ internal final class FCC_FinQueryValidator
         if (FCC_FinPaymentReviewEngine::hasPaymentValues(_request))
         {
             return 'INVALID_PARAMETER';
+        }
+
+        if (FCC_FinVendorLedgerEngine::handles(datasetId))
+        {
+            return FCC_FinVendorLedgerEngine::accepts(_request, datasetId, groupBy) ? '' : 'INVALID_PARAMETER';
+        }
+
+        if (FCC_FinCustomerInvoiceEngine::handles(datasetId))
+        {
+            return FCC_FinCustomerInvoiceEngine::accepts(_request, groupBy) ? '' : 'INVALID_PARAMETER';
+        }
+
+        if (FCC_FinSalesEngine::handles(datasetId))
+        {
+            return FCC_FinSalesEngine::accepts(_request, groupBy) ? '' : 'INVALID_PARAMETER';
         }
 
         if (FCC_FinApReviewEngine::handles(datasetId))
@@ -95,17 +123,20 @@ internal final class FCC_FinQueryValidator
         {
             case 'InvoiceLine':
                 valid = top >= 1 && top <= MaxTop && accountCount <= 1 && bucketCount == 0
-                    && _request.parmAfterRecId() >= 0;
+                    && _request.parmAfterRecId() >= 0
+                    && !(_request.parmOverdueOnly() && _request.parmNotDueOnly());
                 break;
 
             case 'Vendor':
             case 'Customer':
-                valid = top >= 1 && top <= MaxTop && bucketCount == 0 && _request.parmAfterRecId() == 0;
+                valid = top >= 1 && top <= MaxTop && bucketCount == 0 && _request.parmAfterRecId() == 0
+                    && !(_request.parmOverdueOnly() && _request.parmNotDueOnly());
                 break;
 
             case 'AgingBucket':
                 valid = top == 0 && accountCount <= 1 && _request.parmAfterRecId() == 0
                     && !_request.parmOverdueOnly()
+                    && !_request.parmNotDueOnly()
                     && bucketCount >= 1 && bucketCount <= MaxBuckets
                     && FCC_FinQueryValidator::areIncreasingDays(_request.parmBucketDays());
                 break;

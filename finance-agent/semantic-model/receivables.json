@@ -13,6 +13,17 @@
         "AgingBucket"
       ],
       "basis": "Open customer invoice lines as open now, in one transaction currency. The as-of date only decides what is overdue and the days past due. Credit notes and payments are excluded, so this is not net receivables. Not a historical balance, not a collection risk assessment, not reconciled to the general ledger, and not a financial statement. Draft definitions that no finance owner has approved."
+    },
+    {
+      "id": "AR.CustomerInvoices",
+      "version": 1,
+      "status": "Draft",
+      "grain": "One posted customer invoice",
+      "source": "CustInvoiceJour, with the open amount from CustTrans",
+      "groupings": [
+        "PostedInvoice"
+      ],
+      "basis": "Posted sales order and free text invoices and credit notes of one customer, as invoice account, dated from the from-date (all when empty) to the as-of date, paid or open, in every invoice currency. Invoice amounts include tax; the open amount is as open now. The total is the invoiced amount in the requested currency; invoices in other currencies are counted, listed, and reported as not added. Journal entries posted straight to the customer are not included. Draft definitions that no finance owner has approved."
     }
   ],
   "metrics": [
@@ -33,12 +44,36 @@
       "definition": "AR.OpenInvoiceAmount for lines whose due date is earlier than the as-of date. A line without a due date is not overdue."
     },
     {
+      "id": "AR.NotDueInvoiceAmount",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "AR.OpenCustomerInvoices",
+      "unit": "TransactionCurrency",
+      "definition": "AR.OpenInvoiceAmount for lines whose due date is on or after the as-of date (not yet overdue). A line without a due date is not included."
+    },
+    {
       "id": "AR.OpenInvoiceLineCount",
       "version": 1,
       "status": "Draft",
       "dataset": "AR.OpenCustomerInvoices",
       "unit": "Count",
       "definition": "Number of open customer invoice lines included in the amount."
+    },
+    {
+      "id": "AR.PostedInvoiceCount",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "AR.CustomerInvoices",
+      "unit": "Count",
+      "definition": "Number of posted invoices of the customer in the window."
+    },
+    {
+      "id": "AR.PostedInvoiceAmount",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "AR.CustomerInvoices",
+      "unit": "TransactionCurrency",
+      "definition": "Sum of the invoice amounts, including tax, of the customer's invoices in the window that are in the requested currency."
     }
   ]
 }

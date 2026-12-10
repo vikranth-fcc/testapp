@@ -29,6 +29,9 @@ public final class FCC_FinQueryRequest
     str paymentJournal;
     real largeAmount;
     int earlyPaymentDays;
+    boolean notDueOnly;
+    str balanceType;
+    str settlementStatus;
 }
 ]]></Declaration>
 		<Methods>
@@ -310,6 +313,51 @@ public final class FCC_FinQueryRequest
     {
         earlyPaymentDays = _earlyPaymentDays;
         return earlyPaymentDays;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmNotDueOnly</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Open vendor and customer invoices, invoice lines and vendor or customer ranking only: only lines due on or after the as-of date.
+    /// </summary>
+    [DataMember('notDueOnly')]
+    public boolean parmNotDueOnly(boolean _notDueOnly = notDueOnly)
+    {
+        notDueOnly = _notDueOnly;
+        return notDueOnly;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmBalanceType</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// AP.VendorBalances only: All, Credit, Debit, or Zero.
+    /// </summary>
+    [DataMember('balanceType')]
+    public str parmBalanceType(str _balanceType = balanceType)
+    {
+        balanceType = _balanceType;
+        return balanceType;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmSettlementStatus</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// AP.InvoiceSettlement only: PartiallySettled or FullySettled.
+    /// </summary>
+    [DataMember('settlementStatus')]
+    public str parmSettlementStatus(str _settlementStatus = settlementStatus)
+    {
+        settlementStatus = _settlementStatus;
+        return settlementStatus;
     }
 
 ]]></Source>

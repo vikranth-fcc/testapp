@@ -65,7 +65,7 @@ The model descriptor references the **Leave** module, added for the HR Agent.
 | Test user | Entra ID user with a Finance license, created manually in **System administration → Users**. The UPN is not stored in the repo |
 | Security role | The existing read-only finance role plus **Finance Agent reader** (`FCC_FinanceAgentReader`), both restricted to `USMF`. Finance Agent reader is assigned in DEV (confirmed 2026-12-01). **Author review:** record the existing role name |
 
-HR Agent (not yet configured in any environment): [seven roles](hr-agent/overview.md#roles), assigned per legal entity; employee users must be linked to a worker.
+HR Agent (not yet configured in any environment): [eight roles](hr-agent/overview.md#roles), assigned per legal entity; employee users must be linked to a worker.
 
 ### 2.1 Finance Assistant
 

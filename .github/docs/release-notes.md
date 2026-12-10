@@ -15,6 +15,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 |---|---|
 | Finance Agent: overdue invoices, vendor balances, aging | In use through the direct connector; agent published |
 | Finance Assistant inside D365, with dictation and file downloads | Deployed and turned on; live test in progress. Dictation needs approval before it is turned on |
+| Vendor ledger, settled invoices, not-due filter, and sales orders in the catalogued query | Deployed to DEV 2026-12-09; 140 of 140 model X++ tests passed. Connector not re-imported, Skills not created, role not assigned |
 | Finance Intelligence: catalogued payables query (`runFinancialQuery`) | Deployed; not offered to the agent; metric definitions are Draft |
 | Receivables dataset and request logging | Deployed to DEV 2026-12-01; 59 of 59 X++ tests passed (with the close status and the pass-through). Not offered to the agent; no live call checked |
 | Purchase invoice review datasets (AP-02, AP-03 flags) | Deployed to DEV 2026-12-03; 70 of 70 X++ tests passed. Role not assigned, connector not re-imported, agent not set up |
@@ -26,6 +27,10 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 ### Changes
 
 **Added**
+- **Customer invoice list and all-time sales orders** (2026-12-10; **in source, not deployed**; `xppc` compile of a copy 0 errors, X++ tests not run): dataset `AR.CustomerInvoices` (`FCC_FinCustomerInvoiceEngine`, receivables role), `fromDate` optional on `SD.SalesOrders`, schema, connector definition, sales-orders Skill text, 2 new tests and 1 changed. **Open:** deploy to DEV, run the tests, re-import the connector, compare with D365.
+- Troubleshooting entries for connector setup errors: `AADSTS50011` redirect URI mismatch, `AADSTS700211` missing federated credential, and a connector that is not in a solution (2026-12-09, documentation only; the portal fixes are the author's steps, and the solution fix is not yet confirmed).
+- Finance Intelligence datasets (2026-12-09; **deployed to DEV**, build 0 errors, 11 of 11 new tests and 140 of 140 model X++ tests passed, backup `backup-20261209-ledger`; connector not re-imported, Skills not created, role not assigned, no agent call tried). They answer the eight Finance Agent test questions that had no data ([troubleshooting](troubleshooting.md#finance-agent-questions-that-had-no-data-2026-12-09)): `AP.VendorBalances` (net balance, credit, debit, zero), `AP.VendorsInMultipleCompanies`, `AP.InvoiceSettlement` (partly and fully settled), the `notDueOnly` filter for open vendor and customer invoices, and `SD.SalesOrders`. New: `FCC_FinVendorLedgerEngine`, `FCC_FinSalesEngine`, `FCC_FinLedgerSalesTest` (11 tests), role `FCC_FinSalesReader` with its duty and privilege (synchronized), `vendor-ledger.json`, `sales.json`, six project file entries; changed: request, row, validator, gate, generated catalog, both open-item engines, the JSON schema, and the direct connector definition (needs a re-import). New Skills `vendor-ledger` and `sales-orders` and a main text of 7,961 characters (not pasted). All definitions are Draft. **Author review:** re-import the connector, create the Skills, assign the role to a test user, compare the eight answers with D365, and decide the definition of a net vendor balance.
+- HR Agent business answers (2026-12-09; **deployed to DEV**, build 0 errors, 129 of 129 model X++ tests passed, backup `backup-20261209-0535-hrmanager`; connector not re-imported, instructions not pasted): role `FCC_HrAgentHrManager`; datasets `EMPLOYEE_PAYSTATEMENTS` (HR manager, payroll), `EMPLOYEE_PERSONAL_DETAILS`, `EMPLOYEE_CONTACTS` (HR), `MY_REVIEWS`, `MY_FEEDBACK`, `TEAM_REVIEWS`, `TEAM_FEEDBACK`, `EMPLOYEE_REVIEWS`, `EMPLOYEE_FEEDBACK` (HR manager); three SysTests. [Details](hr-agent/overview.md#business-answers-2026-12-09).
 - Agent cost, speed, and tracking (2026-12-08; **deployed to DEV**; build 0 errors, 126 of 126 model X++ tests passed, backup `backup-20261208-1832-agentlog`; no real agent call checked): `DurationMs` in the shared request log for both agents, read-only log screen, role **Agent request log reader**, retention cleanup, 4 X++ tests, and [agent operations](services/agent-operations.md).
 - Tenant setup (2026-12-08): Finance and HR agents **published** to Teams and Microsoft 365 (Finance with two Skills and six actions; HR with 20 read, report, and draft actions and read-only instructions); HR Assistant window turned on in DEV; test user Finance roles limited to `USMF`; two HR app registrations.
 - Finance agent Teams icons (2026-12-08) in `finance-agent/assets/app-icons/`, from the head picture the author supplied, made by the same script as the HR icons; not yet uploaded to the agent.
@@ -39,7 +44,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 - X++ service `FCC_FinanceAgentService` with role, duty, privileges, and tests; direct and API connector definitions; .NET 10 API.
 - Finance Assistant objects (`FCC_FinanceAssistant*`) with Microsoft sign-in and Copilot Studio client libraries.
 - Catalogued query objects (`FCC_Fin*`), request log, JSON Schema, and draft semantic model.
-- HR Agent: two services, catalogued datasets, CSV, HTML, Excel, and PDF reports, draft documents, HR request queue, seven roles, tests for part of it, connector, instructions, playbooks, setup and automation design, and coverage assessment.
+- HR Agent: two services, catalogued datasets, CSV, HTML, Excel, and PDF reports, draft documents, HR request queue, seven roles (eight from 2026-12-09), tests for part of it, connector, instructions, playbooks, setup and automation design, and coverage assessment.
 - HR Assistant inside D365 as a second profile of the shared assistant control (not deployed). The Finance shared script, style, and page file changed.
 - HR datasets for emergency contacts, tax codes, job requirements, course catalogue, employee profile, organization tree, and age distribution; report risks, trends, and KPIs; catalogue tests.
 - Fixed before first deployment (code review): pay and payroll aggregates that could identify people, unshared manager journal notes, identifiable sensitive requests, cross-company names and history, home contacts in the directory, request validation, `MY_COMPENSATION`, executive access to movement, employment start dates, failure logging, CSV formula handling.
@@ -63,6 +68,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 - A contract test still expected three actions in the direct connector definition; it now checks the exact five (2026-12-03; 176 of 176 pass).
 
 **Changed**
+- HR Agent is read-only by decision (author, 2026-12-09, HR-11): `submitHrRequest`, `getHrRequests`, and `decideHrRequest` are removed from the connector (23 to 20 actions; X++ operations remain), the instructions no longer offer requests, and `getOrganizationChart` returns direct reports only without an HR role. **X++ deployed to DEV; connector not re-imported.**
 - Instructions (2026-12-08, not pasted): Finance overdue totals in one query and 100 lines per page; HR analytics through `getHrData` so five actions can be removed.
 - Agent instructions: long answers are summarized with at most 10 rows (not yet published to the agent).
 - Catalogued query engine split into a shared base and one class per domain; payables tests must be rerun.
@@ -71,7 +77,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 
 **Security**
 - Per-company authorization in X++; delegated access only; no write tools.
-- HR Agent: per-dataset roles; own pay and personal data returned only to the person, bank numbers masked; totals with small groups withheld; request text restricted. **The agent writes request records.**
+- HR Agent: per-dataset roles; own pay and personal data returned only to the person, bank numbers masked; totals with small groups withheld; request text restricted. **The agent writes nothing** (since 2026-12-09). Individual and group pay statements go to the HR manager and payroll roles only (`EMPLOYEE_PAYSTATEMENTS`); the log does not record whose pay was read.
 - Assistant shown only to users with finance access, off until an administrator turns it on.
 - Organization-wide end user access to the agent chosen; D365 data access is unchanged.
 - [Security findings](services/security.md#findings-in-earlier-model-objects) in earlier model objects are **out of scope** for the agent work (author decision, 2026-12-01). DEV is used to demonstrate agent development.
@@ -90,7 +96,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 ### Open
 
 - [ ] HR evaluation fixes: build, deploy, and test the letter; paste the instructions; add expected answers and rerun (about 250 credits).
-- [ ] Find why the evaluation fails under the HR test account.
+- [ ] Find why the evaluation fails under the HR test account. Likely related: the HR connector was not shared with that account (error seen 2026-12-09, "does not have permission to custom connector"); share it (Can use), then retest.
 - [x] Request log changes deployed to DEV and tested (2026-12-08).
 - [x] A real Finance agent call is in the log with its duration (2026-12-08).
 - [x] Log screen opened and checked (2026-12-08); two headings are cut off (cosmetic, not fixed).
@@ -122,7 +128,8 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 - [ ] Design [agent usage tracking](handoff.md#open-request-agent-usage-tracking) after the privacy decisions.
 - [ ] HR Assistant (deployed to DEV, not set up): approve the artwork colors and role mapping, set it up, and retest the Finance Assistant live.
 - [ ] HR Agent: assign roles, link a test user to an employee, create connector and agent ([steps](hr-agent/overview.md#what-you-need-to-do)).
-- [ ] HR Agent: answer HR-01 to HR-11 (HR-11: writing requests), approve privacy handling, and supply the rest of the requirements.
+- [ ] HR Agent: HR-11 is resolved (read-only, 2026-12-09); settle the rest of HR-01 to HR-10, approve privacy handling, and answer the nine open business questions (3, 10, 13, 15, 16, 17, 23, 24, 26).
+- [ ] HR business answers (2026-12-09; deployed to DEV, tests passed): re-import the connector (20 actions), assign `FCC_HrAgentHrManager` to a test user, paste the instructions, and test files. Still to build: policies from D365 (where?), Arabic in PDF, the HR manager's pending-action alert (which actions?).
 - [ ] Consultant workbook ([author review list](finance-agent/consultant-workbook.md#8-author-review)): name the consultant and approver; confirm the source of the success measures and of PAY-01 under priority 1; set the thresholds the scenarios leave open; decide which approaches may become write operations; check menu paths in DEV; decide whether cash application, journals, close, budget, fixed assets, and inventory enter the build order.
 - [ ] Purchase invoice review: assign the role to the test user for `USMF`, re-import the connector, set up the financial close and purchase review child agents, run the [child agent trial](finance-agent/instructions.md#trial-steps), compare with D365, and time matching and duplicates.
 - [ ] Payment review: confirm the [working defaults](finance-agent/priority-agents.md#9-build-step-d-payment-journal-review-deployed-to-dev), create an unposted `USMF` payment journal by proposal, assign the role, re-import the connector, create the child agent, and compare with D365.

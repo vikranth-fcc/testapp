@@ -1,0 +1,43 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxSecurityPrivilege xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinSalesInquire</Name>
+	<Description>Run catalogued sales order queries</Description>
+	<Label>Inquire sales orders through Finance Intelligence</Label>
+	<DirectAccessPermissions />
+	<EntryPoints>
+		<AxSecurityEntryPointReference>
+			<Name>runFinancialQuery</Name>
+			<Grant>
+				<Invoke>Allow</Invoke>
+				<Read>Allow</Read>
+			</Grant>
+			<ObjectChildName>runFinancialQuery</ObjectChildName>
+			<ObjectName>FCC_FinIntelligenceService</ObjectName>
+			<ObjectType>ServiceOperation</ObjectType>
+			<Forms />
+		</AxSecurityEntryPointReference>
+		<AxSecurityEntryPointReference>
+			<Name>runFinancialQueryViaFinanceAgent</Name>
+			<Grant>
+				<Invoke>Allow</Invoke>
+				<Read>Allow</Read>
+			</Grant>
+			<ObjectChildName>runFinancialQuery</ObjectChildName>
+			<ObjectName>FCC_FinanceAgentService</ObjectName>
+			<ObjectType>ServiceOperation</ObjectType>
+			<Forms />
+		</AxSecurityEntryPointReference>
+		<AxSecurityEntryPointReference>
+			<Name>getUserContext</Name>
+			<Grant>
+				<Invoke>Allow</Invoke>
+				<Read>Allow</Read>
+			</Grant>
+			<ObjectChildName>getUserContext</ObjectChildName>
+			<ObjectName>FCC_FinanceAgentService</ObjectName>
+			<ObjectType>ServiceOperation</ObjectType>
+			<Forms />
+		</AxSecurityEntryPointReference>
+	</EntryPoints>
+	<FormControlOverrides />
+</AxSecurityPrivilege>

@@ -37,6 +37,16 @@ internal final class FCC_FinSemanticCatalog
                 return 'AP.PaymentJournalLines';
             case 'AR.OpenCustomerInvoices':
                 return 'AR.OpenCustomerInvoices';
+            case 'AR.CustomerInvoices':
+                return 'AR.CustomerInvoices';
+            case 'SD.SalesOrders':
+                return 'SD.SalesOrders';
+            case 'AP.VendorBalances':
+                return 'AP.VendorBalances';
+            case 'AP.VendorsInMultipleCompanies':
+                return 'AP.VendorsInMultipleCompanies';
+            case 'AP.InvoiceSettlement':
+                return 'AP.InvoiceSettlement';
         }
 
         return '';
@@ -67,6 +77,16 @@ internal final class FCC_FinSemanticCatalog
                 return 'Vendor lines in one currency of one unposted vendor payment journal, as saved now. The amount is debit minus credit. What a line settles is read from its marked open vendor transactions of the same company. The invoice number and due date are those of the marked transaction with the earliest due date. Flags are review items that name a rule, never conclusions: NoPaymentAmount; LargeAmount, at or above the amount given on the request; NoMarkedTransaction; MarkedInOtherCompany, which is not read; PaymentAfterDueDate; PaymentBeforeDueDate, more than the days given on the request; CashDiscountDatePassed, the payment date is after the cash discount date and no discount is marked to be taken. Bank accounts, bank details and their changes, bank balances, and cash forecasts are not read, and invoice matching and duplicate rules are not applied. It is not an approval, and payments still need independent verification. Draft definitions that no finance owner has approved.';
             case 'AR.OpenCustomerInvoices':
                 return 'Open customer invoice lines as open now, in one transaction currency. The as-of date only decides what is overdue and the days past due. Credit notes and payments are excluded, so this is not net receivables. Not a historical balance, not a collection risk assessment, not reconciled to the general ledger, and not a financial statement. Draft definitions that no finance owner has approved.';
+            case 'AR.CustomerInvoices':
+                return 'Posted sales order and free text invoices and credit notes of one customer, as invoice account, dated from the from-date (all when empty) to the as-of date, paid or open, in every invoice currency. Invoice amounts include tax; the open amount is as open now. The total is the invoiced amount in the requested currency; invoices in other currencies are counted, listed, and reported as not added. Journal entries posted straight to the customer are not included. Draft definitions that no finance owner has approved.';
+            case 'SD.SalesOrders':
+                return 'Sales orders of type Sales created (UTC) from the from-date (all when empty) to the as-of date, in every order currency. The amount of an order is the sum of its lines that are not cancelled, excluding tax, in the order currency. The total is added up only for orders in the requested currency; orders in other currencies are counted, listed, and reported as not added. Quotations and returned orders are not included. Not an invoicing or revenue report. Draft definitions that no finance owner has approved.';
+            case 'AP.VendorBalances':
+                return 'Net open balance per vendor of one company in one transaction currency, from every open vendor transaction (invoices, credit notes, payments, prepayments). A positive balance is a credit balance: the amount owed to the vendor. A negative balance is a debit balance: the vendor owes the company. Zero means no open amount in that currency, including vendors with no open transactions at all. Vendors are ranked by size of balance. As open now, not a historical balance, not reconciled to the general ledger, and not a financial statement. Draft definitions that no finance owner has approved.';
+            case 'AP.VendorsInMultipleCompanies':
+                return 'Vendors (by global address book party) that exist in more than one company, read only in the companies in which the user holds the Finance Agent reader role. A vendor that also exists in a company the user cannot read is shown only with the companies the user can read. The request company only anchors the permission check; the currency is ignored. No balances are returned. Draft definitions that no finance owner has approved.';
+            case 'AP.InvoiceSettlement':
+                return 'Posted vendor invoices in one transaction currency that are partly settled (some of the amount settled, some still open) or fully settled (closed), as recorded now. Invoice amount, settled amount, and the amount still open are returned. Credit notes are not listed. The settlement date is the date of the last settlement, or the closing date for a fully settled invoice. Not reconciled to the general ledger. Draft definitions that no finance owner has approved.';
         }
 
         return '';
@@ -96,6 +116,16 @@ internal final class FCC_FinSemanticCatalog
             case 'AP.PaymentJournalLines':
                 return 'Draft';
             case 'AR.OpenCustomerInvoices':
+                return 'Draft';
+            case 'AR.CustomerInvoices':
+                return 'Draft';
+            case 'SD.SalesOrders':
+                return 'Draft';
+            case 'AP.VendorBalances':
+                return 'Draft';
+            case 'AP.VendorsInMultipleCompanies':
+                return 'Draft';
+            case 'AP.InvoiceSettlement':
                 return 'Draft';
         }
 
@@ -192,6 +222,51 @@ internal final class FCC_FinSemanticCatalog
             }
         }
 
+        if (_datasetId == 'AR.CustomerInvoices')
+        {
+            switch (_groupBy)
+            {
+                case 'PostedInvoice':
+                    return 'PostedInvoice';
+            }
+        }
+
+        if (_datasetId == 'SD.SalesOrders')
+        {
+            switch (_groupBy)
+            {
+                case 'SalesOrder':
+                    return 'SalesOrder';
+            }
+        }
+
+        if (_datasetId == 'AP.VendorBalances')
+        {
+            switch (_groupBy)
+            {
+                case 'VendorBalance':
+                    return 'VendorBalance';
+            }
+        }
+
+        if (_datasetId == 'AP.VendorsInMultipleCompanies')
+        {
+            switch (_groupBy)
+            {
+                case 'VendorCompany':
+                    return 'VendorCompany';
+            }
+        }
+
+        if (_datasetId == 'AP.InvoiceSettlement')
+        {
+            switch (_groupBy)
+            {
+                case 'SettledInvoice':
+                    return 'SettledInvoice';
+            }
+        }
+
         return '';
     }
 
@@ -232,6 +307,10 @@ internal final class FCC_FinSemanticCatalog
                 return FCC_FinMetric::construct('AP.OverdueInvoiceAmount', 1, 'Draft',
                     'TransactionCurrency',
                     'AP.OpenInvoiceAmount for lines whose due date is earlier than the as-of date. A line without a due date is not overdue.');
+            case 'AP.NotDueInvoiceAmount':
+                return FCC_FinMetric::construct('AP.NotDueInvoiceAmount', 1, 'Draft',
+                    'TransactionCurrency',
+                    'AP.OpenInvoiceAmount for lines whose due date is on or after the as-of date (not yet overdue). A line without a due date is not included.');
             case 'AP.OpenInvoiceLineCount':
                 return FCC_FinMetric::construct('AP.OpenInvoiceLineCount', 1, 'Draft',
                     'Count',
@@ -252,10 +331,46 @@ internal final class FCC_FinSemanticCatalog
                 return FCC_FinMetric::construct('AR.OverdueInvoiceAmount', 1, 'Draft',
                     'TransactionCurrency',
                     'AR.OpenInvoiceAmount for lines whose due date is earlier than the as-of date. A line without a due date is not overdue.');
+            case 'AR.NotDueInvoiceAmount':
+                return FCC_FinMetric::construct('AR.NotDueInvoiceAmount', 1, 'Draft',
+                    'TransactionCurrency',
+                    'AR.OpenInvoiceAmount for lines whose due date is on or after the as-of date (not yet overdue). A line without a due date is not included.');
             case 'AR.OpenInvoiceLineCount':
                 return FCC_FinMetric::construct('AR.OpenInvoiceLineCount', 1, 'Draft',
                     'Count',
                     'Number of open customer invoice lines included in the amount.');
+            case 'AR.PostedInvoiceCount':
+                return FCC_FinMetric::construct('AR.PostedInvoiceCount', 1, 'Draft',
+                    'Count',
+                    'Number of posted invoices of the customer in the window.');
+            case 'AR.PostedInvoiceAmount':
+                return FCC_FinMetric::construct('AR.PostedInvoiceAmount', 1, 'Draft',
+                    'TransactionCurrency',
+                    'Sum of the invoice amounts, including tax, of the customer\'s invoices in the window that are in the requested currency.');
+            case 'SD.SalesOrderCount':
+                return FCC_FinMetric::construct('SD.SalesOrderCount', 1, 'Draft',
+                    'Count',
+                    'Number of sales orders created in the window.');
+            case 'SD.SalesOrderAmount':
+                return FCC_FinMetric::construct('SD.SalesOrderAmount', 1, 'Draft',
+                    'TransactionCurrency',
+                    'Sum of the line amounts of the sales orders created in the window, for orders in the requested currency.');
+            case 'AP.VendorNetBalance':
+                return FCC_FinMetric::construct('AP.VendorNetBalance', 1, 'Draft',
+                    'TransactionCurrency',
+                    'Open amount owed to the vendors that match the filter, in one transaction currency; negative amounts are debit balances.');
+            case 'AP.VendorBalanceCount':
+                return FCC_FinMetric::construct('AP.VendorBalanceCount', 1, 'Draft',
+                    'Count',
+                    'Number of vendors that match the balance filter.');
+            case 'AP.MultiCompanyVendorCount':
+                return FCC_FinMetric::construct('AP.MultiCompanyVendorCount', 1, 'Draft',
+                    'Count',
+                    'Number of vendors that exist in more than one readable company.');
+            case 'AP.SettledInvoiceCount':
+                return FCC_FinMetric::construct('AP.SettledInvoiceCount', 1, 'Draft',
+                    'Count',
+                    'Number of vendor invoices that match the settlement filter.');
         }
 
         throw error(strFmt('Metric %1 is not in the catalog.', _metricId));

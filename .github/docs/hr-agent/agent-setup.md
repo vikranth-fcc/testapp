@@ -20,15 +20,14 @@ Do the [D365 deployment](../deployment-guide.md#49-hr-agent) first (done in DEV,
 
 1. Create the custom connector `HR Agent D365 Direct` from the [definition](../../../hr-agent/connector/hr-agent-d365-direct.swagger.json), following [direct setup](../finance-agent/direct-setup.md). Type the host and tenant values only in the portal.
 2. System administrators pass every HR check; test with ordinary users.
-3. To keep the agent read-only (decision HR-11), leave out `submitHrRequest`, `getHrRequests`, and `decideHrRequest`.
+3. The connector no longer holds `submitHrRequest`, `getHrRequests`, and `decideHrRequest` (decision HR-11, 2026-12-09). Re-import it; remove those three tools from the agent if they are still there.
 4. Create the agent `HR Agent`. Require sign-in. Set its icon from the [app icons](overview.md#hr-assistant-inside-d365).
 5. Add the connector actions as tools, each with **end-user credentials**.
 6. Paste [the instructions](instructions.md) and add [playbooks.md](playbooks.md) as a knowledge source.
 7. Add suggested prompts from [quick actions](playbooks.md#quick-actions).
 8. Turn off general-knowledge answers, so policy and HR answers come only from tools and approved sources.
 9. Share with named test users only.
-
-Set the actions that write (`submitHrRequest`, `decideHrRequest`) to ask the user for confirmation before running, if the portal offers it.
+10. Share the **connector** too (Power Apps → Custom connectors → Share, **Can use**) with every user or a group of them. Sharing the agent does not do this; without it the user sees "connection bindings unavailable" and cannot connect. Each user then makes a first connection by using a tool once in Teams or the test chat.
 
 ## Evaluation
 
@@ -63,7 +62,7 @@ Calling the report inside the flow keeps large file content out of the model's c
 
 ## Escalation notice flow
 
-D365 records the request; nobody is told.
+**Not needed while the agent is read-only (answer 5, 2026-12-09); kept for the case that request actions return.** D365 records the request; nobody is told.
 
 | Step | Design |
 |---|---|

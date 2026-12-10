@@ -1,4 +1,4 @@
-// HR Assistant: the profile of the HR Agent for the shared assistant widget. All behavior is in
+﻿// HR Assistant: the profile of the HR Agent for the shared assistant widget. All behavior is in
 // FCC_FinanceAssistantControl.js; only what differs for HR belongs here. This script may run
 // before or after that one.
 (function (window) {
@@ -13,10 +13,10 @@
     // space leaves a choice, such as dates, to the user.
     var EMPLOYEE = ['Employee'];
     var MANAGER = ['Manager'];
-    var HR = ['HRReader'];
+    var HR = ['HRReader', 'HRManager'];
     var RECRUITER = ['Recruiter'];
     var EXECUTIVE = ['Executive'];
-    var REPORTING = ['HRReader', 'Recruiter', 'Payroll', 'Compensation', 'Executive'];
+    var REPORTING = ['HRReader', 'HRManager', 'Recruiter', 'Payroll', 'Compensation', 'Executive'];
 
     var ACTIONS = [
         [EMPLOYEE, 'Check my leave balance', 'Check my leave balance in company {company} as of {date}.'],
@@ -39,7 +39,7 @@
         [REPORTING, 'Generate Excel report', 'Generate an Excel report for company {company} about '],
         [REPORTING, 'Generate PDF report', 'Generate a PDF report for company {company} about '],
         [REPORTING, 'Export CSV', 'Export a CSV file for company {company} of '],
-        [['HRReader', 'Executive'], 'Download workforce summary', 'Generate a downloadable workforce summary for company {company} as of {date}.']
+        [['HRReader', 'HRManager', 'Executive'], 'Download workforce summary', 'Generate a downloadable workforce summary for company {company} as of {date}.']
     ];
 
     profiles.hr = {

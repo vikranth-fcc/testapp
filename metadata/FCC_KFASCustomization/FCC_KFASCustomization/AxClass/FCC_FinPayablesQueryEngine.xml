@@ -33,6 +33,16 @@ internal final class FCC_FinPayablesQueryEngine extends FCC_FinQueryEngine
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>notDueAmountMetricId</Name>
+				<Source><![CDATA[
+    protected str notDueAmountMetricId()
+    {
+        return 'AP.NotDueInvoiceAmount';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>lineCountMetricId</Name>
 				<Source><![CDATA[
     protected str lineCountMetricId()
@@ -97,6 +107,7 @@ internal final class FCC_FinPayablesQueryEngine extends FCC_FinQueryEngine
             where vendTransOpen.AmountCur < 0
                && (!hasMinimum || vendTransOpen.AmountCur <= -minimumAmount)
                && (!overdueOnly || (vendTransOpen.DueDate < asOfDate && vendTransOpen.DueDate != noDate))
+               && (!notDueOnly || vendTransOpen.DueDate >= asOfDate)
                && (!accountFilter || vendTransOpen.AccountNum == accountFilter)
             exists join vendTrans
                 where vendTrans.RecId        == vendTransOpen.RefRecId
@@ -112,6 +123,7 @@ internal final class FCC_FinPayablesQueryEngine extends FCC_FinQueryEngine
                && vendTransOpen.AmountCur < 0
                && (!hasMinimum || vendTransOpen.AmountCur <= -minimumAmount)
                && (!overdueOnly || (vendTransOpen.DueDate < asOfDate && vendTransOpen.DueDate != noDate))
+               && (!notDueOnly || vendTransOpen.DueDate >= asOfDate)
                && (!accountFilter || vendTransOpen.AccountNum == accountFilter)
             join AccountNum, Invoice, TransDate from vendTrans
                 where vendTrans.RecId        == vendTransOpen.RefRecId
@@ -143,6 +155,7 @@ internal final class FCC_FinPayablesQueryEngine extends FCC_FinQueryEngine
             where vendTransOpen.AmountCur < 0
                && (!hasMinimum || vendTransOpen.AmountCur <= -minimumAmount)
                && (!overdueOnly || (vendTransOpen.DueDate < asOfDate && vendTransOpen.DueDate != noDate))
+               && (!notDueOnly || vendTransOpen.DueDate >= asOfDate)
                && (!accountFilter || vendTransOpen.AccountNum == accountFilter)
             exists join vendTrans
                 where vendTrans.RecId        == vendTransOpen.RefRecId

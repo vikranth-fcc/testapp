@@ -223,10 +223,11 @@ internal final class FCC_HrAgentPersonalData
 			<Method>
 				<Name>contacts</Name>
 				<Source><![CDATA[
-    public static FCC_HrAgentTable contacts(HcmWorkerRecId _worker)
+    public static FCC_HrAgentTable contacts(HcmWorkerRecId _worker, boolean _own = true)
     {
-        FCC_HrAgentTable            table = new FCC_HrAgentTable('My addresses and contact details',
-            'Addresses and electronic contacts of your global address book record.',
+        FCC_HrAgentTable            table = new FCC_HrAgentTable(_own ? 'My addresses and contact details' : 'Employee addresses and contact details',
+            _own ? 'Addresses and electronic contacts of your global address book record.'
+                 : 'Addresses and electronic contacts of the global address book record, private ones included.',
             ['Kind', 'Value', 'Primary', 'Private']);
         DirPartyRecId               party = HcmWorker::find(_worker).Person;
         DirPartyLocation            partyLocation;
@@ -375,10 +376,10 @@ internal final class FCC_HrAgentPersonalData
 			<Method>
 				<Name>personalDetails</Name>
 				<Source><![CDATA[
-    public static FCC_HrAgentTable personalDetails(HcmWorkerRecId _worker)
+    public static FCC_HrAgentTable personalDetails(HcmWorkerRecId _worker, boolean _own = true)
     {
-        FCC_HrAgentTable            table = new FCC_HrAgentTable('My personal details',
-            'Selected fields of your own person record. Protected characteristics are not returned.', ['Field', 'Value']);
+        FCC_HrAgentTable            table = new FCC_HrAgentTable(_own ? 'My personal details' : 'Employee personal details',
+            'Selected fields of the person record. Protected characteristics and identity numbers are not returned.', ['Field', 'Value']);
         HcmWorker                   worker = HcmWorker::find(_worker);
         HcmPersonPrivateDetails     details;
 
@@ -728,6 +729,14 @@ internal final class FCC_HrAgentPersonalData
                 table = new FCC_HrAgentTable('Team goals', 'Goals of direct reports with their recorded status. Not a performance rating.',
                     ['Personnel number', 'Name', 'Goal', 'Status', 'Start', 'End', 'Percent complete']);
                 break;
+            case 'TEAM_REVIEWS':
+                table = new FCC_HrAgentTable('Team performance reviews', FCC_HrAgentPersonalData::reviewsBasis(),
+                    ['Personnel number', 'Name', 'Review', 'Description', 'Status', 'Start', 'End', 'Final rating']);
+                break;
+            case 'TEAM_FEEDBACK':
+                table = new FCC_HrAgentTable('Team feedback', FCC_HrAgentPersonalData::feedbackBasis(),
+                    ['Personnel number', 'Name', 'Date', 'From', 'Feedback']);
+                break;
             default:
                 table = new FCC_HrAgentTable('Team training', 'Course registrations of direct reports in this company.',
                     ['Personnel number', 'Name', 'Course', 'Description', 'Status', 'Required', 'Due']);
@@ -756,6 +765,12 @@ internal final class FCC_HrAgentPersonalData
                     break;
                 case 'TEAM_GOALS':
                     FCC_HrAgentPersonalData::addGoals(table, report, who);
+                    break;
+                case 'TEAM_REVIEWS':
+                    FCC_HrAgentPersonalData::addReviews(table, report, who);
+                    break;
+                case 'TEAM_FEEDBACK':
+                    FCC_HrAgentPersonalData::addFeedback(table, report, who);
                     break;
                 default:
                     FCC_HrAgentPersonalData::addTraining(table, report, _dataAreaId, who);
@@ -803,6 +818,18 @@ internal final class FCC_HrAgentPersonalData
                 return table;
             case 'MY_PERFORMANCE_JOURNAL':
                 return FCC_HrAgentPersonalData::performanceJournal(_worker);
+            case 'MY_REVIEWS':
+                table = new FCC_HrAgentTable('My performance reviews', FCC_HrAgentPersonalData::reviewsBasis(),
+                    ['Review', 'Description', 'Status', 'Start', 'End', 'Final rating']);
+                table.sortBy(4, true);
+                FCC_HrAgentPersonalData::addReviews(table, _worker, conNull());
+                return table;
+            case 'MY_FEEDBACK':
+                table = new FCC_HrAgentTable('My feedback', FCC_HrAgentPersonalData::feedbackBasis(),
+                    ['Date', 'From', 'Feedback']);
+                table.sortBy(1, true);
+                FCC_HrAgentPersonalData::addFeedback(table, _worker, conNull());
+                return table;
             case 'MY_CONTACTS':
                 return FCC_HrAgentPersonalData::contacts(_worker);
             case 'MY_BANK_ACCOUNTS':
@@ -818,6 +845,78 @@ internal final class FCC_HrAgentPersonalData
         }
 
         return FCC_HrAgentPersonalData::team(_datasetId, _worker, _dataAreaId);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>reviewsBasis</Name>
+				<Source><![CDATA[
+    public static str reviewsBasis()
+    {
+        return 'Performance reviews recorded in D365. The final rating is shown only for reviews with a finished date. Review comments are not returned.';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>feedbackBasis</Name>
+				<Source><![CDATA[
+    public static str feedbackBasis()
+    {
+        return 'Feedback recorded as praise in D365 performance management, newest first.';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addReviews</Name>
+				<Source><![CDATA[
+    public static void addReviews(FCC_HrAgentTable _table, HcmWorkerRecId _worker, container _prefix)
+    {
+        HcmDiscussion review;
+
+        while select DiscussionId, Description, FinishedDate, StartDate, EndDate, FinalEmployeeRating from review
+            order by review.StartDate desc
+            where review.Worker == _worker
+        {
+            HcmRatingLevel level;
+
+            // A review without a finished date is still open: its rating is not shown.
+            if (review.FinishedDate != dateNull())
+            {
+                select firstonly RatingLevelId, Description from level
+                    where level.RecId == review.FinalEmployeeRating;
+            }
+
+            _table.addRow(_prefix + [review.DiscussionId, review.Description,
+                review.FinishedDate != dateNull() ? 'Completed' : 'Open',
+                FCC_HrAgentTable::cellText(review.StartDate), FCC_HrAgentTable::cellText(review.EndDate),
+                level.RatingLevelId ? strFmt('%1 %2', level.RatingLevelId, level.Description) : '']);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addFeedback</Name>
+				<Source><![CDATA[
+    public static void addFeedback(FCC_HrAgentTable _table, HcmWorkerRecId _worker, container _prefix)
+    {
+        HcmPerfPraise   praise;
+        HcmPersonRecId  person = HcmWorker::find(_worker).Person;
+
+        while select CreatedDate, PersonPraising, Description from praise
+            order by praise.CreatedDate desc
+            where praise.PersonPraised == person
+        {
+            DirPartyTable sender;
+
+            select firstonly Name from sender
+                where sender.RecId == praise.PersonPraising;
+
+            _table.addRow(_prefix + [FCC_HrAgentTable::cellText(praise.CreatedDate), sender.Name, praise.Description]);
+        }
     }
 
 ]]></Source>

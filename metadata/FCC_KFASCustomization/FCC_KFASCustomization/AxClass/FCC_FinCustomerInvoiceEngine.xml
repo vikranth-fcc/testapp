@@ -1,0 +1,244 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinCustomerInvoiceEngine</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Posted customer invoices of one customer, paid or open, with the amount still open on each.
+/// It changes no business data.
+/// </summary>
+/// <remarks>
+/// Invoices of every currency are listed, each in its own currency. The total is added up only for
+/// the requested currency, and the number of invoices in other currencies is returned in
+/// <c>excludedLineCount</c>. Invoice amounts include tax.
+/// </remarks>
+internal final class FCC_FinCustomerInvoiceEngine
+{
+    private const int MaxTop = 100;
+
+    private FCC_FinQueryRequest     request;
+    private CurrencyCode            currencyCode;
+    private CustAccount             customer;
+    private TransDate               fromDate;
+    private TransDate               asOfDate;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>handles</Name>
+				<Source><![CDATA[
+    public static boolean handles(str _datasetId)
+    {
+        return _datasetId == 'AR.CustomerInvoices';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>accepts</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Whether the values fit the customer invoice dataset. A value that does not apply is rejected, not ignored.
+    /// </summary>
+    public static boolean accepts(FCC_FinQueryRequest _request, str _groupBy)
+    {
+        TransDate asOf = FCC_FinanceAgentGuard::parseIsoDate(_request.parmAsOfDate());
+        TransDate windowStart = FCC_FinanceAgentGuard::parseIsoDate(_request.parmFromDate());
+        int top = _request.parmTop();
+        int accountCount = _request.parmCustomerAccounts() ? _request.parmCustomerAccounts().elements() : 0;
+        int bucketCount = _request.parmBucketDays() ? _request.parmBucketDays().elements() : 0;
+        // An empty from-date means every invoice; a value that is not a date is an error, not "every invoice".
+        boolean windowValid = _request.parmFromDate() == ''
+            || (windowStart != dateNull() && windowStart <= asOf);
+
+        return _groupBy == 'PostedInvoice'
+            && asOf != dateNull()
+            && windowValid
+            && top >= 1 && top <= MaxTop
+            && accountCount == 1
+            && bucketCount == 0
+            && _request.parmAfterRecId() >= 0
+            && _request.parmMinimumOutstandingAmount() == 0
+            && !_request.parmOverdueOnly()
+            && !_request.parmNotDueOnly()
+            && _request.parmInvoiceStatus() == ''
+            && _request.parmPurchaseOrder() == ''
+            && _request.parmDuplicateWindowDays() == 0
+            && _request.parmBalanceType() == ''
+            && _request.parmSettlementStatus() == '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>execute</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Runs a query that was validated and authorized.
+    /// </summary>
+    public void execute(FCC_FinQueryRequest _request, FCC_FinQueryResponse _response)
+    {
+        request      = _request;
+        currencyCode = request.parmCurrencyCode();
+        asOfDate     = FCC_FinanceAgentGuard::parseIsoDate(request.parmAsOfDate());
+        fromDate     = FCC_FinanceAgentGuard::parseIsoDate(request.parmFromDate());
+
+        List    rows = new List(Types::Class);
+        int     invoiceCount;
+        int     otherCurrencyCount;
+        real    totalAmount;
+
+        ListEnumerator accounts = request.parmCustomerAccounts().getEnumerator();
+        accounts.moveNext();
+
+        str account = accounts.current();
+        customer = account;
+
+        _response.parmIsComplete(true);
+
+        // A shortened filter must not be queried.
+        if (strLen(customer) == strLen(account))
+        {
+            changecompany (request.parmDataAreaId())
+            {
+                str     customerName = CustTable::find(customer).name();
+                int     pageRows;
+                RecId   lastRecId;
+
+                real    unused;
+
+                [invoiceCount, unused] = this.totals(0);
+                [otherCurrencyCount, unused] = this.totals(2);
+
+                int     requestedCount;
+
+                [requestedCount, totalAmount] = this.totals(1);
+
+                // Keyset paging; one extra row shows whether another page exists.
+                Query                   pageQuery = this.invoicesQuery(0);
+                QueryBuildDataSource    pageSource = pageQuery.dataSourceTable(tableNum(CustInvoiceJour));
+
+                pageSource.addRange(fieldNum(CustInvoiceJour, RecId)).value('>' + queryValue(request.parmAfterRecId()));
+                pageSource.addOrderByField(fieldNum(CustInvoiceJour, RecId), SortOrder::Ascending);
+
+                QueryRun pageRun = new QueryRun(pageQuery);
+
+                while (pageRun.next())
+                {
+                    CustInvoiceJour journal = pageRun.get(tableNum(CustInvoiceJour));
+
+                    if (pageRows == request.parmTop())
+                    {
+                        _response.parmNextRecId(lastRecId);
+                        _response.parmIsComplete(false);
+                        break;
+                    }
+
+                    FCC_FinQueryRow row = new FCC_FinQueryRow();
+
+                    row.parmCustomerAccount(journal.InvoiceAccount);
+                    row.parmCustomerName(customerName);
+                    row.parmInvoiceNumber(journal.InvoiceId);
+                    row.parmInvoiceDate(FCC_FinanceAgentGuard::toIsoDate(journal.InvoiceDate));
+                    row.parmDueDate(FCC_FinanceAgentGuard::toIsoDate(journal.DueDate));
+                    row.parmSalesOrderNumber(journal.SalesId);
+                    row.parmCurrencyCode(journal.CurrencyCode);
+                    row.parmInvoiceAmount(journal.InvoiceAmount);
+                    row.parmOutstandingAmount(this.openAmount(journal));
+                    row.parmInvoiceLineCount(1);
+                    rows.addEnd(row);
+                    pageRows++;
+                    lastRecId = journal.RecId;
+                }
+            }
+        }
+
+        List metrics = new List(Types::Class);
+
+        metrics.addEnd(FCC_FinSemanticCatalog::metric('AR.PostedInvoiceCount'));
+        metrics.addEnd(FCC_FinSemanticCatalog::metric('AR.PostedInvoiceAmount'));
+
+        _response.parmMetrics(metrics);
+        _response.parmRows(rows);
+        _response.parmTotalOutstandingAmount(totalAmount);
+        _response.parmTotalInvoiceLineCount(invoiceCount);
+        _response.parmMatchedRowCount(invoiceCount);
+        _response.parmExcludedLineCount(otherCurrencyCount);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>invoicesQuery</Name>
+				<Source><![CDATA[
+    // Invoices of the customer up to the as-of date. Currency mode: 0 any, 1 the requested currency, 2 any other.
+    private Query invoicesQuery(int _currencyMode)
+    {
+        Query                   query = new Query();
+        QueryBuildDataSource    source = query.addDataSource(tableNum(CustInvoiceJour));
+
+        source.addRange(fieldNum(CustInvoiceJour, InvoiceAccount)).value(queryValue(customer));
+        source.addRange(fieldNum(CustInvoiceJour, InvoiceDate)).value(SysQuery::range(fromDate, asOfDate));
+
+        if (_currencyMode == 1)
+        {
+            source.addRange(fieldNum(CustInvoiceJour, CurrencyCode)).value(queryValue(currencyCode));
+        }
+        else if (_currencyMode == 2)
+        {
+            source.addRange(fieldNum(CustInvoiceJour, CurrencyCode)).value(SysQuery::valueNot(currencyCode));
+        }
+
+        return query;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>totals</Name>
+				<Source><![CDATA[
+    // Number and amount of the matching invoices, from one aggregate statement.
+    private container totals(int _currencyMode)
+    {
+        Query                   query = this.invoicesQuery(_currencyMode);
+        QueryBuildDataSource    source = query.dataSourceTable(tableNum(CustInvoiceJour));
+
+        source.addSelectionField(fieldNum(CustInvoiceJour, RecId), SelectionField::Count);
+        source.addSelectionField(fieldNum(CustInvoiceJour, InvoiceAmount), SelectionField::Sum);
+
+        QueryRun run = new QueryRun(query);
+
+        if (run.next())
+        {
+            CustInvoiceJour total = run.get(tableNum(CustInvoiceJour));
+
+            return [int642int(total.RecId), total.InvoiceAmount];
+        }
+
+        return [0, 0.0];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>openAmount</Name>
+				<Source><![CDATA[
+    // What is still open on the customer transaction of the invoice.
+    private real openAmount(CustInvoiceJour _journal)
+    {
+        CustTrans custTrans;
+
+        select sum(AmountCur), sum(SettleAmountCur) from custTrans
+            where custTrans.AccountNum == _journal.InvoiceAccount
+                && custTrans.Invoice == _journal.InvoiceId
+                && custTrans.Voucher == _journal.LedgerVoucher
+                && custTrans.TransDate == _journal.InvoiceDate;
+
+        return custTrans.AmountCur - custTrans.SettleAmountCur;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

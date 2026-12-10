@@ -15,7 +15,7 @@ internal final class FCC_HrAgentCatalog
 				<Name>audience</Name>
 				<Source><![CDATA[
     /// <summary>
-    /// Audience of a dataset: SELF, TEAM, HR, AGG (HR or executive), PAY, COMP, or REC. Empty when unknown.
+    /// Audience of a dataset: SELF, TEAM, HR, HRM (HR manager), AGG (HR or executive), PAY, PAYSLIP (individual pay statements), COMP, or REC. Empty when unknown.
     /// </summary>
     public static str audience(str _datasetId)
     {
@@ -23,16 +23,22 @@ internal final class FCC_HrAgentCatalog
         {
             case 'MY_PAYSTATEMENTS', 'MY_COMPENSATION', 'MY_BENEFITS', 'MY_TRAINING', 'MY_GOALS', 'MY_PERFORMANCE_JOURNAL',
                  'MY_CONTACTS', 'MY_BANK_ACCOUNTS', 'MY_EDUCATION', 'MY_EXPERIENCE', 'MY_ASSETS', 'MY_PERSONAL_DETAILS',
-                 'MY_EMERGENCY_CONTACTS', 'MY_TAX_INFORMATION', 'MY_JOB_REQUIREMENTS', 'COURSE_CATALOGUE':
+                 'MY_EMERGENCY_CONTACTS', 'MY_TAX_INFORMATION', 'MY_JOB_REQUIREMENTS', 'COURSE_CATALOGUE', 'MY_REVIEWS', 'MY_FEEDBACK':
                 return 'SELF';
 
-            case 'TEAM_SKILLS', 'TEAM_CERTIFICATIONS', 'TEAM_GOALS', 'TEAM_TRAINING':
+            case 'TEAM_SKILLS', 'TEAM_CERTIFICATIONS', 'TEAM_GOALS', 'TEAM_TRAINING', 'TEAM_REVIEWS', 'TEAM_FEEDBACK':
                 return 'TEAM';
 
             case 'EMPLOYEE_MASTER', 'CONTACT_DIRECTORY', 'NEW_HIRES', 'EXITS', 'TRANSFERS', 'TRAINING_COMPLIANCE',
                  'CERTIFICATION_EXPIRY', 'SKILL_GAP', 'LEAVE_BALANCES', 'SUCCESSION_RISK', 'OPEN_POSITIONS', 'AGENT_USAGE',
-                 'EMPLOYEE_PROFILE', 'ORGANIZATION_TREE', 'AGE_DISTRIBUTION':
+                 'EMPLOYEE_PROFILE', 'ORGANIZATION_TREE', 'AGE_DISTRIBUTION', 'EMPLOYEE_PERSONAL_DETAILS', 'EMPLOYEE_CONTACTS':
                 return 'HR';
+
+            case 'EMPLOYEE_REVIEWS', 'EMPLOYEE_FEEDBACK':
+                return 'HRM';
+
+            case 'EMPLOYEE_PAYSTATEMENTS':
+                return 'PAYSLIP';
 
             case 'HEADCOUNT_BY_DEPARTMENT', 'HEADCOUNT_BY_LOCATION', 'TENURE', 'WORKFORCE_MOVEMENT', 'SKILL_INVENTORY',
                  'DIVERSITY', 'HR_REQUEST_TRENDS':
@@ -66,9 +72,15 @@ internal final class FCC_HrAgentCatalog
             case 'SELF', 'TEAM':
                 return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentSelfService), _dataAreaId);
             case 'HR':
-                return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrReader), _dataAreaId);
-            case 'AGG':
                 return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrReader), _dataAreaId)
+                    || FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrManager), _dataAreaId);
+            case 'HRM':
+                return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrManager), _dataAreaId);
+            case 'PAYSLIP':
+                return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrManager), _dataAreaId)
+                    || FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentPayroll), _dataAreaId);
+            case 'AGG':
+                return FCC_HrAgentCatalog::mayRead('HR', _dataAreaId)
                     || FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentExecutive), _dataAreaId);
             case 'PAY':
                 return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentPayroll), _dataAreaId);
@@ -134,6 +146,11 @@ internal final class FCC_HrAgentCatalog
         if (FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrReader), _dataAreaId))
         {
             result += 'HRReader';
+        }
+
+        if (FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentHrManager), _dataAreaId))
+        {
+            result += 'HRManager';
         }
 
         if (FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_HrAgentCaseOwner), _dataAreaId))

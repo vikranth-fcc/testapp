@@ -1559,9 +1559,84 @@ internal final class FCC_HrAgentOrgData
                 return FCC_HrAgentOrgData::organizationTree(_dataAreaId);
             case 'AGE_DISTRIBUTION':
                 return FCC_HrAgentOrgData::ageDistribution(_dataAreaId);
+            case 'EMPLOYEE_PAYSTATEMENTS':
+                return FCC_HrAgentOrgData::employeePayStatements(_dataAreaId, _from, _to, _filter);
+            case 'EMPLOYEE_PERSONAL_DETAILS':
+                return FCC_HrAgentPersonalData::personalDetails(FCC_HrAgentData::employedWorker(_filter, _dataAreaId), false);
+            case 'EMPLOYEE_CONTACTS':
+                return FCC_HrAgentPersonalData::contacts(FCC_HrAgentData::employedWorker(_filter, _dataAreaId), false);
+            case 'EMPLOYEE_REVIEWS', 'EMPLOYEE_FEEDBACK':
+                return FCC_HrAgentOrgData::employeePerformance(_datasetId, _dataAreaId, _filter);
         }
 
         return FCC_HrAgentOrgData::recruiting(_datasetId, _dataAreaId, _filter);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>employeePayStatements</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Pay statements by employee. An empty personnel number returns everyone paid in the period;
+    /// the caller has already checked that a given number belongs to an employee of the company.
+    /// </summary>
+    public static FCC_HrAgentTable employeePayStatements(str _dataAreaId, TransDate _from, TransDate _to, str _personnelNumber)
+    {
+        FCC_HrAgentTable table = new FCC_HrAgentTable('Employee pay statements',
+            'Posted D365 pay statements by payment date, amounts in accounting currency. Payroll run in another system is not included. The payslip document is not returned.',
+            ['Personnel number', 'Name', 'Pay statement', 'Payment date', 'Gross', 'Net', 'Reversed']);
+        HcmWorkerRecId only = _personnelNumber ? FCC_HrAgentData::employedWorker(_personnelNumber, _dataAreaId) : 0;
+
+        table.sortBy(4, true);
+
+        changecompany(_dataAreaId)
+        {
+            PayrollPayStatement statement;
+
+            while select statement
+                order by statement.PaymentDate desc, statement.Worker
+                where statement.PostedStatus == PayrollPayStatementPostedStatus::Posted
+                   && statement.PaymentDate  >= _from
+                   && statement.PaymentDate  <= _to
+                   && (!only || statement.Worker == only)
+            {
+                table.addRow([HcmWorker::find(statement.Worker).PersonnelNumber, FCC_HrAgentData::nameOf(statement.Worker),
+                    statement.DocumentNumber, statement.PaymentDate,
+                    statement.GrossAccountingCurrencyAmount, statement.NetAccountingCurrencyAmount,
+                    statement.IsReversed == NoYes::Yes ? 'Yes' : 'No']);
+            }
+        }
+
+        return table;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>employeePerformance</Name>
+				<Source><![CDATA[
+    public static FCC_HrAgentTable employeePerformance(str _datasetId, str _dataAreaId, str _personnelNumber)
+    {
+        HcmWorkerRecId      worker = FCC_HrAgentData::employedWorker(_personnelNumber, _dataAreaId);
+        FCC_HrAgentTable    table;
+
+        if (_datasetId == 'EMPLOYEE_REVIEWS')
+        {
+            table = new FCC_HrAgentTable('Employee performance reviews', FCC_HrAgentPersonalData::reviewsBasis(),
+                ['Review', 'Description', 'Status', 'Start', 'End', 'Final rating']);
+            table.sortBy(4, true);
+            FCC_HrAgentPersonalData::addReviews(table, worker, conNull());
+        }
+        else
+        {
+            table = new FCC_HrAgentTable('Employee feedback', FCC_HrAgentPersonalData::feedbackBasis(),
+                ['Date', 'From', 'Feedback']);
+            table.sortBy(1, true);
+            FCC_HrAgentPersonalData::addFeedback(table, worker, conNull());
+        }
+
+        return table;
     }
 
 ]]></Source>

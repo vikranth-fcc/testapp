@@ -1,6 +1,6 @@
 # Troubleshooting
 
-> Status: **Draft**, 2026-12-09. These are known and expected failure modes for the X++ build and the Finance Agent. Add a row whenever an incident teaches something new.
+> Status: **Draft**, 2026-12-10. These are known and expected failure modes for the X++ build and the Finance Agent. Add a row whenever an incident teaches something new.
 
 ## First step: identify the path
 
@@ -22,6 +22,7 @@ Never ask users for tokens or passwords. For deep investigations, use the [bug i
 | Visual Studio changes are missing from Git, or pulled changes are not in the build | The package store and `metadata/` differ | Run `scripts/sync-model.ps1 Check`, then `Export` or `Import` |
 | **Finance Agent reader** role is not listed in D365 after a build | New security objects are not in the database yet | Run **Dynamics 365 → Synchronize database** |
 | Service call returns 403 "Please verify that the user is valid and set up correctly" | **Provider** on the D365 user record differs from other users of the same organization | Disable the user, correct **Provider**, re-enter **Email**, enable, and recreate the connection |
+| `vstest.console.exe` reports "No test is available" for the model dll | The adapter path points at the package store `Bin` folder | Use the Visual Studio Extensions subfolder that holds `Microsoft.Dynamics.TestTools.17.0.TestAdapter.dll` as `/TestAdapterPath` (2026-12-09) |
 | `SysTestConsole` waits for a key press, or fails to load `System.ValueTuple` | It pauses for a debugger without `/unattended`, and its folder lacks the assembly on this VM | Use Visual Studio Test Explorer or `vstest.console.exe` with the Dynamics 365 test adapter |
 | Build cannot find `Microsoft.Dynamics.Framework.Tools.BuildTasks.17.0.targets` | D365 development tools are missing or a different version | Open the solution on a D365 dev VM / UDE with matching tools. Plain Visual Studio cannot build `.rnrproj` |
 | "A reference to 'Dynamics.AX.ProcessAutomation, …' is required to compile this module" | Code uses a standard table whose type depends on another package (here `VendInvoiceInfoTable`) | Add the package to the model's referenced packages (the descriptor). The compiler reports such errors one at a time |
@@ -98,6 +99,10 @@ Direct connector: `INVALID_PARAMETER`, `COMPANY_CONTEXT_REQUIRED`, and `AUTHORIZ
 | "Access was refused" | Agent not shared or not published, missing consent, or no billing capacity | Share and publish; grant consent; check Copilot Credits |
 | "Something went wrong" on every question | Connection string, blocked request (content security policy, firewall), or an unsupported agent harness | Check the browser's developer tools |
 | Reply says a connection or sign-in cannot be completed | The user has no tool connection yet | Use the agent once in Copilot Studio or Teams |
+| Copilot Studio shows "connection bindings unavailable", or the error "The caller with object id '…' does not have permission to custom connector '…'" (seen 2026-12-09, HR agent, test user) | The custom connector is not shared with the user | Power Apps → Custom connectors → the connector → Share; add the user or a group with **Can use**; then the user makes the first connection in Teams or the test chat |
+| Creating a connector connection fails with `AADSTS50011`, and the redirect URI starts with `https://global.consent.azure-apim.net/redirect/` (seen 2026-12-09, HR agent) | The connector's redirect URL is not registered on the app registration named in the error | Entra admin center → App registrations → that application → **Authentication** → platform **Web**: add the exact URI from the error (it must match the connector's **Security** tab), save, wait a few minutes, and connect again. Add it next to the existing URIs; each connector has its own |
+| The connection then fails with `AADSTS700211: No matching federated identity record` (seen 2026-12-09, HR agent). An `AADSTS7000110` error in the same message comes from the connector's second attempt | The app registration has no federated credential that matches the connector's managed identity | On the connector's **Security** tab, copy the issuer and subject; in the app registration add them under **Certificates & secrets → Federated credentials → Add credential → Other issuer**, audience `api://AzureADTokenExchange` ([direct setup](finance-agent/direct-setup.md), step 3) |
+| Adding a connector action to an agent does nothing and shows `agentContent.addToolCustomConnectorNotSolutionAware` (seen 2026-12-09, HR agent) | By the error name, the custom connector is not solution-aware. The fix is not yet confirmed | **Add existing → Automation → Custom connector** into a solution did not clear it (2026-12-09). Next to try: create the connector inside the solution (**New → Automation → Custom connector**), which needs its own redirect URI and federated credential |
 
 ## 4. Escalation
 
@@ -134,3 +139,25 @@ For the [payment review](finance-agent/priority-agents.md#9-build-step-d-payment
 ## Every evaluation test fails with "The agent rejected this request as invalid"
 
 Seen 2026-12-09 on the HR agent: all 15 tests failed and no credits were used when the evaluation ran as the HR test account; the same set ran under another account. Cause not known; check that account's connection to the agent's tools. Run the evaluation under an account whose preview chat works.
+
+## Finance Agent questions that had no data (2026-12-09)
+
+Eight test questions failed. Cause and fix, so that the same gaps are checked first next time:
+
+| Question | Cause | Fix (source only, not deployed) |
+|---|---|---|
+| Vendors with zero balance | The only source was open invoice lines, and a vendor with nothing open has none | `AP.VendorBalances` reads every vendor |
+| Vendors in several companies | Every request names one company, and company wildcards are refused | `AP.VendorsInMultipleCompanies` compares only the companies the user may read |
+| Vendors with debit balances | Open lines were filtered to invoices (negative amounts); debit notes and unapplied payments were left out | `AP.VendorBalances` nets all open transactions |
+| Vendors with credit balance (not accurate) | Gross open invoices were reported as the balance, which is not net of credit notes and payments | Same dataset; a credit balance is now the net owed to the vendor |
+| Partly or fully settled invoices | Settled items leave the open-item table, so the source never held them | `AP.InvoiceSettlement` reads `VendTrans` |
+| Invoices with a future due date (not accurate) | There was only an overdue filter, so the agent had to page through all lines and select them itself | `notDueOnly` filter |
+| Sales orders of the last 30 days | Out of scope: no sales dataset and no instruction | `SD.SalesOrders` and the sales-orders Skill |
+| All orders of a customer, or a period over a year | `SD.SalesOrders` required a start date at most 366 days back | `fromDate` optional (in source, not deployed) |
+| Invoices of a customer | Only open invoice lines were catalogued, so paid invoices could not be listed | `AR.CustomerInvoices` (in source, not deployed) |
+
+When a finance question returns nothing useful, first check that a dataset, a filter, and an instruction exist for it: the agent only answers from catalogued queries. Compare the answers with D365 after deployment (vendor balance report, settlement history, sales order list).
+
+## A static select on the sales order tables needs the Retail reference
+
+A build fails with "A reference to 'Dynamics.AX.Retail' is required to compile this module" when X++ in the model uses a static `select`, `exists join`, or `doInsert` on `SalesTable` or `SalesLine`: those tables carry extensions from the Retail module, which the model does not reference. Declaring the buffer is fine. Read them with `Query` and `QueryRun` (`FCC_FinSalesEngine`) and insert test records through a `Common` buffer (`FCC_FinLedgerSalesTest`), or add the module reference deliberately. The error position in the build log does not match the source line: find the cause by removing statements from a copy and compiling it (15 seconds, no downtime; see the handoff for the compile-without-touching-D365 recipe).

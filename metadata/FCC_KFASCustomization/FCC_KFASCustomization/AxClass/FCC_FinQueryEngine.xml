@@ -14,6 +14,7 @@ internal abstract class FCC_FinQueryEngine
     protected TransDate             asOfDate;
     protected CurrencyCode          currencyCode;
     protected boolean               overdueOnly;
+    protected boolean               notDueOnly;
     protected boolean               hasMinimum;
     protected real                  minimumAmount;
 
@@ -40,6 +41,25 @@ internal abstract class FCC_FinQueryEngine
     public static void run(FCC_FinQueryRequest _request, FCC_FinQueryResponse _response)
     {
         FCC_FinQueryEngine engine;
+
+        // Vendor ledger and sales order datasets have their own engines and no open-line paging.
+        if (FCC_FinVendorLedgerEngine::handles(_response.parmDatasetId()))
+        {
+            new FCC_FinVendorLedgerEngine().execute(_request, _response);
+            return;
+        }
+
+        if (FCC_FinCustomerInvoiceEngine::handles(_response.parmDatasetId()))
+        {
+            new FCC_FinCustomerInvoiceEngine().execute(_request, _response);
+            return;
+        }
+
+        if (FCC_FinSalesEngine::handles(_response.parmDatasetId()))
+        {
+            new FCC_FinSalesEngine().execute(_request, _response);
+            return;
+        }
 
         if (FCC_FinPaymentReviewEngine::handles(_response.parmDatasetId()))
         {
@@ -88,6 +108,15 @@ internal abstract class FCC_FinQueryEngine
 				<Name>overdueAmountMetricId</Name>
 				<Source><![CDATA[
     protected abstract str overdueAmountMetricId()
+    {
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>notDueAmountMetricId</Name>
+				<Source><![CDATA[
+    protected abstract str notDueAmountMetricId()
     {
     }
 
@@ -187,6 +216,7 @@ internal abstract class FCC_FinQueryEngine
         currencyCode  = request.parmCurrencyCode();
         asOfDate      = FCC_FinanceAgentGuard::parseIsoDate(request.parmAsOfDate());
         overdueOnly   = request.parmOverdueOnly();
+        notDueOnly    = request.parmNotDueOnly();
         minimumAmount = request.parmMinimumOutstandingAmount();
         hasMinimum    = minimumAmount > 0;
         accountNames  = new Map(Types::String, Types::String);
@@ -242,7 +272,9 @@ internal abstract class FCC_FinQueryEngine
         List metrics = new List(Types::Class);
 
         metrics.addEnd(FCC_FinSemanticCatalog::metric(
-            overdueOnly ? this.overdueAmountMetricId() : this.openAmountMetricId()));
+            overdueOnly
+                ? this.overdueAmountMetricId()
+                : (notDueOnly ? this.notDueAmountMetricId() : this.openAmountMetricId())));
         metrics.addEnd(FCC_FinSemanticCatalog::metric(this.lineCountMetricId()));
 
         response.parmMetrics(metrics);

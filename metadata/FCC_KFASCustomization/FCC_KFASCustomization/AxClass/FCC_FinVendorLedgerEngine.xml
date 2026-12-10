@@ -1,0 +1,515 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinVendorLedgerEngine</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The vendor ledger datasets: net vendor balances (credit, debit, zero), vendors that exist in more
+/// than one company, and partly or fully settled vendor invoices. It changes no business data.
+/// </summary>
+/// <remarks>
+/// Vendor balances and settled invoices read one company. Vendors in several companies read every
+/// company in which the user holds the Finance Agent reader role, and no other.
+/// </remarks>
+internal final class FCC_FinVendorLedgerEngine
+{
+    private const int MaxTop = 100;
+    private const int MaxOffset = 100000;
+    private const int MaxWindowDays = 3650;
+    private const str PartiallySettled = 'PartiallySettled';
+    private const str FullySettled = 'FullySettled';
+
+    private FCC_FinQueryRequest     request;
+    private FCC_FinQueryResponse    response;
+    private TransDate               asOfDate;
+    private TransDate               fromDate;
+    private CurrencyCode            currencyCode;
+    private VendAccount             vendorFilter;
+    private Map                     vendorNames;
+    private List                    rows;
+    private int                     pageRows;
+    private RecId                   lastRecId;
+    private int                     totalCount;
+    private int                     matchedCount;
+    private real                    totalAmount;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>handles</Name>
+				<Source><![CDATA[
+    public static boolean handles(str _datasetId)
+    {
+        switch (_datasetId)
+        {
+            case 'AP.VendorBalances':
+            case 'AP.VendorsInMultipleCompanies':
+            case 'AP.InvoiceSettlement':
+                return true;
+        }
+
+        return false;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>accepts</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Whether the values fit a vendor ledger dataset. Values that every dataset shares are checked by
+    /// <c>FCC_FinQueryValidator</c> first. A value that does not apply is rejected, not ignored.
+    /// </summary>
+    public static boolean accepts(FCC_FinQueryRequest _request, str _datasetId, str _groupBy)
+    {
+        TransDate windowStart = FCC_FinanceAgentGuard::parseIsoDate(_request.parmFromDate());
+        TransDate asOf = FCC_FinanceAgentGuard::parseIsoDate(_request.parmAsOfDate());
+        str balanceType = _request.parmBalanceType();
+        str settlement = _request.parmSettlementStatus();
+        int top = _request.parmTop();
+        int accountCount = _request.parmVendorAccounts() ? _request.parmVendorAccounts().elements() : 0;
+        int bucketCount = _request.parmBucketDays() ? _request.parmBucketDays().elements() : 0;
+
+        if (!_groupBy
+            || asOf == dateNull()
+            || top < 1 || top > MaxTop
+            || accountCount > 1
+            || bucketCount != 0
+            || _request.parmAfterRecId() < 0
+            || _request.parmMinimumOutstandingAmount() != 0
+            || _request.parmOverdueOnly()
+            || _request.parmNotDueOnly()
+            || _request.parmInvoiceStatus() != ''
+            || _request.parmPurchaseOrder() != ''
+            || _request.parmDuplicateWindowDays() != 0)
+        {
+            return false;
+        }
+
+        switch (_datasetId)
+        {
+            case 'AP.VendorBalances':
+                return (balanceType == 'All' || balanceType == 'Credit' || balanceType == 'Debit' || balanceType == 'Zero')
+                    && settlement == ''
+                    && _request.parmFromDate() == ''
+                    && _request.parmAfterRecId() <= MaxOffset;
+
+            case 'AP.VendorsInMultipleCompanies':
+                return balanceType == '' && settlement == '' && _request.parmFromDate() == '' && accountCount == 0;
+
+            case 'AP.InvoiceSettlement':
+                return balanceType == ''
+                    && (settlement == PartiallySettled || settlement == FullySettled)
+                    && (_request.parmFromDate() == ''
+                        || (windowStart != dateNull() && windowStart <= asOf && asOf - windowStart <= MaxWindowDays));
+        }
+
+        return false;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>execute</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Runs a query that was validated and authorized.
+    /// </summary>
+    public void execute(FCC_FinQueryRequest _request, FCC_FinQueryResponse _response)
+    {
+        request      = _request;
+        response     = _response;
+        asOfDate     = FCC_FinanceAgentGuard::parseIsoDate(request.parmAsOfDate());
+        fromDate     = FCC_FinanceAgentGuard::parseIsoDate(request.parmFromDate());
+        currencyCode = request.parmCurrencyCode();
+        vendorNames  = new Map(Types::String, Types::String);
+        rows         = new List(Types::Class);
+
+        str     datasetId = response.parmDatasetId();
+        boolean accountCanExist = true;
+
+        if (request.parmVendorAccounts() && request.parmVendorAccounts().elements() > 0)
+        {
+            ListEnumerator accounts = request.parmVendorAccounts().getEnumerator();
+            accounts.moveNext();
+
+            str account = accounts.current();
+            vendorFilter = account;
+
+            // A shortened filter must not be queried.
+            accountCanExist = strLen(vendorFilter) == strLen(account);
+        }
+
+        response.parmIsComplete(true);
+
+        List metrics = new List(Types::Class);
+
+        switch (datasetId)
+        {
+            case 'AP.VendorBalances':
+                metrics.addEnd(FCC_FinSemanticCatalog::metric('AP.VendorNetBalance'));
+                metrics.addEnd(FCC_FinSemanticCatalog::metric('AP.VendorBalanceCount'));
+
+                if (accountCanExist)
+                {
+                    changecompany (request.parmDataAreaId())
+                    {
+                        this.vendorBalances();
+                    }
+                }
+                break;
+
+            case 'AP.VendorsInMultipleCompanies':
+                metrics.addEnd(FCC_FinSemanticCatalog::metric('AP.MultiCompanyVendorCount'));
+                this.vendorsInMultipleCompanies();
+                break;
+
+            case 'AP.InvoiceSettlement':
+                metrics.addEnd(FCC_FinSemanticCatalog::metric('AP.SettledInvoiceCount'));
+
+                if (accountCanExist)
+                {
+                    changecompany (request.parmDataAreaId())
+                    {
+                        this.settledInvoices();
+                    }
+                }
+                break;
+
+            default:
+                throw error('The dataset has no query engine.');
+        }
+
+        response.parmMetrics(metrics);
+        response.parmRows(rows);
+        response.parmTotalOutstandingAmount(totalAmount);
+        response.parmTotalInvoiceLineCount(totalCount);
+        response.parmMatchedRowCount(matchedCount);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>vendorName</Name>
+				<Source><![CDATA[
+    private str vendorName(str _account)
+    {
+        if (!vendorNames.exists(_account))
+        {
+            vendorNames.insert(_account, VendTable::find(_account).name());
+        }
+
+        return vendorNames.lookup(_account);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>vendorBalances</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Net open balance of every vendor of the company in the currency. A vendor without open
+    /// transactions has a zero balance. Vendors are ranked by the size of the balance, and
+    /// <c>afterRecId</c> is the number of ranked vendors that earlier pages returned.
+    /// </summary>
+    private void vendorBalances()
+    {
+        VendTransOpen   vendTransOpen;
+        VendTrans       vendTrans;
+        VendTable       vendTable;
+        VendAccount     accountFilter = vendorFilter;
+        Map             balances = new Map(Types::String, Types::Real);
+        Map             lineCounts = new Map(Types::String, Types::Integer);
+        Array           ranked = new Array(Types::Class);
+        int             rankedCount;
+        str             balanceType = request.parmBalanceType();
+        int             offset = int642int(request.parmAfterRecId());
+        int             wanted = offset + request.parmTop();
+
+        // A credit balance is an amount owed to the vendor and is stored negative in the open amount.
+        while select sum(AmountCur), count(RecId) from vendTransOpen
+            group by AccountNum
+            where (!accountFilter || vendTransOpen.AccountNum == accountFilter)
+            exists join vendTrans
+                where vendTrans.RecId        == vendTransOpen.RefRecId
+                   && vendTrans.CurrencyCode == currencyCode
+        {
+            balances.insert(vendTransOpen.AccountNum, -vendTransOpen.AmountCur);
+            lineCounts.insert(vendTransOpen.AccountNum, int642int(vendTransOpen.RecId));
+        }
+
+        while select AccountNum from vendTable
+            where (!accountFilter || vendTable.AccountNum == accountFilter)
+        {
+            real    balance = balances.exists(vendTable.AccountNum) ? balances.lookup(vendTable.AccountNum) : 0;
+            int     lines = lineCounts.exists(vendTable.AccountNum) ? lineCounts.lookup(vendTable.AccountNum) : 0;
+            boolean isZero = abs(balance) < 0.005;
+            boolean matches = balanceType == 'All'
+                || (balanceType == 'Zero' && isZero)
+                || (balanceType == 'Credit' && !isZero && balance > 0)
+                || (balanceType == 'Debit' && !isZero && balance < 0);
+
+            if (!matches)
+            {
+                continue;
+            }
+
+            totalAmount += isZero ? 0 : balance;
+            totalCount  += lines;
+            matchedCount++;
+
+            FCC_FinanceAgentVendorBalance item = new FCC_FinanceAgentVendorBalance();
+
+            item.parmVendorAccount(vendTable.AccountNum);
+            item.parmOutstandingAmount(abs(balance));
+            item.parmInvoiceCount(lines);
+
+            rankedCount = FCC_FinanceAgentService::insertRanked(ranked, rankedCount, wanted, item);
+        }
+
+        for (int position = offset + 1; position <= rankedCount; position++)
+        {
+            FCC_FinanceAgentVendorBalance rankedItem = ranked.value(position);
+            str     rankedAccount = rankedItem.parmVendorAccount();
+            real    rankedBalance = balances.exists(rankedAccount) ? balances.lookup(rankedAccount) : 0;
+            FCC_FinQueryRow row = new FCC_FinQueryRow();
+
+            row.parmRank(position);
+            row.parmVendorAccount(rankedAccount);
+            row.parmVendorName(this.vendorName(rankedAccount));
+            row.parmOutstandingAmount(abs(rankedBalance) < 0.005 ? 0 : rankedBalance);
+            row.parmInvoiceLineCount(rankedItem.parmInvoiceCount());
+            rows.addEnd(row);
+        }
+
+        if (matchedCount > rankedCount)
+        {
+            response.parmIsComplete(false);
+            response.parmNextRecId(rankedCount);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>vendorsInMultipleCompanies</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Vendors, matched by their global address book party, that exist in at least two of the companies
+    /// the user may read. A page holds whole vendors; <c>afterRecId</c> is the party record of the last
+    /// vendor of the previous page. The Map returns its keys in ascending order.
+    /// </summary>
+    private void vendorsInMultipleCompanies()
+    {
+        CompanyInfo companyInfo;
+        Map         parties = new Map(Types::Int64, Types::Container);
+        int64       after = request.parmAfterRecId();
+        int64       lastParty;
+        boolean     stopped;
+
+        while select DataArea from companyInfo
+            order by DataArea
+        {
+            str company = companyInfo.DataArea;
+
+            if (!FCC_FinanceAgentGuard::canReadCompany(company))
+            {
+                continue;
+            }
+
+            changecompany (company)
+            {
+                VendTable vendTable;
+
+                while select AccountNum, Party from vendTable
+                {
+                    container entries = parties.exists(vendTable.Party) ? parties.lookup(vendTable.Party) : conNull();
+
+                    // Pairs of company and account in one flat container.
+                    entries += company;
+                    entries += vendTable.AccountNum;
+                    parties.insert(vendTable.Party, entries);
+                }
+            }
+        }
+
+        MapEnumerator party = parties.getEnumerator();
+
+        while (party.moveNext())
+        {
+            container entries = party.currentValue();
+            int       pairs = conLen(entries) div 2;
+            Set       companies = new Set(Types::String);
+
+            for (int pair = 1; pair <= pairs; pair++)
+            {
+                companies.add(conPeek(entries, pair * 2 - 1));
+            }
+
+            if (companies.elements() < 2)
+            {
+                continue;
+            }
+
+            totalCount += pairs;
+            matchedCount++;
+
+            if (party.currentKey() <= after || stopped)
+            {
+                continue;
+            }
+
+            // Whole vendors only, but a page always holds at least one.
+            if (pageRows > 0 && pageRows + pairs > request.parmTop())
+            {
+                stopped = true;
+                response.parmIsComplete(false);
+                response.parmNextRecId(lastParty);
+                continue;
+            }
+
+            DirPartyTable dirPartyTable;
+
+            select firstonly Name, PartyNumber from dirPartyTable
+                where dirPartyTable.RecId == party.currentKey();
+
+            for (int entry = 1; entry <= pairs; entry++)
+            {
+                FCC_FinQueryRow row = new FCC_FinQueryRow();
+
+                row.parmPartyNumber(dirPartyTable.PartyNumber);
+                row.parmVendorName(dirPartyTable.Name);
+                row.parmCompanyId(conPeek(entries, entry * 2 - 1));
+                row.parmVendorAccount(conPeek(entries, entry * 2));
+                row.parmCompanyCount(companies.elements());
+                row.parmInvoiceLineCount(1);
+                rows.addEnd(row);
+                pageRows++;
+            }
+
+            lastParty = party.currentKey();
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>settledInvoices</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Posted vendor invoices that are partly settled (some of the amount is settled, the rest is still
+    /// open) or fully settled (closed). Keyset paging by the invoice transaction record.
+    /// </summary>
+    private void settledInvoices()
+    {
+        VendTrans       vendTrans;
+        VendTransOpen   vendTransOpen;
+        VendAccount     accountFilter = vendorFilter;
+        TransDate       noDate = dateNull();
+        boolean         isFull = request.parmSettlementStatus() == FullySettled;
+        boolean         windowed = fromDate != noDate;
+
+        // Totals over every matching invoice, so that a page never has to be added up by the caller.
+        if (isFull)
+        {
+            select count(RecId) from vendTrans
+                where vendTrans.Invoice      != ''
+                   && vendTrans.AmountCur    <  0
+                   && vendTrans.CurrencyCode == currencyCode
+                   && vendTrans.TransDate    <= asOfDate
+                   && vendTrans.Closed       != noDate
+                   && vendTrans.Closed       <= asOfDate
+                   && (!windowed || vendTrans.Closed >= fromDate)
+                   && (!accountFilter || vendTrans.AccountNum == accountFilter);
+
+            totalCount = int642int(vendTrans.RecId);
+        }
+        else
+        {
+            select count(RecId) from vendTrans
+                where vendTrans.Invoice         != ''
+                   && vendTrans.AmountCur       <  0
+                   && vendTrans.CurrencyCode    == currencyCode
+                   && vendTrans.TransDate       <= asOfDate
+                   && vendTrans.Closed          == noDate
+                   && vendTrans.SettleAmountCur != 0
+                   && (!windowed || (vendTrans.LastSettleDate >= fromDate && vendTrans.LastSettleDate <= asOfDate))
+                   && (!accountFilter || vendTrans.AccountNum == accountFilter);
+
+            totalCount = int642int(vendTrans.RecId);
+
+            select sum(AmountCur) from vendTransOpen
+                exists join vendTrans
+                    where vendTrans.RecId           == vendTransOpen.RefRecId
+                       && vendTrans.Invoice         != ''
+                       && vendTrans.AmountCur       <  0
+                       && vendTrans.CurrencyCode    == currencyCode
+                       && vendTrans.TransDate       <= asOfDate
+                       && vendTrans.Closed          == noDate
+                       && vendTrans.SettleAmountCur != 0
+                       && (!windowed || (vendTrans.LastSettleDate >= fromDate && vendTrans.LastSettleDate <= asOfDate))
+                       && (!accountFilter || vendTrans.AccountNum == accountFilter);
+
+            totalAmount = -vendTransOpen.AmountCur;
+        }
+
+        matchedCount = totalCount;
+
+        while select RecId, AccountNum, Invoice, TransDate, DueDate, AmountCur, Closed, LastSettleDate from vendTrans
+            order by RecId asc
+            where vendTrans.RecId        >  request.parmAfterRecId()
+               && vendTrans.Invoice      != ''
+               && vendTrans.AmountCur    <  0
+               && vendTrans.CurrencyCode == currencyCode
+               && vendTrans.TransDate    <= asOfDate
+               && (!isFull
+                    || (vendTrans.Closed != noDate && vendTrans.Closed <= asOfDate && (!windowed || vendTrans.Closed >= fromDate)))
+               && (isFull
+                    || (vendTrans.Closed == noDate && vendTrans.SettleAmountCur != 0
+                        && (!windowed || (vendTrans.LastSettleDate >= fromDate && vendTrans.LastSettleDate <= asOfDate))))
+               && (!accountFilter || vendTrans.AccountNum == accountFilter)
+        {
+            // One extra row shows whether another page exists.
+            if (pageRows == request.parmTop())
+            {
+                response.parmNextRecId(lastRecId);
+                response.parmIsComplete(false);
+                break;
+            }
+
+            VendTransOpen openLines;
+            real          remaining;
+
+            if (!isFull)
+            {
+                select sum(AmountCur) from openLines
+                    where openLines.RefRecId == vendTrans.RecId;
+
+                remaining = -openLines.AmountCur;
+            }
+
+            real invoiceAmount = -vendTrans.AmountCur;
+            FCC_FinQueryRow row = new FCC_FinQueryRow();
+
+            row.parmVendorAccount(vendTrans.AccountNum);
+            row.parmVendorName(this.vendorName(vendTrans.AccountNum));
+            row.parmInvoiceNumber(vendTrans.Invoice);
+            row.parmInvoiceDate(FCC_FinanceAgentGuard::toIsoDate(vendTrans.TransDate));
+            row.parmDueDate(FCC_FinanceAgentGuard::toIsoDate(vendTrans.DueDate));
+            row.parmSettlementStatus(isFull ? FullySettled : PartiallySettled);
+            row.parmInvoiceAmount(invoiceAmount);
+            row.parmSettledAmount(invoiceAmount - remaining);
+            row.parmOutstandingAmount(remaining);
+            row.parmSettlementDate(FCC_FinanceAgentGuard::toIsoDate(isFull ? vendTrans.Closed : vendTrans.LastSettleDate));
+            row.parmInvoiceLineCount(1);
+            rows.addEnd(row);
+            pageRows++;
+            lastRecId = vendTrans.RecId;
+        }
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

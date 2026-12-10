@@ -33,6 +33,16 @@ internal final class FCC_FinReceivablesQueryEngine extends FCC_FinQueryEngine
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>notDueAmountMetricId</Name>
+				<Source><![CDATA[
+    protected str notDueAmountMetricId()
+    {
+        return 'AR.NotDueInvoiceAmount';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>lineCountMetricId</Name>
 				<Source><![CDATA[
     protected str lineCountMetricId()
@@ -104,6 +114,7 @@ internal final class FCC_FinReceivablesQueryEngine extends FCC_FinQueryEngine
                 where custTransOpen.AmountCur > 0
                    && (!hasMinimum || custTransOpen.AmountCur >= minimumAmount)
                    && (!overdueOnly || (custTransOpen.DueDate < asOfDate && custTransOpen.DueDate != noDate))
+                   && (!notDueOnly || custTransOpen.DueDate >= asOfDate)
                    && (!accountFilter || custTransOpen.AccountNum == accountFilter)
                 exists join custTrans
                     where custTrans.RecId        == custTransOpen.RefRecId
@@ -119,6 +130,7 @@ internal final class FCC_FinReceivablesQueryEngine extends FCC_FinQueryEngine
                 where custTransOpen.AmountCur > 0
                    && (!hasMinimum || custTransOpen.AmountCur >= minimumAmount)
                    && (!overdueOnly || (custTransOpen.DueDate < asOfDate && custTransOpen.DueDate != noDate))
+                   && (!notDueOnly || custTransOpen.DueDate >= asOfDate)
                    && (!accountFilter || custTransOpen.AccountNum == accountFilter)
                 exists join custTrans
                     where custTrans.RecId        == custTransOpen.RefRecId
@@ -134,6 +146,7 @@ internal final class FCC_FinReceivablesQueryEngine extends FCC_FinQueryEngine
                 where custTransOpen.AmountCur > 0
                    && (!hasMinimum || custTransOpen.AmountCur >= minimumAmount)
                    && (!overdueOnly || (custTransOpen.DueDate < asOfDate && custTransOpen.DueDate != noDate))
+                   && (!notDueOnly || custTransOpen.DueDate >= asOfDate)
                    && (!accountFilter || custTransOpen.AccountNum == accountFilter)
                 exists join custTrans
                     where custTrans.RecId        == custTransOpen.RefRecId
@@ -152,6 +165,7 @@ internal final class FCC_FinReceivablesQueryEngine extends FCC_FinQueryEngine
                    && custTransOpen.AmountCur > 0
                    && (!hasMinimum || custTransOpen.AmountCur >= minimumAmount)
                    && (!overdueOnly || (custTransOpen.DueDate < asOfDate && custTransOpen.DueDate != noDate))
+                   && (!notDueOnly || custTransOpen.DueDate >= asOfDate)
                    && (!accountFilter || custTransOpen.AccountNum == accountFilter)
                 join RecId, AccountNum, Invoice, TransDate from custTrans
                     where custTrans.RecId        == custTransOpen.RefRecId
@@ -176,6 +190,7 @@ internal final class FCC_FinReceivablesQueryEngine extends FCC_FinQueryEngine
                    && custTransOpen.AmountCur > 0
                    && (!hasMinimum || custTransOpen.AmountCur >= minimumAmount)
                    && (!overdueOnly || (custTransOpen.DueDate < asOfDate && custTransOpen.DueDate != noDate))
+                   && (!notDueOnly || custTransOpen.DueDate >= asOfDate)
                    && (!accountFilter || custTransOpen.AccountNum == accountFilter)
                 join RecId, AccountNum, Invoice, TransDate from custTrans
                     where custTrans.RecId        == custTransOpen.RefRecId
@@ -200,6 +215,7 @@ internal final class FCC_FinReceivablesQueryEngine extends FCC_FinQueryEngine
                    && custTransOpen.AmountCur > 0
                    && (!hasMinimum || custTransOpen.AmountCur >= minimumAmount)
                    && (!overdueOnly || (custTransOpen.DueDate < asOfDate && custTransOpen.DueDate != noDate))
+                   && (!notDueOnly || custTransOpen.DueDate >= asOfDate)
                    && (!accountFilter || custTransOpen.AccountNum == accountFilter)
                 join RecId, AccountNum, Invoice, TransDate from custTrans
                     where custTrans.RecId        == custTransOpen.RefRecId
@@ -249,6 +265,7 @@ internal final class FCC_FinReceivablesQueryEngine extends FCC_FinQueryEngine
             where custTransOpen.AmountCur > 0
                && (!hasMinimum || custTransOpen.AmountCur >= minimumAmount)
                && (!overdueOnly || (custTransOpen.DueDate < asOfDate && custTransOpen.DueDate != noDate))
+               && (!notDueOnly || custTransOpen.DueDate >= asOfDate)
                && (!accountFilter || custTransOpen.AccountNum == accountFilter)
             exists join custTrans
                 where custTrans.RecId        == custTransOpen.RefRecId

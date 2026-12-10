@@ -1,6 +1,6 @@
 # Handoff: where the work stands
 
-> Status: **Current**, 2026-12-08. Written so that another person or AI assistant account, or a fresh chat window, can continue. Update it when work changes hands, and remove what the other documents already cover.
+> Status: **Current**, 2026-12-10. Written so that another person or AI assistant account, or a fresh chat window, can continue. Update it when work changes hands, and remove what the other documents already cover.
 
 **Contents:** [Start here](#start-here) · [Repository state](#repository-state) · [Next work](#next-work) · [Open work: window language](#open-work-window-language-and-the-language-switch) · [Starting a new window](#starting-a-new-window) · [Open request: usage tracking](#open-request-agent-usage-tracking) · [Working rules](#working-rules) · [How to verify and deploy](#how-to-verify-and-deploy) · [What is not in Git](#what-is-not-in-git)
 
@@ -33,6 +33,8 @@ On another computer, clone the repository and check out `main`.
 
 | Area | Next step | Waiting for |
 |---|---|---|
+| Customer invoice list and all-time sales orders (2026-12-10) | In source and compile-checked, **not deployed**: deploy to DEV with `FCC_FinCustomerInvoiceEngine` (new) and the changed engine, validator, gate, catalog, sales engine, and test classes, run `FCC_FinLedgerSalesTest`, then do the tenant steps below | Author's go-ahead |
+| Finance Agent test round 2026-12-09 | Eight questions had no data. The fix is **deployed to DEV** (build 0 errors, 140 of 140 model X++ tests passed, backup `backup-20261209-ledger`). The tenant steps are not done: re-import the connector, create the Skills `vendor-ledger` and `sales-orders`, paste the main text (7,961 characters), assign `FCC_FinSalesReader` to the test user, then run the [eight checks](finance-agent/testing-and-release.md#vendor-ledger-and-sales-order-tests-2026-12-09-not-run). See [direct setup, section 8](finance-agent/direct-setup.md#8-vendor-ledger-and-sales-order-datasets) | Author |
 | Finance Assistant | [Live tests](finance-agent/assistant.md#live-tests-still-to-do): a second user, visibility without finance access, a real file download, dictation | Author |
 | Dictation | It was turned on in DEV on 2026-11-30. Turn it off if privacy approval is missing | Security owner |
 | Finance Agent | Paste the current instructions into the agent, publish, and retest | Author |
@@ -43,7 +45,7 @@ On another computer, clone the repository and check out `main`.
 | Long answers | Publish the updated instructions; then [file output](finance-agent/instructions.md#3-plan-for-long-answers) | Author |
 | Catalogued query | Call it over HTTP as a real user and compare `USMF` figures with the three operations; then add it to the connector and agent | A signed-in test |
 | Finance Intelligence | Analysis layer: period comparison needs history (daily snapshots or posted transactions) | Decision; definitions have no approver |
-| HR Agent and HR Assistant | Everything buildable without the tenant is deployed to DEV (2026-12-04). Next: connector, agent, Entra apps, assistant settings from the package in `Documents\HrAgent` ([setup](hr-agent/agent-setup.md)); HR-11 and privacy decisions; file download flow | Author |
+| HR Agent and HR Assistant | Everything buildable without the tenant is deployed to DEV (2026-12-04). Next: connector, agent, Entra apps, assistant settings from the package in `Documents\HrAgent` ([setup](hr-agent/agent-setup.md)); HR-11 is resolved (read-only); privacy decisions; file download flow; then re-import the connector (20 actions) for the [business answer changes](hr-agent/overview.md#business-answers-2026-12-09), deployed to DEV 2026-12-09 | Author |
 | Window language and language switch | Deployed to DEV; [check it](#open-work-window-language-and-the-language-switch) | Author |
 | Conversation defaults (asked 2026-12-03) | Deployed to DEV 2026-12-04; tenant steps: [setup](finance-agent/direct-setup.md#conversation-defaults-2026-12-03). Paste-ready texts and connector are in `Documents\FinanceAgent` with the suffix `20261203-defaults` | Author |
 | Earlier model objects | **Out of scope** (author decision, 2026-12-01): the [findings](services/security.md#findings-in-earlier-model-objects) are recorded but not worked on. Do not raise them again for the agent work | None |

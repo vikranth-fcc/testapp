@@ -9,14 +9,17 @@
       "additionalProperties": false,
       "required": ["datasetId", "groupBy", "dataAreaId", "asOfDate", "currencyCode"],
       "properties": {
-        "datasetId": { "enum": ["AP.OpenVendorInvoices", "AR.OpenCustomerInvoices", "AP.PurchaseOrderLines", "AP.ProductReceipts", "AP.VendorInvoices", "AP.InvoiceMatching", "AP.DuplicateInvoices", "AP.PaymentJournalLines"] },
-        "groupBy": { "enum": ["InvoiceLine", "Vendor", "Customer", "AgingBucket", "PurchaseOrderLine", "ReceiptLine", "Invoice", "MatchLine", "DuplicateCandidate", "PaymentLine"] },
+        "datasetId": { "enum": ["AP.OpenVendorInvoices", "AR.OpenCustomerInvoices", "AR.CustomerInvoices", "AP.PurchaseOrderLines", "AP.ProductReceipts", "AP.VendorInvoices", "AP.InvoiceMatching", "AP.DuplicateInvoices", "AP.PaymentJournalLines", "AP.VendorBalances", "AP.VendorsInMultipleCompanies", "AP.InvoiceSettlement", "SD.SalesOrders"] },
+        "groupBy": { "enum": ["InvoiceLine", "Vendor", "Customer", "AgingBucket", "PurchaseOrderLine", "ReceiptLine", "Invoice", "MatchLine", "DuplicateCandidate", "PaymentLine", "VendorBalance", "VendorCompany", "SettledInvoice", "PostedInvoice", "SalesOrder"] },
         "dataAreaId": { "type": "string", "pattern": "^[A-Za-z0-9]{1,5}$" },
         "asOfDate": { "$ref": "#/$defs/date" },
         "currencyCode": { "type": "string", "pattern": "^[A-Z]{3}$" },
         "overdueOnly": { "type": "boolean", "default": false },
         "disputeScope": { "enum": ["", "All", "Undisputed", "DisputedOnly"], "description": "Receivables dataset with groupBy InvoiceLine only. Undisputed leaves out lines whose standard customer dispute has status Disputed; DisputedOnly returns only those." },
-        "fromDate": { "type": "string", "pattern": "^$|^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "Purchase review datasets only, required there: first date of the window that ends on asOfDate, at most 366 days before it." },
+        "notDueOnly": { "type": "boolean", "default": false, "description": "AP.OpenVendorInvoices and AR.OpenCustomerInvoices, InvoiceLine or Vendor/Customer only: only lines due on or after asOfDate (not yet overdue). Not with overdueOnly." },
+        "balanceType": { "enum": ["", "All", "Credit", "Debit", "Zero"], "description": "AP.VendorBalances only, required there. Credit: the company owes the vendor. Debit: the vendor owes the company. Zero: nothing open, including vendors without open transactions." },
+        "settlementStatus": { "enum": ["", "PartiallySettled", "FullySettled"], "description": "AP.InvoiceSettlement only, required there." },
+        "fromDate": { "type": "string", "pattern": "^$|^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "Purchase review datasets: required; first date of the window that ends on asOfDate, at most 366 days before it. SD.SalesOrders and AR.CustomerInvoices: optional first date; empty means all. AP.InvoiceSettlement: optional first settlement date, at most 3650 days before asOfDate." },
         "invoiceStatus": { "enum": ["", "Pending", "Posted"], "description": "Required for AP.VendorInvoices, AP.InvoiceMatching, and AP.DuplicateInvoices; empty elsewhere." },
         "purchaseOrder": { "type": "string", "pattern": "^$|^[A-Za-z0-9][A-Za-z0-9_./-]{0,19}$", "description": "AP.PurchaseOrderLines, AP.ProductReceipts, and AP.InvoiceMatching only." },
         "duplicateWindowDays": { "type": "integer", "minimum": 0, "maximum": 31, "description": "AP.DuplicateInvoices only: days between invoice dates for the near rule. 0 means 7." },
@@ -83,6 +86,35 @@
           "if": { "properties": { "datasetId": { "const": "AP.PaymentJournalLines" } }, "required": ["datasetId"] },
           "then": { "required": ["paymentJournal", "top"], "properties": { "groupBy": { "const": "PaymentLine" }, "paymentJournal": { "minLength": 1 }, "fromDate": { "const": "" }, "invoiceStatus": { "const": "" }, "purchaseOrder": { "const": "" }, "duplicateWindowDays": { "const": 0 }, "vendorAccounts": { "maxItems": 0 }, "customerAccounts": { "maxItems": 0 }, "bucketDays": false, "overdueOnly": { "const": false }, "minimumOutstandingAmount": { "const": 0 }, "disputeScope": { "enum": ["", "All"] } } },
           "else": { "properties": { "paymentJournal": { "const": "" }, "largeAmount": { "const": 0 }, "earlyPaymentDays": { "const": 0 } } }
+        },
+        {
+          "if": { "properties": { "datasetId": { "const": "AP.VendorBalances" } }, "required": ["datasetId"] },
+          "then": { "required": ["balanceType", "top"], "properties": { "groupBy": { "const": "VendorBalance" }, "balanceType": { "enum": ["All", "Credit", "Debit", "Zero"] }, "settlementStatus": { "const": "" }, "fromDate": { "const": "" }, "customerAccounts": { "maxItems": 0 }, "vendorAccounts": { "maxItems": 1 }, "invoiceStatus": { "const": "" }, "purchaseOrder": { "const": "" }, "duplicateWindowDays": { "const": 0 }, "bucketDays": false, "overdueOnly": { "const": false }, "notDueOnly": { "const": false }, "minimumOutstandingAmount": { "const": 0 }, "paymentJournal": { "const": "" } } }
+        },
+        {
+          "if": { "properties": { "datasetId": { "const": "AP.VendorsInMultipleCompanies" } }, "required": ["datasetId"] },
+          "then": { "required": ["top"], "properties": { "groupBy": { "const": "VendorCompany" }, "balanceType": { "const": "" }, "settlementStatus": { "const": "" }, "fromDate": { "const": "" }, "customerAccounts": { "maxItems": 0 }, "vendorAccounts": { "maxItems": 0 }, "invoiceStatus": { "const": "" }, "purchaseOrder": { "const": "" }, "duplicateWindowDays": { "const": 0 }, "bucketDays": false, "overdueOnly": { "const": false }, "notDueOnly": { "const": false }, "minimumOutstandingAmount": { "const": 0 }, "paymentJournal": { "const": "" } } }
+        },
+        {
+          "if": { "properties": { "datasetId": { "const": "AP.InvoiceSettlement" } }, "required": ["datasetId"] },
+          "then": { "required": ["settlementStatus", "top"], "properties": { "groupBy": { "const": "SettledInvoice" }, "settlementStatus": { "enum": ["PartiallySettled", "FullySettled"] }, "balanceType": { "const": "" }, "customerAccounts": { "maxItems": 0 }, "vendorAccounts": { "maxItems": 1 }, "invoiceStatus": { "const": "" }, "purchaseOrder": { "const": "" }, "duplicateWindowDays": { "const": 0 }, "bucketDays": false, "overdueOnly": { "const": false }, "notDueOnly": { "const": false }, "minimumOutstandingAmount": { "const": 0 }, "paymentJournal": { "const": "" } } }
+        },
+        {
+          "if": { "properties": { "datasetId": { "const": "AR.CustomerInvoices" } }, "required": ["datasetId"] },
+          "then": { "required": ["top", "customerAccounts"], "properties": { "groupBy": { "const": "PostedInvoice" }, "balanceType": { "const": "" }, "settlementStatus": { "const": "" }, "vendorAccounts": { "maxItems": 0 }, "customerAccounts": { "minItems": 1, "maxItems": 1 }, "invoiceStatus": { "const": "" }, "purchaseOrder": { "const": "" }, "duplicateWindowDays": { "const": 0 }, "bucketDays": false, "overdueOnly": { "const": false }, "notDueOnly": { "const": false }, "minimumOutstandingAmount": { "const": 0 }, "paymentJournal": { "const": "" } } }
+        },
+        {
+          "if": { "properties": { "datasetId": { "const": "SD.SalesOrders" } }, "required": ["datasetId"] },
+          "then": { "required": ["top"], "properties": { "groupBy": { "const": "SalesOrder" }, "balanceType": { "const": "" }, "settlementStatus": { "const": "" }, "vendorAccounts": { "maxItems": 0 }, "customerAccounts": { "maxItems": 1 }, "invoiceStatus": { "const": "" }, "purchaseOrder": { "const": "" }, "duplicateWindowDays": { "const": 0 }, "bucketDays": false, "overdueOnly": { "const": false }, "notDueOnly": { "const": false }, "minimumOutstandingAmount": { "const": 0 }, "paymentJournal": { "const": "" } } }
+        },
+        {
+          "if": { "properties": { "datasetId": { "enum": ["AP.PurchaseOrderLines", "AP.ProductReceipts", "AP.VendorInvoices", "AP.InvoiceMatching", "AP.DuplicateInvoices", "AP.PaymentJournalLines", "AP.OpenVendorInvoices", "AR.OpenCustomerInvoices"] } }, "required": ["datasetId"] },
+          "then": { "properties": { "balanceType": { "const": "" }, "settlementStatus": { "const": "" } } }
+        },
+        {
+          "if": { "properties": { "datasetId": { "enum": ["AP.OpenVendorInvoices", "AR.OpenCustomerInvoices"] } }, "required": ["datasetId"] },
+          "then": { "properties": { "notDueOnly": { "default": false } }, "not": { "properties": { "overdueOnly": { "const": true }, "notDueOnly": { "const": true } }, "required": ["overdueOnly", "notDueOnly"] } },
+          "else": { "properties": { "notDueOnly": { "const": false } } }
         }
       ]
     },
@@ -110,6 +142,17 @@
         "invoiceDate": { "type": "string" },
         "dueDate": { "type": "string" },
         "daysPastDue": { "type": "integer" },
+        "companyId": { "type": "string", "description": "AP.VendorsInMultipleCompanies: the company of this vendor account." },
+        "partyNumber": { "type": "string", "description": "AP.VendorsInMultipleCompanies: global address book party the accounts share." },
+        "companyCount": { "type": "integer", "description": "AP.VendorsInMultipleCompanies: companies the user can read in which the vendor exists." },
+        "settlementStatus": { "enum": ["", "PartiallySettled", "FullySettled"] },
+        "invoiceAmount": { "type": "number", "description": "AP.InvoiceSettlement: original invoice amount." },
+        "settledAmount": { "type": "number", "description": "AP.InvoiceSettlement: amount settled so far; outstandingAmount is what is still open." },
+        "settlementDate": { "type": "string", "description": "AP.InvoiceSettlement: date of the last settlement, or the closing date when fully settled." },
+        "salesOrderNumber": { "type": "string" },
+        "salesStatus": { "type": "string", "description": "SD.SalesOrders: Backorder, Delivered, Invoiced, or Canceled." },
+        "orderDate": { "type": "string", "description": "SD.SalesOrders: date the order was created (UTC)." },
+        "currencyCode": { "type": "string", "description": "SD.SalesOrders: currency of the order; lineAmount is in it." },
         "disputeStatus": { "type": "string", "description": "Receivables invoice lines: status of the standard customer dispute, None when there is none." },
         "bucketCategory": { "enum": ["", "NoDueDate", "NotDue", "PastDue", "PastDueOpenEnded"] },
         "fromDaysPastDue": { "type": "integer" },
@@ -166,7 +209,7 @@
         "totalInvoiceLineCount": { "type": "integer", "description": "Matching lines. Purchase review listings: matching records. Matching and duplicates: lines or invoices checked." },
         "matchedRowCount": { "type": "integer", "description": "Rows that match before the top limit or paging. Matching and duplicates: flagged lines or invoices." },
         "totalPaymentAmount": { "type": "number", "description": "Payment review only: all vendor lines of the journal in the currency." },
-        "excludedLineCount": { "type": "integer", "description": "Payment review only: journal lines not included." },
+        "excludedLineCount": { "type": "integer", "description": "Payment review: journal lines not included. SD.SalesOrders: orders in other currencies, listed but not added to the total." },
         "isComplete": { "type": "boolean", "description": "False when further pages exist, or when the payment journal is not available." },
         "nextRecId": { "type": "integer" }
       }

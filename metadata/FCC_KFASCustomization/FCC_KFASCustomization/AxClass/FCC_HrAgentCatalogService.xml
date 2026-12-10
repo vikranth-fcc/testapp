@@ -103,6 +103,9 @@ public final class FCC_HrAgentCatalogService
                                 : (wholeMonths ? FCC_HrAgentData::lastMonthEnd(today) : today);
         TransDate           fromDate;
         FCC_HrAgentTable    table;
+        // Datasets about one named employee. Pay statements also accept no name, for everyone.
+        boolean             onePerson = datasetId == 'EMPLOYEE_PROFILE' || datasetId == 'EMPLOYEE_PERSONAL_DETAILS'
+                                || datasetId == 'EMPLOYEE_CONTACTS' || datasetId == 'EMPLOYEE_REVIEWS' || datasetId == 'EMPLOYEE_FEEDBACK';
 
         if (_request.parmFromDate())
         {
@@ -119,7 +122,7 @@ public final class FCC_HrAgentCatalogService
                 || !FCC_AgentGuard::isPlainText(filter, 100)
                 || (datasetId == 'WORKFORCE_MOVEMENT' && toDate > today)
                 || (wholeMonths && (dayOfMth(fromDate) != 1 || dayOfMth(toDate + 1) != 1 || toDate >= today))
-                || ((datasetId == 'CANDIDATE_SKILLS' || datasetId == 'EMPLOYEE_PROFILE') && !filter)))
+                || ((datasetId == 'CANDIDATE_SKILLS' || onePerson) && !filter)))
         {
             errorCode = 'INVALID_PARAMETER';
         }
@@ -142,7 +145,8 @@ public final class FCC_HrAgentCatalogService
                 table = FCC_HrAgentPersonalData::build(datasetId, worker, dataAreaId, filter);
             }
         }
-        else if (!errorCode && datasetId == 'EMPLOYEE_PROFILE' && !FCC_HrAgentData::employedWorker(filter, dataAreaId))
+        else if (!errorCode && (onePerson || (datasetId == 'EMPLOYEE_PAYSTATEMENTS' && filter))
+            && !FCC_HrAgentData::employedWorker(filter, dataAreaId))
         {
             // Checked only after authorization, so personnel numbers cannot be probed.
             errorCode = 'EMPLOYEE_NOT_FOUND';

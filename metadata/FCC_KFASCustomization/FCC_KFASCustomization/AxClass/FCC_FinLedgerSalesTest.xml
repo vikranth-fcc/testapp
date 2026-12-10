@@ -1,0 +1,500 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinLedgerSalesTest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The not-due filter, vendor balances (credit, debit, zero), settled vendor invoices, vendors in
+/// several companies (request checks), and sales orders.
+/// </summary>
+/// <remarks>
+/// Each test runs in a transaction that is always rolled back. Run as a system administrator.
+/// </remarks>
+internal final class FCC_FinLedgerSalesTest extends SysTestCase
+{
+    private const str TestCurrency = 'XTS';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>setUp</Name>
+				<Source><![CDATA[
+    public void setUp()
+    {
+        super();
+        ttsbegin;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tearDown</Name>
+				<Source><![CDATA[
+    public void tearDown()
+    {
+        ttsabort;
+        super();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>openLine</Name>
+				<Source><![CDATA[
+    // One vendor transaction with an open amount; negative is an invoice, positive a payment or debit note.
+    private VendTrans openLine(str _account, str _invoice, real _amount, TransDate _dueDate = mkDate(31, 1, 2025))
+    {
+        VendTrans       vendTrans;
+        VendTransOpen   vendTransOpen;
+
+        vendTrans.AccountNum   = _account;
+        vendTrans.Invoice      = _invoice;
+        vendTrans.CurrencyCode = TestCurrency;
+        vendTrans.AmountCur    = _amount;
+        vendTrans.TransDate    = mkDate(1, 1, 2025);
+        vendTrans.DueDate      = _dueDate;
+        vendTrans.doInsert();
+
+        vendTransOpen.AccountNum = _account;
+        vendTransOpen.RefRecId   = vendTrans.RecId;
+        vendTransOpen.AmountCur  = _amount;
+        vendTransOpen.TransDate  = mkDate(1, 1, 2025);
+        vendTransOpen.DueDate    = _dueDate;
+        vendTransOpen.doInsert();
+
+        return vendTrans;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>vendor</Name>
+				<Source><![CDATA[
+    private void vendor(str _account, int64 _party)
+    {
+        VendTable vendTable;
+
+        vendTable.AccountNum = _account;
+        vendTable.Party      = _party;
+        vendTable.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>request</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRequest request(str _datasetId, str _groupBy, int _top = 100)
+    {
+        FCC_FinQueryRequest request = new FCC_FinQueryRequest();
+
+        request.parmDatasetId(_datasetId);
+        request.parmGroupBy(_groupBy);
+        request.parmDataAreaId(curext());
+        request.parmAsOfDate('2025-03-01');
+        request.parmCurrencyCode(TestCurrency);
+        request.parmTop(_top);
+
+        return request;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>withVendor</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRequest withVendor(FCC_FinQueryRequest _request, str _account)
+    {
+        _request.parmVendorAccounts().addEnd(_account);
+
+        return _request;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>query</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryResponse query(FCC_FinQueryRequest _request)
+    {
+        return new FCC_FinIntelligenceService().runFinancialQuery(_request);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>firstRow</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRow firstRow(FCC_FinQueryResponse _response)
+    {
+        ListEnumerator rows = _response.parmRows().getEnumerator();
+
+        rows.moveNext();
+
+        return rows.current();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testNotDueOnlyPayables</Name>
+				<Source><![CDATA[
+    // Due before, on, and after the as-of date: only the last two are not yet overdue.
+    public void testNotDueOnlyPayables()
+    {
+        this.openLine('NDV1', 'N1', -1, mkDate(28, 2, 2025));
+        this.openLine('NDV1', 'N2', -2, mkDate(1, 3, 2025));
+        this.openLine('NDV1', 'N3', -4, mkDate(2, 3, 2025));
+        this.openLine('NDV1', 'N4', -8, dateNull());
+
+        FCC_FinQueryRequest request = this.withVendor(this.request('AP.OpenVendorInvoices', 'InvoiceLine'), 'NDV1');
+
+        request.parmNotDueOnly(true);
+
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals(2, response.parmTotalInvoiceLineCount());
+        this.assertEquals(6.0, response.parmTotalOutstandingAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testNotDueAndOverdueRejected</Name>
+				<Source><![CDATA[
+    public void testNotDueAndOverdueRejected()
+    {
+        FCC_FinQueryRequest request = this.request('AP.OpenVendorInvoices', 'InvoiceLine');
+
+        request.parmNotDueOnly(true);
+        request.parmOverdueOnly(true);
+
+        this.assertEquals('INVALID_PARAMETER', this.query(request).parmErrorCode());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testNotDueRejectedForAging</Name>
+				<Source><![CDATA[
+    public void testNotDueRejectedForAging()
+    {
+        FCC_FinQueryRequest request = this.request('AP.OpenVendorInvoices', 'AgingBucket', 0);
+
+        request.parmBucketDays().addEnd(30);
+        request.parmNotDueOnly(true);
+
+        this.assertEquals('INVALID_PARAMETER', this.query(request).parmErrorCode());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testBalanceTypes</Name>
+				<Source><![CDATA[
+    // A credit balance of 70 (invoice 100, payment 30), a debit balance of 20, and a vendor with nothing open.
+    public void testBalanceTypes()
+    {
+        this.vendor('LBV1', 987000001);
+        this.vendor('LBV2', 987000002);
+        this.vendor('LBV3', 987000003);
+        this.openLine('LBV1', 'L1', -100);
+        this.openLine('LBV1', '', 30);
+        this.openLine('LBV2', '', 20);
+
+        FCC_FinQueryRequest request = this.withVendor(this.request('AP.VendorBalances', 'VendorBalance'), 'LBV1');
+        request.parmBalanceType('Credit');
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals(1, response.parmMatchedRowCount());
+        this.assertEquals(70.0, this.firstRow(response).parmOutstandingAmount());
+
+        request = this.withVendor(this.request('AP.VendorBalances', 'VendorBalance'), 'LBV1');
+        request.parmBalanceType('Debit');
+        this.assertEquals(0, this.query(request).parmMatchedRowCount());
+
+        request = this.withVendor(this.request('AP.VendorBalances', 'VendorBalance'), 'LBV2');
+        request.parmBalanceType('Debit');
+        response = this.query(request);
+
+        this.assertEquals(1, response.parmMatchedRowCount());
+        this.assertEquals(-20.0, this.firstRow(response).parmOutstandingAmount());
+
+        request = this.withVendor(this.request('AP.VendorBalances', 'VendorBalance'), 'LBV3');
+        request.parmBalanceType('Zero');
+        response = this.query(request);
+
+        this.assertEquals(1, response.parmMatchedRowCount());
+        this.assertEquals(0.0, this.firstRow(response).parmOutstandingAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testBalanceTypeRequired</Name>
+				<Source><![CDATA[
+    public void testBalanceTypeRequired()
+    {
+        FCC_FinQueryRequest request = this.request('AP.VendorBalances', 'VendorBalance');
+
+        this.assertEquals('INVALID_PARAMETER', this.query(request).parmErrorCode());
+
+        request.parmBalanceType('Everything');
+        this.assertEquals('INVALID_PARAMETER', this.query(request).parmErrorCode());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testBalanceTypeRejectedElsewhere</Name>
+				<Source><![CDATA[
+    public void testBalanceTypeRejectedElsewhere()
+    {
+        FCC_FinQueryRequest request = this.request('AP.OpenVendorInvoices', 'Vendor');
+
+        request.parmBalanceType('Credit');
+
+        this.assertEquals('INVALID_PARAMETER', this.query(request).parmErrorCode());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testSettledInvoices</Name>
+				<Source><![CDATA[
+    // A fully settled invoice (closed) and one settled by 40 of 100.
+    public void testSettledInvoices()
+    {
+        VendTrans full = this.openLine('SIV1', 'S1', -100);
+        VendTransOpen vendTransOpen;
+
+        delete_from vendTransOpen where vendTransOpen.RefRecId == full.RecId;
+
+        full.selectForUpdate(true);
+        full.Closed          = mkDate(15, 2, 2025);
+        full.SettleAmountCur = 100;
+        full.doUpdate();
+
+        VendTrans partial = this.openLine('SIV1', 'S2', -60);
+
+        partial.selectForUpdate(true);
+        partial.AmountCur       = -100;
+        partial.SettleAmountCur = 40;
+        partial.LastSettleDate  = mkDate(15, 2, 2025);
+        partial.doUpdate();
+
+        FCC_FinQueryRequest request = this.withVendor(this.request('AP.InvoiceSettlement', 'SettledInvoice'), 'SIV1');
+
+        request.parmSettlementStatus('FullySettled');
+
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals(1, response.parmMatchedRowCount());
+        this.assertEquals('S1', this.firstRow(response).parmInvoiceNumber());
+        this.assertEquals(100.0, this.firstRow(response).parmSettledAmount());
+        this.assertEquals(0.0, this.firstRow(response).parmOutstandingAmount());
+
+        request = this.withVendor(this.request('AP.InvoiceSettlement', 'SettledInvoice'), 'SIV1');
+        request.parmSettlementStatus('PartiallySettled');
+        response = this.query(request);
+
+        this.assertEquals(1, response.parmMatchedRowCount());
+        this.assertEquals('S2', this.firstRow(response).parmInvoiceNumber());
+        this.assertEquals(100.0, this.firstRow(response).parmInvoiceAmount());
+        this.assertEquals(40.0, this.firstRow(response).parmSettledAmount());
+        this.assertEquals(60.0, this.firstRow(response).parmOutstandingAmount());
+        this.assertEquals(60.0, response.parmTotalOutstandingAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testSettlementStatusRequired</Name>
+				<Source><![CDATA[
+    public void testSettlementStatusRequired()
+    {
+        FCC_FinQueryRequest request = this.request('AP.InvoiceSettlement', 'SettledInvoice');
+
+        this.assertEquals('INVALID_PARAMETER', this.query(request).parmErrorCode());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testMultiCompanyRequest</Name>
+				<Source><![CDATA[
+    // The dataset takes no vendor filter and no balance or settlement values; a plain request is accepted.
+    public void testMultiCompanyRequest()
+    {
+        FCC_FinQueryRequest request = this.request('AP.VendorsInMultipleCompanies', 'VendorCompany', 10);
+
+        this.assertEquals('', this.query(request).parmErrorCode());
+
+        request.parmVendorAccounts().addEnd('ANY');
+        this.assertEquals('INVALID_PARAMETER', this.query(request).parmErrorCode());
+
+        request = this.request('AP.VendorsInMultipleCompanies', 'VendorCompany', 10);
+        request.parmBalanceType('All');
+        this.assertEquals('INVALID_PARAMETER', this.query(request).parmErrorCode());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>salesOrder</Name>
+				<Source><![CDATA[
+    private void salesOrder(str _salesId, str _customer, str _currency, real _lineAmount, SalesStatus _status = SalesStatus::Backorder)
+    {
+        SalesTable salesTable;
+        SalesLine  salesLine;
+
+        salesTable.SalesId      = _salesId;
+        salesTable.CustAccount  = _customer;
+        salesTable.CurrencyCode = _currency;
+        salesTable.SalesType    = SalesType::Sales;
+        Common salesHeader = salesTable;
+        salesHeader.doInsert();
+
+        salesLine.SalesId       = _salesId;
+        salesLine.LineNum       = 1;
+        salesLine.InventTransId = _salesId + '-1';
+        salesLine.LineAmount  = _lineAmount;
+        salesLine.SalesStatus = _status;
+        Common salesDetail = salesLine;
+        salesDetail.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>salesRequest</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRequest salesRequest(str _customer)
+    {
+        FCC_FinQueryRequest request = this.request('SD.SalesOrders', 'SalesOrder');
+        str today = FCC_FinanceAgentGuard::toIsoDate(DateTimeUtil::date(DateTimeUtil::utcNow()));
+        str start = FCC_FinanceAgentGuard::toIsoDate(DateTimeUtil::date(DateTimeUtil::utcNow()) - 30);
+
+        request.parmAsOfDate(today);
+        request.parmFromDate(start);
+        request.parmCustomerAccounts().addEnd(_customer);
+
+        return request;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testSalesOrders</Name>
+				<Source><![CDATA[
+    // Two orders in the requested currency (one line cancelled) and one in another currency.
+    public void testSalesOrders()
+    {
+        this.salesOrder('SOT-1', 'SOC1', TestCurrency, 100);
+        this.salesOrder('SOT-2', 'SOC1', TestCurrency, 50);
+        this.salesOrder('SOT-3', 'SOC1', 'XTT', 70);
+
+        FCC_FinQueryRequest request = this.salesRequest('SOC1');
+        request.parmCurrencyCode(TestCurrency);
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals(3, response.parmMatchedRowCount());
+        this.assertEquals(150.0, response.parmTotalOutstandingAmount());
+        this.assertEquals(1, response.parmExcludedLineCount());
+        this.assertEquals(3, response.parmRows().elements());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testSalesOrderFromDate</Name>
+				<Source><![CDATA[
+    public void testSalesOrderFromDate()
+    {
+        FCC_FinQueryRequest request = this.request('SD.SalesOrders', 'SalesOrder');
+
+        // Empty means all orders.
+        this.assertEquals('', this.query(request).parmErrorCode());
+
+        request.parmFromDate('not-a-date');
+        this.assertEquals('INVALID_PARAMETER', this.query(request).parmErrorCode());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>customerInvoice</Name>
+				<Source><![CDATA[
+    private void customerInvoice(str _invoice, str _currency, real _amount, real _settled)
+    {
+        CustInvoiceJour journal;
+        CustTrans       custTrans;
+
+        journal.InvoiceAccount = 'CIC1';
+        journal.InvoiceId      = _invoice;
+        journal.InvoiceDate    = mkDate(1, 2, 2025);
+        journal.LedgerVoucher  = _invoice;
+        journal.CurrencyCode   = _currency;
+        journal.InvoiceAmount  = _amount;
+        Common journalRecord = journal;
+        journalRecord.doInsert();
+
+        custTrans.AccountNum      = 'CIC1';
+        custTrans.Invoice         = _invoice;
+        custTrans.Voucher         = _invoice;
+        custTrans.TransDate       = mkDate(1, 2, 2025);
+        custTrans.CurrencyCode    = _currency;
+        custTrans.AmountCur       = _amount;
+        custTrans.SettleAmountCur = _settled;
+        custTrans.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testCustomerInvoices</Name>
+				<Source><![CDATA[
+    // A paid and a partly paid invoice in the requested currency, and one in another currency.
+    public void testCustomerInvoices()
+    {
+        this.customerInvoice('CI-1', TestCurrency, 100, 100);
+        this.customerInvoice('CI-2', TestCurrency, 60, 20);
+        this.customerInvoice('CI-3', 'XTT', 70, 0);
+
+        FCC_FinQueryRequest request = this.request('AR.CustomerInvoices', 'PostedInvoice', 2);
+        request.parmCustomerAccounts().addEnd('CIC1');
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals(3, response.parmMatchedRowCount());
+        this.assertEquals(160.0, response.parmTotalOutstandingAmount());
+        this.assertEquals(1, response.parmExcludedLineCount());
+        this.assertEquals(2, response.parmRows().elements());
+        this.assertFalse(response.parmIsComplete());
+        this.assertEquals(0.0, this.firstRow(response).parmOutstandingAmount());
+
+        request.parmFromDate('2025-02-02');
+        this.assertEquals(0, this.query(request).parmMatchedRowCount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testCustomerInvoicesNeedCustomer</Name>
+				<Source><![CDATA[
+    public void testCustomerInvoicesNeedCustomer()
+    {
+        FCC_FinQueryRequest request = this.request('AR.CustomerInvoices', 'PostedInvoice');
+
+        this.assertEquals('INVALID_PARAMETER', this.query(request).parmErrorCode());
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

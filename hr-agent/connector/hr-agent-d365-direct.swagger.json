@@ -285,7 +285,7 @@
       "post": {
         "operationId": "getOrganizationChart",
         "summary": "Show an organization chart",
-        "description": "People below a worker in the line hierarchy. Leave personnelNumber empty for the signed-in user; another starting person is for HR staff only. Check errorCode first.",
+        "description": "People below a worker in the line hierarchy. Leave personnelNumber empty for the signed-in user; another starting person is for HR staff only. Without an HR role only direct reports are returned, whatever the levels. Check errorCode first.",
         "parameters": [
           {
             "name": "body",
@@ -526,81 +526,6 @@
             "description": "Result, or an error code",
             "schema": {
               "$ref": "#/definitions/FileResponse"
-            }
-          }
-        }
-      }
-    },
-    "/FCC_HrAgentCatalogService/submitHrRequest": {
-      "post": {
-        "operationId": "submitHrRequest",
-        "summary": "Submit an HR request or escalation",
-        "description": "Writes a pending request for HR or a manager. It changes no HR data. Call only after the user confirms the exact category, subject and details.",
-        "parameters": [
-          {
-            "name": "body",
-            "in": "body",
-            "required": true,
-            "schema": {
-              "$ref": "#/definitions/SubmitHrRequestBody"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Result, or an error code",
-            "schema": {
-              "$ref": "#/definitions/CaseResponse"
-            }
-          }
-        }
-      }
-    },
-    "/FCC_HrAgentCatalogService/getHrRequests": {
-      "post": {
-        "operationId": "getHrRequests",
-        "summary": "List HR requests",
-        "description": "The user's own requests (Mine) or pending requests they may decide (Queue).",
-        "parameters": [
-          {
-            "name": "body",
-            "in": "body",
-            "required": true,
-            "schema": {
-              "$ref": "#/definitions/GetHrRequestsBody"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Result, or an error code",
-            "schema": {
-              "$ref": "#/definitions/CaseResponse"
-            }
-          }
-        }
-      }
-    },
-    "/FCC_HrAgentCatalogService/decideHrRequest": {
-      "post": {
-        "operationId": "decideHrRequest",
-        "summary": "Decide an HR request",
-        "description": "Records a decision the user explicitly gave. Never choose the decision. It changes no HR data.",
-        "parameters": [
-          {
-            "name": "body",
-            "in": "body",
-            "required": true,
-            "schema": {
-              "$ref": "#/definitions/DecideHrRequestBody"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Result, or an error code",
-            "schema": {
-              "$ref": "#/definitions/CaseResponse"
             }
           }
         }
@@ -1899,7 +1824,7 @@
             "datasetId": {
               "type": "string",
               "x-ms-summary": "Dataset",
-              "description": "One of: MY_PAYSTATEMENTS, MY_COMPENSATION, MY_BENEFITS, MY_TRAINING, MY_GOALS, MY_PERFORMANCE_JOURNAL, MY_CONTACTS, MY_BANK_ACCOUNTS, MY_EDUCATION, MY_EXPERIENCE, MY_ASSETS, MY_PERSONAL_DETAILS, MY_EMERGENCY_CONTACTS, MY_TAX_INFORMATION, MY_JOB_REQUIREMENTS, COURSE_CATALOGUE, TEAM_SKILLS, TEAM_CERTIFICATIONS, TEAM_GOALS, TEAM_TRAINING, EMPLOYEE_MASTER, CONTACT_DIRECTORY, NEW_HIRES, EXITS, TRANSFERS, TRAINING_COMPLIANCE, CERTIFICATION_EXPIRY, SKILL_GAP, LEAVE_BALANCES, SUCCESSION_RISK, OPEN_POSITIONS, AGENT_USAGE, EMPLOYEE_PROFILE, ORGANIZATION_TREE, HEADCOUNT_BY_DEPARTMENT, HEADCOUNT_BY_LOCATION, TENURE, WORKFORCE_MOVEMENT, SKILL_INVENTORY, DIVERSITY, AGE_DISTRIBUTION, HR_REQUEST_TRENDS, PAYROLL_SUMMARY, COMPENSATION_SUMMARY, OPEN_REQUISITIONS, HIRING_PIPELINE, CANDIDATE_SKILLS."
+              "description": "One of: MY_PAYSTATEMENTS, MY_COMPENSATION, MY_BENEFITS, MY_TRAINING, MY_GOALS, MY_PERFORMANCE_JOURNAL, MY_CONTACTS, MY_BANK_ACCOUNTS, MY_EDUCATION, MY_EXPERIENCE, MY_ASSETS, MY_PERSONAL_DETAILS, MY_EMERGENCY_CONTACTS, MY_TAX_INFORMATION, MY_JOB_REQUIREMENTS, COURSE_CATALOGUE, TEAM_SKILLS, TEAM_CERTIFICATIONS, TEAM_GOALS, TEAM_TRAINING, EMPLOYEE_MASTER, CONTACT_DIRECTORY, NEW_HIRES, EXITS, TRANSFERS, TRAINING_COMPLIANCE, CERTIFICATION_EXPIRY, SKILL_GAP, LEAVE_BALANCES, SUCCESSION_RISK, OPEN_POSITIONS, AGENT_USAGE, EMPLOYEE_PROFILE, ORGANIZATION_TREE, HEADCOUNT_BY_DEPARTMENT, HEADCOUNT_BY_LOCATION, TENURE, WORKFORCE_MOVEMENT, SKILL_INVENTORY, DIVERSITY, AGE_DISTRIBUTION, HR_REQUEST_TRENDS, PAYROLL_SUMMARY, COMPENSATION_SUMMARY, OPEN_REQUISITIONS, HIRING_PIPELINE, CANDIDATE_SKILLS, MY_REVIEWS, MY_FEEDBACK, TEAM_REVIEWS, TEAM_FEEDBACK, EMPLOYEE_PERSONAL_DETAILS, EMPLOYEE_CONTACTS, EMPLOYEE_PAYSTATEMENTS, EMPLOYEE_REVIEWS, EMPLOYEE_FEEDBACK."
             },
             "fromDate": {
               "type": "string",
@@ -1915,7 +1840,7 @@
               "type": "string",
               "maxLength": 100,
               "x-ms-summary": "Filter",
-              "description": "Optional. EMPLOYEE_MASTER and CONTACT_DIRECTORY: text contained. OPEN_POSITIONS and SUCCESSION_RISK: department. HIRING_PIPELINE and CANDIDATE_SKILLS (required there): recruitment project ID. EMPLOYEE_PROFILE (required there): personnel number. COURSE_CATALOGUE: text contained."
+              "description": "Optional. EMPLOYEE_MASTER and CONTACT_DIRECTORY: text contained. OPEN_POSITIONS and SUCCESSION_RISK: department. HIRING_PIPELINE and CANDIDATE_SKILLS (required there): recruitment project ID. EMPLOYEE_PROFILE (required there): personnel number. COURSE_CATALOGUE: text contained. EMPLOYEE_PERSONAL_DETAILS, EMPLOYEE_CONTACTS, EMPLOYEE_REVIEWS, EMPLOYEE_FEEDBACK (required there): personnel number. EMPLOYEE_PAYSTATEMENTS: personnel number, or empty for everyone paid in the period."
             },
             "pageNumber": {
               "type": "integer",
@@ -2028,7 +1953,7 @@
             "datasetId": {
               "type": "string",
               "x-ms-summary": "Dataset",
-              "description": "One of: MY_PAYSTATEMENTS, MY_COMPENSATION, MY_BENEFITS, MY_TRAINING, MY_GOALS, MY_PERFORMANCE_JOURNAL, MY_CONTACTS, MY_BANK_ACCOUNTS, MY_EDUCATION, MY_EXPERIENCE, MY_ASSETS, MY_PERSONAL_DETAILS, MY_EMERGENCY_CONTACTS, MY_TAX_INFORMATION, MY_JOB_REQUIREMENTS, COURSE_CATALOGUE, TEAM_SKILLS, TEAM_CERTIFICATIONS, TEAM_GOALS, TEAM_TRAINING, EMPLOYEE_MASTER, CONTACT_DIRECTORY, NEW_HIRES, EXITS, TRANSFERS, TRAINING_COMPLIANCE, CERTIFICATION_EXPIRY, SKILL_GAP, LEAVE_BALANCES, SUCCESSION_RISK, OPEN_POSITIONS, AGENT_USAGE, EMPLOYEE_PROFILE, ORGANIZATION_TREE, HEADCOUNT_BY_DEPARTMENT, HEADCOUNT_BY_LOCATION, TENURE, WORKFORCE_MOVEMENT, SKILL_INVENTORY, DIVERSITY, AGE_DISTRIBUTION, HR_REQUEST_TRENDS, PAYROLL_SUMMARY, COMPENSATION_SUMMARY, OPEN_REQUISITIONS, HIRING_PIPELINE, CANDIDATE_SKILLS."
+              "description": "One of: MY_PAYSTATEMENTS, MY_COMPENSATION, MY_BENEFITS, MY_TRAINING, MY_GOALS, MY_PERFORMANCE_JOURNAL, MY_CONTACTS, MY_BANK_ACCOUNTS, MY_EDUCATION, MY_EXPERIENCE, MY_ASSETS, MY_PERSONAL_DETAILS, MY_EMERGENCY_CONTACTS, MY_TAX_INFORMATION, MY_JOB_REQUIREMENTS, COURSE_CATALOGUE, TEAM_SKILLS, TEAM_CERTIFICATIONS, TEAM_GOALS, TEAM_TRAINING, EMPLOYEE_MASTER, CONTACT_DIRECTORY, NEW_HIRES, EXITS, TRANSFERS, TRAINING_COMPLIANCE, CERTIFICATION_EXPIRY, SKILL_GAP, LEAVE_BALANCES, SUCCESSION_RISK, OPEN_POSITIONS, AGENT_USAGE, EMPLOYEE_PROFILE, ORGANIZATION_TREE, HEADCOUNT_BY_DEPARTMENT, HEADCOUNT_BY_LOCATION, TENURE, WORKFORCE_MOVEMENT, SKILL_INVENTORY, DIVERSITY, AGE_DISTRIBUTION, HR_REQUEST_TRENDS, PAYROLL_SUMMARY, COMPENSATION_SUMMARY, OPEN_REQUISITIONS, HIRING_PIPELINE, CANDIDATE_SKILLS, MY_REVIEWS, MY_FEEDBACK, TEAM_REVIEWS, TEAM_FEEDBACK, EMPLOYEE_PERSONAL_DETAILS, EMPLOYEE_CONTACTS, EMPLOYEE_PAYSTATEMENTS, EMPLOYEE_REVIEWS, EMPLOYEE_FEEDBACK."
             },
             "fromDate": {
               "type": "string",
@@ -2044,7 +1969,7 @@
               "type": "string",
               "maxLength": 100,
               "x-ms-summary": "Filter",
-              "description": "Optional. EMPLOYEE_MASTER and CONTACT_DIRECTORY: text contained. OPEN_POSITIONS and SUCCESSION_RISK: department. HIRING_PIPELINE and CANDIDATE_SKILLS (required there): recruitment project ID. EMPLOYEE_PROFILE (required there): personnel number. COURSE_CATALOGUE: text contained."
+              "description": "Optional. EMPLOYEE_MASTER and CONTACT_DIRECTORY: text contained. OPEN_POSITIONS and SUCCESSION_RISK: department. HIRING_PIPELINE and CANDIDATE_SKILLS (required there): recruitment project ID. EMPLOYEE_PROFILE (required there): personnel number. COURSE_CATALOGUE: text contained. EMPLOYEE_PERSONAL_DETAILS, EMPLOYEE_CONTACTS, EMPLOYEE_REVIEWS, EMPLOYEE_FEEDBACK (required there): personnel number. EMPLOYEE_PAYSTATEMENTS: personnel number, or empty for everyone paid in the period."
             },
             "pageNumber": {
               "type": "integer",
@@ -2150,185 +2075,6 @@
           "required": [
             "dataAreaId",
             "documentType"
-          ]
-        }
-      }
-    },
-    "SubmitHrRequestBody": {
-      "type": "object",
-      "required": [
-        "_request"
-      ],
-      "properties": {
-        "_request": {
-          "type": "object",
-          "properties": {
-            "dataAreaId": {
-              "type": "string",
-              "maxLength": 5,
-              "x-ms-summary": "Company",
-              "description": "Legal entity ID, for example USMF. One company only."
-            },
-            "category": {
-              "type": "string",
-              "x-ms-summary": "Category",
-              "description": "LeaveRequest, LeaveCancellation, PersonalDataUpdate, BankUpdate, TaxUpdate, Reimbursement, EmploymentLetter, HiringRequest, InterviewScheduling, PolicyClarification, EmployeeRelations, Compliance, CompensationDispute, Investigation, Termination or Other."
-            },
-            "subject": {
-              "type": "string",
-              "maxLength": 100,
-              "x-ms-summary": "Subject",
-              "description": "Short subject without account, tax or identity numbers."
-            },
-            "details": {
-              "type": "string",
-              "maxLength": 1000,
-              "x-ms-summary": "Details",
-              "description": "What is requested, in the user's words. No account, tax or identity numbers."
-            }
-          },
-          "required": [
-            "dataAreaId",
-            "category",
-            "subject",
-            "details"
-          ]
-        }
-      }
-    },
-    "CaseResponse": {
-      "type": "object",
-      "properties": {
-        "errorCode": {
-          "type": "string",
-          "description": "Empty on success."
-        },
-        "errorMessage": {
-          "type": "string"
-        },
-        "correlationId": {
-          "type": "string"
-        },
-        "sourceSystem": {
-          "type": "string"
-        },
-        "retrievedAtUtc": {
-          "type": "string"
-        },
-        "dataAreaId": {
-          "type": "string"
-        },
-        "isComplete": {
-          "type": "boolean"
-        },
-        "message": {
-          "type": "string"
-        },
-        "items": {
-          "type": "array",
-          "items": {
-            "type": "object",
-            "properties": {
-              "requestId": {
-                "type": "string"
-              },
-              "category": {
-                "type": "string"
-              },
-              "subject": {
-                "type": "string"
-              },
-              "details": {
-                "type": "string"
-              },
-              "requester": {
-                "type": "string"
-              },
-              "status": {
-                "type": "string"
-              },
-              "riskLevel": {
-                "type": "string"
-              },
-              "owner": {
-                "type": "string"
-              },
-              "decisionNote": {
-                "type": "string"
-              },
-              "createdUtc": {
-                "type": "string"
-              }
-            }
-          }
-        }
-      }
-    },
-    "GetHrRequestsBody": {
-      "type": "object",
-      "required": [
-        "_request"
-      ],
-      "properties": {
-        "_request": {
-          "type": "object",
-          "properties": {
-            "dataAreaId": {
-              "type": "string",
-              "maxLength": 5,
-              "x-ms-summary": "Company",
-              "description": "Legal entity ID, for example USMF. One company only."
-            },
-            "scope": {
-              "type": "string",
-              "x-ms-summary": "Scope",
-              "description": "Mine or Queue."
-            }
-          },
-          "required": [
-            "dataAreaId",
-            "scope"
-          ]
-        }
-      }
-    },
-    "DecideHrRequestBody": {
-      "type": "object",
-      "required": [
-        "_request"
-      ],
-      "properties": {
-        "_request": {
-          "type": "object",
-          "properties": {
-            "dataAreaId": {
-              "type": "string",
-              "maxLength": 5,
-              "x-ms-summary": "Company",
-              "description": "Legal entity ID, for example USMF. One company only."
-            },
-            "requestId": {
-              "type": "string",
-              "maxLength": 40,
-              "x-ms-summary": "Request ID",
-              "description": "From getHrRequests."
-            },
-            "decision": {
-              "type": "string",
-              "x-ms-summary": "Decision",
-              "description": "Approved, Rejected or Cancelled, exactly as the user said."
-            },
-            "note": {
-              "type": "string",
-              "maxLength": 500,
-              "x-ms-summary": "Note",
-              "description": "Optional note."
-            }
-          },
-          "required": [
-            "dataAreaId",
-            "requestId",
-            "decision"
           ]
         }
       }

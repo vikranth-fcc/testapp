@@ -7,7 +7,11 @@
       "status": "Draft",
       "grain": "One open vendor invoice line",
       "source": "VendTransOpen joined to VendTrans, with an invoice number and a negative open amount",
-      "groupings": ["InvoiceLine", "Vendor", "AgingBucket"],
+      "groupings": [
+        "InvoiceLine",
+        "Vendor",
+        "AgingBucket"
+      ],
       "basis": "Open vendor invoice lines as open now, in one transaction currency. The as-of date only decides what is overdue and the days past due. Credit notes and payments are excluded, so this is not net payables. Not a historical balance, not reconciled to the general ledger, and not a financial statement. Draft definitions that no finance owner has approved."
     }
   ],
@@ -27,6 +31,14 @@
       "dataset": "AP.OpenVendorInvoices",
       "unit": "TransactionCurrency",
       "definition": "AP.OpenInvoiceAmount for lines whose due date is earlier than the as-of date. A line without a due date is not overdue."
+    },
+    {
+      "id": "AP.NotDueInvoiceAmount",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "AP.OpenVendorInvoices",
+      "unit": "TransactionCurrency",
+      "definition": "AP.OpenInvoiceAmount for lines whose due date is on or after the as-of date (not yet overdue). A line without a due date is not included."
     },
     {
       "id": "AP.OpenInvoiceLineCount",

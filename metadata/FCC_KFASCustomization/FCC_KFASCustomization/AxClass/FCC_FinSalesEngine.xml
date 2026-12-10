@@ -1,0 +1,324 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinSalesEngine</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Sales orders created in a date window, or all of them up to the as-of date, with their customers,
+/// status and line amounts. It changes no business data.
+/// </summary>
+/// <remarks>
+/// Orders of every currency are listed, each in its own currency. The total is added up only for the
+/// requested currency, and the number of orders in other currencies is returned in
+/// <c>excludedLineCount</c>. Quotations and returned orders are not read.
+/// </remarks>
+internal final class FCC_FinSalesEngine
+{
+    private const int MaxTop = 100;
+
+    private FCC_FinQueryRequest     request;
+    private FCC_FinQueryResponse    response;
+    private TransDate               fromDate;
+    private TransDate               asOfDate;
+    private CurrencyCode            currencyCode;
+    private CustAccount             customerFilter;
+    private utcdatetime             createdFrom;
+    private utcdatetime             createdTo;
+    private Map                     customerNames;
+    private List                    rows;
+    private int                     pageRows;
+    private RecId                   lastRecId;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>handles</Name>
+				<Source><![CDATA[
+    public static boolean handles(str _datasetId)
+    {
+        return _datasetId == 'SD.SalesOrders';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>accepts</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Whether the values fit the sales order dataset. A value that does not apply is rejected, not ignored.
+    /// </summary>
+    public static boolean accepts(FCC_FinQueryRequest _request, str _groupBy)
+    {
+        TransDate windowStart = FCC_FinanceAgentGuard::parseIsoDate(_request.parmFromDate());
+        TransDate asOf = FCC_FinanceAgentGuard::parseIsoDate(_request.parmAsOfDate());
+        int top = _request.parmTop();
+        int accountCount = _request.parmCustomerAccounts() ? _request.parmCustomerAccounts().elements() : 0;
+        int bucketCount = _request.parmBucketDays() ? _request.parmBucketDays().elements() : 0;
+        // An empty from-date means every order; a value that is not a date is an error, not "every order".
+        boolean windowValid = _request.parmFromDate() == ''
+            || (windowStart != dateNull() && windowStart <= asOf);
+
+        return _groupBy == 'SalesOrder'
+            && asOf != dateNull()
+            && windowValid
+            && top >= 1 && top <= MaxTop
+            && accountCount <= 1
+            && bucketCount == 0
+            && _request.parmAfterRecId() >= 0
+            && _request.parmMinimumOutstandingAmount() == 0
+            && !_request.parmOverdueOnly()
+            && !_request.parmNotDueOnly()
+            && _request.parmInvoiceStatus() == ''
+            && _request.parmPurchaseOrder() == ''
+            && _request.parmDuplicateWindowDays() == 0
+            && _request.parmBalanceType() == ''
+            && _request.parmSettlementStatus() == '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>execute</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Runs a query that was validated and authorized.
+    /// </summary>
+    public void execute(FCC_FinQueryRequest _request, FCC_FinQueryResponse _response)
+    {
+        request       = _request;
+        response      = _response;
+        fromDate      = FCC_FinanceAgentGuard::parseIsoDate(request.parmFromDate());
+        asOfDate      = FCC_FinanceAgentGuard::parseIsoDate(request.parmAsOfDate());
+        currencyCode  = request.parmCurrencyCode();
+        customerNames = new Map(Types::String, Types::String);
+        rows          = new List(Types::Class);
+
+        boolean accountCanExist = true;
+        int     orderCount;
+        int     otherCurrencyCount;
+        real    totalAmount;
+
+        if (request.parmCustomerAccounts() && request.parmCustomerAccounts().elements() > 0)
+        {
+            ListEnumerator accounts = request.parmCustomerAccounts().getEnumerator();
+            accounts.moveNext();
+
+            str account = accounts.current();
+            customerFilter = account;
+
+            // A shortened filter must not be queried.
+            accountCanExist = strLen(customerFilter) == strLen(account);
+        }
+
+        response.parmIsComplete(true);
+
+        if (accountCanExist)
+        {
+            createdFrom = DateTimeUtil::newDateTime(fromDate, 0);
+            createdTo   = DateTimeUtil::newDateTime(asOfDate, 86399);
+
+            // Dynamic queries throughout: a static select or join on the sales order header would need
+            // the Retail module reference, which this model does not have.
+            changecompany (request.parmDataAreaId())
+            {
+                orderCount         = this.countOrders(0);
+                otherCurrencyCount = this.countOrders(2);
+                totalAmount        = this.requestedCurrencyAmount();
+
+                // Keyset paging; one extra row shows whether another page exists.
+                Query                   pageQuery = this.ordersQuery(0, false);
+                QueryBuildDataSource    pageHeader = pageQuery.dataSourceTable(tableNum(SalesTable));
+
+                pageHeader.addRange(fieldNum(SalesTable, RecId)).value('>' + queryValue(request.parmAfterRecId()));
+                pageHeader.addOrderByField(fieldNum(SalesTable, RecId), SortOrder::Ascending);
+
+                QueryRun pageRun = new QueryRun(pageQuery);
+
+                while (pageRun.next())
+                {
+                    SalesTable salesTable = pageRun.get(tableNum(SalesTable));
+                    real       orderAmount;
+                    int        orderLineCount;
+
+                    if (pageRows == request.parmTop())
+                    {
+                        response.parmNextRecId(lastRecId);
+                        response.parmIsComplete(false);
+                        break;
+                    }
+
+                    [orderAmount, orderLineCount] = this.orderLineTotals(salesTable.SalesId);
+
+                    FCC_FinQueryRow row = new FCC_FinQueryRow();
+
+                    row.parmSalesOrderNumber(salesTable.SalesId);
+                    row.parmCustomerAccount(salesTable.CustAccount);
+                    row.parmCustomerName(this.customerName(salesTable.CustAccount));
+                    row.parmOrderDate(FCC_FinanceAgentGuard::toIsoDate(DateTimeUtil::date(salesTable.CreatedDateTime)));
+                    row.parmSalesStatus(enum2Symbol(enumNum(SalesStatus), salesTable.SalesStatus));
+                    row.parmCurrencyCode(salesTable.CurrencyCode);
+                    row.parmLineAmount(orderAmount);
+                    row.parmInvoiceLineCount(orderLineCount);
+                    rows.addEnd(row);
+                    pageRows++;
+                    lastRecId = salesTable.RecId;
+                }
+            }
+        }
+
+        List metrics = new List(Types::Class);
+
+        metrics.addEnd(FCC_FinSemanticCatalog::metric('SD.SalesOrderCount'));
+        metrics.addEnd(FCC_FinSemanticCatalog::metric('SD.SalesOrderAmount'));
+
+        response.parmMetrics(metrics);
+        response.parmRows(rows);
+        response.parmTotalOutstandingAmount(totalAmount);
+        response.parmTotalInvoiceLineCount(orderCount);
+        response.parmMatchedRowCount(orderCount);
+        response.parmExcludedLineCount(otherCurrencyCount);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>ordersQuery</Name>
+				<Source><![CDATA[
+    // Sales orders of type Sales created in the window. Currency mode: 0 any, 1 the requested currency, 2 any other.
+    private Query ordersQuery(int _currencyMode, boolean _count)
+    {
+        Query                   query = new Query();
+        QueryBuildDataSource    headerSource = query.addDataSource(tableNum(SalesTable));
+
+        headerSource.addRange(fieldNum(SalesTable, SalesType)).value(queryValue(SalesType::Sales));
+        headerSource.addRange(fieldNum(SalesTable, CreatedDateTime)).value(SysQuery::range(createdFrom, createdTo));
+
+        if (customerFilter)
+        {
+            headerSource.addRange(fieldNum(SalesTable, CustAccount)).value(queryValue(customerFilter));
+        }
+
+        if (_currencyMode == 1)
+        {
+            headerSource.addRange(fieldNum(SalesTable, CurrencyCode)).value(queryValue(currencyCode));
+        }
+        else if (_currencyMode == 2)
+        {
+            headerSource.addRange(fieldNum(SalesTable, CurrencyCode)).value(SysQuery::valueNot(currencyCode));
+        }
+
+        if (_count)
+        {
+            headerSource.addSelectionField(fieldNum(SalesTable, RecId), SelectionField::Count);
+        }
+
+        return query;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>countOrders</Name>
+				<Source><![CDATA[
+    private int countOrders(int _currencyMode)
+    {
+        QueryRun countRun = new QueryRun(this.ordersQuery(_currencyMode, true));
+
+        if (countRun.next())
+        {
+            SalesTable counted = countRun.get(tableNum(SalesTable));
+
+            return int642int(counted.RecId);
+        }
+
+        return 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>requestedCurrencyAmount</Name>
+				<Source><![CDATA[
+    // Sum of the lines that are not cancelled, for the orders in the requested currency.
+    private real requestedCurrencyAmount()
+    {
+        Query                   totalQuery = new Query();
+        QueryBuildDataSource    lineSource = totalQuery.addDataSource(tableNum(SalesLine));
+        QueryBuildDataSource    headerSource;
+
+        lineSource.addSelectionField(fieldNum(SalesLine, LineAmount), SelectionField::Sum);
+        lineSource.addRange(fieldNum(SalesLine, SalesStatus)).value(SysQuery::valueNot(SalesStatus::Canceled));
+
+        headerSource = lineSource.addDataSource(tableNum(SalesTable));
+        headerSource.relations(false);
+        headerSource.joinMode(JoinMode::ExistsJoin);
+        headerSource.addLink(fieldNum(SalesLine, SalesId), fieldNum(SalesTable, SalesId));
+        headerSource.addRange(fieldNum(SalesTable, SalesType)).value(queryValue(SalesType::Sales));
+        headerSource.addRange(fieldNum(SalesTable, CurrencyCode)).value(queryValue(currencyCode));
+        headerSource.addRange(fieldNum(SalesTable, CreatedDateTime)).value(SysQuery::range(createdFrom, createdTo));
+
+        if (customerFilter)
+        {
+            headerSource.addRange(fieldNum(SalesTable, CustAccount)).value(queryValue(customerFilter));
+        }
+
+        QueryRun totalRun = new QueryRun(totalQuery);
+
+        if (totalRun.next())
+        {
+            SalesLine totalLine = totalRun.get(tableNum(SalesLine));
+
+            return totalLine.LineAmount;
+        }
+
+        return 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>orderLineTotals</Name>
+				<Source><![CDATA[
+    // Amount and number of the lines of one order that are not cancelled.
+    private container orderLineTotals(str _salesId)
+    {
+        Query                   lineQuery = new Query();
+        QueryBuildDataSource    lineSource = lineQuery.addDataSource(tableNum(SalesLine));
+
+        lineSource.addSelectionField(fieldNum(SalesLine, LineAmount), SelectionField::Sum);
+        lineSource.addSelectionField(fieldNum(SalesLine, RecId), SelectionField::Count);
+        lineSource.addRange(fieldNum(SalesLine, SalesId)).value(queryValue(_salesId));
+        lineSource.addRange(fieldNum(SalesLine, SalesStatus)).value(SysQuery::valueNot(SalesStatus::Canceled));
+
+        QueryRun lineRun = new QueryRun(lineQuery);
+
+        if (lineRun.next())
+        {
+            SalesLine totals = lineRun.get(tableNum(SalesLine));
+
+            return [totals.LineAmount, int642int(totals.RecId)];
+        }
+
+        return [0.0, 0];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>customerName</Name>
+				<Source><![CDATA[
+    private str customerName(str _account)
+    {
+        if (!customerNames.exists(_account))
+        {
+            customerNames.insert(_account, CustTable::find(_account).name());
+        }
+
+        return customerNames.lookup(_account);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

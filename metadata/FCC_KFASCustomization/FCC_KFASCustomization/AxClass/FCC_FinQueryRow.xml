@@ -49,6 +49,17 @@ public final class FCC_FinQueryRow
     real paymentAmount;
     str cashDiscountDate;
     int markedTransactionCount;
+    str companyId;
+    str partyNumber;
+    int companyCount;
+    str settlementStatus;
+    real invoiceAmount;
+    real settledAmount;
+    str settlementDate;
+    str salesOrderNumber;
+    str salesStatus;
+    str orderDate;
+    str currencyCode;
 }
 ]]></Declaration>
 		<Methods>
@@ -531,6 +542,138 @@ public final class FCC_FinQueryRow
     {
         markedTransactionCount = _markedTransactionCount;
         return markedTransactionCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCompanyId</Name>
+				<Source><![CDATA[
+    [DataMember('companyId')]
+    public str parmCompanyId(str _companyId = companyId)
+    {
+        companyId = _companyId;
+        return companyId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPartyNumber</Name>
+				<Source><![CDATA[
+    [DataMember('partyNumber')]
+    public str parmPartyNumber(str _partyNumber = partyNumber)
+    {
+        partyNumber = _partyNumber;
+        return partyNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCompanyCount</Name>
+				<Source><![CDATA[
+    [DataMember('companyCount')]
+    public int parmCompanyCount(int _companyCount = companyCount)
+    {
+        companyCount = _companyCount;
+        return companyCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmSettlementStatus</Name>
+				<Source><![CDATA[
+    [DataMember('settlementStatus')]
+    public str parmSettlementStatus(str _settlementStatus = settlementStatus)
+    {
+        settlementStatus = _settlementStatus;
+        return settlementStatus;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmInvoiceAmount</Name>
+				<Source><![CDATA[
+    [DataMember('invoiceAmount')]
+    public real parmInvoiceAmount(real _invoiceAmount = invoiceAmount)
+    {
+        invoiceAmount = _invoiceAmount;
+        return invoiceAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmSettledAmount</Name>
+				<Source><![CDATA[
+    [DataMember('settledAmount')]
+    public real parmSettledAmount(real _settledAmount = settledAmount)
+    {
+        settledAmount = _settledAmount;
+        return settledAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmSettlementDate</Name>
+				<Source><![CDATA[
+    [DataMember('settlementDate')]
+    public str parmSettlementDate(str _settlementDate = settlementDate)
+    {
+        settlementDate = _settlementDate;
+        return settlementDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmSalesOrderNumber</Name>
+				<Source><![CDATA[
+    [DataMember('salesOrderNumber')]
+    public str parmSalesOrderNumber(str _salesOrderNumber = salesOrderNumber)
+    {
+        salesOrderNumber = _salesOrderNumber;
+        return salesOrderNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmSalesStatus</Name>
+				<Source><![CDATA[
+    [DataMember('salesStatus')]
+    public str parmSalesStatus(str _salesStatus = salesStatus)
+    {
+        salesStatus = _salesStatus;
+        return salesStatus;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmOrderDate</Name>
+				<Source><![CDATA[
+    [DataMember('orderDate')]
+    public str parmOrderDate(str _orderDate = orderDate)
+    {
+        orderDate = _orderDate;
+        return orderDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCurrencyCode</Name>
+				<Source><![CDATA[
+    [DataMember('currencyCode')]
+    public str parmCurrencyCode(str _currencyCode = currencyCode)
+    {
+        currencyCode = _currencyCode;
+        return currencyCode;
     }
 
 ]]></Source>

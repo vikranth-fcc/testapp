@@ -1,0 +1,34 @@
+{
+  "domain": "SalesOrders",
+  "datasets": [
+    {
+      "id": "SD.SalesOrders",
+      "version": 1,
+      "status": "Draft",
+      "grain": "One sales order",
+      "source": "SalesTable with its sales lines (SalesLine)",
+      "groupings": [
+        "SalesOrder"
+      ],
+      "basis": "Sales orders of type Sales created (UTC) from the from-date (all when empty) to the as-of date, in every order currency. The amount of an order is the sum of its lines that are not cancelled, excluding tax, in the order currency. The total is added up only for orders in the requested currency; orders in other currencies are counted, listed, and reported as not added. Quotations and returned orders are not included. Not an invoicing or revenue report. Draft definitions that no finance owner has approved."
+    }
+  ],
+  "metrics": [
+    {
+      "id": "SD.SalesOrderCount",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "SD.SalesOrders",
+      "unit": "Count",
+      "definition": "Number of sales orders created in the window."
+    },
+    {
+      "id": "SD.SalesOrderAmount",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "SD.SalesOrders",
+      "unit": "TransactionCurrency",
+      "definition": "Sum of the line amounts of the sales orders created in the window, for orders in the requested currency."
+    }
+  ]
+}
