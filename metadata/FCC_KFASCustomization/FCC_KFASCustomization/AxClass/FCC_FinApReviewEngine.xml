@@ -21,6 +21,8 @@ internal final class FCC_FinApReviewEngine
     private const str Posted = 'Posted';
     private const str PostedTransaction = 'PostedTransaction';
     private const str MissingInvoiceDate = 'MissingInvoiceDate';
+    private const str AmountIncludesTax = 'AmountIncludesSalesTax';
+    private const str RelatedAmountIncludesTax = 'RelatedAmountIncludesSalesTax';
 
     private FCC_FinQueryRequest     request;
     private FCC_FinQueryResponse    response;
@@ -47,6 +49,7 @@ internal final class FCC_FinApReviewEngine
     private TransDate               relatedDate;
     private real                    relatedAmount;
     private CurrencyCode            relatedCurrency;
+    private boolean                 relatedInclTax;
 }
 ]]></Declaration>
 		<Methods>
@@ -541,10 +544,19 @@ internal final class FCC_FinApReviewEngine
             FCC_FinQueryRow row = this.invoiceRow(header.InvoiceAccount, header.Num, header.DocumentDate,
                 dateNull(), header.PurchId, this.pendingAmount(header));
 
+            str flags;
+
             if (header.DocumentDate == noDate)
             {
-                row.parmFlags(MissingInvoiceDate);
+                flags = MissingInvoiceDate;
             }
+
+            if (header.InclTax)
+            {
+                flags = FCC_FinApReviewRules::append(flags, AmountIncludesTax);
+            }
+
+            row.parmFlags(flags);
 
             if (!this.addRow(header.RecId, row))
             {
@@ -607,7 +619,8 @@ internal final class FCC_FinApReviewEngine
         real            _lineNumber,
         real            _quantity,
         real            _unitPrice,
-        real            _amount)
+        real            _amount,
+        boolean         _inclTax)
     {
         PurchLine   purchLine;
         real        ordered;
@@ -646,6 +659,12 @@ internal final class FCC_FinApReviewEngine
             return;
         }
 
+        // Explains a flagged line; on its own it does not flag one.
+        if (_inclTax)
+        {
+            flags = FCC_FinApReviewRules::append(flags, AmountIncludesTax);
+        }
+
         FCC_FinQueryRow row = this.invoiceRow(_account, _number, _invoiceDate, dateNull(), _order, _amount);
 
         row.parmLineNumber(real2int(_lineNumber));
@@ -682,7 +701,7 @@ internal final class FCC_FinApReviewEngine
         while select line
             order by RecId asc
             where (!orderFilter || line.OrigPurchId == orderFilter)
-            join InvoiceAccount, Num, DocumentDate from header
+            join InvoiceAccount, Num, DocumentDate, InclTax from header
                 where header.ParmId       == line.ParmId
                    && header.TableRefId   == line.TableRefId
                    && header.Ordering     == DocumentStatus::Invoice
@@ -695,7 +714,7 @@ internal final class FCC_FinApReviewEngine
         {
             this.matchLine(line.RecId, header.InvoiceAccount, header.Num, header.DocumentDate, line.OrigPurchId,
                 line.InventTransId, line.ItemId, line.PurchaseLineLineNumber, line.ReceiveNow,
-                FCC_FinApReviewRules::unitPrice(line.PurchPrice, line.PriceUnit), line.LineAmount);
+                FCC_FinApReviewRules::unitPrice(line.PurchPrice, line.PriceUnit), line.LineAmount, header.InclTax);
         }
     }
 
@@ -725,7 +744,7 @@ internal final class FCC_FinApReviewEngine
         {
             this.matchLine(line.RecId, journal.InvoiceAccount, line.InvoiceId, line.InvoiceDate, line.OrigPurchId,
                 line.InventTransId, line.ItemId, line.PurchaseLineLineNumber, line.Qty,
-                FCC_FinApReviewRules::unitPrice(line.PurchPrice, line.PriceUnit), line.LineAmount);
+                FCC_FinApReviewRules::unitPrice(line.PurchPrice, line.PriceUnit), line.LineAmount, false);
         }
     }
 
@@ -736,7 +755,7 @@ internal final class FCC_FinApReviewEngine
 				<Source><![CDATA[
     // The first invoice found by the exact rule is shown; otherwise the first found by the near rule.
     private void noteRelated(boolean _exact, str _number, str _status, TransDate _date, real _amount,
-        CurrencyCode _currency)
+        CurrencyCode _currency, boolean _inclTax = false)
     {
         if (relatedCount == 0 || (_exact && !hasExact))
         {
@@ -745,6 +764,7 @@ internal final class FCC_FinApReviewEngine
             relatedDate = _date;
             relatedAmount = _amount;
             relatedCurrency = _currency;
+            relatedInclTax = _inclTax;
         }
 
         relatedCount++;
@@ -771,8 +791,10 @@ internal final class FCC_FinApReviewEngine
         str             _number,
         TransDate       _invoiceDate,
         real            _amount,
+        boolean         _inclTax,
         RecId           _ownPendingRecId,
-        RecId           _ownPostedRecId)
+        RecId           _ownPostedRecId,
+        real            _ownPostedTotal = 0)
     {
         VendInvoiceInfoTable    pendingOther;
         VendInvoiceJour         postedOther;
@@ -787,6 +809,7 @@ internal final class FCC_FinApReviewEngine
         relatedDate     = dateNull();
         relatedAmount   = 0;
         relatedCurrency = '';
+        relatedInclTax  = false;
 
         // Exact: the same vendor and invoice number, of any date and currency.
         if (number)
@@ -799,7 +822,7 @@ internal final class FCC_FinApReviewEngine
                    && pendingOther.RecId          != _ownPendingRecId
             {
                 this.noteRelated(true, pendingOther.Num, Pending, pendingOther.DocumentDate,
-                    this.pendingAmount(pendingOther), pendingOther.CurrencyCode);
+                    this.pendingAmount(pendingOther), pendingOther.CurrencyCode, pendingOther.InclTax);
             }
 
             while select postedOther
@@ -835,6 +858,11 @@ internal final class FCC_FinApReviewEngine
         TransDate nearFrom = _invoiceDate - windowDays;
         TransDate nearTo = _invoiceDate + windowDays;
 
+        // The amount of a pending invoice includes tax when its prices do; its amount without tax is
+        // not stored. Such an invoice is compared with totals including tax, others without tax.
+        real net = _inclTax ? 0 : _amount;
+        real gross = _inclTax ? _amount : 0;
+
         // Near: the rule excludes the same number, and so the invoice itself.
         while select pendingOther
             where pendingOther.Ordering       == DocumentStatus::Invoice
@@ -845,11 +873,16 @@ internal final class FCC_FinApReviewEngine
                && pendingOther.DocumentDate   <= nearTo
                && pendingOther.RecId          != _ownPendingRecId
         {
-            if (FCC_FinApReviewRules::isNearDuplicate(number, _amount, _invoiceDate, pendingOther.Num,
-                this.pendingAmount(pendingOther), pendingOther.DocumentDate, windowDays))
+            real otherAmount = this.pendingAmount(pendingOther);
+
+            // A posted invoice under examination has its total including tax as well.
+            real ownAmount = pendingOther.InclTax ? (_ownPostedRecId ? _ownPostedTotal : gross) : net;
+
+            if (FCC_FinApReviewRules::isNearDuplicate(number, ownAmount, _invoiceDate,
+                pendingOther.Num, otherAmount, pendingOther.DocumentDate, windowDays))
             {
                 this.noteRelated(false, pendingOther.Num, Pending, pendingOther.DocumentDate,
-                    this.pendingAmount(pendingOther), pendingOther.CurrencyCode);
+                    otherAmount, pendingOther.CurrencyCode, pendingOther.InclTax);
             }
         }
 
@@ -860,8 +893,11 @@ internal final class FCC_FinApReviewEngine
                && postedOther.InvoiceDate    <= nearTo
                && postedOther.RecId          != _ownPostedRecId
         {
-            if (FCC_FinApReviewRules::isNearDuplicate(number, _amount, _invoiceDate, postedOther.InvoiceId,
-                postedOther.InvoiceAmount - postedOther.SumTax, postedOther.InvoiceDate, windowDays))
+            // A posted invoice has both amounts.
+            if (FCC_FinApReviewRules::isNearDuplicate(number, _inclTax ? gross : net, _invoiceDate,
+                postedOther.InvoiceId,
+                _inclTax ? postedOther.InvoiceAmount : postedOther.InvoiceAmount - postedOther.SumTax,
+                postedOther.InvoiceDate, windowDays))
             {
                 this.noteRelated(false, postedOther.InvoiceId, Posted, postedOther.InvoiceDate,
                     postedOther.InvoiceAmount - postedOther.SumTax, postedOther.CurrencyCode);
@@ -874,7 +910,7 @@ internal final class FCC_FinApReviewEngine
 			<Method>
 				<Name>addDuplicateCandidate</Name>
 				<Source><![CDATA[
-    private void addDuplicateCandidate(RecId _recId, FCC_FinQueryRow _row)
+    private void addDuplicateCandidate(RecId _recId, FCC_FinQueryRow _row, boolean _inclTax = false)
     {
         str flags;
 
@@ -891,6 +927,16 @@ internal final class FCC_FinApReviewEngine
         if (hasNear)
         {
             flags = FCC_FinApReviewRules::append(flags, 'SameAmountNearDate');
+        }
+
+        if (_inclTax)
+        {
+            flags = FCC_FinApReviewRules::append(flags, AmountIncludesTax);
+        }
+
+        if (relatedInclTax)
+        {
+            flags = FCC_FinApReviewRules::append(flags, RelatedAmountIncludesTax);
         }
 
         if (isPending && !_row.parmInvoiceDate())
@@ -934,12 +980,13 @@ internal final class FCC_FinApReviewEngine
             real amount = this.pendingAmount(header);
 
             checkedCount++;
-            this.findRelated(header.InvoiceAccount, header.Num, header.DocumentDate, amount, header.RecId, 0);
+            this.findRelated(header.InvoiceAccount, header.Num, header.DocumentDate, amount, header.InclTax,
+                header.RecId, 0);
 
             if (relatedCount)
             {
                 this.addDuplicateCandidate(header.RecId, this.invoiceRow(header.InvoiceAccount, header.Num,
-                    header.DocumentDate, dateNull(), header.PurchId, amount));
+                    header.DocumentDate, dateNull(), header.PurchId, amount), header.InclTax);
             }
         }
     }
@@ -963,7 +1010,8 @@ internal final class FCC_FinApReviewEngine
             real amount = journal.InvoiceAmount - journal.SumTax;
 
             checkedCount++;
-            this.findRelated(journal.InvoiceAccount, journal.InvoiceId, journal.InvoiceDate, amount, 0, journal.RecId);
+            this.findRelated(journal.InvoiceAccount, journal.InvoiceId, journal.InvoiceDate, amount, false,
+                0, journal.RecId, journal.InvoiceAmount);
 
             if (relatedCount)
             {

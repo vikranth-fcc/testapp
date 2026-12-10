@@ -1,6 +1,6 @@
 # Deployment Guide
 
-> Status: **Draft**, 2026-12-09. This turns the process in the [engineering rules](standards/engineering.md#deployment-process) into executable steps for the X++ model, the Finance Agent, the Finance Assistant, and the catalogued query. Only development has been deployed. Steps marked **Author review** depend on pipeline or environment details that are not yet recorded.
+> Status: **Draft**, 2026-12-10. This turns the process in the [engineering rules](standards/engineering.md#deployment-process) into executable steps for the X++ model, the Finance Agent, the Finance Assistant, and the catalogued query. Only development has been deployed. Steps marked **Author review** depend on pipeline or environment details that are not yet recorded.
 
 ## 1. Promotion path
 
@@ -137,6 +137,8 @@ The close status adds a model reference (`ApplicationWorkspaces`), so its deploy
 Left out on 2026-12-01: all `FCC_Hr*` objects, `FCC_AgentAuditLog`, the system administration menu extension, and the assistant page file, which loads the HR files. These still differ between Git and DEV.
 
 **Request log timing, screen, and cleanup** (deployed to DEV 2026-12-08; 126 of 126 model X++ tests passed). Import and build, then synchronize the table `FCC_AgentAuditLog` (new column `DurationMs`), the privilege `FCC_AgentLogView`, the duty `FCC_AgentLogViewDuty`, and the role `FCC_AgentLogReader`. Run `FCC_AgentAuditLogTest` and the agent tests, then open **System administration → Agent request log**. In DEV the security sync also passed `-midisplaylist` and `-miactionlist` for the two menu items, and `SyncEngine.exe` connected with integrated security. Rollback: restore the previous model build; the extra column can stay.
+
+**D365 page link** (deployed to DEV 2026-12-10; build 0 errors; 158 of 158 model X++ tests passed): `FCC_FinD365Link`, `FCC_FinD365LinkTest`, and the changed `FCC_FinQueryResponse` and `FCC_FinIntelligenceService`. Import, build, restart; no security synchronization. Then re-import the connector. Script `deploy-20261210-d365link.ps1` (outside Git). Rollback: restore the backup.
 
 **Finance report datasets** (deployed to DEV 2026-12-10; build 0 errors; 156 of 156 model X++ tests passed). Import and build, then synchronize the privilege `FCC_FinBankInquire`, the duty `FCC_FinBankInquireDuty`, and the role `FCC_FinBankReader`, restart the services, and run the X++ tests. Backup `backup-20261210-0106-reports`, script `deploy-20261210-reports.ps1` (both outside Git). Rollback: restore the backup.
 

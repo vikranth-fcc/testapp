@@ -21,6 +21,7 @@ public final class FCC_FinQueryResponse
     str retrievedAtUtc;
     str definitionStatus;
     str calculationBasis;
+    str d365Url;
     List metrics;
     List rows;
     real totalOutstandingAmount;
@@ -175,6 +176,18 @@ public final class FCC_FinQueryResponse
     {
         definitionStatus = _definitionStatus;
         return definitionStatus;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmD365Url</Name>
+				<Source><![CDATA[
+    [DataMember('d365Url')]
+    public str parmD365Url(str _d365Url = d365Url)
+    {
+        d365Url = _d365Url;
+        return d365Url;
     }
 
 ]]></Source>

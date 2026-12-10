@@ -44,7 +44,7 @@ It does not post journals, approve or create payments, settle invoices, change m
 | Outstanding amount | The amount open now, in the invoice currency, shown as a positive number |
 | Not net payables | Balances and aging are current open invoice amounts only |
 | Threshold | Inclusive ("at least"), applied to each open line |
-| Vendor balance | All open invoice lines, **including those not yet due** |
+| Vendor balance | All posted vendor transactions (instruction changed 2026-12-10, not yet published). The open invoice summary covers all open invoice lines, **including those not yet due**, and is used only when open invoices are asked for |
 | Credit notes and payments | Excluded and not netted, so a figure is not the net amount owed |
 | History | Past open balances are not reconstructed; the as-of date only decides what is overdue |
 | Counts | Open invoice lines; one invoice with a payment schedule can count more than once |

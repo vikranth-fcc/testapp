@@ -64,7 +64,7 @@ Before this change, vendor and customer data covered open invoices, balances, an
 | Customer payment history | Invoices with a positive amount; one customer per request |
 | General ledger | No report is reconciled to the ledger |
 | Speed | Totals are calculated over every matching record on each page; vendor transactions without a vendor filter read the whole history. Not measured |
-| Agent routing | Old and new aging overlap; test that the right Skill is chosen |
+| Agent routing | Old and new aging overlap; test that the right Skill is chosen. Vendor balance questions are sent to `vendor-reports` instead of the open invoice summary (text changed 2026-12-10, not tried) |
 
 ## 6. Left to do in the tenant
 

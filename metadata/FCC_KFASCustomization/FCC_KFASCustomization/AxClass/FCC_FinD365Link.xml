@@ -1,0 +1,62 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinD365Link</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Builds the link to the standard D365 page that shows the detail behind a query result.
+/// </summary>
+internal final class FCC_FinD365Link
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>menuItem</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The page for a dataset, or an empty value when no page is mapped.
+    /// The "past due" pages are relative to today, so they are used only for today.
+    /// </summary>
+    public static MenuItemName menuItem(str _datasetId, boolean _overdueOnly, boolean _asOfToday)
+    {
+        boolean pastDue = _overdueOnly && _asOfToday;
+        switch (_datasetId)
+        {
+            case 'AP.OpenVendorInvoices':
+                return pastDue ? menuItemDisplayStr(VendOpenInvoicesPastDueListPage) : menuItemDisplayStr(VendOpenInvoicesListPage);
+            case 'AR.OpenCustomerInvoices':
+                return pastDue ? menuItemDisplayStr(CustOpenInvoicesPastDueListPage) : menuItemDisplayStr(CustOpenInvoicesListPage);
+        }
+        return '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>url</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The link for the signed-in user, or an empty value when there is no page or no access to it.
+    /// Only the company and the menu item are put in the link; D365 security applies when it opens.
+    /// </summary>
+    public static str url(str _datasetId, DataAreaId _dataAreaId, boolean _overdueOnly, boolean _asOfToday)
+    {
+        MenuItemName menuItem = FCC_FinD365Link::menuItem(_datasetId, _overdueOnly, _asOfToday);
+        if (!menuItem || !hasMenuItemAccess(menuItem, MenuItemType::Display))
+        {
+            return '';
+        }
+        str host = Microsoft.Dynamics.ApplicationPlatform.Environment.EnvironmentFactory::GetApplicationEnvironment().Infrastructure.HostUrl;
+        if (strEndsWith(host, '/'))
+        {
+            host = subStr(host, 1, strLen(host) - 1);
+        }
+        return strFmt('%1/?cmp=%2&mi=%3', host, _dataAreaId, menuItem);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

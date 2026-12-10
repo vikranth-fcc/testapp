@@ -1,0 +1,43 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinD365LinkTest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Tests for the D365 page links returned with query results.
+/// </summary>
+internal final class FCC_FinD365LinkTest extends SysTestCase
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>testPageFollowsTheQuery</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testPageFollowsTheQuery()
+    {
+        this.assertEquals(menuItemDisplayStr(VendOpenInvoicesPastDueListPage), FCC_FinD365Link::menuItem('AP.OpenVendorInvoices', true, true));
+        this.assertEquals(menuItemDisplayStr(VendOpenInvoicesListPage), FCC_FinD365Link::menuItem('AP.OpenVendorInvoices', true, false));
+        this.assertEquals(menuItemDisplayStr(CustOpenInvoicesPastDueListPage), FCC_FinD365Link::menuItem('AR.OpenCustomerInvoices', true, true));
+        this.assertEquals('', FCC_FinD365Link::menuItem('AP.PurchaseOrderLines', false, true));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testLinkCarriesCompanyAndPageOnly</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void testLinkCarriesCompanyAndPageOnly()
+    {
+        str url = FCC_FinD365Link::url('AP.OpenVendorInvoices', curExt(), false, true);
+        this.assertTrue(strStartsWith(url, 'https://'), 'The link must use https.');
+        this.assertTrue(strEndsWith(url, strFmt('/?cmp=%1&mi=%2', curExt(), menuItemDisplayStr(VendOpenInvoicesListPage))), url);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

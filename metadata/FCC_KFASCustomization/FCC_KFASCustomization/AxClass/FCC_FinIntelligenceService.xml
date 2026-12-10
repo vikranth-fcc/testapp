@@ -75,6 +75,11 @@ public final class FCC_FinIntelligenceService
             try
             {
                 FCC_FinQueryEngine::run(_request, response);
+                if (!response.parmErrorCode())
+                {
+                    response.parmD365Url(FCC_FinD365Link::url(response.parmDatasetId(), _request.parmDataAreaId(),
+                        _request.parmOverdueOnly(), str2Date(_request.parmAsOfDate(), 321) == DateTimeUtil::getSystemDate(DateTimeUtil::getUserPreferredTimeZone())));
+                }
             }
             catch (Exception::CLRError)
             {

@@ -133,11 +133,15 @@ Return aggregated expense information for a bounded company, period, currency, a
 
 Return unresolved finance integration or reconciliation exceptions for a bounded company and date range. Include source reference, exception category, status, age, and remediation state where authorized.
 
+## runFinancialQuery: D365 link
+
+The response has `d365Url`: a link to the D365 open or past due invoice page, for `AP.OpenVendorInvoices` and `AR.OpenCustomerInvoices` only. Empty for other datasets, errors, or a user without access to the page. It carries the company and page, no other filter. Show it unchanged ([design](instructions.md#d365-links-for-full-detail-fin-20)).
+
 ## `runFinancialQuery`: purchase invoice review datasets
 
 **Direct connector only; deployed to DEV 2026-12-03, not yet called over HTTP.** Contract: [`run-financial-query.schema.json`](../../../finance-agent/contracts/run-financial-query.schema.json). It is not part of `tool-contracts.json`, which covers the three API tools.
 
-Input beyond the common query values: `fromDate` (required, at most 366 days before `asOfDate`), `invoiceStatus` (`Pending` or `Posted`; invoices, matching, duplicates), `purchaseOrder` (order lines, receipts, matching), `duplicateWindowDays` (duplicates; 0 means 7, at most 31), at most one vendor account, `top` 1 to 100, `afterRecId`. Output rows and the rules behind `flags`: [technical design](../technical-design.md#4-catalogued-query). `totalOutstandingAmount` is 0; for matching and duplicates `totalInvoiceLineCount` is the number checked and `matchedRowCount` the number flagged, and only flagged rows are returned. A pending invoice without an invoice date is included by the date it was entered and flagged `MissingInvoiceDate`. A duplicate row shows the related invoice's number, status (`PostedTransaction` for a posted entry such as a journal), date, amount, and currency. Definitions are Draft. A flag is a review item, never a conclusion.
+Input beyond the common query values: `fromDate` (required, at most 366 days before `asOfDate`), `invoiceStatus` (`Pending` or `Posted`; invoices, matching, duplicates), `purchaseOrder` (order lines, receipts, matching), `duplicateWindowDays` (duplicates; 0 means 7, at most 31), at most one vendor account, `top` 1 to 100, `afterRecId`. Output rows and the rules behind `flags`: [technical design](../technical-design.md#4-catalogued-query). `totalOutstandingAmount` is 0; for matching and duplicates `totalInvoiceLineCount` is the number checked and `matchedRowCount` the number flagged, and only flagged rows are returned. A pending invoice without an invoice date is included by the date it was entered and flagged `MissingInvoiceDate`. A pending invoice whose prices include sales tax is flagged `AmountIncludesSalesTax` (or `RelatedAmountIncludesSalesTax` when it is the related invoice), and its amount includes tax. A duplicate row shows the related invoice's number, status (`PostedTransaction` for a posted entry such as a journal), date, amount, and currency. Definitions are Draft. A flag is a review item, never a conclusion.
 
 ## `runFinancialQuery`: payment review dataset
 
@@ -176,6 +180,18 @@ A value that belongs to one dataset is rejected on the others (`INVALID_PARAMETE
 | `afterRecId` | Rows that earlier pages returned (`nextRecId`), at most 100000 |
 
 Response additions: `totals` (one row per currency over every matching record; `totalOutstandingAmount` stays 0 for these datasets), `accountingCurrencyCode` (`BANK.Balances`), and report fields on each row (amounts, aging buckets, cash discount, bank, method, reconciliation; names in the schema). `matchedRowCount` counts all rows before paging. Row flags: `Reversed`, `Cancelled`, `NoBankTransaction`, `SeveralBankAccounts`, `SettledInOtherCompany`, `NoExchangeRate`, `OtherCurrenciesInTotals`.
+
+## `runFinancialQuery`: D365 page link
+
+Deployed to DEV 2026-12-10 (X++ tests passed); a live link is not verified. Response value `d365Url` (FIN-20): a link to the standard D365 list page for the company, empty when there is no page or the user has no access to its menu item.
+
+| Dataset | Page |
+|---|---|
+| `AP.OpenVendorInvoices` | Open vendor invoices; the past due list when `overdueOnly` and `asOfDate` is today |
+| `AR.OpenCustomerInvoices` | Open customer invoices; the past due list under the same condition |
+| Others | None |
+
+The link carries only the company and the menu item, not the other filters, so the page can show different figures. The agent shows it unchanged.
 
 ## Error contract
 

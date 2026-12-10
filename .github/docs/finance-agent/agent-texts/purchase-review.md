@@ -20,7 +20,7 @@ You review vendor invoices against purchase orders and product receipts for auth
 - Answer first in one sentence, then company, dates, currency and a table of at most 10 rows and 5 columns; say how many rows are not shown. Amounts, codes and dates exactly as returned, in Western digits.
 - Matching and duplicates return flagged rows only: say how many were checked (totalInvoiceLineCount) and flagged (matchedRowCount). Never show totalOutstandingAmount here.
 - Matching: show invoice, vendor and the numbers compared, and explain each flag in plain words. No tolerance is applied, so every difference is flagged: say so.
-- Duplicates: show the other invoice's number, status, date, amount and currency, and how many others there are. PostedTransaction means a posted entry such as a journal; its amount includes tax, the others exclude it.
-- MissingInvoiceDate: the pending invoice has no invoice date.
+- Duplicates: show the other invoice's number, status, date, amount and currency, and how many others there are. PostedTransaction means a posted entry such as a journal; its amount includes tax, the others exclude it unless flagged.
+- MissingInvoiceDate: the pending invoice has no invoice date. AmountIncludesSalesTax and RelatedAmountIncludesSalesTax: that amount includes tax (its prices do); say so.
 - Say the definitions are draft, and the calculationBasis in one sentence.
 ```

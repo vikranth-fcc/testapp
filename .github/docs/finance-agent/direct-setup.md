@@ -117,3 +117,20 @@ The author reported on 2026-12-10 that steps 2 to 4 and publishing are done; the
 3. Re-import `finance-agent-d365-direct.swagger.json` (new datasets, request values, and `totals`).
 4. Create the Skills `vendor-reports`, `customer-reports`, `bank-reports`, and paste the main text ([instructions](instructions.md#2i-vendor-reports-skill-draft-not-tried)).
 5. Publish, then run the [report checks](testing-and-release.md#finance-report-tests-not-run).
+
+**Again after 2026-12-10 (vendor balance routing):** paste the main text and the `vendor-reports` text and description, then publish.
+
+## 10. Use the agent in Microsoft Teams
+
+The Finance Agent was published to Teams and Microsoft 365 on 2026-12-08. Use by a second user in Teams is **not verified**. Teams uses the same agent, tools, and D365 security; nothing new is built.
+
+1. **Copilot Studio:** publish the agent, then **Channels → Microsoft 365 and Microsoft Teams → Add channel**.
+2. **Icons:** upload `finance-agent/assets/app-icons/` in the channel details (not yet done).
+3. **Pilot users:** share the agent with them, and share the **connector** (Power Apps → Custom connectors → Share, **Can use**). They install it from the Teams link or **Built with Power Platform**.
+4. **Whole organization:** in **Availability options**, choose **Show to everyone in my org → Submit to org catalog**. A Teams administrator approves it under **Manage apps**.
+5. **First use:** each user creates the D365 connection with their own account.
+6. **Test:** a user with a finance role gets figures; one without is refused; compare totals with D365.
+
+Each user needs a Teams license, a D365 user, and the agent reader roles. The Teams administrator must allow Power Platform apps. Microsoft's [publishing steps](https://learn.microsoft.com/microsoft-copilot-studio/publication-add-bot-to-microsoft-teams) are written for the standard harness, while this agent is on the Microsoft Copilot harness, so confirm the menu names in the portal.
+
+The D365 timeout and availability rule ([plan](assistant.md#8-d365-timeout-and-availability-planned)) does not apply in Teams. If D365 is unavailable, the app still shows and its tool calls fail.

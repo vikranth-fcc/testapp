@@ -321,6 +321,11 @@
       <Name>FCC_FinPayablesQueryEngine</Name>
       <Link>Classes\FCC_FinPayablesQueryEngine</Link>
     </Content>
+    <Content Include="AxClass\FCC_FinD365Link">
+      <SubType>Content</SubType>
+      <Name>FCC_FinD365Link</Name>
+      <Link>Classes\FCC_FinD365Link</Link>
+    </Content>
     <Content Include="AxClass\FCC_FinReceivablesQueryEngine">
       <SubType>Content</SubType>
       <Name>FCC_FinReceivablesQueryEngine</Name>
@@ -365,6 +370,11 @@
       <SubType>Content</SubType>
       <Name>FCC_FinReportTest</Name>
       <Link>Classes\FCC_FinReportTest</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinD365LinkTest">
+      <SubType>Content</SubType>
+      <Name>FCC_FinD365LinkTest</Name>
+      <Link>Classes\FCC_FinD365LinkTest</Link>
     </Content>
     <Content Include="AxSecurityPrivilege\FCC_FinBankInquire">
       <SubType>Content</SubType>

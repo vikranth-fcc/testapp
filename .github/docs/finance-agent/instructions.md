@@ -165,7 +165,7 @@ Skill `sales-orders`. Description: "Sales orders of a period or all of them, for
 
 ## 2I. Vendor reports Skill (draft, not tried)
 
-Skill `vendor-reports`. Description ("When will this be used"): "Vendor aging with cash discounts, vendor transaction history and balances, and vendor payments by bank account or method of payment. Not for overdue totals or rankings, purchase orders or payment journals." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Contract: [tool contracts](tool-contracts.md#runfinancialquery-finance-report-datasets).
+Skill `vendor-reports`. Description ("When will this be used"): "Vendor aging with cash discounts, vendor transaction history, vendor balances from all transactions (including who we owe most), and vendor payments by bank account or method of payment. Not for overdue totals or rankings, purchase orders or payment journals." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Contract: [tool contracts](tool-contracts.md#runfinancialquery-finance-report-datasets).
 
 **Text:** [vendor-reports.md](agent-texts/vendor-reports.md)
 
@@ -206,3 +206,57 @@ The agent recommends one format, names the alternative, and creates a file only 
 | D | Word and PowerPoint | Not started | Templates and a real need |
 
 Limit on the direct path today: totals for an overdue list need every page. The [catalogued query](../finance-intelligence/architecture.md#built-so-far) returns totals for all matching lines with only the top rows, and suits short answers better once the agent uses it. Other agents take the same rules.
+
+### Default answer and caps (FIN-19, FIN-22)
+
+Agreed by the author on 2026-12-10. Not yet applied to the agent texts.
+
+| Cap | Value |
+|---|---|
+| Rows shown in chat | 10 (largest or most urgent), with totals for all matching rows |
+| On request for more | Up to 25, then offer the file or a D365 link |
+| Query calls per report question | 1 normally, 3 at most; never page to build a total |
+| Rows in an exported file | 5,000; above that, ask for a narrower period, company, or party |
+
+Say when a cap applies ("Showing 10 of 52 lines"). Put the chat caps in the instructions first. If tests show they are ignored, enforce them in D365. Test by asking one overdue question before and after, twice each in new chats, and record credits, seconds, and tool calls.
+
+### D365 links for full detail (FIN-20)
+
+**First version deployed to DEV 2026-12-10** (158 of 158 model X++ tests passed); not yet tried through the connector or agent. `runFinancialQuery` returns `d365Url` for `AP.OpenVendorInvoices` and `AR.OpenCustomerInvoices`: the **Open invoices** page, or **Past due invoices** when `overdueOnly` is set and the as-of date is today. It is empty when the user cannot open the page. The link carries only the company and page, so currency, vendor, and amount filters are not applied, and the page's figures are **not yet compared** with the chat.
+
+**To see it:** re-import the connector, paste the [main text](agent-texts/main.md), publish, then ask "show overdue invoices" in a new chat.
+
+Remaining design:
+
+**First part:** `d365Url` for the open invoice datasets ([contract](tool-contracts.md#runfinancialquery-d365-page-link)). Deployed to DEV 2026-12-10 (X++ tests passed); a live link is not verified. The connector must be re-imported, and the agent texts do not mention the link yet. The rest below is the plan.
+
+1. Map each dataset to a D365 page or report that shows the same data. Verify every menu item and compare figures; a page whose figures differ gets no link.
+2. The D365 service builds the link for the company (X++ URL generator) and returns it with the totals. The model shows it unchanged and never builds one.
+3. The user selects the link. D365 opens with their own sign-in and security.
+4. Where a report cannot take filters from a link, the answer names the values to enter.
+
+Agent reader roles do not grant access to standard D365 pages. Check each user's D365 roles before offering a link. Deep links work only for menu items that allow root navigation ([Microsoft guidance](https://learn.microsoft.com/dynamics365/fin-ops-core/dev-itpro/user-interface/create-deep-links)).
+
+### File export (FIN-15)
+
+| Topic | Design (proposed, **Author review**) |
+|---|---|
+| Format | Excel first; CSV and PDF later |
+| Built by | D365, from the same catalogued query and security checks as the answer |
+| Content | Company, as-of date, filters, definition status, generation time, all matching rows, totals |
+| Limit | 5,000 rows |
+| Access | Only the user who asked; the link expires; no file is stored |
+| Reuse | `FCC_HrAgentRenderer` already builds CSV, Excel, and PDF; making it shared is untested |
+| Needs first | Data protection approval for downloading finance data |
+
+### Keeping files away from the model (FIN-21)
+
+The model receives the totals, the top rows, and a link. It never receives the file or its text (such as `contentBase64`).
+
+1. **Prove the link** in DEV: the service generates a D365 link, and it opens from the assistant window and from Teams.
+2. **Save the request:** the service stores dataset, filters, user, and expiry, and returns a link filtered to that record.
+3. **Download page:** a D365 page checks that the signed-in user made the request, runs the query again, and downloads the file.
+4. **Agent text:** offer the link; never request or print file content.
+5. **Test:** the file totals match the chat totals, another user is refused, an expired link is refused, and credits do not grow with the row count.
+
+The HR file operations return `contentBase64` ([HR overview](../hr-agent/overview.md)). Move them to the same pattern before relying on them for large files.

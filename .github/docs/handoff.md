@@ -25,7 +25,7 @@ Checked on 2026-12-05.
 |---|---|
 | `main` | Includes the work up to pull request 17 (payment review documentation), 2026-12-04 |
 | Current branch | `feature/finance-intelligence-architecture` |
-| DEV compared with the repository | **Source identical** (387 files) after the request log deployment of 2026-12-08; 126 of 126 model X++ tests passed. The 27 assistant resource files on the web root were identical on 2026-12-05. One backup is kept (2026-12-10): `Documents\FinanceAgentackup-20261210-0218-vendorpay`, taken before the vendor payments fix; backup names elsewhere in the documents are records of past runs |
+| DEV compared with the repository | **Source identical** (406 files) after the duplicate review deployment of 2026-12-10; 159 of 159 model X++ tests passed. The 27 assistant resource files on the web root were identical on 2026-12-05. One backup is kept (2026-12-10): `Documents\FinanceAgent\backup-20261210-0653-fin06`, taken before the duplicate review deployment; backup names elsewhere in the documents are records of past runs |
 
 On another computer, clone the repository and check out `main`.
 

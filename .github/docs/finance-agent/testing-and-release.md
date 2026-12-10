@@ -117,7 +117,7 @@ Also check: the user without the sales order role is refused, a user with one co
 
 ### Finance report tests (not run)
 
-Ask one question per capability for `USMF` and compare with D365: vendor aging with a discounted invoice (against *Settle transactions*); vendor transactions and balance; bank balances (against the bank account balance); vendor payments and customer receipts by bank and method for one month; reconciliation status; customer outstanding, aging, pending items, and one customer's payment history. Repeat one bank question as a user without the bank role: it must be refused.
+Ask one question per capability for `USMF` and compare with D365: vendor aging with a discounted invoice (against *Settle transactions*); vendor transactions and balance; bank balances (against the bank account balance); vendor payments and customer receipts by bank and method for one month; reconciliation status; customer outstanding, aging, pending items, and one customer's payment history. Repeat one bank question as a user without the bank role: it must be refused. Ask "what is our vendor balance" and "who do we owe most": both must use `AP.VendorTransactions`, and a vendor with an unapplied payment or credit note must show the net figure. Then ask for open invoice balances: only that uses `summarizeVendorBalances`.
 
 ### Accuracy and failure tests
 

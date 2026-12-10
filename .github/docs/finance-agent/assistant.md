@@ -1,8 +1,8 @@
 # Finance Assistant: the agent inside D365
 
-> Status: **Deployed to DEV, live test in progress**, 2026-12-03. The assistant appears in D365 and reaches the Copilot Studio service. The first live questions returned `LatestPublishedVersionNotFound`, so no answer from the agent has been verified yet.
+> Status: **Deployed to DEV, live test in progress**, 2026-12-10. The assistant appears in D365 and reaches the Copilot Studio service. The first live questions returned `LatestPublishedVersionNotFound`, so no answer from the agent has been verified yet.
 
-**Contents:** [What users see](#1-what-users-see) · [Dictation](#dictation) · [Who sees it](#2-who-sees-it) · [How it works](#3-how-it-works) · [Setup](#4-setup) · [Security](#5-security) · [Testing](#6-testing) · [Limitations](#7-limitations-and-open-items)
+**Contents:** [What users see](#1-what-users-see) · [Dictation](#dictation) · [Who sees it](#2-who-sees-it) · [How it works](#3-how-it-works) · [Setup](#4-setup) · [Security](#5-security) · [Testing](#6-testing) · [Limitations](#7-limitations-and-open-items) · [Timeout and availability](#8-d365-timeout-and-availability-planned)
 
 > **Shared control** (2026-12-01): this control and script now also serve the [HR Assistant](../hr-agent/overview.md#hr-assistant-inside-d365). Finance object names, settings, and wording are unchanged, but the shared script, style sheet, and page file changed, so **repeat the Finance live tests after the next deployment**. The page file loads HR files, so deploy all assistant objects together. An open window sits above both buttons; the HR button moves aside if they would overlap.
 
@@ -225,3 +225,23 @@ python finance-agent/assistant-tests/test_widget.py
 - Window texts are not D365 labels. The translations are drafts that no native speaker has reviewed; HR texts are English only ([language support](../standards/language-support.md)).
 - The window languages are deployed to DEV (2026-12-03) and not yet checked in a D365 browser session.
 - The use of Microsoft and Dynamics 365 logos in the artwork was approved by the author (2026-12-02). **Author review:** approve the name "Finance Assistant".
+
+## 8. D365 timeout and availability (planned)
+
+Requested by the author on 2026-12-10 for both assistants (shared script). **Not built.**
+
+**Wanted:** an assistant shows only while the user's D365 session is alive and D365 is reachable.
+
+**Today:** the widget is attached to the page, keeps its own sign-in token, and has no D365 session or connection check. From the code, an open page would keep a usable assistant after D365 times out or goes down; not observed. Keys typed in the assistant do not reach D365.
+
+D365's inactivity timeout is set in **System parameters** (5 to 60 minutes, default 30) and users get a countdown before it ends ([Microsoft guidance](https://learn.microsoft.com/dynamics365/fin-ops-core/dev-itpro/sysadmin/session-idle-timeout)). No documented client event for extensible controls was found.
+
+| Step | Work |
+|---|---|
+| 1 | In DEV with a 5-minute timeout, record what happens to the page and the assistant at timeout, sign-out, and lost connection, with several tabs |
+| 2 | Pass the D365 timeout value to the control |
+| 3 | Track activity across tabs; at timeout or sign-out, close the window, clear the conversation and token, and hide the button |
+| 4 | Hide while the browser is offline or D365 does not answer. The check must not renew the D365 session |
+| 5 | Show again when D365 loads with a new session; add browser tests |
+
+**Author review:** should typing in the assistant count as D365 activity? Proposed: no, so the D365 timeout stays unchanged. This does not apply to the agent in Teams, which runs outside D365.

@@ -531,6 +531,7 @@
         "retrievedAtUtc": { "type": "string" },
         "definitionStatus": { "type": "string", "description": "Draft means no finance owner has approved the definition. Say so." },
         "calculationBasis": { "type": "string", "description": "What the figures are and are not. Include it in the answer." },
+        "d365Url": { "type": "string", "description": "Link to the D365 page with the detail. Show it unchanged. Empty when there is none." },
         "metrics": {
           "type": "array",
           "items": {

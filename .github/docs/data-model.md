@@ -52,6 +52,7 @@ No object owns data, so `SaveDataPerCompany` does not apply. The service switche
 | `FCC_FinSemanticCatalog` | Generated class | Datasets and metrics |
 | `FCC_FinQueryValidator`, `FCC_FinSecurityGate`, `FCC_FinQueryEngine` | Classes | Rules, access, shared query logic (abstract engine) |
 | `FCC_FinPayablesQueryEngine`, `FCC_FinReceivablesQueryEngine` | Classes | Table reads per domain: `VendTransOpen`/`VendTrans` and `CustTransOpen`/`CustTrans`, names from `VendTable` and `CustTable` (deployed to DEV 2026-12-01). Customer invoice lines also read the standard `CustDispute` (status of the dispute per customer transaction; read only; deployed to DEV 2026-12-02) |
+| `FCC_FinD365Link`, `FCC_FinD365LinkTest` | Classes | `d365Url` on query results: standard open and past due invoice pages, only when the user can open them. Reads no tables |
 | `FCC_FinVendorLedgerEngine`, `FCC_FinSalesEngine` | Classes | **Deployed to DEV 2026-12-09 (X++ tests passed; not tried with the agent).** Vendor ledger: net vendor balances (`VendTable`, `VendTransOpen`, `VendTrans`), vendors in several companies (`VendTable.Party` across readable companies), partly and fully settled invoices (`VendTrans`, `VendTransOpen`); datasets in `vendor-ledger.json`. Sales orders: `SalesTable` and `SalesLine`; dataset in `sales.json`. Read only |
 | `FCC_FinCustomerInvoiceEngine` | Class | **Deployed to DEV 2026-12-10.** Posted customer invoices of one customer (`CustInvoiceJour`, open amount from `CustTrans`); dataset `AR.CustomerInvoices` in `receivables.json`. Read only, receivables role |
 | `FCC_FinSalesInquire`, `FCC_FinSalesInquireDuty`, `FCC_FinSalesReader` | Privilege, duty, role | Sales order access for `SD.SalesOrders` (synchronized in DEV 2026-12-09; assigned to no one) |
@@ -68,6 +69,8 @@ No object owns data, so `SaveDataPerCompany` does not apply. The service switche
 | `FCC_FinQueryRequest`, `FCC_FinQueryResponse`, `FCC_FinQueryRow`, `FCC_FinMetric` | Data contracts | Input and output |
 | `FCC_FinReportEngine` and `FCC_FinOpenItemReportEngine`, `FCC_FinStatementReportEngine`, `FCC_FinPaymentReportEngine`, `FCC_FinBankReportEngine` | Classes | **Deployed to DEV 2026-12-10**. The finance report datasets (`finance-reports.json`): base rules and paging, open items on a date, histories, payments and receipts, bank reports. New request values `bankAccount`, `paymentMethod`, `status`, `agingBasis`, `invoiceNumber`; response `totals`, `accountingCurrencyCode`; report row fields. Read only |
 | `FCC_FinBankInquire`, `FCC_FinBankInquireDuty`, `FCC_FinBankReader` | Privilege, duty, role | Bank data access (deployed to DEV 2026-12-10) |
+| `FCC_FinD365Link` | Class | Builds `d365Url` for the open invoice datasets. Deployed to DEV 2026-12-10 (X++ tests passed); a live link is not verified. |
+| `FCC_FinD365LinkTest` | SysTest class | 2 tests: page choice and link content (not confirmed as run) |
 | `FCC_FinReportTest` | SysTest class | 14 tests (compiled, not run) |
 | `FCC_FinAuditLog` | Table | **Earlier** request log of the Finance Agent. New entries go to the shared `FCC_AgentAuditLog`; this table keeps only the rows written before 2026-12-02 |
 | `FCC_FinPayablesInquire` | Security privilege | Invoke the query |
@@ -147,7 +150,7 @@ Read only, by `FCC_FinApReviewEngine`. Quantities are in the purchase unit; an i
 | `PurchTable` | Purchase order header | `PurchId`, `OrderAccount`, `CurrencyCode`, created date and time (there is no order date) |
 | `PurchLine` | Order line | `PurchId`, `LineNumber`, `ItemId`, `PurchQty`, `PurchPrice`, `PriceUnit`, `LineAmount`, `CurrencyCode`, `PurchStatus`, `InventTransId`, `IsDeleted` |
 | `VendPackingSlipJour`, `VendPackingSlipTrans` | Product receipts | `PackingSlipId`, `OrderAccount`, `DeliveryDate`; `OrigPurchid`, `PurchaseLineLineNumber`, `ItemId`, `Qty`, `Ordered`, `InventTransId` |
-| `VendInvoiceInfoTable`, `VendInvoiceInfoLine` | Pending vendor invoices (`Ordering` = Invoice) | `Num`, `InvoiceAccount`, `PurchId`, `CurrencyCode`, `DocumentDate` (created date and time when it is empty), `ParmId`, `TableRefId`; `ReceiveNow`, `PurchPrice`, `PriceUnit`, `LineAmount`, `InventTransId`, `OrigPurchId`, `ItemId`, `PurchaseLineLineNumber`. The header has no amount or due date: the amount is the sum of the lines |
+| `VendInvoiceInfoTable`, `VendInvoiceInfoLine` | Pending vendor invoices (`Ordering` = Invoice) | `Num`, `InvoiceAccount`, `PurchId`, `CurrencyCode`, `DocumentDate` (created date and time when it is empty), `ParmId`, `TableRefId`; `ReceiveNow`, `PurchPrice`, `PriceUnit`, `LineAmount`, `InventTransId`, `OrigPurchId`, `ItemId`, `PurchaseLineLineNumber`. The header has no amount or due date: the amount is the sum of the lines. `InclTax` on the header: that sum includes sales tax (read by the duplicate and matching review) |
 | `VendInvoiceJour`, `VendInvoiceTrans` | Posted vendor invoices | `InvoiceId`, `InvoiceAccount`, `PurchId`, `InvoiceDate`, `DueDate`, `CurrencyCode`, `InvoiceAmount`, `SumTax`; `Qty`, `PurchPrice`, `PriceUnit`, `LineAmount`, `InventTransId`, `OrigPurchId`, `ItemId`, `PurchaseLineLineNumber`. Amount excluding tax = `InvoiceAmount` − `SumTax`; `LedgerVoucher` links the vendor transaction |
 | `VendTrans` | Posted vendor transactions, for the same-number duplicate rule | Credits (`AmountCur` below zero) with the same `AccountNum` and `Invoice` that have no vendor invoice journal (standard `VendTrans.vendInvoiceJour()`): `TransDate`, `DocumentDate`, `Voucher`, `AmountCur` (includes tax), `CurrencyCode` |
 
@@ -235,7 +238,7 @@ Decided 2026-11-26 by the solution owner:
 | D-2 | Are credit notes included? | No. Invoices only; credit notes and payments are excluded and not netted |
 | D-3 | Multi-currency totals | Per transaction currency; each query takes one `currencyCode` |
 | D-4 | What does as-of mean? | Current open items. `asOfDate` only decides what is overdue; historical open balances are not reconstructed |
-| D-5 | What is a vendor balance? | All open invoice lines, due or not yet due |
+| D-5 | What is a vendor balance? | `summarizeVendorBalances`: all open invoice lines, due or not yet due. The agent answers vendor balance questions from all posted vendor transactions (`AP.VendorTransactions`, BR-10, Draft) |
 
 **Author review:** the finance owner should confirm that "invoice number present and negative open amount" identifies every invoice in scope (for example prepayment and retention invoices).
 

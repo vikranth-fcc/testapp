@@ -829,6 +829,49 @@ internal final class FCC_FinApReviewTest extends SysTestCase
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>taxInclusivePendingAmountsAreComparedIncludingTax</Name>
+				<Source><![CDATA[
+    [SysTestMethod]
+    public void taxInclusivePendingAmountsAreComparedIncludingTax()
+    {
+        this.postedInvoice('FCC-T1', 100, mkDate(5, 1, 2025), 'FCCV1', '', 15);
+
+        // Prices include tax: the lines add up to the total of the posted invoice.
+        VendInvoiceInfoTable included = this.pendingInvoice('FCC-T2', mkDate(8, 1, 2025));
+        included.InclTax = NoYes::Yes;
+        included.doUpdate();
+        this.pendingLine(included, '', 1, 115);
+
+        // Prices exclude tax: 115 is another amount than the posted 100.
+        this.pendingLine(this.pendingInvoice('FCC-T3', mkDate(8, 1, 2025)), '', 1, 115);
+
+        FCC_FinQueryResponse pending = this.query(
+            this.request('AP.DuplicateInvoices', 'DuplicateCandidate', 'Pending'));
+
+        this.assertEquals('', pending.parmErrorCode());
+        this.assertEquals(1, pending.parmRows().elements());
+        this.assertEquals('FCC-T2', this.row(pending, 1).parmInvoiceNumber());
+        this.assertEquals('SameAmountNearDate,AmountIncludesSalesTax', this.row(pending, 1).parmFlags());
+        this.assertEquals('FCC-T1', this.row(pending, 1).parmRelatedInvoiceNumber());
+        this.assertEquals(100.0, this.row(pending, 1).parmRelatedInvoiceAmount());
+
+        FCC_FinQueryResponse posted = this.query(
+            this.request('AP.DuplicateInvoices', 'DuplicateCandidate', 'Posted'));
+
+        this.assertEquals(1, posted.parmRows().elements());
+        this.assertEquals('SameAmountNearDate,RelatedAmountIncludesSalesTax', this.row(posted, 1).parmFlags());
+        this.assertEquals('FCC-T2', this.row(posted, 1).parmRelatedInvoiceNumber());
+        this.assertEquals(115.0, this.row(posted, 1).parmRelatedInvoiceAmount());
+
+        FCC_FinQueryResponse listed = this.query(this.request('AP.VendorInvoices', 'Invoice', 'Pending'));
+
+        this.assertEquals('AmountIncludesSalesTax', this.row(listed, 1).parmFlags());
+        this.assertEquals('', this.row(listed, 2).parmFlags());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>postedInvoiceIsNotItsOwnDuplicate</Name>
 				<Source><![CDATA[
     [SysTestMethod]

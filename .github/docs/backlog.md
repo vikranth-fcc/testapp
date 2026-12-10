@@ -32,7 +32,7 @@
 | FIN-03 | Vendor ledger, settled invoices, sales orders, customer invoice list: confirm roles and Skills are set up, then run the eight checks | — | Open | Author | [Checks](finance-agent/testing-and-release.md#vendor-ledger-and-sales-order-tests-2026-12-09-not-run) |
 | FIN-04 | AR collection (step A): paste the dispute and reminder rules and test with the agent | 3 (consultant) | Open | Author | [Step A](finance-agent/priority-agents.md#6-build-step-a-ar-collection-deployed-to-dev-2026-12-02) |
 | FIN-05 | AP invoice review (step B, AP-02 and AP-03): assign the role, set up the child agent, run the trial, compare with D365 | 1 (consultant) | Open | Author | [Step B](finance-agent/priority-agents.md#7-build-step-b-ap-invoice-review-deployed-to-dev) |
-| FIN-06 | Duplicate rule misses matches when invoice prices include sales tax | 1 (consultant) | Open | Not fixed | [Step B](finance-agent/priority-agents.md#7-build-step-b-ap-invoice-review-deployed-to-dev) |
+| FIN-06 | Duplicate rule misses matches when invoice prices include sales tax | 1 (consultant) | Testing | Author: paste the child agent text, compare real invoices | [Step B](finance-agent/priority-agents.md#7-build-step-b-ap-invoice-review-deployed-to-dev) |
 | FIN-07 | Payment journal review (step D, PAY-01): confirm defaults D-1 to D-7, set up the child agent, compare a real journal | 1 (consultant) | Open | Author, finance, treasury, security | [Step D](finance-agent/priority-agents.md#9-build-step-d-payment-journal-review-deployed-to-dev) |
 | FIN-08 | AP invoice file reading (step C, AP-01) | 1 (consultant) | Parked | Author | [AP-01](finance-agent/priority-agents.md#8-backlog-ap-invoice-file-reading-ap-01) |
 | FIN-09 | Bank reconciliation exceptions and match suggestions (step E, BANK-01) | 2 (consultant) | Waiting | Reconciliation feature decision (P-6) | [Decisions](finance-agent/priority-agents.md#5-decisions) |
@@ -41,10 +41,14 @@
 | FIN-12 | Ledger balances, trial balance, then transactions (review step 3) | — | Not started | Decisions E-1 to E-8 | [Order](finance-agent/review-feedback.md#4-accepted-order-and-progress) |
 | FIN-13 | Variance, trends, KPIs, cash (review step 4) | — | Not started | FIN-12, history, definitions | [Order](finance-agent/review-feedback.md#4-accepted-order-and-progress) |
 | FIN-14 | Anomalies, vendor risk, forecasting, scheduled insights (review step 5) | — | Not started | History, thresholds, owners | [Order](finance-agent/review-feedback.md#4-accepted-order-and-progress) |
-| FIN-15 | Excel, CSV, and PDF output for long answers | — | Waiting | Data protection approval, row limit | [Plan](finance-agent/instructions.md#3-plan-for-long-answers) |
+| FIN-15 | Excel file export built by D365 (then CSV, PDF) | — | Waiting | Data protection approval | [File export](finance-agent/instructions.md#file-export-fin-15) |
 | FIN-16 | Consultant workbook review: approver, thresholds, success measures, and whether cash application, journals, close, budget, fixed assets, and inventory are built | — | Waiting | Author, consultant | [Author review](finance-agent/consultant-workbook.md#8-author-review) |
 | FIN-17 | Name an approver for metric definitions (all are Draft) | — | Waiting | None named (author, 2026-12-01) | [Step 0](finance-agent/review-feedback.md#step-0-foundation) |
 | FIN-18 | API path: deploy it, or close the audit and paging gaps in D365 | — | Waiting | Azure subscription decision | [Technical design](technical-design.md#6-api-path-built-not-deployed) |
+| FIN-19 | Answer reports with totals and the top 10 by default; no paging to build totals | — | Testing | Author: paste text, publish | [Default answer](finance-agent/instructions.md#default-answer-and-caps-fin-19-fin-22) |
+| FIN-20 | Link to existing D365 pages and reports for full detail (open invoice pages deployed to DEV) | — | Open | Link proof in DEV, connector re-import, other datasets | [D365 links](finance-agent/instructions.md#d365-links-for-full-detail-fin-20) |
+| FIN-21 | Keep files and report rows away from the model | — | Not started | Link proof in DEV | [Plan](finance-agent/instructions.md#keeping-files-away-from-the-model-fin-21) |
+| FIN-22 | Apply the agreed caps: 10 rows, 25 on request, 3 query calls, 5,000 exported rows | — | Testing | Chat caps written; export cap with FIN-15 | [Caps](finance-agent/instructions.md#default-answer-and-caps-fin-19-fin-22) |
 
 ## HR Agent
 
@@ -71,6 +75,8 @@
 | UI-05 | Suggestion buttons for receivables questions | — | Waiting | Which users see them | [Step 1](finance-agent/review-feedback.md#step-1-receivables) |
 | UI-06 | Make the assistant control shared before a further assistant is built | — | Not started | — | [Blueprint](standards/agent-blueprint.md) |
 | UI-07 | Org catalog submission so other users find the agents in Teams | — | Open | Author | [Handoff](handoff.md#how-to-verify-and-deploy) |
+| UI-08 | Hide the assistants when the D365 session times out or D365 is unreachable | — | Not started | DEV observation | [Plan](finance-agent/assistant.md#8-d365-timeout-and-availability-planned) |
+| UI-09 | Verify the Finance Agent in Teams with a second user and upload its icons | — | Open | Author | [Teams](finance-agent/direct-setup.md#10-use-the-agent-in-microsoft-teams) |
 
 ## Closed or out of scope
 
