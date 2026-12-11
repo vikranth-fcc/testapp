@@ -1,6 +1,6 @@
 # Finance Agent Read-Only Tool Contracts
 
-> Status: **API path, not deployed**, 2026-12-10. The direct connector that runs today uses [its own definition](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json): same three operations, with `errorCode` and `afterRecId` paging.
+> Status: **API path, not deployed**, 2026-12-11. The direct connector that runs today uses [its own definition](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json): same three operations, with `errorCode` and `afterRecId` paging.
 
 These read-only contracts describe the three implemented tools as exposed by the API, and list ideas for later tools.
 
@@ -193,6 +193,7 @@ Response additions: `totals` (one row per currency over every matching record; `
 | Payments against an earlier period | `AP.VendorPayments`, `VendorChange`, `compareFromDate`, `compareAsOfDate` (before `fromDate`) | Per vendor and currency, largest increase first |
 | Customer outstanding increase | `AR.CustomerBalances`, `CustomerChange`, `compareAsOfDate` (before `asOfDate`) | Open debit items now and then, largest increase first |
 | Age of unreconciled items | `BANK.UnreconciledTransactions` | Oldest first, `agingDays`; totals in 0-30, 31-60, 61-90, and over 90 days |
+| Only older unreconciled items | `BANK.UnreconciledTransactions`, `minimumAgeDays` (1 to 3650) | Items at least that many days old; totals cover only those. **Deployed to DEV 2026-12-11; not tried with the agent** |
 | All bank transactions | `BANK.Transactions`, `BankTransaction`, `fromDate` required | Largest first, signed `netMovement` |
 
 ## `runFinancialQuery`: general ledger datasets
@@ -206,6 +207,7 @@ General ledger (FIN-23), **deployed to DEV 2026-12-11; 172 of 172 model X++ test
 | FA-009 | `GL.Expenses`, `DepartmentChange` | One row per department: amount, previous, change, percent |
 | FA-011 | `GL.Expenses`, `AccountChange` | One row per expense account against the earlier period |
 | FA-020 | `GL.Expenses`, `AccountChange`, `increasesOnly` | Only the accounts that increased |
+| FA-017 | `GL.Transactions`, `PaidFromAccount`, `fromDate`, `mainAccounts` (required, for example the petty cash account) | Expense account lines of the vouchers that also post to a named account on the same date. Transfers add nothing; an expense invoiced in one voucher and paid in another is not included. **Deployed to DEV 2026-12-11; not tried with the agent** |
 
 | Request value | Rule |
 |---|---|

@@ -43,6 +43,7 @@ public final class FCC_FinQueryRequest
     str department;
     str compareTo;
     boolean increasesOnly;
+    int minimumAgeDays;
 }
 ]]></Declaration>
 		<Methods>
@@ -516,6 +517,18 @@ public final class FCC_FinQueryRequest
     {
         increasesOnly = _increasesOnly;
         return increasesOnly;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmMinimumAgeDays</Name>
+				<Source><![CDATA[
+    [DataMember('minimumAgeDays')]
+    public int parmMinimumAgeDays(int _minimumAgeDays = minimumAgeDays)
+    {
+        minimumAgeDays = _minimumAgeDays;
+        return minimumAgeDays;
     }
 
 ]]></Source>

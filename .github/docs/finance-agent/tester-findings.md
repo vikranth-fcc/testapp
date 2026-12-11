@@ -69,5 +69,5 @@ Before this change, vendor and customer data covered open invoices, balances, an
 ## 6. Left to do in the tenant
 
 1. Assign **Finance Agent bank reader** per company to the test user.
-2. Re-import the connector definition, create the three Skills, paste the main text, and publish. The author reported on 2026-12-10 that these are done; testing is pending.
+2. Re-import the connector definition, create the three Skills, paste the main text, and publish. The author confirmed on 2026-12-11 that these are done; testing is pending.
 3. Compare figures with D365, and let a finance owner review the Draft definitions.

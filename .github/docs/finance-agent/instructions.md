@@ -183,7 +183,7 @@ Skill `bank-reports`. Description ("When will this be used"): "Total and per acc
 
 ## 2L. Ledger reports Skill (draft, not tried)
 
-Skill `ledger-reports`. Description ("When will this be used"): "General ledger expenses: which expense accounts increased, this month or period against an earlier one, month by month increases, expenses by department, and journal or voucher transactions on main accounts, including high-value ones. Not for vendor invoices, payments, or bank transactions." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Needs the role **Finance Agent ledger reader** for the company. Contract: [tool contracts](tool-contracts.md#runfinancialquery-general-ledger-datasets).
+Skill `ledger-reports`. Description ("When will this be used"): "General ledger expenses: which expense accounts increased, this month or period against an earlier one, month by month increases, expenses by department, and journal or voucher transactions on main accounts, including high-value ones, and petty cash or other expenses paid from a cash account. Not for vendor invoices, payments, or bank transactions." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Needs the role **Finance Agent ledger reader** for the company. Contract: [tool contracts](tool-contracts.md#runfinancialquery-general-ledger-datasets).
 
 **Text:** [ledger-reports.md](agent-texts/ledger-reports.md)
 

@@ -5,7 +5,8 @@
 		<Declaration><![CDATA[
 /// <summary>
 /// General ledger datasets: expense by main account and fiscal period, period and department
-/// comparisons, and posted voucher lines. It changes no business data.
+/// comparisons, posted voucher lines, and the expenses of vouchers that post to a named account.
+/// It changes no business data.
 /// </summary>
 /// <remarks>
 /// Current posting layer and operating fiscal periods only, so opening and closing entries are left
@@ -84,6 +85,7 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
             || (_request.parmVendorAccounts() && _request.parmVendorAccounts().elements() > 0)
             || (_request.parmCustomerAccounts() && _request.parmCustomerAccounts().elements() > 0)
             || (_request.parmBucketDays() && _request.parmBucketDays().elements() > 0)
+            || _request.parmMinimumAgeDays() != 0
             || _request.parmOverdueOnly()
             || _request.parmNotDueOnly()
             || (_request.parmDisputeScope() != '' && _request.parmDisputeScope() != 'All')
@@ -99,6 +101,13 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
             || _request.parmInvoiceNumber() != ''
             || FCC_FinPaymentReviewEngine::hasPaymentValues(_request)
             || (_datasetId == 'GL.Transactions' && _request.parmIncreasesOnly()))
+        {
+            return false;
+        }
+
+        // The expenses paid from an account are read for accounts that the user names, never guessed.
+        if (_groupBy == 'PaidFromAccount'
+            && (!_request.parmMainAccounts() || _request.parmMainAccounts().elements() == 0))
         {
             return false;
         }
@@ -222,6 +231,9 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
         {
             case 'Transaction':
                 this.readTransactions();
+                break;
+            case 'PaidFromAccount':
+                this.readPaidFromAccount();
                 break;
             case 'AccountPeriod':
                 this.readByPeriod();
@@ -697,24 +709,135 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
                     continue;
                 }
 
-                FCC_FinQueryRow row = new FCC_FinQueryRow();
+                this.addVoucherLine(line, entry, mainAccount, department);
+            }
+        }
 
-                this.setDepartment(row, department);
-                row.parmMainAccountId(mainAccount.MainAccountId);
-                row.parmMainAccountName(mainAccount.Name);
-                row.parmTransactionDate(FCC_FinanceAgentGuard::toIsoDate(entry.AccountingDate));
-                row.parmVoucher(entry.SubledgerVoucher);
-                row.parmJournalNumber(entry.JournalNumber);
-                row.parmPostingType(enum2Symbol(enumNum(LedgerPostingType), enum2int(line.PostingType)));
-                row.parmDescription(line.Text);
-                row.parmAccountingAmount(line.AccountingCurrencyAmount);
-                row.parmCurrencyCode(accountingCurrency);
-                row.parmAccountingCurrencyCode(accountingCurrency);
-                row.parmTransactionCount(1);
+        if (!this.isWholePeriods(fromDate, asOfDate))
+        {
+            this.addFlag(total, 'PartialPeriod');
+        }
+    }
 
-                total.parmAccountingAmount(total.parmAccountingAmount() + line.AccountingCurrencyAmount);
-                total.parmTransactionCount(total.parmTransactionCount() + 1);
-                this.addGroup(int642Str(line.RecId), row);
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addVoucherLine</Name>
+				<Source><![CDATA[
+    // One posted line as a result row, counted in the total.
+    private void addVoucherLine(
+        GeneralJournalAccountEntry  _line,
+        GeneralJournalEntry         _entry,
+        MainAccount                 _mainAccount,
+        str                         _department)
+    {
+        FCC_FinQueryRow row = new FCC_FinQueryRow();
+        FCC_FinQueryRow total = this.total(accountingCurrency);
+
+        this.setDepartment(row, _department);
+        row.parmMainAccountId(_mainAccount.MainAccountId);
+        row.parmMainAccountName(_mainAccount.Name);
+        row.parmTransactionDate(FCC_FinanceAgentGuard::toIsoDate(_entry.AccountingDate));
+        row.parmVoucher(_entry.SubledgerVoucher);
+        row.parmJournalNumber(_entry.JournalNumber);
+        row.parmPostingType(enum2Symbol(enumNum(LedgerPostingType), enum2int(_line.PostingType)));
+        row.parmDescription(_line.Text);
+        row.parmAccountingAmount(_line.AccountingCurrencyAmount);
+        row.parmCurrencyCode(accountingCurrency);
+        row.parmAccountingCurrencyCode(accountingCurrency);
+        row.parmTransactionCount(1);
+
+        total.parmAccountingAmount(total.parmAccountingAmount() + _line.AccountingCurrencyAmount);
+        total.parmTransactionCount(total.parmTransactionCount() + 1);
+        this.addGroup(int642Str(_line.RecId), row);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readPaidFromAccount</Name>
+				<Source><![CDATA[
+    // Expense lines of the vouchers that also post to a named account, for example petty cash. A
+    // voucher without an expense line, such as a transfer, adds nothing.
+    private void readPaidFromAccount()
+    {
+        GeneralJournalAccountEntry  line;
+        GeneralJournalEntry         entry;
+        FiscalCalendarPeriod        period;
+        MainAccount                 mainAccount;
+        Set                         named = new Set(Types::Int64);
+        Map                         vouchers = new Map(Types::String, Types::Container);
+        ListEnumerator              accounts = accountList.getEnumerator();
+        FCC_FinQueryRow             total = this.total(accountingCurrency);
+
+        total.parmAccountingCurrencyCode(accountingCurrency);
+        total.parmPeriodFrom(FCC_FinanceAgentGuard::toIsoDate(fromDate));
+        total.parmPeriodTo(FCC_FinanceAgentGuard::toIsoDate(asOfDate));
+
+        while (accounts.moveNext())
+        {
+            str requested = accounts.current();
+            MainAccountNum account = requested;
+
+            if (strLen(account) != strLen(requested))
+            {
+                continue;
+            }
+
+            while select RecId, MainAccount from line
+                join AccountingDate, SubledgerVoucher from entry
+                    where entry.RecId == line.GeneralJournalEntry
+                       && entry.Ledger == ledgerId
+                       && entry.PostingLayer == CurrentOperationsTax::Current
+                       && entry.AccountingDate >= fromDate
+                       && entry.AccountingDate <= asOfDate
+                exists join mainAccount
+                    where mainAccount.RecId == line.MainAccount
+                       && mainAccount.MainAccountId == account
+                exists join period
+                    where period.RecId == entry.FiscalCalendarPeriod
+                       && period.Type == FiscalPeriodType::Operating
+            {
+                named.add(line.MainAccount);
+                vouchers.insert(
+                    strFmt('%1|%2', entry.SubledgerVoucher, FCC_FinanceAgentGuard::toIsoDate(entry.AccountingDate)),
+                    [entry.SubledgerVoucher, entry.AccountingDate]);
+            }
+        }
+
+        MapEnumerator voucher = vouchers.getEnumerator();
+
+        while (voucher.moveNext())
+        {
+            Voucher number;
+            TransDate postingDate;
+
+            [number, postingDate] = voucher.currentValue();
+
+            while select RecId, MainAccount, LedgerDimension, AccountingCurrencyAmount, Text, PostingType from line
+                join AccountingDate, SubledgerVoucher, JournalNumber from entry
+                    where entry.RecId == line.GeneralJournalEntry
+                       && entry.Ledger == ledgerId
+                       && entry.PostingLayer == CurrentOperationsTax::Current
+                       && entry.SubledgerVoucher == number
+                       && entry.AccountingDate == postingDate
+                join MainAccountId, Name from mainAccount
+                    where mainAccount.RecId == line.MainAccount
+                       && mainAccount.Type == DimensionLedgerAccountType::Expense
+                exists join period
+                    where period.RecId == entry.FiscalCalendarPeriod
+                       && period.Type == FiscalPeriodType::Operating
+            {
+                str department = this.departmentOf(line.LedgerDimension);
+
+                if (named.in(line.MainAccount)
+                    || (departmentFilter && strUpr(department) != strUpr(departmentFilter))
+                    || !this.meetsMinimum(line.AccountingCurrencyAmount))
+                {
+                    continue;
+                }
+
+                this.addVoucherLine(line, entry, mainAccount, department);
             }
         }
 
@@ -875,7 +998,7 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
     // Largest increase first; voucher lines by size of the amount.
     protected str rankKey(FCC_FinQueryRow _row)
     {
-        return this.descendingKey(groupBy == 'Transaction' ? abs(_row.parmAccountingAmount()) : _row.parmChangeAmount());
+        return this.descendingKey(datasetId == 'GL.Transactions' ? abs(_row.parmAccountingAmount()) : _row.parmChangeAmount());
     }
 
 ]]></Source>

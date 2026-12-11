@@ -46,6 +46,7 @@ internal final class FCC_FinQueryValidator
             || _request.parmInvoiceNumber() != ''
             || _request.parmCompareFromDate() != ''
             || _request.parmCompareAsOfDate() != ''
+            || _request.parmMinimumAgeDays() != 0
             || FCC_FinLedgerReportEngine::hasLedgerValues(_request))
         {
             return 'INVALID_PARAMETER';

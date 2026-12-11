@@ -320,6 +320,41 @@ internal final class FCC_FinLedgerReportTest extends SysTestCase
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>testFA017ExpensesPaidFromAccount</Name>
+				<Source><![CDATA[
+    // AccountOther stands for the cash account: an expense, its reversal, and a transfer.
+    [SysTestMethodAttribute]
+    public void testFA017ExpensesPaidFromAccount()
+    {
+        this.post(AccountOther, mkDate(5, 3, 2029), -75, '', 'ZZP1');
+        this.post(AccountA, mkDate(5, 3, 2029), 75, '', 'ZZP1');
+        this.post(AccountOther, mkDate(6, 3, 2029), 75, '', 'ZZP2');
+        this.post(AccountA, mkDate(6, 3, 2029), -75, '', 'ZZP2');
+        this.post(AccountOther, mkDate(7, 3, 2029), -40, '', 'ZZP3');
+        // An expense of a voucher that does not post to the account.
+        this.post(AccountB, mkDate(8, 3, 2029), 500, '', 'ZZP4');
+
+        FCC_FinQueryRequest request = this.request('GL.Transactions', 'PaidFromAccount', '2029-03-01', '2029-03-31');
+
+        request.parmMainAccounts().addEnd(AccountOther);
+
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals(2, response.parmMatchedRowCount());
+        this.assertEquals(AccountA, this.row(response).parmMainAccountId());
+        this.assertEquals(0.0, this.total(response).parmAccountingAmount());
+
+        request.parmAsOfDate('2029-03-05');
+        this.assertEquals(75.0, this.total(this.query(request)).parmAccountingAmount());
+
+        // The account is never guessed.
+        request = this.request('GL.Transactions', 'PaidFromAccount', '2029-03-01', '2029-03-31');
+        this.assertEquals('INVALID_PARAMETER', FCC_FinQueryValidator::validate(request));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>testFA009DepartmentComparison</Name>
 				<Source><![CDATA[
     public void testFA009DepartmentComparison()

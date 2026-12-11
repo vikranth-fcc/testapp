@@ -428,12 +428,14 @@ internal final class FCC_FinBankReportEngine extends FCC_FinReportEngine
         {
             real amount = bankTrans.AmountCur + bankTrans.AmountCorrect;
 
-            if (!this.meetsMinimum(amount))
+            int age = asOfDate - bankTrans.TransDate;
+
+            // Both limits are inclusive; totals cover only what matches.
+            if (!this.meetsMinimum(amount) || age < minimumAgeDays)
             {
                 continue;
             }
 
-            int age = asOfDate - bankTrans.TransDate;
             FCC_FinQueryRow total = this.total(bankTrans.CurrencyCode);
 
             if (age <= 30)

@@ -845,6 +845,16 @@ internal final class FCC_FinReportTest extends SysTestCase
         this.assertEquals(40.0, this.total(response).parmDays0To30());
         this.assertEquals(-90.0, this.total(response).parmDaysOver90());
 
+        // A minimum age is inclusive, and the totals follow it.
+        request.parmMinimumAgeDays(180);
+        response = this.query(request);
+
+        this.assertEquals(1, response.parmMatchedRowCount());
+        this.assertEquals(-90.0, this.total(response).parmUnreconciledAmount());
+
+        request.parmMinimumAgeDays(181);
+        this.assertEquals(0, this.query(request).parmMatchedRowCount());
+
         request = this.request('BANK.Transactions', 'BankTransaction');
         request.parmBankAccount('RPB7');
         request.parmFromDate('2025-01-01');

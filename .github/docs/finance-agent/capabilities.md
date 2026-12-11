@@ -1,6 +1,6 @@
 # Finance Agent: capability status and open decisions
 
-> Status: **Draft**, 2026-12-10. "Implemented" means code exists in this repository. It does not mean deployed or verified in D365; see the last column.
+> Status: **Draft**, 2026-12-11. "Implemented" means code exists in this repository. It does not mean deployed or verified in D365; see the last column.
 
 ## 1. Status
 
@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | 1 | Identify overdue vendor invoices | **Implemented**, current open items only | `getOverdueVendorInvoices` in `FCC_FinanceAgentService`, the API, both connectors | API and X++ tests pass; deployed to DEV. Author confirms live verification in DEV (2026-11-30); results not captured here |
 | 2 | Summarize outstanding balances | **Implemented** as *current open vendor invoice amounts* | `summarizeVendorBalances`, ranked in D365 | Same as above |
-| 3 | Analyze expense trends | **Built, deployed to DEV 2026-12-11**: period, month, and department comparisons and voucher lines | `FCC_FinLedgerReportEngine`, `GL.Expenses`, `GL.Transactions`, role `FCC_FinLedgerReader` | X++ tests passed; not tried with the agent. E-1 to E-8 are working defaults |
+| 3 | Analyze expense trends | **Built, deployed to DEV 2026-12-11**: period, month, and department comparisons and voucher lines | `FCC_FinLedgerReportEngine`, `GL.Expenses`, `GL.Transactions`, role `FCC_FinLedgerReader` | X++ tests passed; agent calls succeeded 2026-12-11, figures not checked. E-1 to E-8 are working defaults |
 | 4 | Assist with financial reporting | **Partially implemented**: one report, open vendor invoice aging | `summarizeVendorAging` in X++, the API, both connectors | API and X++ tests pass; deployed to DEV. Author confirms live verification in DEV (2026-11-30); results not captured here |
 | 5 | Highlight unusual transaction patterns | **Not implemented** | No rule, history query, or threshold | Decisions U-1 to U-7 |
 
@@ -80,7 +80,7 @@ Trial balance, profit and loss, balance sheet, cash flow, and other statements a
 
 ## 6. Consultant test cases of 2026-12-10
 
-The functional consultant sent test cases FA-001 to FA-024 (no FA-015). These IDs are the consultant's, not the `FA-xx` requirements of the [functional specification](../functional-specification.md). The verdicts come from the code, the catalogue, and the agent texts. **No case was run with the agent.** The verdicts and gaps describe what is deployed. Cases marked **Built** are [deployed to DEV, not tried with the agent](tool-contracts.md#runfinancialquery-amounts-comparisons-and-ageing); the general ledger cases are [deployed to DEV 2026-12-11, not tried with the agent](tool-contracts.md#runfinancialquery-general-ledger-datasets). The `USMF` demo data has almost no expense postings after 2023, so "this month" in December 2026 returns no data.
+The functional consultant sent test cases FA-001 to FA-024 (no FA-015). These IDs are the consultant's, not the `FA-xx` requirements of the [functional specification](../functional-specification.md). The verdicts come from the code, the catalogue, and the agent texts. **No answer has been verified.** The author confirmed on 2026-12-11 that the tenant setup is done; agent calls for FA-005, FA-006, FA-009 and one for FA-011 or FA-020 succeeded that day (as Admin). The verdicts and gaps describe what is deployed. Cases marked **Built** are [deployed to DEV, not tried with the agent](tool-contracts.md#runfinancialquery-amounts-comparisons-and-ageing); the general ledger cases are [deployed to DEV 2026-12-11, not tried with the agent](tool-contracts.md#runfinancialquery-general-ledger-datasets). The `USMF` demo data has almost no expense postings after 2023, so "this month" in December 2026 returns no data.
 
 | Verdict | Meaning |
 |---|---|
@@ -104,8 +104,8 @@ The functional consultant sent test cases FA-001 to FA-024 (no FA-015). These ID
 | FA-012 | Vendor payments by year | Partly | `AP.VendorPayments`, one call per year; the model joins the results. **Built: compare two periods** | FIN-25 |
 | FA-013 | Vendors paid more than usual | Partly | Payments by vendor; "usual" is not defined. **Built: increase by vendor; still no definition of usual** | FIN-25, FIN-28 |
 | FA-014 | Customer outstanding increase | Partly | `AR.CustomerBalances` at two dates; the model joins the results. **Built: increase by customer** | FIN-25 |
-| FA-016 | Long-pending bank reconciliation | Partly | Unreconciled transactions with dates. No age, oldest-first order, or age filter; rows are ordered by bank account, then date. **Built: age, oldest first, age buckets** | FIN-26 |
-| FA-017 | Petty cash expenses | Not available | Petty cash held in ledger accounts is not read | FIN-23 |
+| FA-016 | Long-pending bank reconciliation | Partly | Unreconciled transactions with dates. No age, oldest-first order, or age filter in the first version. **Built: age, oldest first, age buckets** (deployed). **Minimum age in days: deployed to DEV 2026-12-11, not tried with the agent** | FIN-26 |
+| FA-017 | Petty cash expenses | Partly | Voucher lines of a named account are deployed. **Expenses paid from the named account (`PaidFromAccount`): deployed to DEV 2026-12-11, not tried with the agent.** The user states the account (`110180` in `USMF`, whose only petty cash expense postings are in April and May 2019) | FIN-23 |
 | FA-018 | Repeated postings to one main account | Not available | No ledger data or rule | FIN-23, FIN-28 |
 | FA-019 | Top 10 vendor invoices this month | Not available | No dataset ranks vendor invoices by invoice amount; posted invoices come in record order, without tax. **Built: largest invoices** | FIN-24 |
 | FA-020 | Expense accounts that increased | Not available | No general ledger data. **Built: increased accounts** | FIN-23 |

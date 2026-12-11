@@ -114,13 +114,13 @@ internal final class FCC_FinSemanticCatalog
             case 'BANK.Reconciliations':
                 return 'Statements and worksheets dated up to the as-of date, from standard and advanced bank reconciliation, as recorded now. Pending means not yet reconciled. Pending reconciliation records and unreconciled bank transactions are separate counts; neither is derived from the other. An imported statement and the worksheet that processes it are separate records. Draft definitions that no finance owner has approved.';
             case 'BANK.UnreconciledTransactions':
-                return 'Bank transactions dated up to the as-of date that are not reconciled as recorded now, the oldest first, with cancelled ones flagged. agingDays is the as-of date less the transaction date; totals split the amount into 0 to 30, 31 to 60, 61 to 90, and over 90 days. No age is defined as too long. Draft definitions that no finance owner has approved.';
+                return 'Bank transactions dated up to the as-of date that are not reconciled as recorded now, the oldest first, with cancelled ones flagged. agingDays is the as-of date less the transaction date; totals split the amount into 0 to 30, 31 to 60, 61 to 90, and over 90 days. minimumAgeDays lists only transactions at least that many days old, and the totals then cover only those. No age is defined as too long. Draft definitions that no finance owner has approved.';
             case 'BANK.Transactions':
                 return 'Every bank transaction of the from-date to as-of window, reconciled or not, the largest amount first, with cancelled ones flagged. netMovement is the signed amount: positive is a receipt, negative a payment. Draft definitions that no finance owner has approved.';
             case 'GL.Expenses':
                 return 'Expense accounts are the main accounts of type Expense. Current posting layer and operating fiscal periods only, so opening and closing entries are left out. Accounting currency, debit positive. AccountChange and DepartmentChange compare the window (without fromDate, the fiscal period of the as-of date up to that day) with compareFromDate to compareAsOfDate, or with the previous fiscal periods or the same periods last year; the total row states both periods. AccountPeriod compares each fiscal period of the window with the one before. Rows are ordered by increase, the largest first. PartialPeriod and PartialPreviousPeriod mark periods covered in part; NoCurrentData and NoPreviousData mark periods without any expense posting, which are not a zero expense. Totals cover every account that matches the filters, also those not listed. No amount is called significant or unusual: no threshold is approved. Not a financial statement. Draft definitions that no finance owner has approved.';
             case 'GL.Transactions':
-                return 'Posted voucher lines of the from-date to as-of window, largest amount first, ignoring the sign. Named main accounts may be of any type; without names, expense accounts. Current posting layer and operating fiscal periods only. Accounting currency, debit positive. A minimum amount applies to the amount without its sign; no amount is called significant or unusual: no threshold is approved. Draft definitions that no finance owner has approved.';
+                return 'Posted voucher lines of the from-date to as-of window, largest amount first, ignoring the sign. Named main accounts may be of any type; without names, expense accounts. Current posting layer and operating fiscal periods only. Accounting currency, debit positive. A minimum amount applies to the amount without its sign; no amount is called significant or unusual: no threshold is approved. PaidFromAccount needs named accounts, for example petty cash, and lists the expense account lines of the vouchers that also post to one of them on the same date; vouchers without an expense line, such as transfers, add nothing, and an expense invoiced in one voucher and paid from the account in another is not included. Draft definitions that no finance owner has approved.';
             case 'AP.PurchaseOrderLines':
                 return 'Lines of purchase orders of every purchase type created from the from-date to the as-of date (UTC), in one order currency, with the price per purchase unit, with the quantity received on product receipts and the quantity invoiced on posted vendor invoices. Read only. Quantities are in the purchase unit of the line. Not a commitment or accrual report, not reconciled to the general ledger. Draft definitions that no finance owner has approved.';
             case 'AP.ProductReceipts':
@@ -406,6 +406,8 @@ internal final class FCC_FinSemanticCatalog
         {
             switch (_groupBy)
             {
+                case 'PaidFromAccount':
+                    return 'PaidFromAccount';
                 case 'Transaction':
                     return 'Transaction';
             }

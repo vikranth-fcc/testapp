@@ -1,6 +1,6 @@
 # Security Services
 
-> Status: **Draft**, 2026-12-10.
+> Status: **Draft**, 2026-12-11.
 
 ## Model
 
@@ -122,7 +122,7 @@ Company bank account IDs, names, balances, and transactions are returned; accoun
 
 ## General ledger datasets
 
-Deployed to DEV 2026-12-11; the role is not assigned to anyone. `GL.Expenses` and `GL.Transactions` need `FCC_FinLedgerReader` (**Finance Agent ledger reader**: duty `FCC_FinLedgerInquireDuty`, privilege `FCC_FinLedgerInquire`), checked per company. No other role includes ledger access. The role opens voucher lines of any main account that the user names, with the voucher line text, which can hold personal data. Dimension restrictions are not evaluated; only main account and department are offered. Assign it only to test users until a security owner approves it (E-8).
+Deployed to DEV 2026-12-11; the author confirmed on 2026-12-11 that the role is assigned to the test user. `GL.Expenses` and `GL.Transactions` need `FCC_FinLedgerReader` (**Finance Agent ledger reader**: duty `FCC_FinLedgerInquireDuty`, privilege `FCC_FinLedgerInquire`), checked per company. No other role includes ledger access. The role opens voucher lines of any main account that the user names, with the voucher line text, which can hold personal data. The `PaidFromAccount` grouping (deployed 2026-12-11) returns the expense lines, with their text, of vouchers that post to a named account; it needs the same role. Dimension restrictions are not evaluated; only main account and department are offered. Assign it only to test users until a security owner approves it (E-8).
 
 ## Agent request log access
 

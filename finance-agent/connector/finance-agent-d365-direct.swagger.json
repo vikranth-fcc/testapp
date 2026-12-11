@@ -376,6 +376,7 @@
                 "PostedInvoice",
                 "SalesOrder",
                 "Transaction",
+                "PaidFromAccount",
                 "Payment",
                 "BankAccount",
                 "BankVendor",
@@ -395,7 +396,7 @@
                 "AccountPeriod"
               ],
               "x-ms-summary": "Group by",
-              "description": "InvoiceLine lists invoice lines. Vendor (payables) or Customer (receivables) ranks accounts by open amount. AgingBucket gives amounts by days past due. Each purchase review dataset has one grouping, in this order: PurchaseOrderLine, ReceiptLine, Invoice, MatchLine, DuplicateCandidate. Payment review uses PaymentLine. VendorBalance, VendorCompany, SettledInvoice and PostedInvoice and SalesOrder are the one grouping of their datasets. Finance reports have their own groupings, listed in the finance report Skills. GL.Expenses: AccountChange, DepartmentChange, AccountPeriod. GL.Transactions: Transaction."
+              "description": "InvoiceLine lists invoice lines. Vendor (payables) or Customer (receivables) ranks accounts by open amount. AgingBucket gives amounts by days past due. Each purchase review dataset has one grouping, in this order: PurchaseOrderLine, ReceiptLine, Invoice, MatchLine, DuplicateCandidate. Payment review uses PaymentLine. VendorBalance, VendorCompany, SettledInvoice and PostedInvoice and SalesOrder are the one grouping of their datasets. Finance reports have their own groupings, listed in the finance report Skills. GL.Expenses: AccountChange, DepartmentChange, AccountPeriod. GL.Transactions: Transaction, or PaidFromAccount (expenses paid from a named account such as petty cash)."
             },
             "dataAreaId": { "type": "string", "pattern": "^[A-Za-z0-9]{1,5}$", "x-ms-summary": "Company", "description": "Legal entity ID, for example USMF. One company only." },
             "asOfDate": { "type": "string", "x-ms-summary": "As-of date", "description": "Format yyyy-MM-dd. It decides what is overdue; it does not reconstruct past balances." },
@@ -525,6 +526,7 @@
             "invoiceNumber": { "type": "string", "x-ms-summary": "Invoice number", "description": "AR.PaymentHistory only: one invoice number. Empty means all." },
             "compareFromDate": { "type": "string", "x-ms-summary": "Compare from date", "description": "yyyy-MM-dd. VendorChange, AccountChange, DepartmentChange: start of the earlier period." },
             "compareAsOfDate": { "type": "string", "x-ms-summary": "Compare as-of date", "description": "yyyy-MM-dd. VendorChange, AccountChange, DepartmentChange: end of the earlier period, before From date. CustomerChange: the earlier date. Empty elsewhere." },
+            "minimumAgeDays": { "type": "integer", "format": "int32", "default": 0, "x-ms-summary": "Minimum age in days", "description": "BANK.UnreconciledTransactions only: list transactions at least this many days old. 0 means all." },
             "mainAccounts": { "type": "array", "maxItems": 100, "items": { "type": "string", "minLength": 1, "maxLength": 40 }, "x-ms-summary": "Main accounts", "description": "GL datasets only: main account numbers. Empty means every expense account; for GL.Transactions a named account may be of any type." },
             "department": { "type": "string", "x-ms-summary": "Department", "description": "GL datasets only: one department dimension value. Empty means all." },
             "compareTo": { "type": "string", "x-ms-summary": "Compare to", "description": "Ledger comparisons only: PreviousPeriod (empty means this) or SamePeriodLastYear. Not with compare dates.", "enum": ["", "PreviousPeriod", "SamePeriodLastYear"] },

@@ -151,7 +151,7 @@
       "groupings": [
         "BankTransaction"
       ],
-      "basis": "Bank transactions dated up to the as-of date that are not reconciled as recorded now, the oldest first, with cancelled ones flagged. agingDays is the as-of date less the transaction date; totals split the amount into 0 to 30, 31 to 60, 61 to 90, and over 90 days. No age is defined as too long. Draft definitions that no finance owner has approved."
+      "basis": "Bank transactions dated up to the as-of date that are not reconciled as recorded now, the oldest first, with cancelled ones flagged. agingDays is the as-of date less the transaction date; totals split the amount into 0 to 30, 31 to 60, 61 to 90, and over 90 days. minimumAgeDays lists only transactions at least that many days old, and the totals then cover only those. No age is defined as too long. Draft definitions that no finance owner has approved."
     },
     {
       "id": "BANK.Transactions",

@@ -92,7 +92,7 @@ The action `getUserContext` lets the agent use the user's company, accounting cu
 
 ## 8. Vendor ledger and sales order datasets
 
-Deployed to DEV 2026-12-09 (build and tests passed); the tenant steps below have **not** been done. (1) re-import `finance-agent-d365-direct.swagger.json` into the connector (the request has `notDueOnly`, `balanceType`, `settlementStatus`, five more `datasetId` and `groupBy` values, including `AR.CustomerInvoices`, deployed to DEV 2026-12-10, and new row fields) and check that all actions still show; (2) assign **Finance Agent sales order reader** to the Finance test user for `USMF` (the vendor ledger datasets need no new role); (3) create the Skills [vendor-ledger](instructions.md#2g-vendor-ledger-skill-draft-not-tried) and [sales-orders](instructions.md#2h-sales-orders-skill-draft-not-tried), attach `runFinancialQuery` and `getUserContext` to them, and paste the changed main text (7,993 characters); (4) ask the eight questions of the test round, then compare each answer with D365: vendor balance report, vendor settlement history, vendor accounts of the other companies, the sales order list.
+Deployed to DEV 2026-12-09 (build and tests passed); the author confirmed on 2026-12-11 that tenant steps (1) to (3) are done. The eight checks in step (4) are pending. (1) re-import `finance-agent-d365-direct.swagger.json` into the connector (the request has `notDueOnly`, `balanceType`, `settlementStatus`, five more `datasetId` and `groupBy` values, including `AR.CustomerInvoices`, deployed to DEV 2026-12-10, and new row fields) and check that all actions still show; (2) assign **Finance Agent sales order reader** to the Finance test user for `USMF` (the vendor ledger datasets need no new role); (3) create the Skills [vendor-ledger](instructions.md#2g-vendor-ledger-skill-draft-not-tried) and [sales-orders](instructions.md#2h-sales-orders-skill-draft-not-tried), attach `runFinancialQuery` and `getUserContext` to them, and paste the changed main text (7,993 characters); (4) ask the eight questions of the test round, then compare each answer with D365: vendor balance report, vendor settlement history, vendor accounts of the other companies, the sales order list.
 
 ## 7. New actions in the same connector: close status and the catalogued query
 
@@ -108,9 +108,9 @@ Changes since then: the action `getFinancialCloseStatus` stays, and its rules mo
 4. **Instructions:** replace them with the [common block](../standards/agent-common-instructions.md#the-common-block), then the [main instructions](agent-texts/main.md). Create the [financial close](instructions.md#2d-financial-close-child-agent-draft-not-tried) child agent. Publish after the [trial](instructions.md#trial-steps).
 5. **Test with the test user:** the next close tasks for `USMF`; customers by open amount; overdue customer invoices; aging with day limits; a user without the receivables role (expect a refusal); a long result (expect 10 rows and an offer to narrow). The definitions are Draft, and the answers must say so. Compare figures with the D365 **Financial period close** workspace and the customer inquiries.
 
-## 9. Finance report datasets (not done)
+## 9. Finance report datasets
 
-The author reported on 2026-12-10 that steps 2 to 4 and publishing are done; the report checks in step 5 are pending.
+The author confirmed on 2026-12-11 that the tenant steps, including publishing and the later updates below, are done. The report checks in step 5 are pending.
 
 1. Model and security are deployed to DEV (2026-12-10, X++ tests passed). This includes the vendor payments filter fix.
 2. Assign **Finance Agent bank reader** (`FCC_FinBankReader`) for the test company, with the other reader roles the questions need.
@@ -137,9 +137,9 @@ Each user needs a Teams license, a D365 user, and the agent reader roles. The Te
 
 The D365 timeout and availability rule ([plan](assistant.md#8-d365-timeout-and-availability-planned)) does not apply in Teams. If D365 is unavailable, the app still shows and its tool calls fail.
 
-## 11. General ledger datasets (not done)
+## 11. General ledger datasets
 
-For consultant cases FA-005, FA-006, FA-009, FA-011, and FA-020.
+For consultant cases FA-005, FA-006, FA-009, FA-011, and FA-020. The author confirmed on 2026-12-11 that steps 2 to 4 are done. Testing (step 5) is in progress.
 
 1. Model and security are deployed to DEV (2026-12-11, [deployment guide](../deployment-guide.md#47-finance-intelligence-query)).
 2. Assign **Finance Agent ledger reader** (`FCC_FinLedgerReader`) to the test user for `USMF`.

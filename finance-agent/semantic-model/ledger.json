@@ -21,9 +21,10 @@
       "grain": "One posted voucher line",
       "source": "GeneralJournalAccountEntry with GeneralJournalEntry, MainAccount, and FiscalCalendarPeriod",
       "groupings": [
-        "Transaction"
+        "Transaction",
+        "PaidFromAccount"
       ],
-      "basis": "Posted voucher lines of the from-date to as-of window, largest amount first, ignoring the sign. Named main accounts may be of any type; without names, expense accounts. Current posting layer and operating fiscal periods only. Accounting currency, debit positive. A minimum amount applies to the amount without its sign; no amount is called significant or unusual: no threshold is approved. Draft definitions that no finance owner has approved."
+      "basis": "Posted voucher lines of the from-date to as-of window, largest amount first, ignoring the sign. Named main accounts may be of any type; without names, expense accounts. Current posting layer and operating fiscal periods only. Accounting currency, debit positive. A minimum amount applies to the amount without its sign; no amount is called significant or unusual: no threshold is approved. PaidFromAccount needs named accounts, for example petty cash, and lists the expense account lines of the vouchers that also post to one of them on the same date; vouchers without an expense line, such as transfers, add nothing, and an expense invoiced in one voucher and paid from the account in another is not included. Draft definitions that no finance owner has approved."
     }
   ],
   "metrics": [

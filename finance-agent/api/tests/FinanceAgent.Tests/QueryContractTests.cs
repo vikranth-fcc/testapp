@@ -83,6 +83,7 @@ public class QueryContractTests
     [InlineData("BANK.UnreconciledTransactions", "BankTransaction", "")]
     [InlineData("BANK.UnreconciledTransactions", "BankTransaction", ",\"minimumOutstandingAmount\":500000")]
     [InlineData("BANK.Transactions", "BankTransaction", ",\"fromDate\":\"2025-01-01\",\"minimumOutstandingAmount\":500000")]
+    [InlineData("BANK.UnreconciledTransactions", "BankTransaction", ",\"minimumAgeDays\":90")]
     [InlineData("AP.VendorTransactions", "VendorInvoice", ",\"fromDate\":\"2025-06-01\",\"minimumOutstandingAmount\":500000")]
     [InlineData("AP.VendorPayments", "Payment", ",\"fromDate\":\"2025-01-01\",\"minimumOutstandingAmount\":500000")]
     [InlineData("AP.VendorPayments", "Month", ",\"fromDate\":\"2025-01-01\"")]
@@ -106,6 +107,8 @@ public class QueryContractTests
     [InlineData("AP.VendorPayments", "Vendor", ",\"fromDate\":\"2025-06-01\",\"compareAsOfDate\":\"2025-05-31\"")]
     [InlineData("AR.CustomerBalances", "CustomerChange", "")]
     [InlineData("BANK.Transactions", "BankTransaction", "")]
+    [InlineData("BANK.Transactions", "BankTransaction", ",\"fromDate\":\"2025-01-01\",\"minimumAgeDays\":90")]
+    [InlineData("BANK.UnreconciledTransactions", "BankTransaction", ",\"minimumAgeDays\":-1")]
     public void Values_that_do_not_fit_a_report_are_rejected(string dataset, string groupBy, string extra) =>
         Assert.False(Accepts(Report(dataset, groupBy, extra)));
 
@@ -123,6 +126,8 @@ public class QueryContractTests
     [InlineData("GL.Transactions", "Transaction", ",\"fromDate\":\"2025-06-01\",\"mainAccounts\":[\"618900\"],\"minimumOutstandingAmount\":500000")]
     [InlineData("GL.Expenses", "DepartmentChange", ",\"fromDate\":\"2025-04-01\",\"compareFromDate\":\"2025-01-01\",\"compareAsOfDate\":\"2025-03-31\"")]
     [InlineData("GL.Expenses", "AccountChange", "")]
+    // FA-017: expenses paid from a named account.
+    [InlineData("GL.Transactions", "PaidFromAccount", ",\"fromDate\":\"2025-06-01\",\"mainAccounts\":[\"110180\"]")]
     [InlineData("GL.Expenses", "AccountChange", ",\"increasesOnly\":true,\"department\":\"022\"")]
     [InlineData("GL.Expenses", "AccountChange", ",\"compareTo\":\"SamePeriodLastYear\",\"currencyCode\":\"USD\"")]
     public void Ledger_requests_are_accepted(string dataset, string groupBy, string extra) =>
@@ -130,6 +135,8 @@ public class QueryContractTests
 
     [Theory]
     [InlineData("GL.Expenses", "Transaction", "")]
+    [InlineData("GL.Transactions", "PaidFromAccount", ",\"fromDate\":\"2025-06-01\"")]
+    [InlineData("GL.Expenses", "PaidFromAccount", ",\"fromDate\":\"2025-06-01\",\"mainAccounts\":[\"110180\"]")]
     [InlineData("GL.Expenses", "AccountPeriod", "")]
     [InlineData("GL.Transactions", "Transaction", "")]
     [InlineData("GL.Transactions", "Transaction", ",\"fromDate\":\"2025-06-01\",\"increasesOnly\":true")]

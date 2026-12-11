@@ -1,6 +1,6 @@
 # Technical Design
 
-> Status: **Draft**, 2026-12-10. The Finance Agent runs in the development environment through the **direct connector**. The Azure API is built and unit tested but **not deployed**. Nothing is approved for production.
+> Status: **Draft**, 2026-12-11. The Finance Agent runs in the development environment through the **direct connector**. The Azure API is built and unit tested but **not deployed**. Nothing is approved for production.
 >
 > Items marked **Author review** need confirmation.
 
@@ -143,7 +143,7 @@ Contract: `finance-agent/contracts/run-financial-query.schema.json`. Not yet cal
 
 **Amounts, comparisons, and ageing** (**deployed to DEV 2026-12-10; 163 of 163 model X++ tests passed; not called over HTTP, not tried with the agent**; [rules](finance-agent/tool-contracts.md#runfinancialquery-amounts-comparisons-and-ageing)). The same engines: `FCC_FinStatementReportEngine` lists vendor invoices by amount, `FCC_FinPaymentReportEngine` compares months and periods, `FCC_FinOpenItemReportEngine` reads open items twice for `CustomerChange`, and `FCC_FinBankReportEngine` adds age and `BANK.Transactions` (role `FCC_FinBankReader`; no new security object). Lists ranked by amount hold every matching record in memory; not measured.
 
-**General ledger** (**deployed to DEV 2026-12-11; 172 of 172 model X++ tests passed**; not tried with the agent; [rules](finance-agent/tool-contracts.md#runfinancialquery-general-ledger-datasets)). `FCC_FinLedgerReportEngine` is a further subclass of `FCC_FinReportEngine` for `GL.Expenses` and `GL.Transactions`. It reads `GeneralJournalAccountEntry` of the company's ledger, current posting layer, operating fiscal periods only. Comparisons sum in D365 by main account and ledger dimension for each period; departments come from `DimensionAttributeLevelValueAllView` for the dimension backed by `DimAttributeOMDepartment`. Fiscal periods come from the company's fiscal calendar. Voucher lines of the window are held in memory to rank them; performance is **not measured**. Security: `FCC_FinLedgerInquire` → `FCC_FinLedgerInquireDuty` → `FCC_FinLedgerReader`. `getUserContext` returns `ledger` per company.
+**General ledger** (**deployed to DEV 2026-12-11; 172 of 172 model X++ tests passed**; not tried with the agent; [rules](finance-agent/tool-contracts.md#runfinancialquery-general-ledger-datasets)). `FCC_FinLedgerReportEngine` is a further subclass of `FCC_FinReportEngine` for `GL.Expenses` and `GL.Transactions` (the `PaidFromAccount` grouping, deployed 2026-12-11, collects the vouchers of the named accounts and returns their expense lines). It reads `GeneralJournalAccountEntry` of the company's ledger, current posting layer, operating fiscal periods only. Comparisons sum in D365 by main account and ledger dimension for each period; departments come from `DimensionAttributeLevelValueAllView` for the dimension backed by `DimAttributeOMDepartment`. Fiscal periods come from the company's fiscal calendar. Voucher lines of the window are held in memory to rank them; performance is **not measured**. Security: `FCC_FinLedgerInquire` → `FCC_FinLedgerInquireDuty` → `FCC_FinLedgerReader`. `getUserContext` returns `ledger` per company.
 
 ## 5. X++ design
 

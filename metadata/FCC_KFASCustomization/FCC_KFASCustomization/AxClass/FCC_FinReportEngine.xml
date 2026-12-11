@@ -31,6 +31,7 @@ internal abstract class FCC_FinReportEngine
     protected str                   methodFilter;
     protected boolean               noMatch;
     protected real                  minimumAmount;
+    protected int                   minimumAgeDays;
     protected TransDate             compareFrom;
     protected TransDate             compareAsOf;
 
@@ -161,6 +162,8 @@ internal abstract class FCC_FinReportEngine
         if ((_request.parmBucketDays() && _request.parmBucketDays().elements() > 0)
             || _request.parmMinimumOutstandingAmount() < 0
             || (_request.parmMinimumOutstandingAmount() != 0 && !amountFilter)
+            || (_request.parmMinimumAgeDays() != 0
+                && (!unreconciled || _request.parmMinimumAgeDays() < 0 || _request.parmMinimumAgeDays() > MaxWindowDays))
             || _request.parmOverdueOnly()
             || _request.parmNotDueOnly()
             || (_request.parmDisputeScope() != '' && _request.parmDisputeScope() != 'All')
@@ -336,6 +339,7 @@ internal abstract class FCC_FinReportEngine
         currencyCode     = request.parmCurrencyCode();
         methodFilter     = request.parmPaymentMethod();
         minimumAmount    = request.parmMinimumOutstandingAmount();
+        minimumAgeDays   = request.parmMinimumAgeDays();
         compareFrom      = FCC_FinanceAgentGuard::parseIsoDate(request.parmCompareFromDate());
         compareAsOf      = FCC_FinanceAgentGuard::parseIsoDate(request.parmCompareAsOfDate());
         names            = new Map(Types::String, Types::String);
