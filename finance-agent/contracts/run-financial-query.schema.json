@@ -1,7 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "title": "runFinancialQuery",
-  "description": "Read-only catalogued payables, receivables, purchase invoice review, and payment journal review, and finance report query of the D365 service FCC_FinIntelligenceService. The HTTP body is {\"_request\": <input>}. Errors arrive as errorCode with HTTP 200.",
+  "description": "Read-only catalogued payables, receivables, purchase invoice review, and payment journal review, finance report, and general ledger query of the D365 service FCC_FinIntelligenceService. The HTTP body is {\"_request\": <input>}. Errors arrive as errorCode with HTTP 200.",
   "$defs": {
     "date": { "type": "string", "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$" },
     "input": {
@@ -35,7 +35,10 @@
             "BANK.Balances",
             "BANK.PaymentMethodMovements",
             "BANK.Reconciliations",
-            "BANK.UnreconciledTransactions"
+            "BANK.UnreconciledTransactions",
+            "BANK.Transactions",
+            "GL.Expenses",
+            "GL.Transactions"
           ]
         },
         "groupBy": {
@@ -65,7 +68,14 @@
             "BankCustomer",
             "BankMethodCustomer",
             "Reconciliation",
-            "BankTransaction"
+            "BankTransaction",
+            "VendorInvoice",
+            "Month",
+            "VendorChange",
+            "CustomerChange",
+            "AccountChange",
+            "DepartmentChange",
+            "AccountPeriod"
           ]
         },
         "dataAreaId": { "type": "string", "pattern": "^[A-Za-z0-9]{1,5}$" },
@@ -87,7 +97,7 @@
         "paymentJournal": { "type": "string", "pattern": "^$|^[A-Za-z0-9][A-Za-z0-9_./-]{0,19}$", "description": "AP.PaymentJournalLines only, required there: one unposted vendor payment journal." },
         "largeAmount": { "type": "number", "minimum": 0, "description": "AP.PaymentJournalLines only: flag payments of at least this amount. 0 means no flag." },
         "earlyPaymentDays": { "type": "integer", "minimum": 0, "maximum": 366, "description": "AP.PaymentJournalLines only: flag payments more than this many days before the due date. 0 means no flag." },
-        "minimumOutstandingAmount": { "type": "number", "minimum": 0, "description": "Inclusive, per invoice line. 0 means no minimum." },
+        "minimumOutstandingAmount": { "type": "number", "minimum": 0, "description": "Inclusive, per record and without regard to sign: invoice line, vendor invoice, payment, bank transaction, or posted voucher line. GL.Expenses: the smallest increase to list. 0 means no minimum." },
         "vendorAccounts": { "description": "Payables and purchase review datasets only; at most one for the review datasets.", "type": "array", "maxItems": 100, "items": { "type": "string", "minLength": 1, "maxLength": 40 } },
         "customerAccounts": { "description": "Receivables dataset only.", "type": "array", "maxItems": 100, "items": { "type": "string", "minLength": 1, "maxLength": 40 } },
         "bucketDays": { "type": "array", "minItems": 1, "maxItems": 6, "items": { "type": "integer", "minimum": 1, "maximum": 3650 }, "description": "Increasing. Chosen by the user; there is no default." },
@@ -97,7 +107,13 @@
         "paymentMethod": { "type": "string", "maxLength": 40, "description": "AP.VendorPayments, AR.CustomerReceipts, BANK.PaymentMethodMovements, BANK.UnreconciledTransactions: one method of payment ID. Empty means all." },
         "status": { "enum": ["", "Pending", "Reconciled"], "description": "BANK.Reconciliations with groupBy Reconciliation only: Pending or Reconciled. Empty means all." },
         "agingBasis": { "enum": ["", "DueDate", "InvoiceDate"], "description": "AP.VendorAging and AR.CustomerAging only: DueDate (default) or InvoiceDate." },
-        "invoiceNumber": { "type": "string", "maxLength": 40, "description": "AR.PaymentHistory only: one invoice number. Empty means all." }
+        "invoiceNumber": { "type": "string", "maxLength": 40, "description": "AR.PaymentHistory only: one invoice number. Empty means all." },
+        "compareFromDate": { "type": "string", "pattern": "^$|^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "AP.VendorPayments with groupBy VendorChange only: first date of the earlier period." },
+        "compareAsOfDate": { "type": "string", "pattern": "^$|^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "VendorChange: last date of the earlier period, before fromDate. CustomerChange: the earlier date, before asOfDate. Empty elsewhere." },
+        "mainAccounts": { "type": "array", "maxItems": 100, "items": { "type": "string", "minLength": 1, "maxLength": 40 }, "description": "GL datasets only: main account numbers. Empty means every expense account; for GL.Transactions a named account may be of any type." },
+        "department": { "type": "string", "maxLength": 30, "description": "GL datasets only: one department dimension value. Empty means all." },
+        "compareTo": { "enum": ["", "PreviousPeriod", "SamePeriodLastYear"], "description": "Ledger comparisons only: PreviousPeriod (empty means this) or SamePeriodLastYear. Not with compare dates." },
+        "increasesOnly": { "type": "boolean", "default": false, "description": "GL.Expenses only: list only rows that increased." }
       },
       "allOf": [
         { "if": { "properties": { "datasetId": { "const": "AP.OpenVendorInvoices" } }, "required": ["datasetId"] }, "then": { "properties": { "groupBy": { "enum": ["InvoiceLine", "Vendor", "AgingBucket"] }, "customerAccounts": { "maxItems": 0 } } } },
@@ -106,7 +122,7 @@
           "if": {
             "properties": { "groupBy": { "const": "InvoiceLine" } },
             "required": ["groupBy"],
-            "allOf": [{ "not": { "properties": { "datasetId": { "enum": ["AP.VendorAging", "AP.VendorTransactions", "AP.VendorPayments", "AR.CustomerAging", "AR.CustomerBalances", "AR.PendingTransactions", "AR.PaymentHistory", "AR.CustomerReceipts", "BANK.Balances", "BANK.PaymentMethodMovements", "BANK.Reconciliations", "BANK.UnreconciledTransactions"] } }, "required": ["datasetId"] } }]
+            "allOf": [{ "not": { "properties": { "datasetId": { "enum": ["AP.VendorAging", "AP.VendorTransactions", "AP.VendorPayments", "AR.CustomerAging", "AR.CustomerBalances", "AR.PendingTransactions", "AR.PaymentHistory", "AR.CustomerReceipts", "BANK.Balances", "BANK.PaymentMethodMovements", "BANK.Reconciliations", "BANK.UnreconciledTransactions", "BANK.Transactions", "GL.Expenses", "GL.Transactions"] } }, "required": ["datasetId"] } }]
           },
           "then": { "required": ["top"], "properties": { "vendorAccounts": { "maxItems": 1 }, "customerAccounts": { "maxItems": 1 }, "bucketDays": false } }
         },
@@ -114,7 +130,7 @@
           "if": {
             "properties": { "groupBy": { "enum": ["Vendor", "Customer"] } },
             "required": ["groupBy"],
-            "allOf": [{ "not": { "properties": { "datasetId": { "enum": ["AP.VendorAging", "AP.VendorTransactions", "AP.VendorPayments", "AR.CustomerAging", "AR.CustomerBalances", "AR.PendingTransactions", "AR.PaymentHistory", "AR.CustomerReceipts", "BANK.Balances", "BANK.PaymentMethodMovements", "BANK.Reconciliations", "BANK.UnreconciledTransactions"] } }, "required": ["datasetId"] } }]
+            "allOf": [{ "not": { "properties": { "datasetId": { "enum": ["AP.VendorAging", "AP.VendorTransactions", "AP.VendorPayments", "AR.CustomerAging", "AR.CustomerBalances", "AR.PendingTransactions", "AR.PaymentHistory", "AR.CustomerReceipts", "BANK.Balances", "BANK.PaymentMethodMovements", "BANK.Reconciliations", "BANK.UnreconciledTransactions", "BANK.Transactions", "GL.Expenses", "GL.Transactions"] } }, "required": ["datasetId"] } }]
           },
           "then": { "required": ["top"], "properties": { "bucketDays": false, "afterRecId": { "const": 0 } } }
         },
@@ -122,7 +138,7 @@
           "if": {
             "properties": { "groupBy": { "const": "AgingBucket" } },
             "required": ["groupBy"],
-            "allOf": [{ "not": { "properties": { "datasetId": { "enum": ["AP.VendorAging", "AP.VendorTransactions", "AP.VendorPayments", "AR.CustomerAging", "AR.CustomerBalances", "AR.PendingTransactions", "AR.PaymentHistory", "AR.CustomerReceipts", "BANK.Balances", "BANK.PaymentMethodMovements", "BANK.Reconciliations", "BANK.UnreconciledTransactions"] } }, "required": ["datasetId"] } }]
+            "allOf": [{ "not": { "properties": { "datasetId": { "enum": ["AP.VendorAging", "AP.VendorTransactions", "AP.VendorPayments", "AR.CustomerAging", "AR.CustomerBalances", "AR.PendingTransactions", "AR.PaymentHistory", "AR.CustomerReceipts", "BANK.Balances", "BANK.PaymentMethodMovements", "BANK.Reconciliations", "BANK.UnreconciledTransactions", "BANK.Transactions", "GL.Expenses", "GL.Transactions"] } }, "required": ["datasetId"] } }]
           },
           "then": { "required": ["bucketDays"], "properties": { "vendorAccounts": { "maxItems": 1 }, "customerAccounts": { "maxItems": 1 }, "top": false, "afterRecId": { "const": 0 }, "overdueOnly": { "const": false } } }
         },
@@ -272,7 +288,7 @@
         },
         {
           "$comment": "other",
-          "if": { "not": { "properties": { "datasetId": { "enum": ["AP.VendorAging", "AP.VendorTransactions", "AP.VendorPayments", "AR.CustomerAging", "AR.CustomerBalances", "AR.PendingTransactions", "AR.PaymentHistory", "AR.CustomerReceipts", "BANK.Balances", "BANK.PaymentMethodMovements", "BANK.Reconciliations", "BANK.UnreconciledTransactions"] } }, "required": ["datasetId"] } },
+          "if": { "not": { "properties": { "datasetId": { "enum": ["AP.VendorAging", "AP.VendorTransactions", "AP.VendorPayments", "AR.CustomerAging", "AR.CustomerBalances", "AR.PendingTransactions", "AR.PaymentHistory", "AR.CustomerReceipts", "BANK.Balances", "BANK.PaymentMethodMovements", "BANK.Reconciliations", "BANK.UnreconciledTransactions", "BANK.Transactions", "GL.Expenses", "GL.Transactions"] } }, "required": ["datasetId"] } },
           "then": { "required": ["currencyCode"], "properties": { "currencyCode": { "pattern": "^[A-Z]{3}$" }, "bankAccount": { "const": "" }, "paymentMethod": { "const": "" }, "status": { "const": "" }, "agingBasis": { "const": "" }, "invoiceNumber": { "const": "" } } }
         },
         {
@@ -313,8 +329,7 @@
               "bucketDays": false,
               "overdueOnly": { "const": false },
               "notDueOnly": { "const": false },
-              "minimumOutstandingAmount": { "const": 0 },
-              "invoiceStatus": { "const": "" },
+                            "invoiceStatus": { "const": "" },
               "purchaseOrder": { "const": "" },
               "duplicateWindowDays": { "const": 0 },
               "paymentJournal": { "const": "" },
@@ -323,7 +338,7 @@
               "vendorAccounts": { "maxItems": 1 },
               "customerAccounts": { "maxItems": 0 },
               "afterRecId": { "maximum": 100000 },
-              "groupBy": { "enum": ["Transaction", "Vendor"] },
+              "groupBy": { "enum": ["Transaction", "Vendor", "VendorInvoice"] },
               "agingBasis": { "const": "" },
               "bankAccount": { "const": "" },
               "paymentMethod": { "const": "" },
@@ -342,8 +357,7 @@
               "bucketDays": false,
               "overdueOnly": { "const": false },
               "notDueOnly": { "const": false },
-              "minimumOutstandingAmount": { "const": 0 },
-              "invoiceStatus": { "const": "" },
+                            "invoiceStatus": { "const": "" },
               "purchaseOrder": { "const": "" },
               "duplicateWindowDays": { "const": 0 },
               "paymentJournal": { "const": "" },
@@ -352,7 +366,7 @@
               "vendorAccounts": { "maxItems": 1 },
               "customerAccounts": { "maxItems": 0 },
               "afterRecId": { "maximum": 100000 },
-              "groupBy": { "enum": ["Payment", "Vendor", "BankAccount", "BankVendor", "PaymentMethod", "BankMethodVendor"] },
+              "groupBy": { "enum": ["Payment", "Vendor", "BankAccount", "BankVendor", "PaymentMethod", "BankMethodVendor", "Month", "VendorChange"] },
               "fromDate": { "$ref": "#/$defs/date" },
               "agingBasis": { "const": "" },
               "status": { "const": "" },
@@ -409,7 +423,7 @@
               "vendorAccounts": { "maxItems": 0 },
               "customerAccounts": { "maxItems": 1 },
               "afterRecId": { "maximum": 100000 },
-              "groupBy": { "enum": ["Customer"] },
+              "groupBy": { "enum": ["Customer", "CustomerChange"] },
               "fromDate": { "const": "" },
               "agingBasis": { "const": "" },
               "bankAccount": { "const": "" },
@@ -486,8 +500,7 @@
               "bucketDays": false,
               "overdueOnly": { "const": false },
               "notDueOnly": { "const": false },
-              "minimumOutstandingAmount": { "const": 0 },
-              "invoiceStatus": { "const": "" },
+                            "invoiceStatus": { "const": "" },
               "purchaseOrder": { "const": "" },
               "duplicateWindowDays": { "const": 0 },
               "paymentJournal": { "const": "" },
@@ -599,8 +612,7 @@
               "bucketDays": false,
               "overdueOnly": { "const": false },
               "notDueOnly": { "const": false },
-              "minimumOutstandingAmount": { "const": 0 },
-              "invoiceStatus": { "const": "" },
+                            "invoiceStatus": { "const": "" },
               "purchaseOrder": { "const": "" },
               "duplicateWindowDays": { "const": 0 },
               "paymentJournal": { "const": "" },
@@ -611,6 +623,52 @@
               "afterRecId": { "maximum": 100000 },
               "groupBy": { "enum": ["BankTransaction"] },
               "fromDate": { "const": "" },
+              "agingBasis": { "const": "" },
+              "status": { "const": "" },
+              "settlementStatus": { "const": "" },
+              "invoiceNumber": { "const": "" }
+            }
+          }
+        },
+        { "if": { "properties": { "datasetId": { "const": "AP.VendorTransactions" } }, "required": ["datasetId"] }, "then": { "if": { "properties": { "groupBy": { "const": "VendorInvoice" } } }, "then": { "required": ["fromDate"], "properties": { "fromDate": { "$ref": "#/$defs/date" } } }, "else": { "properties": { "minimumOutstandingAmount": { "const": 0 } } } } },
+        { "if": { "properties": { "datasetId": { "enum": ["AP.VendorPayments", "AR.CustomerReceipts"] } }, "required": ["datasetId"] }, "then": { "if": { "properties": { "groupBy": { "const": "Payment" } } }, "else": { "properties": { "minimumOutstandingAmount": { "const": 0 } } } } },
+        {
+          "if": { "not": { "properties": { "datasetId": { "const": "GL.Expenses" } }, "required": ["datasetId"] } },
+          "then":
+            {
+              "if": { "properties": { "groupBy": { "const": "VendorChange" } }, "required": ["groupBy"] },
+              "then": { "required": ["compareFromDate", "compareAsOfDate"], "properties": { "compareFromDate": { "$ref": "#/$defs/date" }, "compareAsOfDate": { "$ref": "#/$defs/date" } } },
+              "else": {
+                "properties": { "compareFromDate": { "const": "" } },
+                "if": { "properties": { "groupBy": { "const": "CustomerChange" } }, "required": ["groupBy"] },
+                "then": { "required": ["compareAsOfDate"], "properties": { "compareAsOfDate": { "$ref": "#/$defs/date" } } },
+                "else": { "properties": { "compareAsOfDate": { "const": "" } } }
+              }
+            }
+        },
+        {"if": {"properties": {"datasetId": {"const": "GL.Expenses"}}, "required": ["datasetId"]}, "then": {"required": ["top"], "properties": {"bucketDays": false, "overdueOnly": {"const": false}, "notDueOnly": {"const": false}, "invoiceStatus": {"const": ""}, "purchaseOrder": {"const": ""}, "duplicateWindowDays": {"const": 0}, "paymentJournal": {"const": ""}, "largeAmount": {"const": 0}, "earlyPaymentDays": {"const": 0}, "balanceType": {"const": ""}, "settlementStatus": {"const": ""}, "disputeScope": {"enum": ["", "All"]}, "vendorAccounts": {"maxItems": 0}, "customerAccounts": {"maxItems": 0}, "afterRecId": {"maximum": 100000}, "bankAccount": {"const": ""}, "paymentMethod": {"const": ""}, "status": {"const": ""}, "agingBasis": {"const": ""}, "invoiceNumber": {"const": ""}, "groupBy": {"enum": ["AccountChange", "DepartmentChange", "AccountPeriod"]}}, "allOf": [{"if": {"properties": {"groupBy": {"const": "AccountPeriod"}}, "required": ["groupBy"]}, "then": {"required": ["fromDate"], "properties": {"compareTo": {"const": ""}, "compareFromDate": {"const": ""}, "compareAsOfDate": {"const": ""}, "fromDate": {"$ref": "#/$defs/date"}}}}, {"if": {"anyOf": [{"properties": {"compareFromDate": {"minLength": 1}}, "required": ["compareFromDate"]}, {"properties": {"compareAsOfDate": {"minLength": 1}}, "required": ["compareAsOfDate"]}]}, "then": {"required": ["fromDate", "compareFromDate", "compareAsOfDate"], "properties": {"fromDate": {"$ref": "#/$defs/date"}, "compareFromDate": {"$ref": "#/$defs/date"}, "compareAsOfDate": {"$ref": "#/$defs/date"}, "compareTo": {"const": ""}}}}]}},
+        {"if": {"properties": {"datasetId": {"const": "GL.Transactions"}}, "required": ["datasetId"]}, "then": {"required": ["top", "fromDate"], "properties": {"bucketDays": false, "overdueOnly": {"const": false}, "notDueOnly": {"const": false}, "invoiceStatus": {"const": ""}, "purchaseOrder": {"const": ""}, "duplicateWindowDays": {"const": 0}, "paymentJournal": {"const": ""}, "largeAmount": {"const": 0}, "earlyPaymentDays": {"const": 0}, "balanceType": {"const": ""}, "settlementStatus": {"const": ""}, "disputeScope": {"enum": ["", "All"]}, "vendorAccounts": {"maxItems": 0}, "customerAccounts": {"maxItems": 0}, "afterRecId": {"maximum": 100000}, "bankAccount": {"const": ""}, "paymentMethod": {"const": ""}, "status": {"const": ""}, "agingBasis": {"const": ""}, "invoiceNumber": {"const": ""}, "groupBy": {"const": "Transaction"}, "fromDate": {"$ref": "#/$defs/date"}, "increasesOnly": {"const": false}, "compareTo": {"const": ""}, "compareFromDate": {"const": ""}, "compareAsOfDate": {"const": ""}}}},
+        {"$comment": "ledger values elsewhere", "if": {"not": {"properties": {"datasetId": {"enum": ["GL.Expenses", "GL.Transactions"]}}, "required": ["datasetId"]}}, "then": {"properties": {"mainAccounts": {"maxItems": 0}, "department": {"const": ""}, "compareTo": {"const": ""}, "increasesOnly": {"const": false}}}},
+        {
+          "$comment": "report",
+          "if": { "properties": { "datasetId": { "const": "BANK.Transactions" } }, "required": ["datasetId"] },
+          "then": {
+            "required": ["top", "fromDate"],
+            "properties": {
+              "bucketDays": false,
+              "overdueOnly": { "const": false },
+              "notDueOnly": { "const": false },
+              "invoiceStatus": { "const": "" },
+              "purchaseOrder": { "const": "" },
+              "duplicateWindowDays": { "const": 0 },
+              "paymentJournal": { "const": "" },
+              "balanceType": { "const": "" },
+              "disputeScope": { "enum": ["", "All"] },
+              "vendorAccounts": { "maxItems": 0 },
+              "customerAccounts": { "maxItems": 0 },
+              "afterRecId": { "maximum": 100000 },
+              "groupBy": { "enum": ["BankTransaction"] },
+              "fromDate": { "$ref": "#/$defs/date" },
               "agingBasis": { "const": "" },
               "status": { "const": "" },
               "settlementStatus": { "const": "" },
@@ -715,12 +773,27 @@
         "unreconciledAmount": { "type": "number" },
         "reconciliationDifference": { "type": "number", "description": "Not zero when open items and the transaction sum differ." },
         "agingDays": { "type": "integer" },
+        "previousAmount": { "type": "number", "description": "Month, VendorChange, CustomerChange: the amount of the earlier month, period, or date." },
+        "changeAmount": { "type": "number", "description": "This amount less previousAmount." },
         "openInvoiceCount": { "type": "integer" },
         "unappliedPaymentCount": { "type": "integer" },
         "partialCount": { "type": "integer" },
         "transactionCount": { "type": "integer" },
         "pendingCount": { "type": "integer" },
         "reconciledCount": { "type": "integer" },
+        "mainAccountId": { "type": "string" },
+        "mainAccountName": { "type": "string" },
+        "departmentId": { "type": "string" },
+        "departmentName": { "type": "string" },
+        "journalNumber": { "type": "string" },
+        "postingType": { "type": "string" },
+        "description": { "type": "string", "description": "Voucher line text." },
+        "periodName": { "type": "string", "description": "Fiscal period name." },
+        "periodFrom": { "type": "string", "description": "First date of the period or window." },
+        "periodTo": { "type": "string", "description": "Last date of the period or window." },
+        "previousFrom": { "type": "string", "description": "Total row of a ledger comparison: first date of the earlier period." },
+        "previousTo": { "type": "string", "description": "Total row of a ledger comparison: last date of the earlier period." },
+        "changePercent": { "type": "number", "description": "changeAmount in percent of previousAmount without its sign. Not meaningful with the flag NoPreviousAmount." },
         "unreconciledCount": { "type": "integer" }
       },
       "required": ["outstandingAmount", "invoiceLineCount"]
@@ -729,7 +802,7 @@
       "type": "object",
       "required": ["errorCode", "correlationId", "sourceSystem", "retrievedAtUtc"],
       "properties": {
-        "errorCode": { "enum": ["", "COMPANY_CONTEXT_REQUIRED", "INVALID_PARAMETER", "AUTHORIZATION_DENIED", "JOURNAL_NOT_AVAILABLE"] },
+        "errorCode": { "enum": ["", "COMPANY_CONTEXT_REQUIRED", "INVALID_PARAMETER", "AUTHORIZATION_DENIED", "JOURNAL_NOT_AVAILABLE", "PERIOD_NOT_AVAILABLE"] },
         "errorMessage": { "type": "string" },
         "correlationId": { "type": "string" },
         "sourceSystem": { "const": "D365 Finance" },

@@ -105,6 +105,21 @@ public final class FCC_FinQueryRow
     int pendingCount;
     int reconciledCount;
     int unreconciledCount;
+    real previousAmount;
+    real changeAmount;
+    str mainAccountId;
+    str mainAccountName;
+    str departmentId;
+    str departmentName;
+    str journalNumber;
+    str postingType;
+    str description;
+    str periodName;
+    str periodFrom;
+    str periodTo;
+    str previousFrom;
+    str previousTo;
+    real changePercent;
 }
 ]]></Declaration>
 		<Methods>
@@ -1259,6 +1274,189 @@ public final class FCC_FinQueryRow
     {
         unreconciledCount = _unreconciledCount;
         return unreconciledCount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPreviousAmount</Name>
+				<Source><![CDATA[
+    [DataMember('previousAmount')]
+    public real parmPreviousAmount(real _previousAmount = previousAmount)
+    {
+        previousAmount = _previousAmount;
+        return previousAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmChangeAmount</Name>
+				<Source><![CDATA[
+    [DataMember('changeAmount')]
+    public real parmChangeAmount(real _changeAmount = changeAmount)
+    {
+        changeAmount = _changeAmount;
+        return changeAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmMainAccountId</Name>
+				<Source><![CDATA[
+    [DataMember('mainAccountId')]
+    public str parmMainAccountId(str _mainAccountId = mainAccountId)
+    {
+        mainAccountId = _mainAccountId;
+        return mainAccountId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmMainAccountName</Name>
+				<Source><![CDATA[
+    [DataMember('mainAccountName')]
+    public str parmMainAccountName(str _mainAccountName = mainAccountName)
+    {
+        mainAccountName = _mainAccountName;
+        return mainAccountName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDepartmentId</Name>
+				<Source><![CDATA[
+    [DataMember('departmentId')]
+    public str parmDepartmentId(str _departmentId = departmentId)
+    {
+        departmentId = _departmentId;
+        return departmentId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDepartmentName</Name>
+				<Source><![CDATA[
+    [DataMember('departmentName')]
+    public str parmDepartmentName(str _departmentName = departmentName)
+    {
+        departmentName = _departmentName;
+        return departmentName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmJournalNumber</Name>
+				<Source><![CDATA[
+    [DataMember('journalNumber')]
+    public str parmJournalNumber(str _journalNumber = journalNumber)
+    {
+        journalNumber = _journalNumber;
+        return journalNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPostingType</Name>
+				<Source><![CDATA[
+    [DataMember('postingType')]
+    public str parmPostingType(str _postingType = postingType)
+    {
+        postingType = _postingType;
+        return postingType;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDescription</Name>
+				<Source><![CDATA[
+    [DataMember('description')]
+    public str parmDescription(str _description = description)
+    {
+        description = _description;
+        return description;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPeriodName</Name>
+				<Source><![CDATA[
+    [DataMember('periodName')]
+    public str parmPeriodName(str _periodName = periodName)
+    {
+        periodName = _periodName;
+        return periodName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPeriodFrom</Name>
+				<Source><![CDATA[
+    [DataMember('periodFrom')]
+    public str parmPeriodFrom(str _periodFrom = periodFrom)
+    {
+        periodFrom = _periodFrom;
+        return periodFrom;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPeriodTo</Name>
+				<Source><![CDATA[
+    [DataMember('periodTo')]
+    public str parmPeriodTo(str _periodTo = periodTo)
+    {
+        periodTo = _periodTo;
+        return periodTo;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPreviousFrom</Name>
+				<Source><![CDATA[
+    [DataMember('previousFrom')]
+    public str parmPreviousFrom(str _previousFrom = previousFrom)
+    {
+        previousFrom = _previousFrom;
+        return previousFrom;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmPreviousTo</Name>
+				<Source><![CDATA[
+    [DataMember('previousTo')]
+    public str parmPreviousTo(str _previousTo = previousTo)
+    {
+        previousTo = _previousTo;
+        return previousTo;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmChangePercent</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Change against the previous amount in percent; 0 with the flag NoPreviousAmount when there is none.
+    /// </summary>
+    [DataMember('changePercent')]
+    public real parmChangePercent(real _changePercent = changePercent)
+    {
+        changePercent = _changePercent;
+        return changePercent;
     }
 
 ]]></Source>

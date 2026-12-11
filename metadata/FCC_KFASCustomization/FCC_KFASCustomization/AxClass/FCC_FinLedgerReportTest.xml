@@ -1,0 +1,560 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinLedgerReportTest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The general ledger datasets, one test per consultant case: expense increases by month, voucher
+/// lines on named accounts, department comparison, current against previous period, and increased
+/// accounts; also exclusions, missing data, rejected values, and one reconciliation of USMF totals.
+/// </summary>
+/// <remarks>
+/// Each test runs in a transaction that is always rolled back. Run as a system administrator, on the
+/// DEV demo data of USMF. The ledger rows are inserted directly on test main accounts in fiscal years
+/// without postings, so these tests check the calculations, not D365 posting. The running user is given
+/// the ledger role inside that transaction, because a full test run starts this class as a user without it.
+/// </remarks>
+[SysTestCaseDataDependencyAttribute('USMF')]
+internal final class FCC_FinLedgerReportTest extends SysTestCase
+{
+    private const str Company = 'USMF';
+    private const str AccountA = 'ZZFCCA';
+    private const str AccountB = 'ZZFCCB';
+    private const str AccountOther = 'ZZFCCC';
+
+    private int     entries;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>setUp</Name>
+				<Source><![CDATA[
+    public void setUp()
+    {
+        super();
+        ttsbegin;
+        this.grantLedgerRole();
+
+        changecompany (Company)
+        {
+            this.mainAccount(AccountA, DimensionLedgerAccountType::Expense);
+            this.mainAccount(AccountB, DimensionLedgerAccountType::Expense);
+            this.mainAccount(AccountOther, DimensionLedgerAccountType::Asset);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tearDown</Name>
+				<Source><![CDATA[
+    public void tearDown()
+    {
+        ttsabort;
+        super();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>mainAccount</Name>
+				<Source><![CDATA[
+    private void mainAccount(str _accountId, DimensionLedgerAccountType _type)
+    {
+        MainAccount mainAccount;
+
+        mainAccount.MainAccountId = _accountId;
+        mainAccount.Name = _accountId;
+        mainAccount.Type = _type;
+        mainAccount.LedgerChartOfAccounts = Ledger::chartOfAccounts();
+        mainAccount.doInsert();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>post</Name>
+				<Source><![CDATA[
+    // One voucher line, inserted directly. Debit is positive.
+    private void post(
+        str                     _accountId,
+        TransDate               _date,
+        real                    _amount,
+        str                     _department = '',
+        str                     _voucher = '',
+        CurrentOperationsTax    _layer = CurrentOperationsTax::Current,
+        FiscalPeriodType        _periodType = FiscalPeriodType::Operating)
+    {
+        changecompany (Company)
+        {
+            GeneralJournalEntry         entry;
+            GeneralJournalAccountEntry  line;
+            FiscalCalendarPeriod        period;
+            DimensionAttribute          department;
+            RecId                       ledgerDimension = LedgerDefaultAccountHelper::getDefaultAccountFromMainAccountIdAndCOA(_accountId, Ledger::chartOfAccounts());
+
+            // An existing combination of the department; the engine takes the main account from the line.
+            if (_department)
+            {
+                DimensionAttributeLevelValueAllView value;
+
+                select firstonly RecId from department
+                    where department.BackingEntityType == tableNum(DimAttributeOMDepartment);
+
+                select firstonly ValueCombinationRecId from value
+                    where value.DimensionAttribute == department.RecId
+                       && value.DisplayValue == _department;
+
+                this.assertNotEqual(0, value.ValueCombinationRecId);
+                ledgerDimension = value.ValueCombinationRecId;
+            }
+
+            select firstonly RecId from period
+                where period.FiscalCalendar == Ledger::fiscalCalendar()
+                   && period.Type == _periodType
+                   && period.StartDate <= _date
+                   && period.EndDate >= _date;
+
+            this.assertNotEqual(0, period.RecId);
+
+            entries++;
+            entry.Ledger = Ledger::current();
+            entry.AccountingDate = _date;
+            entry.FiscalCalendarPeriod = period.RecId;
+            entry.PostingLayer = _layer;
+            entry.JournalNumber = strFmt('ZZFCC-%1', entries);
+            entry.SubledgerVoucher = _voucher ? _voucher : entry.JournalNumber;
+            entry.SubledgerVoucherDataAreaId = curext();
+            entry.doInsert();
+
+            line.GeneralJournalEntry = entry.RecId;
+            line.MainAccount = MainAccount::findByMainAccountIdAndCOA(_accountId, Ledger::chartOfAccounts()).RecId;
+            line.LedgerDimension = ledgerDimension;
+            line.AccountingCurrencyAmount = _amount;
+            line.Text = 'Test line';
+            line.doInsert();
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>request</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRequest request(str _datasetId, str _groupBy, str _from, str _asOf)
+    {
+        FCC_FinQueryRequest request = new FCC_FinQueryRequest();
+
+        request.parmDatasetId(_datasetId);
+        request.parmGroupBy(_groupBy);
+        request.parmDataAreaId(Company);
+        request.parmFromDate(_from);
+        request.parmAsOfDate(_asOf);
+        request.parmTop(100);
+
+        return request;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>forAccounts</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRequest forAccounts(str _datasetId, str _groupBy, str _from, str _asOf)
+    {
+        FCC_FinQueryRequest request = this.request(_datasetId, _groupBy, _from, _asOf);
+
+        request.parmMainAccounts().addEnd(AccountA);
+        request.parmMainAccounts().addEnd(AccountB);
+
+        return request;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>query</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryResponse query(FCC_FinQueryRequest _request, str _errorCode = '')
+    {
+        FCC_FinQueryResponse response = new FCC_FinIntelligenceService().runFinancialQuery(_request);
+
+        this.assertEquals(_errorCode, response.parmErrorCode());
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>row</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRow row(FCC_FinQueryResponse _response, int _position = 1)
+    {
+        ListEnumerator rows = _response.parmRows().getEnumerator();
+
+        for (int position = 1; position <= _position; position++)
+        {
+            rows.moveNext();
+        }
+
+        return rows.current();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>total</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRow total(FCC_FinQueryResponse _response)
+    {
+        ListEnumerator totals = _response.parmTotals().getEnumerator();
+
+        totals.moveNext();
+
+        return totals.current();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>assertFlag</Name>
+				<Source><![CDATA[
+    private void assertFlag(FCC_FinQueryRow _row, str _flag, boolean _expected = true)
+    {
+        this.assertEquals(_expected, strScan(_row.parmFlags(), _flag, 1, strLen(_row.parmFlags())) > 0,
+            strFmt('Flags %1, looked for %2', _row.parmFlags(), _flag));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>twoMonths</Name>
+				<Source><![CDATA[
+    // A: 100 in February 2029, 250 in March; B: 80 then 60. A posting after 15 March is outside the window.
+    private void twoMonths()
+    {
+        this.post(AccountA, mkDate(10, 2, 2029), 100);
+        this.post(AccountA, mkDate(5, 3, 2029), 250);
+        this.post(AccountA, mkDate(20, 3, 2029), 999);
+        this.post(AccountB, mkDate(12, 2, 2029), 80);
+        this.post(AccountB, mkDate(10, 3, 2029), 60);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testFA005ExpenseIncreaseByMonth</Name>
+				<Source><![CDATA[
+    public void testFA005ExpenseIncreaseByMonth()
+    {
+        this.post(AccountA, mkDate(15, 1, 2029), 100);
+        this.post(AccountA, mkDate(15, 2, 2029), 300);
+        this.post(AccountA, mkDate(15, 3, 2029), 350);
+        this.post(AccountB, mkDate(15, 1, 2029), 500);
+        this.post(AccountB, mkDate(15, 2, 2029), 200);
+
+        FCC_FinQueryRequest request = this.forAccounts('GL.Expenses', 'AccountPeriod', '2029-02-01', '2029-03-31');
+
+        this.assertEquals(4, this.query(request).parmMatchedRowCount());
+
+        request.parmIncreasesOnly(true);
+        FCC_FinQueryResponse response = this.query(request);
+        FCC_FinQueryRow february = this.row(response);
+        FCC_FinQueryRow march = this.row(response, 2);
+
+        this.assertEquals(2, response.parmMatchedRowCount());
+        this.assertEquals(AccountA, february.parmMainAccountId());
+        this.assertEquals('2029-02-01', february.parmPeriodFrom());
+        this.assertEquals(200.0, february.parmChangeAmount());
+        this.assertEquals(200.0, february.parmChangePercent());
+        this.assertEquals('2029-03-01', march.parmPeriodFrom());
+        this.assertEquals(50.0, march.parmChangeAmount());
+        this.assertEquals(16.7, march.parmChangePercent());
+        this.assertEquals(850.0, this.total(response).parmAccountingAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testFA006HighValueVoucherLines</Name>
+				<Source><![CDATA[
+    public void testFA006HighValueVoucherLines()
+    {
+        this.post(AccountA, mkDate(5, 3, 2029), 5000, '022', 'ZZV1');
+        this.post(AccountA, mkDate(6, 3, 2029), -7000, '', 'ZZV2');
+        this.post(AccountA, mkDate(7, 3, 2029), 100, '', 'ZZV3');
+        this.post(AccountOther, mkDate(8, 3, 2029), 9000, '', 'ZZV4');
+
+        FCC_FinQueryRequest request = this.request('GL.Transactions', 'Transaction', '2029-03-01', '2029-03-31');
+
+        request.parmMainAccounts().addEnd(AccountA);
+        request.parmMainAccounts().addEnd(AccountOther);
+        request.parmMinimumOutstandingAmount(1000);
+
+        FCC_FinQueryResponse response = this.query(request);
+
+        // Largest first, ignoring the sign; a named account may be of any type.
+        this.assertEquals(3, response.parmMatchedRowCount());
+        this.assertEquals('ZZV4', this.row(response).parmVoucher());
+        this.assertEquals(-7000.0, this.row(response, 2).parmAccountingAmount());
+
+        FCC_FinQueryRow line = this.row(response, 3);
+
+        this.assertEquals('ZZV1', line.parmVoucher());
+        this.assertEquals(AccountA, line.parmMainAccountId());
+        this.assertEquals('2029-03-05', line.parmTransactionDate());
+        this.assertEquals('022', line.parmDepartmentId());
+        this.assertNotEqual('', line.parmDepartmentName());
+        this.assertEquals('Test line', line.parmDescription());
+        this.assertNotEqual('', line.parmJournalNumber());
+        this.assertEquals(7000.0, this.total(response).parmAccountingAmount());
+
+        // Without named accounts only expense accounts are read.
+        request = this.request('GL.Transactions', 'Transaction', '2029-03-01', '2029-03-31');
+        request.parmMinimumOutstandingAmount(1000);
+
+        this.assertEquals(2, this.query(request).parmMatchedRowCount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testFA009DepartmentComparison</Name>
+				<Source><![CDATA[
+    public void testFA009DepartmentComparison()
+    {
+        this.post(AccountA, mkDate(1, 2, 2029), 100, '022');
+        this.post(AccountA, mkDate(1, 3, 2029), 400, '022');
+        this.post(AccountB, mkDate(2, 2, 2029), 200, '023');
+        this.post(AccountB, mkDate(2, 3, 2029), 150, '023');
+        this.post(AccountA, mkDate(3, 3, 2029), 10);
+
+        FCC_FinQueryRequest request = this.forAccounts('GL.Expenses', 'DepartmentChange', '2029-03-01', '2029-03-31');
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals(3, response.parmMatchedRowCount());
+        this.assertEquals('022', this.row(response).parmDepartmentId());
+        this.assertEquals(300.0, this.row(response).parmChangeAmount());
+        this.assertEquals(300.0, this.row(response).parmChangePercent());
+        this.assertFlag(this.row(response, 2), 'NoDepartment');
+        this.assertFlag(this.row(response, 2), 'NoPreviousAmount');
+        this.assertEquals(-50.0, this.row(response, 3).parmChangeAmount());
+        this.assertEquals(560.0, this.total(response).parmAccountingAmount());
+        this.assertEquals(300.0, this.total(response).parmPreviousAmount());
+
+        request.parmDepartment('023');
+        response = this.query(request);
+
+        this.assertEquals(1, response.parmMatchedRowCount());
+        this.assertEquals(150.0, this.total(response).parmAccountingAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testFA011CurrentAgainstPreviousPeriod</Name>
+				<Source><![CDATA[
+    public void testFA011CurrentAgainstPreviousPeriod()
+    {
+        this.twoMonths();
+
+        // Without a from date: the fiscal period of the as-of date, up to that day.
+        FCC_FinQueryResponse response = this.query(this.forAccounts('GL.Expenses', 'AccountChange', '', '2029-03-15'));
+        FCC_FinQueryRow total = this.total(response);
+
+        this.assertEquals(2, response.parmMatchedRowCount());
+        this.assertEquals(AccountA, this.row(response).parmMainAccountId());
+        this.assertEquals(150.0, this.row(response).parmChangeAmount());
+        this.assertEquals(150.0, this.row(response).parmChangePercent());
+        this.assertEquals(-20.0, this.row(response, 2).parmChangeAmount());
+        this.assertEquals(-25.0, this.row(response, 2).parmChangePercent());
+        this.assertEquals('2029-03-01', total.parmPeriodFrom());
+        this.assertEquals('2029-03-15', total.parmPeriodTo());
+        this.assertEquals('2029-02-01', total.parmPreviousFrom());
+        this.assertEquals('2029-02-28', total.parmPreviousTo());
+        this.assertEquals(310.0, total.parmAccountingAmount());
+        this.assertEquals(180.0, total.parmPreviousAmount());
+        this.assertEquals(130.0, total.parmChangeAmount());
+        this.assertFlag(total, 'PartialPeriod');
+        this.assertFlag(total, 'PartialPreviousPeriod', false);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testFA020IncreasedAccounts</Name>
+				<Source><![CDATA[
+    public void testFA020IncreasedAccounts()
+    {
+        this.twoMonths();
+
+        FCC_FinQueryRequest request = this.forAccounts('GL.Expenses', 'AccountChange', '', '2029-03-15');
+
+        request.parmIncreasesOnly(true);
+
+        FCC_FinQueryResponse response = this.query(request);
+
+        // Only the increased account is listed; the totals still cover both.
+        this.assertEquals(1, response.parmMatchedRowCount());
+        this.assertEquals(AccountA, this.row(response).parmMainAccountId());
+        this.assertEquals(310.0, this.total(response).parmAccountingAmount());
+
+        request.parmMinimumOutstandingAmount(200);
+
+        this.assertEquals(0, this.query(request).parmMatchedRowCount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testOtherComparisonPeriods</Name>
+				<Source><![CDATA[
+    public void testOtherComparisonPeriods()
+    {
+        this.post(AccountA, mkDate(15, 3, 2028), 100);
+        this.post(AccountA, mkDate(15, 1, 2029), 40);
+        this.post(AccountA, mkDate(15, 3, 2029), 175);
+
+        FCC_FinQueryRequest request = this.forAccounts('GL.Expenses', 'AccountChange', '', '2029-03-31');
+
+        request.parmCompareTo('SamePeriodLastYear');
+
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals('2028-03-01', this.total(response).parmPreviousFrom());
+        this.assertEquals(75.0, this.row(response).parmChangeAmount());
+
+        request = this.forAccounts('GL.Expenses', 'AccountChange', '2029-03-01', '2029-03-31');
+        request.parmCompareFromDate('2029-01-01');
+        request.parmCompareAsOfDate('2029-01-31');
+
+        this.assertEquals(135.0, this.row(this.query(request)).parmChangeAmount());
+
+        // Two fiscal periods are compared with the two before them.
+        request = this.forAccounts('GL.Expenses', 'AccountChange', '2029-02-01', '2029-03-31');
+        response = this.query(request);
+
+        this.assertEquals('2028-12-01', this.total(response).parmPreviousFrom());
+        this.assertEquals('2029-01-31', this.total(response).parmPreviousTo());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testExclusionsAndMissingData</Name>
+				<Source><![CDATA[
+    public void testExclusionsAndMissingData()
+    {
+        this.post(AccountA, mkDate(10, 5, 2029), 100);
+        this.post(AccountA, mkDate(1, 1, 2029), 1000, '', '', CurrentOperationsTax::Current, FiscalPeriodType::Opening);
+        this.post(AccountA, mkDate(31, 12, 2029), 2000, '', '', CurrentOperationsTax::Current, FiscalPeriodType::Closing);
+        this.post(AccountA, mkDate(11, 5, 2029), 3000, '', '', CurrentOperationsTax::Tax);
+        this.post(AccountOther, mkDate(12, 5, 2029), 4000);
+
+        FCC_FinQueryRequest request = this.request('GL.Expenses', 'AccountPeriod', '2029-01-01', '2029-12-31');
+
+        request.parmMainAccounts().addEnd(AccountA);
+        request.parmMainAccounts().addEnd(AccountOther);
+
+        this.assertEquals(100.0, this.total(this.query(request)).parmAccountingAmount());
+
+        // June has no expense posting at all: that is said, and not shown as a plain zero.
+        FCC_FinQueryResponse response = this.query(this.forAccounts('GL.Expenses', 'AccountChange', '', '2029-06-30'));
+
+        this.assertFlag(this.total(response), 'NoCurrentData');
+        this.assertFlag(this.row(response), 'NoCurrentData');
+        this.assertEquals(-100.0, this.row(response).parmChangeAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testRejectedValues</Name>
+				<Source><![CDATA[
+    public void testRejectedValues()
+    {
+        FCC_FinQueryRequest request = this.request('GL.Expenses', 'AccountChange', '', '2029-03-31');
+
+        request.parmCurrencyCode('XTS');
+        this.query(request, 'INVALID_PARAMETER');
+
+        // A month by month list states its window, of at most 366 days.
+        this.query(this.request('GL.Expenses', 'AccountPeriod', '', '2029-03-31'), 'INVALID_PARAMETER');
+        this.query(this.request('GL.Expenses', 'AccountPeriod', '2028-01-01', '2029-03-31'), 'INVALID_PARAMETER');
+
+        request = this.request('GL.Expenses', 'AccountChange', '2029-03-01', '2029-03-31');
+        request.parmCompareTo('PreviousPeriod');
+        request.parmCompareFromDate('2029-01-01');
+        request.parmCompareAsOfDate('2029-01-31');
+        this.query(request, 'INVALID_PARAMETER');
+
+        request = this.request('AP.VendorPayments', 'Vendor', '2029-03-01', '2029-03-31');
+        request.parmDepartment('022');
+        this.query(request, 'INVALID_PARAMETER');
+
+        request = this.request('GL.Transactions', 'Transaction', '2029-03-01', '2029-03-31');
+        request.parmIncreasesOnly(true);
+        this.query(request, 'INVALID_PARAMETER');
+
+        this.query(this.request('GL.Expenses', 'AccountChange', '', '1950-01-31'), 'PERIOD_NOT_AVAILABLE');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testUsmfTotalsMatchLedger</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// March 2017 against February 2017 of the USMF demo data. The expected figures were read with a
+    /// separate SQL query on the ledger tables.
+    /// </summary>
+    public void testUsmfTotalsMatchLedger()
+    {
+        FCC_FinQueryResponse response = this.query(this.request('GL.Expenses', 'AccountChange', '', '2017-03-31'));
+        FCC_FinQueryRow total = this.total(response);
+
+        this.assertEquals(567565.00, total.parmAccountingAmount());
+        this.assertEquals(19726.45, total.parmPreviousAmount());
+        this.assertEquals(547838.55, total.parmChangeAmount());
+
+        response = this.query(this.request('GL.Expenses', 'DepartmentChange', '', '2017-03-31'));
+
+        this.assertEquals(567565.00, this.total(response).parmAccountingAmount());
+        this.assertEquals(2, response.parmMatchedRowCount());
+        this.assertEquals(567553.75, this.row(response).parmAccountingAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>grantLedgerRole</Name>
+				<Source><![CDATA[
+    private void grantLedgerRole()
+    {
+        SecurityRole        role;
+        SecurityUserRole    userRole;
+
+        select firstonly RecId from role
+            where role.AotName == roleStr(FCC_FinLedgerReader);
+
+        this.assertNotEqual(0, role.RecId);
+
+        select firstonly RecId from userRole
+            where userRole.User         == curUserId()
+               && userRole.SecurityRole == role.RecId;
+
+        if (!userRole.RecId)
+        {
+            userRole.User             = curUserId();
+            userRole.SecurityRole     = role.RecId;
+            userRole.AssignmentStatus = RoleAssignmentStatus::Enabled;
+            userRole.doInsert();
+        }
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

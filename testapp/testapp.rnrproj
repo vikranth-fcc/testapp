@@ -366,6 +366,31 @@
       <Name>FCC_FinBankReportEngine</Name>
       <Link>Classes\FCC_FinBankReportEngine</Link>
     </Content>
+    <Content Include="AxClass\FCC_FinLedgerReportEngine">
+      <SubType>Content</SubType>
+      <Name>FCC_FinLedgerReportEngine</Name>
+      <Link>Classes\FCC_FinLedgerReportEngine</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinLedgerReportTest">
+      <SubType>Content</SubType>
+      <Name>FCC_FinLedgerReportTest</Name>
+      <Link>Classes\FCC_FinLedgerReportTest</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\FCC_FinLedgerInquire">
+      <SubType>Content</SubType>
+      <Name>FCC_FinLedgerInquire</Name>
+      <Link>Security Privileges\FCC_FinLedgerInquire</Link>
+    </Content>
+    <Content Include="AxSecurityDuty\FCC_FinLedgerInquireDuty">
+      <SubType>Content</SubType>
+      <Name>FCC_FinLedgerInquireDuty</Name>
+      <Link>Security Duties\FCC_FinLedgerInquireDuty</Link>
+    </Content>
+    <Content Include="AxSecurityRole\FCC_FinLedgerReader">
+      <SubType>Content</SubType>
+      <Name>FCC_FinLedgerReader</Name>
+      <Link>Security Roles\FCC_FinLedgerReader</Link>
+    </Content>
     <Content Include="AxClass\FCC_FinReportTest">
       <SubType>Content</SubType>
       <Name>FCC_FinReportTest</Name>

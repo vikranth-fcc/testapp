@@ -17,6 +17,8 @@ internal final class FCC_FinPaymentReportEngine extends FCC_FinReportEngine
 {
     private boolean isVendor;
     private int     excluded;
+    private boolean earlierPeriod;
+    private Set     currencies;
 }
 ]]></Declaration>
 		<Methods>
@@ -37,9 +39,18 @@ internal final class FCC_FinPaymentReportEngine extends FCC_FinReportEngine
     {
         isVendor = datasetId == 'AP.VendorPayments';
 
+        currencies = new Set(Types::String);
+
+        if (isVendor && groupBy == 'VendorChange')
+        {
+            earlierPeriod = true;
+            this.readVendor(compareFrom, compareAsOf);
+            earlierPeriod = false;
+        }
+
         if (isVendor)
         {
-            this.readVendor();
+            this.readVendor(fromDate, asOfDate);
         }
         else
         {
@@ -54,15 +65,15 @@ internal final class FCC_FinPaymentReportEngine extends FCC_FinReportEngine
 			<Method>
 				<Name>readVendor</Name>
 				<Source><![CDATA[
-    private void readVendor()
+    private void readVendor(TransDate _from, TransDate _to)
     {
         VendTrans   vendTrans;
         VendAccount account = vendorFilter;
 
         while select vendTrans
             order by TransDate, RecId
-            where vendTrans.TransDate >= fromDate
-               && vendTrans.TransDate <= asOfDate
+            where vendTrans.TransDate >= _from
+               && vendTrans.TransDate <= _to
                && vendTrans.TransType == LedgerTransType::Payment
                && (!account || vendTrans.AccountNum == account)
                && (!currencyCode || vendTrans.CurrencyCode == currencyCode)
@@ -163,8 +174,25 @@ internal final class FCC_FinPaymentReportEngine extends FCC_FinReportEngine
             return;
         }
 
+        if (groupBy == 'Payment' && !this.meetsMinimum(_amount))
+        {
+            return;
+        }
+
         FCC_FinQueryRow total = this.total(_currency);
 
+        if (groupBy == 'VendorChange')
+        {
+            FCC_FinQueryRow party = this.groupRow(_account + '|' + _currency);
+
+            this.setParty(party, _account);
+            party.parmCurrencyCode(_currency);
+            this.compare(party, _amount);
+            this.compare(total, _amount);
+            return;
+        }
+
+        currencies.add(_currency);
         total.parmPaymentAmount(total.parmPaymentAmount() + _amount);
         total.parmTransactionCount(total.parmTransactionCount() + 1);
 
@@ -187,6 +215,15 @@ internal final class FCC_FinPaymentReportEngine extends FCC_FinReportEngine
                 this.addRow(row);
             }
 
+            return;
+        }
+
+        if (groupBy == 'Month')
+        {
+            FCC_FinQueryRow month = this.groupRow(this.monthKey(_currency, _date));
+
+            month.parmPaymentAmount(month.parmPaymentAmount() + _amount);
+            month.parmTransactionCount(month.parmTransactionCount() + 1);
             return;
         }
 
@@ -253,12 +290,100 @@ internal final class FCC_FinPaymentReportEngine extends FCC_FinReportEngine
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>compare</Name>
+				<Source><![CDATA[
+    // Adds a payment to the period that is being read and keeps the change current.
+    private void compare(FCC_FinQueryRow _row, real _amount)
+    {
+        if (earlierPeriod)
+        {
+            _row.parmPreviousAmount(_row.parmPreviousAmount() + _amount);
+        }
+        else
+        {
+            _row.parmPaymentAmount(_row.parmPaymentAmount() + _amount);
+            _row.parmTransactionCount(_row.parmTransactionCount() + 1);
+        }
+
+        _row.parmChangeAmount(_row.parmPaymentAmount() - _row.parmPreviousAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>monthKey</Name>
+				<Source><![CDATA[
+    private str monthKey(CurrencyCode _currency, TransDate _date)
+    {
+        return strFmt('%1|%2', _currency, year(_date) * 100 + mthOfYr(_date));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>finish</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Months are listed in date order, also the ones without a payment, each against the month before.
+    /// A month that the window covers only in part is flagged.
+    /// </summary>
+    protected void finish()
+    {
+        if (groupBy != 'Month')
+        {
+            super();
+            return;
+        }
+
+        SetEnumerator currency = currencies.getEnumerator();
+
+        while (currency.moveNext())
+        {
+            TransDate month = mkDate(1, mthOfYr(fromDate), year(fromDate));
+            real previous;
+            boolean first = true;
+
+            while (month <= asOfDate)
+            {
+                FCC_FinQueryRow row = this.groupRow(this.monthKey(currency.current(), month));
+
+                row.parmCurrencyCode(currency.current());
+                row.parmTransactionDate(FCC_FinanceAgentGuard::toIsoDate(month));
+
+                if (!first)
+                {
+                    row.parmPreviousAmount(previous);
+                    row.parmChangeAmount(row.parmPaymentAmount() - previous);
+                }
+
+                if (month < fromDate || endmth(month) > asOfDate)
+                {
+                    row.parmFlags('PartialMonth');
+                }
+
+                previous = row.parmPaymentAmount();
+                first = false;
+                month = nextmth(month);
+
+                if (this.takeRow())
+                {
+                    this.addRow(row);
+                }
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>rankKey</Name>
 				<Source><![CDATA[
-    // Highest amounts first, within a currency.
+    // Highest amounts first, within a currency; for a comparison, the largest increase first.
     protected str rankKey(FCC_FinQueryRow _row)
     {
-        return _row.parmCurrencyCode() + this.descendingKey(_row.parmPaymentAmount());
+        return _row.parmCurrencyCode() + this.descendingKey(groupBy == 'VendorChange'
+            ? _row.parmChangeAmount()
+            : _row.parmPaymentAmount());
     }
 
 ]]></Source>

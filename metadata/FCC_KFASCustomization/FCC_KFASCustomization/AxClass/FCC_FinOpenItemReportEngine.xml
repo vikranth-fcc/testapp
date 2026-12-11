@@ -18,6 +18,7 @@ internal final class FCC_FinOpenItemReportEngine extends FCC_FinReportEngine
     private Map     settled;
     private Map     discountTaken;
     private boolean isVendor;
+    private boolean earlierDate;
 }
 ]]></Declaration>
 		<Methods>
@@ -47,6 +48,19 @@ internal final class FCC_FinOpenItemReportEngine extends FCC_FinReportEngine
     protected void read()
     {
         isVendor = datasetId == 'AP.VendorAging';
+
+        if (groupBy == 'CustomerChange')
+        {
+            TransDate current = asOfDate;
+
+            asOfDate = compareAsOf;
+            earlierDate = true;
+            settled = new Map(Types::Int64, Types::Real);
+            this.readCustomer();
+            asOfDate = current;
+            earlierDate = false;
+        }
+
         settled = new Map(Types::Int64, Types::Real);
         discountTaken = new Map(Types::Int64, Types::Real);
 
@@ -176,6 +190,25 @@ internal final class FCC_FinOpenItemReportEngine extends FCC_FinReportEngine
         CurrencyCode    _currency,
         LedgerTransType _transType)
     {
+        if (earlierDate)
+        {
+            // Only what was owed on the earlier date is kept.
+            if (_open > 0)
+            {
+                FCC_FinQueryRow before = this.groupRow(_account + '|' + _currency);
+                FCC_FinQueryRow beforeTotal = this.total(_currency);
+
+                this.setParty(before, _account);
+                before.parmCurrencyCode(_currency);
+                before.parmPreviousAmount(before.parmPreviousAmount() + _open);
+                before.parmChangeAmount(before.parmChangeAmount() - _open);
+                beforeTotal.parmPreviousAmount(beforeTotal.parmPreviousAmount() + _open);
+                beforeTotal.parmChangeAmount(beforeTotal.parmChangeAmount() - _open);
+            }
+
+            return;
+        }
+
         boolean debt        = _open > 0;
         boolean isInvoice   = debt && _invoice != '';
         boolean isUnapplied = !debt && _transType == LedgerTransType::Payment;
@@ -197,6 +230,11 @@ internal final class FCC_FinOpenItemReportEngine extends FCC_FinReportEngine
 
         FCC_FinQueryRow total = this.total(_currency);
 
+        if (groupBy == 'CustomerChange' && _open > 0)
+        {
+            total.parmChangeAmount(total.parmChangeAmount() + _open);
+        }
+
         this.accumulate(total, _open, bucket, overdue, isInvoice, isUnapplied, partial, original, taken, remaining);
 
         if (groupBy == 'AgingBucket')
@@ -207,13 +245,18 @@ internal final class FCC_FinOpenItemReportEngine extends FCC_FinReportEngine
             bucketRow.parmCurrencyCode(_currency);
             this.accumulate(bucketRow, _open, bucket, overdue, isInvoice, isUnapplied, partial, original, taken, remaining);
         }
-        else if (groupBy == 'Vendor' || groupBy == 'Customer')
+        else if (groupBy == 'Vendor' || groupBy == 'Customer' || groupBy == 'CustomerChange')
         {
             FCC_FinQueryRow party = this.groupRow(_account + '|' + _currency);
 
             this.setParty(party, _account);
             party.parmCurrencyCode(_currency);
             this.accumulate(party, _open, bucket, overdue, isInvoice, isUnapplied, partial, original, taken, remaining);
+
+            if (groupBy == 'CustomerChange' && _open > 0)
+            {
+                party.parmChangeAmount(party.parmChangeAmount() + _open);
+            }
 
             // The earliest due date of what is still owed.
             str due = FCC_FinanceAgentGuard::toIsoDate(_dueDate);
@@ -390,7 +433,9 @@ internal final class FCC_FinOpenItemReportEngine extends FCC_FinReportEngine
             return _row.parmCurrencyCode() + int2Str(conFind(bucketOrder, _row.parmAgingBucket()));
         }
 
-        return _row.parmCurrencyCode() + this.descendingKey(_row.parmNetAmount());
+        return _row.parmCurrencyCode() + this.descendingKey(groupBy == 'CustomerChange'
+            ? _row.parmChangeAmount()
+            : _row.parmNetAmount());
     }
 
 ]]></Source>

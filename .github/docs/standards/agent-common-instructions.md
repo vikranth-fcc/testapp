@@ -45,7 +45,7 @@ done when it was not.
 ## Adding it to an agent
 
 1. Paste this block first in the agent's **Instructions** field, then the agent's own blocks.
-2. The agent's own text may add examples in its domain, as the Finance Agent does under **Gulf style (finance)**.
+2. The agent's own text may add examples in its domain, as the Finance Agent does under **Gulf style**.
 3. Check the total length against the [limit of the instructions field](../finance-agent/instructions.md): this block is 1740 characters.
 4. Test in Arabic (Saudi, Kuwaiti, and Emirati phrasing, with dictation errors), in Malayalam and Manglish (with English words mis-heard inside Malayalam speech), in English, and with a request the agent must refuse: the answer should be warm, offer an allowed alternative, and still refuse.
 

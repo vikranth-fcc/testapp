@@ -85,7 +85,7 @@ Purchase orders, receipts, vendor invoice review, matching and possible duplicat
 | Setting | Value |
 |---|---|
 | Name | Purchase review |
-| When will this be used | The agent chooses, based on description: "Purchase order lines, product receipts, pending and posted vendor invoices, invoice matching against orders and receipts, and possible duplicate invoices. Not for open balances, overdue or aging." |
+| When will this be used | The agent chooses, based on description: "Purchase order lines, product receipts, pending and posted vendor invoices, invoice matching against orders and receipts, and possible duplicate invoices. Not for the largest invoices or invoices over an amount, payments, open balances, overdue or aging." |
 | Tools | `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`, with **User authentication** |
 | Outputs → After running | **Don't respond**: the child answers the user itself |
 | Instructions | The [common block](../standards/agent-common-instructions.md#the-common-block), then the block below |
@@ -165,21 +165,27 @@ Skill `sales-orders`. Description: "Sales orders of a period or all of them, for
 
 ## 2I. Vendor reports Skill (draft, not tried)
 
-Skill `vendor-reports`. Description ("When will this be used"): "Vendor aging with cash discounts, vendor transaction history, vendor balances from all transactions (including who we owe most), and vendor payments by bank account or method of payment. Not for overdue totals or rankings, purchase orders or payment journals." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Contract: [tool contracts](tool-contracts.md#runfinancialquery-finance-report-datasets).
+Skill `vendor-reports`. Description ("When will this be used"): "Vendor aging with cash discounts, vendor transaction history, vendor balances from all transactions (including who we owe most), vendor payments by bank account or method of payment, by month, or one period against another (why payments changed), and the largest vendor invoices or payments, or those over an amount. Not for overdue totals or rankings, purchase orders or payment journals." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Contract: [tool contracts](tool-contracts.md#runfinancialquery-finance-report-datasets).
 
 **Text:** [vendor-reports.md](agent-texts/vendor-reports.md)
 
 ## 2J. Customer reports Skill (draft, not tried)
 
-Skill `customer-reports`. Description ("When will this be used"): "Customer outstanding, overdue and not yet due balances, customer aging, open and unapplied transactions, invoice payment history, and customer receipts by bank account or method of payment. Not for sales orders or the posted invoice list." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Contract: [tool contracts](tool-contracts.md#runfinancialquery-finance-report-datasets).
+Skill `customer-reports`. Description ("When will this be used"): "Customer outstanding, overdue and not yet due balances, customer aging, open and unapplied transactions, invoice payment history, customer receipts by bank account or method of payment, and increases in customer outstanding. Not for sales orders or the posted invoice list." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Contract: [tool contracts](tool-contracts.md#runfinancialquery-finance-report-datasets).
 
 **Text:** [customer-reports.md](agent-texts/customer-reports.md)
 
 ## 2K. Bank reports Skill (draft, not tried)
 
-Skill `bank-reports`. Description ("When will this be used"): "Total and per account bank balances, receipts and payments by method of payment for each bank, bank reconciliation status and unreconciled bank transactions. Not for vendor or customer names per payment." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Contract: [tool contracts](tool-contracts.md#runfinancialquery-finance-report-datasets).
+Skill `bank-reports`. Description ("When will this be used"): "Total and per account bank balances, receipts and payments by method of payment for each bank, bank reconciliation status, unreconciled or long-pending bank transactions with their age, and the largest bank transactions or those over an amount. Not for vendor or customer names per payment." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Contract: [tool contracts](tool-contracts.md#runfinancialquery-finance-report-datasets).
 
 **Text:** [bank-reports.md](agent-texts/bank-reports.md)
+
+## 2L. Ledger reports Skill (draft, not tried)
+
+Skill `ledger-reports`. Description ("When will this be used"): "General ledger expenses: which expense accounts increased, this month or period against an earlier one, month by month increases, expenses by department, and journal or voucher transactions on main accounts, including high-value ones. Not for vendor invoices, payments, or bank transactions." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Needs the role **Finance Agent ledger reader** for the company. Contract: [tool contracts](tool-contracts.md#runfinancialquery-general-ledger-datasets).
+
+**Text:** [ledger-reports.md](agent-texts/ledger-reports.md)
 
 ## 3. Plan for long answers
 

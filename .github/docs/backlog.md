@@ -28,6 +28,13 @@
 
 | ID | Item | Priority | Status | Owner / waiting for | Detail |
 |---|---|---|---|---|---|
+| FIN-23 | General ledger: FA-005, 006, 009, 011, 020 deployed to DEV (2026-12-11). Open: assign role, connector, Skill, texts, test. FA-017 and FA-018 not built beyond named-account voucher lines. Extends FIN-12 and FIN-13 | Top | Testing | Author: tenant steps | [Contract](finance-agent/tool-contracts.md#runfinancialquery-general-ledger-datasets) |
+| FIN-24 | Rank and filter by amount: top vendor invoices of a period, minimum amount on invoices, payments, and bank transactions (FA-001, 007, 019, 024). FA-024: 500,000 in the company's setup currency, whatever symbol is typed | Top | Testing | Author: connector, texts, test | [Test cases](finance-agent/capabilities.md#6-consultant-test-cases-of-2026-12-10) |
+| FIN-25 | Period comparison calculated in D365: vendor payments by month and year, largest increases, customer outstanding increases (FA-002, 012, 013, 014, 022, 023) | Top | Testing | Author: connector, texts, test | [Test cases](finance-agent/capabilities.md#6-consultant-test-cases-of-2026-12-10) |
+| FIN-26 | Bank reconciliation ageing: age in days, oldest first, age buckets (FA-016). A minimum-age filter is not built | Top | Testing | Author: connector, texts, test | [Test cases](finance-agent/capabilities.md#6-consultant-test-cases-of-2026-12-10) |
+| FIN-27 | Duplicate invoices: check `Pending` and `Posted`, remove the "not available" conflict in the main text, test with the agent (FA-003) | Top | Testing | Author: paste texts, test | [Test cases](finance-agent/capabilities.md#6-consultant-test-cases-of-2026-12-10) |
+| FIN-28 | Spike and unusual-transaction rules and thresholds, then review flags (FA-001, 004, 007, 008, 013, 018, 021). Part of FIN-14 | Top | Waiting | Finance owner, consultant: U-1 to U-7 | [Decisions](finance-agent/capabilities.md#4-unusual-transaction-patterns-decisions-needed) |
+| FIN-29 | Fixed asset acquisition data and deviation check (FA-010) | Top | Not started | FIN-28 rules, security role | [Test cases](finance-agent/capabilities.md#6-consultant-test-cases-of-2026-12-10) |
 | FIN-01 | Test the report datasets for the 12 tester findings and compare figures with D365 reports | — | Testing | Author with the finance coordinator | [Tester findings](finance-agent/tester-findings.md) |
 | FIN-03 | Vendor ledger, settled invoices, sales orders, customer invoice list: confirm roles and Skills are set up, then run the eight checks | — | Open | Author | [Checks](finance-agent/testing-and-release.md#vendor-ledger-and-sales-order-tests-2026-12-09-not-run) |
 | FIN-04 | AR collection (step A): paste the dispute and reminder rules and test with the agent | 3 (consultant) | Open | Author | [Step A](finance-agent/priority-agents.md#6-build-step-a-ar-collection-deployed-to-dev-2026-12-02) |
@@ -38,7 +45,7 @@
 | FIN-09 | Bank reconciliation exceptions and match suggestions (step E, BANK-01) | 2 (consultant) | Waiting | Reconciliation feature decision (P-6) | [Decisions](finance-agent/priority-agents.md#5-decisions) |
 | FIN-10 | Financial close status: add the action and set up the close child agent | — | Open | Author | [Child agent](finance-agent/instructions.md#2d-financial-close-child-agent-draft-not-tried) |
 | FIN-11 | Foundation: reconcile the catalogued query with the three operations; paging, timeout, and failure tests with a second user | — | Open | Signed-in test users | [Step 0](finance-agent/review-feedback.md#step-0-foundation) |
-| FIN-12 | Ledger balances, trial balance, then transactions (review step 3) | — | Not started | Decisions E-1 to E-8 | [Order](finance-agent/review-feedback.md#4-accepted-order-and-progress) |
+| FIN-12 | Ledger balances and trial balance (review step 3); transactions are part of FIN-23 | — | Not started | E-1 to E-8 defaults confirmed by a finance owner | [Order](finance-agent/review-feedback.md#4-accepted-order-and-progress) |
 | FIN-13 | Variance, trends, KPIs, cash (review step 4) | — | Not started | FIN-12, history, definitions | [Order](finance-agent/review-feedback.md#4-accepted-order-and-progress) |
 | FIN-14 | Anomalies, vendor risk, forecasting, scheduled insights (review step 5) | — | Not started | History, thresholds, owners | [Order](finance-agent/review-feedback.md#4-accepted-order-and-progress) |
 | FIN-15 | Excel file export built by D365 (then CSV, PDF) | — | Waiting | Data protection approval | [File export](finance-agent/instructions.md#file-export-fin-15) |

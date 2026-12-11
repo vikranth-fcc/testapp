@@ -120,6 +120,8 @@ The author reported on 2026-12-10 that steps 2 to 4 and publishing are done; the
 
 **Again after 2026-12-10 (vendor balance routing):** paste the main text and the `vendor-reports` text and description, then publish.
 
+**Amounts, comparisons, and ageing** (deployed to DEV 2026-12-10): update the connector as in section 7, step 2, from the filled-in file in `Documents\FinanceAgent`; check that `runFinancialQuery` shows the inputs **Compare from date** and **Compare as-of date** (otherwise remove the tool and add it again); paste the main text and the Skills `vendor-reports`, `customer-reports`, `bank-reports`, and `purchase-review` with their [descriptions](instructions.md#2i-vendor-reports-skill-draft-not-tried); publish.
+
 ## 10. Use the agent in Microsoft Teams
 
 The Finance Agent was published to Teams and Microsoft 365 on 2026-12-08. Use by a second user in Teams is **not verified**. Teams uses the same agent, tools, and D365 security; nothing new is built.
@@ -134,3 +136,23 @@ The Finance Agent was published to Teams and Microsoft 365 on 2026-12-08. Use by
 Each user needs a Teams license, a D365 user, and the agent reader roles. The Teams administrator must allow Power Platform apps. Microsoft's [publishing steps](https://learn.microsoft.com/microsoft-copilot-studio/publication-add-bot-to-microsoft-teams) are written for the standard harness, while this agent is on the Microsoft Copilot harness, so confirm the menu names in the portal.
 
 The D365 timeout and availability rule ([plan](assistant.md#8-d365-timeout-and-availability-planned)) does not apply in Teams. If D365 is unavailable, the app still shows and its tool calls fail.
+
+## 11. General ledger datasets (not done)
+
+For consultant cases FA-005, FA-006, FA-009, FA-011, and FA-020.
+
+1. Model and security are deployed to DEV (2026-12-11, [deployment guide](../deployment-guide.md#47-finance-intelligence-query)).
+2. Assign **Finance Agent ledger reader** (`FCC_FinLedgerReader`) to the test user for `USMF`.
+3. Update the connector as in section 7, step 2; check that `runFinancialQuery` shows **Main accounts**, **Department**, **Compare to**, and **Increases only**.
+4. Create the Skill `ledger-reports` with its [description and text](instructions.md#2l-ledger-reports-skill-draft-not-tried), paste the main text, and publish.
+5. Test in a new chat. The demo data ends mostly in 2023, so name the month:
+
+| Case | Question |
+|---|---|
+| FA-005 | Which expense accounts in USMF increased a lot month by month from January to June 2017? |
+| FA-006 | Show journal transactions above 100,000 on main account 510500 in March 2017, with voucher details |
+| FA-009 | Compare USMF expenses by department for March 2017 with February 2017 |
+| FA-011 | Compare March 2017 expenses with February 2017, with variances |
+| FA-020 | Which expense accounts increased in March 2017? |
+| No data | Which expense accounts have increased this month? (must say no expense is posted, not zero) |
+| Refused | Remove the ledger role and ask FA-011 again |

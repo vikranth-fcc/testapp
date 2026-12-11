@@ -45,6 +45,12 @@ internal final class FCC_FinSemanticCatalog
                 return 'BANK.Reconciliations';
             case 'BANK.UnreconciledTransactions':
                 return 'BANK.UnreconciledTransactions';
+            case 'BANK.Transactions':
+                return 'BANK.Transactions';
+            case 'GL.Expenses':
+                return 'GL.Expenses';
+            case 'GL.Transactions':
+                return 'GL.Transactions';
             case 'AP.PurchaseOrderLines':
                 return 'AP.PurchaseOrderLines';
             case 'AP.ProductReceipts':
@@ -88,15 +94,15 @@ internal final class FCC_FinSemanticCatalog
             case 'AP.VendorAging':
                 return 'Open means open on the as-of date: the transaction amount less the settlements dated up to that day, for transactions dated up to that day. Positive is owed to the vendor; credit notes and payments not yet applied are negative and reported as credits. Aging days are counted from the due date, or from the invoice date when agingBasis is InvoiceDate. Buckets are NotDue (due date basis only), 0 to 30, 31 to 60, 61 to 90, and over 90 days; credits are not aged. Cash discount: the original discount, the discount already taken, and the discount that can still be taken on the as-of date. The remaining discount is potential and is not deducted from any open amount. Read totals, one row per currency; currencies are never added together. Not reconciled to the general ledger. Draft definitions that no finance owner has approved.';
             case 'AP.VendorTransactions':
-                return 'Every posted vendor transaction up to the as-of date, open or settled: invoices, payments, credit notes, adjustments. A debit is a positive vendor amount. The balance is what is open on the as-of date; positive is owed to the vendor. The from-date limits the rows and the debit, credit, and movement figures, with an opening balance before it. Settlements are never counted as amounts. Reversed transactions are listed and flagged. A reconciliationDifference other than zero means the open items and the transaction sum differ, for example after a settlement across currencies. Read totals, one row per currency; currencies are never added together.  Draft definitions that no finance owner has approved.';
+                return 'Every posted vendor transaction up to the as-of date, open or settled: invoices, payments, credit notes, adjustments. A debit is a positive vendor amount. The balance is what is open on the as-of date; positive is owed to the vendor. The from-date limits the rows and the debit, credit, and movement figures, with an opening balance before it. Settlements are never counted as amounts. Reversed transactions are listed and flagged. A reconciliationDifference other than zero means the open items and the transaction sum differ, for example after a settlement across currencies. Read totals, one row per currency; currencies are never added together. VendorInvoice lists the posted vendor invoices of the from-date to as-of window by posting date, the largest first: invoiceAmount includes tax, credit notes and reversed transactions are left out. Draft definitions that no finance owner has approved.';
             case 'AP.VendorPayments':
-                return 'Posted payment transactions in the from-date to as-of window. Each payment is counted once, whatever it settles. The bank account is that of the bank transaction with the same voucher and date; otherwise it is empty and flagged NoBankTransaction or SeveralBankAccounts. Reversed payments are left out and counted in excludedLineCount. Refunds are negative. Amounts are in the transaction currency of the payment. Read totals, one row per currency; currencies are never added together.  Draft definitions that no finance owner has approved.';
+                return 'Posted payment transactions in the from-date to as-of window. Each payment is counted once, whatever it settles. The bank account is that of the bank transaction with the same voucher and date; otherwise it is empty and flagged NoBankTransaction or SeveralBankAccounts. Reversed payments are left out and counted in excludedLineCount. Refunds are negative. Amounts are in the transaction currency of the payment. Month lists each calendar month of the window with the change from the month before; a month covered only in part is flagged PartialMonth. VendorChange compares the window with the earlier compareFromDate to compareAsOfDate window per vendor, the largest increase first. Read totals, one row per currency; currencies are never added together.  Draft definitions that no finance owner has approved.';
             case 'AR.CustomerReceipts':
                 return 'Posted payment transactions in the from-date to as-of window. Each payment is counted once, whatever it settles. The bank account is that of the bank transaction with the same voucher and date; otherwise it is empty and flagged NoBankTransaction or SeveralBankAccounts. Reversed and cancelled payments are left out and counted in excludedLineCount. Refunds are negative. Receipts include amounts not yet applied to an invoice. Amounts are in the transaction currency. Read totals, one row per currency; currencies are never added together.  Draft definitions that no finance owner has approved.';
             case 'AR.CustomerAging':
                 return 'Open means open on the as-of date: the transaction amount less the settlements dated up to that day, for transactions dated up to that day. Positive is owed by the customer; credit notes and unapplied receipts are negative and reported as credits. Aging days are counted from the due date, or from the invoice date when agingBasis is InvoiceDate. Buckets are NotDue (due date basis only), 0 to 30, 31 to 60, 61 to 90, and over 90 days; credits are not aged. Read totals, one row per currency; currencies are never added together. Not reconciled to the general ledger. Draft definitions that no finance owner has approved.';
             case 'AR.CustomerBalances':
-                return 'Open means open on the as-of date: the transaction amount less the settlements dated up to that day, for transactions dated up to that day. outstandingAmount is the open debit items, creditAmount the open credit notes and receipts, netAmount the difference. Overdue is open debit due before the as-of date; the rest is not yet due. Customers are ranked by net amount. Read totals, one row per currency; currencies are never added together.  Draft definitions that no finance owner has approved.';
+                return 'Open means open on the as-of date: the transaction amount less the settlements dated up to that day, for transactions dated up to that day. outstandingAmount is the open debit items, creditAmount the open credit notes and receipts, netAmount the difference. Overdue is open debit due before the as-of date; the rest is not yet due. Customers are ranked by net amount. CustomerChange compares the open debit items with those open on compareAsOfDate (previousAmount, changeAmount), the largest increase first. Read totals, one row per currency; currencies are never added together.  Draft definitions that no finance owner has approved.';
             case 'AR.PendingTransactions':
                 return 'Open means open on the as-of date: the transaction amount less the settlements dated up to that day, for transactions dated up to that day. invoiceLineCount counts every open transaction once. openInvoiceCount and unappliedPaymentCount are separate categories; partialCount is a subset of the open transactions and is not added to them. An unapplied payment is not an overdue invoice. Read totals, one row per currency; currencies are never added together.  Draft definitions that no finance owner has approved.';
             case 'AR.PaymentHistory':
@@ -108,7 +114,13 @@ internal final class FCC_FinSemanticCatalog
             case 'BANK.Reconciliations':
                 return 'Statements and worksheets dated up to the as-of date, from standard and advanced bank reconciliation, as recorded now. Pending means not yet reconciled. Pending reconciliation records and unreconciled bank transactions are separate counts; neither is derived from the other. An imported statement and the worksheet that processes it are separate records. Draft definitions that no finance owner has approved.';
             case 'BANK.UnreconciledTransactions':
-                return 'Bank transactions dated up to the as-of date that are not reconciled as recorded now, with cancelled ones flagged. Draft definitions that no finance owner has approved.';
+                return 'Bank transactions dated up to the as-of date that are not reconciled as recorded now, the oldest first, with cancelled ones flagged. agingDays is the as-of date less the transaction date; totals split the amount into 0 to 30, 31 to 60, 61 to 90, and over 90 days. No age is defined as too long. Draft definitions that no finance owner has approved.';
+            case 'BANK.Transactions':
+                return 'Every bank transaction of the from-date to as-of window, reconciled or not, the largest amount first, with cancelled ones flagged. netMovement is the signed amount: positive is a receipt, negative a payment. Draft definitions that no finance owner has approved.';
+            case 'GL.Expenses':
+                return 'Expense accounts are the main accounts of type Expense. Current posting layer and operating fiscal periods only, so opening and closing entries are left out. Accounting currency, debit positive. AccountChange and DepartmentChange compare the window (without fromDate, the fiscal period of the as-of date up to that day) with compareFromDate to compareAsOfDate, or with the previous fiscal periods or the same periods last year; the total row states both periods. AccountPeriod compares each fiscal period of the window with the one before. Rows are ordered by increase, the largest first. PartialPeriod and PartialPreviousPeriod mark periods covered in part; NoCurrentData and NoPreviousData mark periods without any expense posting, which are not a zero expense. Totals cover every account that matches the filters, also those not listed. No amount is called significant or unusual: no threshold is approved. Not a financial statement. Draft definitions that no finance owner has approved.';
+            case 'GL.Transactions':
+                return 'Posted voucher lines of the from-date to as-of window, largest amount first, ignoring the sign. Named main accounts may be of any type; without names, expense accounts. Current posting layer and operating fiscal periods only. Accounting currency, debit positive. A minimum amount applies to the amount without its sign; no amount is called significant or unusual: no threshold is approved. Draft definitions that no finance owner has approved.';
             case 'AP.PurchaseOrderLines':
                 return 'Lines of purchase orders of every purchase type created from the from-date to the as-of date (UTC), in one order currency, with the price per purchase unit, with the quantity received on product receipts and the quantity invoiced on posted vendor invoices. Read only. Quantities are in the purchase unit of the line. Not a commitment or accrual report, not reconciled to the general ledger. Draft definitions that no finance owner has approved.';
             case 'AP.ProductReceipts':
@@ -173,6 +185,12 @@ internal final class FCC_FinSemanticCatalog
                 return 'Draft';
             case 'BANK.UnreconciledTransactions':
                 return 'Draft';
+            case 'BANK.Transactions':
+                return 'Draft';
+            case 'GL.Expenses':
+                return 'Draft';
+            case 'GL.Transactions':
+                return 'Draft';
             case 'AP.PurchaseOrderLines':
                 return 'Draft';
             case 'AP.ProductReceipts':
@@ -235,6 +253,8 @@ internal final class FCC_FinSemanticCatalog
                     return 'Transaction';
                 case 'Vendor':
                     return 'Vendor';
+                case 'VendorInvoice':
+                    return 'VendorInvoice';
             }
         }
 
@@ -248,12 +268,16 @@ internal final class FCC_FinSemanticCatalog
                     return 'BankMethodVendor';
                 case 'BankVendor':
                     return 'BankVendor';
+                case 'Month':
+                    return 'Month';
                 case 'Payment':
                     return 'Payment';
                 case 'PaymentMethod':
                     return 'PaymentMethod';
                 case 'Vendor':
                     return 'Vendor';
+                case 'VendorChange':
+                    return 'VendorChange';
             }
         }
 
@@ -295,6 +319,8 @@ internal final class FCC_FinSemanticCatalog
             {
                 case 'Customer':
                     return 'Customer';
+                case 'CustomerChange':
+                    return 'CustomerChange';
             }
         }
 
@@ -351,6 +377,37 @@ internal final class FCC_FinSemanticCatalog
             {
                 case 'BankTransaction':
                     return 'BankTransaction';
+            }
+        }
+
+        if (_datasetId == 'BANK.Transactions')
+        {
+            switch (_groupBy)
+            {
+                case 'BankTransaction':
+                    return 'BankTransaction';
+            }
+        }
+
+        if (_datasetId == 'GL.Expenses')
+        {
+            switch (_groupBy)
+            {
+                case 'AccountChange':
+                    return 'AccountChange';
+                case 'AccountPeriod':
+                    return 'AccountPeriod';
+                case 'DepartmentChange':
+                    return 'DepartmentChange';
+            }
+        }
+
+        if (_datasetId == 'GL.Transactions')
+        {
+            switch (_groupBy)
+            {
+                case 'Transaction':
+                    return 'Transaction';
             }
         }
 
@@ -503,6 +560,10 @@ internal final class FCC_FinSemanticCatalog
                 return FCC_FinMetric::construct('AP.VendorLedgerBalance', 1, 'Draft',
                     'TransactionCurrency',
                     'Net amount open on the as-of date; positive is owed to the vendor.');
+            case 'AP.VendorInvoiceAmount':
+                return FCC_FinMetric::construct('AP.VendorInvoiceAmount', 1, 'Draft',
+                    'TransactionCurrency',
+                    'Sum of posted vendor invoices of the window, including tax.');
             case 'AP.VendorPaymentAmount':
                 return FCC_FinMetric::construct('AP.VendorPaymentAmount', 1, 'Draft',
                     'TransactionCurrency',
@@ -543,6 +604,18 @@ internal final class FCC_FinSemanticCatalog
                 return FCC_FinMetric::construct('BANK.UnreconciledAmount', 1, 'Draft',
                     'TransactionCurrency',
                     'Net amount of bank transactions not reconciled.');
+            case 'GL.ExpenseAmount':
+                return FCC_FinMetric::construct('GL.ExpenseAmount', 1, 'Draft',
+                    'AccountingCurrency',
+                    'Net posted amount on expense main accounts in the period, debit positive.');
+            case 'GL.ExpenseChange':
+                return FCC_FinMetric::construct('GL.ExpenseChange', 1, 'Draft',
+                    'AccountingCurrency',
+                    'Amount of the period less the amount of the previous period; the percentage is of the previous amount without its sign.');
+            case 'GL.PostedLineAmount':
+                return FCC_FinMetric::construct('GL.PostedLineAmount', 1, 'Draft',
+                    'AccountingCurrency',
+                    'Amount of one posted voucher line, debit positive.');
             case 'AP.PurchaseOrderLineCount':
                 return FCC_FinMetric::construct('AP.PurchaseOrderLineCount', 1, 'Draft',
                     'Count',

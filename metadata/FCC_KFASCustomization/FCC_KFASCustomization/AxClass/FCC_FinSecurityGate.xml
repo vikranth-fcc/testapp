@@ -46,7 +46,13 @@ internal final class FCC_FinSecurityGate
             case 'BANK.PaymentMethodMovements':
             case 'BANK.Reconciliations':
             case 'BANK.UnreconciledTransactions':
+            case 'BANK.Transactions':
                 return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinBankReader), _dataAreaId);
+
+            // Ledger access is its own role; no other role includes it.
+            case 'GL.Expenses':
+            case 'GL.Transactions':
+                return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinLedgerReader), _dataAreaId);
 
             case 'AP.OpenVendorInvoices':
             case 'AP.VendorBalances':

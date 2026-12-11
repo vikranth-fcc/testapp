@@ -742,6 +742,123 @@ internal final class FCC_FinReportTest extends SysTestCase
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>testVendorInvoicesByAmount</Name>
+				<Source><![CDATA[
+    // The largest invoice first; payments, credit notes, and amounts under the minimum are left out.
+    public void testVendorInvoicesByAmount()
+    {
+        this.vendTrans('RPV6', 'A1', -100, mkDate(1, 6, 2025), mkDate(1, 7, 2025));
+        this.vendTrans('RPV6', 'A2', -900, mkDate(2, 6, 2025), mkDate(1, 7, 2025));
+        this.vendTrans('RPV6', 'A3', -500, mkDate(3, 6, 2025), mkDate(1, 7, 2025));
+        this.vendTrans('RPV6', 'CN', 700, mkDate(3, 6, 2025), dateNull());
+        this.vendTrans('RPV6', 'OLD', -999, mkDate(1, 5, 2025), mkDate(1, 6, 2025));
+
+        FCC_FinQueryRequest request = this.forVendor('AP.VendorTransactions', 'VendorInvoice', 'RPV6');
+        request.parmFromDate('2025-06-01');
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals(3, response.parmMatchedRowCount());
+        this.assertEquals('A2', this.row(response).parmInvoiceNumber());
+        this.assertEquals(900.0, this.row(response).parmInvoiceAmount());
+
+        request.parmMinimumOutstandingAmount(500);
+        response = this.query(request);
+
+        this.assertEquals(2, response.parmMatchedRowCount());
+        this.assertEquals(1400.0, this.total(response).parmInvoiceAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testVendorPaymentComparison</Name>
+				<Source><![CDATA[
+    // Month by month with an empty month, and two periods per vendor, the largest increase first.
+    public void testVendorPaymentComparison()
+    {
+        this.vendTrans('RPV7', '', 100, mkDate(10, 4, 2025), dateNull(), LedgerTransType::Payment, 'RPC71');
+        this.vendTrans('RPV7', '', 300, mkDate(10, 6, 2025), dateNull(), LedgerTransType::Payment, 'RPC72');
+
+        FCC_FinQueryRequest request = this.forVendor('AP.VendorPayments', 'Month', 'RPV7');
+        request.parmFromDate('2025-04-01');
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals(3, response.parmMatchedRowCount());
+        this.assertEquals(-100.0, this.row(response, 2).parmChangeAmount());
+        this.assertEquals(300.0, this.row(response, 3).parmChangeAmount());
+
+        request = this.forVendor('AP.VendorPayments', 'VendorChange', 'RPV7');
+        request.parmFromDate('2025-06-01');
+        request.parmCompareFromDate('2025-04-01');
+        request.parmCompareAsOfDate('2025-04-30');
+        response = this.query(request);
+
+        this.assertEquals(300.0, this.row(response).parmPaymentAmount());
+        this.assertEquals(100.0, this.row(response).parmPreviousAmount());
+        this.assertEquals(200.0, this.row(response).parmChangeAmount());
+
+        request.parmCompareAsOfDate('2025-06-15');
+        this.rejected(request);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testCustomerOutstandingChange</Name>
+				<Source><![CDATA[
+    // Open on the earlier date against open now.
+    public void testCustomerOutstandingChange()
+    {
+        this.custTrans('RPC7', 'C1', 100, mkDate(1, 4, 2025), mkDate(1, 5, 2025));
+        this.custTrans('RPC7', 'C2', 250, mkDate(1, 6, 2025), mkDate(1, 7, 2025));
+
+        FCC_FinQueryRequest request = this.forCustomer('AR.CustomerBalances', 'CustomerChange', 'RPC7');
+        request.parmCompareAsOfDate('2025-04-30');
+        FCC_FinQueryResponse response = this.query(request);
+        FCC_FinQueryRow customer = this.row(response);
+
+        this.assertEquals(350.0, customer.parmOutstandingAmount());
+        this.assertEquals(100.0, customer.parmPreviousAmount());
+        this.assertEquals(250.0, customer.parmChangeAmount());
+        this.assertEquals(250.0, this.total(response).parmChangeAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testUnreconciledAgeAndBankList</Name>
+				<Source><![CDATA[
+    // Oldest first with age buckets; all transactions largest first with a minimum.
+    public void testUnreconciledAgeAndBankList()
+    {
+        this.bankAccount('RPB7');
+        this.bankTrans('RPB7', 40, mkDate(20, 6, 2025), 'RPA1');
+        this.bankTrans('RPB7', -90, mkDate(1, 1, 2025), 'RPA2');
+        this.bankTrans('RPB7', 500, mkDate(10, 6, 2025), 'RPA3', '', NoYes::Yes);
+
+        FCC_FinQueryRequest request = this.request('BANK.UnreconciledTransactions', 'BankTransaction');
+        request.parmBankAccount('RPB7');
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals('RPA2', this.row(response).parmVoucher());
+        this.assertEquals(180, this.row(response).parmAgingDays());
+        this.assertEquals(40.0, this.total(response).parmDays0To30());
+        this.assertEquals(-90.0, this.total(response).parmDaysOver90());
+
+        request = this.request('BANK.Transactions', 'BankTransaction');
+        request.parmBankAccount('RPB7');
+        request.parmFromDate('2025-01-01');
+        request.parmMinimumOutstandingAmount(90);
+        response = this.query(request);
+
+        this.assertEquals(2, response.parmMatchedRowCount());
+        this.assertEquals(500.0, this.row(response).parmNetMovement());
+        this.assertEquals(410.0, this.total(response).parmNetMovement());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>rejected</Name>
 				<Source><![CDATA[
     private void rejected(FCC_FinQueryRequest _request)

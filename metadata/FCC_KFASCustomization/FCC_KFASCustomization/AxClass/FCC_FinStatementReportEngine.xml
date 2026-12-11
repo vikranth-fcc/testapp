@@ -22,6 +22,11 @@ internal final class FCC_FinStatementReportEngine extends FCC_FinReportEngine
 				<Source><![CDATA[
     protected container metricIds()
     {
+        if (groupBy == 'VendorInvoice')
+        {
+            return ['AP.VendorInvoiceAmount'];
+        }
+
         return datasetId == 'AP.VendorTransactions'
             ? ['AP.VendorLedgerBalance']
             : ['AR.AppliedAmount'];
@@ -34,7 +39,11 @@ internal final class FCC_FinStatementReportEngine extends FCC_FinReportEngine
 				<Source><![CDATA[
     protected void read()
     {
-        if (datasetId == 'AP.VendorTransactions')
+        if (groupBy == 'VendorInvoice')
+        {
+            this.vendorInvoices();
+        }
+        else if (datasetId == 'AP.VendorTransactions')
         {
             this.vendorTransactions();
         }
@@ -164,6 +173,54 @@ internal final class FCC_FinStatementReportEngine extends FCC_FinReportEngine
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>vendorInvoices</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Posted vendor invoices of the window, the largest first. The amount includes tax; credit notes and
+    /// reversed transactions are left out.
+    /// </summary>
+    private void vendorInvoices()
+    {
+        VendTrans   vendTrans;
+        VendAccount account = vendorFilter;
+
+        while select vendTrans
+            where vendTrans.TransDate >= fromDate
+               && vendTrans.TransDate <= asOfDate
+               && vendTrans.Invoice   != ''
+               && vendTrans.AmountCur <  0
+               && (!account || vendTrans.AccountNum == account)
+               && (!currencyCode || vendTrans.CurrencyCode == currencyCode)
+        {
+            real amount = -vendTrans.AmountCur;
+
+            if (!this.meetsMinimum(amount) || this.isReversed(vendTrans.TableId, vendTrans.RecId))
+            {
+                continue;
+            }
+
+            FCC_FinQueryRow total = this.total(vendTrans.CurrencyCode);
+
+            total.parmInvoiceAmount(total.parmInvoiceAmount() + amount);
+            total.parmTransactionCount(total.parmTransactionCount() + 1);
+
+            FCC_FinQueryRow row = this.groupRow(int642Str(vendTrans.RecId));
+
+            row.parmVendorAccount(vendTrans.AccountNum);
+            row.parmVendorName(this.vendorName(vendTrans.AccountNum));
+            row.parmInvoiceNumber(vendTrans.Invoice);
+            row.parmVoucher(vendTrans.Voucher);
+            row.parmTransactionDate(FCC_FinanceAgentGuard::toIsoDate(vendTrans.TransDate));
+            row.parmDueDate(FCC_FinanceAgentGuard::toIsoDate(vendTrans.DueDate));
+            row.parmInvoiceAmount(amount);
+            row.parmCurrencyCode(vendTrans.CurrencyCode);
+            row.parmInvoiceLineCount(1);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>addAmounts</Name>
 				<Source><![CDATA[
     // Positive balance and movement: owed to the vendor.
@@ -204,7 +261,9 @@ internal final class FCC_FinStatementReportEngine extends FCC_FinReportEngine
 				<Source><![CDATA[
     protected str rankKey(FCC_FinQueryRow _row)
     {
-        return _row.parmCurrencyCode() + this.descendingKey(_row.parmBalanceAmount());
+        return _row.parmCurrencyCode() + this.descendingKey(groupBy == 'VendorInvoice'
+            ? _row.parmInvoiceAmount()
+            : _row.parmBalanceAmount());
     }
 
 ]]></Source>

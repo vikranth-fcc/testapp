@@ -114,11 +114,15 @@ Deployed to DEV 2026-12-10; covered by X++ tests, not tried with the agent. Read
 |---|---|
 | `AP.VendorAging`, `AP.VendorTransactions` | Finance Agent reader |
 | `AR.CustomerAging`, `AR.CustomerBalances`, `AR.PendingTransactions`, `AR.PaymentHistory` | Receivables reader (bank account shown only with the bank role) |
-| `BANK.*` | `FCC_FinBankReader` |
+| `BANK.*` (including `BANK.Transactions`) | `FCC_FinBankReader` |
 | `AP.VendorPayments` | Finance Agent reader **and** bank reader |
 | `AR.CustomerReceipts` | Receivables reader **and** bank reader |
 
 Company bank account IDs, names, balances, and transactions are returned; account numbers, IBAN, and vendor or customer bank details are not read. XDS applies to the queries. **Author review:** who may hold the bank role.
+
+## General ledger datasets
+
+Deployed to DEV 2026-12-11; the role is not assigned to anyone. `GL.Expenses` and `GL.Transactions` need `FCC_FinLedgerReader` (**Finance Agent ledger reader**: duty `FCC_FinLedgerInquireDuty`, privilege `FCC_FinLedgerInquire`), checked per company. No other role includes ledger access. The role opens voucher lines of any main account that the user names, with the voucher line text, which can hold personal data. Dimension restrictions are not evaluated; only main account and department are offered. Assign it only to test users until a security owner approves it (E-8).
 
 ## Agent request log access
 

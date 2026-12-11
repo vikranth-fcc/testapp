@@ -81,6 +81,13 @@ public class QueryContractTests
     [InlineData("BANK.PaymentMethodMovements", "PaymentMethod", ",\"fromDate\":\"2025-01-01\"")]
     [InlineData("BANK.Reconciliations", "Reconciliation", ",\"status\":\"Pending\"")]
     [InlineData("BANK.UnreconciledTransactions", "BankTransaction", "")]
+    [InlineData("BANK.UnreconciledTransactions", "BankTransaction", ",\"minimumOutstandingAmount\":500000")]
+    [InlineData("BANK.Transactions", "BankTransaction", ",\"fromDate\":\"2025-01-01\",\"minimumOutstandingAmount\":500000")]
+    [InlineData("AP.VendorTransactions", "VendorInvoice", ",\"fromDate\":\"2025-06-01\",\"minimumOutstandingAmount\":500000")]
+    [InlineData("AP.VendorPayments", "Payment", ",\"fromDate\":\"2025-01-01\",\"minimumOutstandingAmount\":500000")]
+    [InlineData("AP.VendorPayments", "Month", ",\"fromDate\":\"2025-01-01\"")]
+    [InlineData("AP.VendorPayments", "VendorChange", ",\"fromDate\":\"2025-06-01\",\"compareFromDate\":\"2025-05-01\",\"compareAsOfDate\":\"2025-05-31\"")]
+    [InlineData("AR.CustomerBalances", "CustomerChange", ",\"compareAsOfDate\":\"2025-05-31\"")]
     public void Report_requests_are_accepted(string dataset, string groupBy, string extra) =>
         Assert.True(Accepts(Report(dataset, groupBy, extra)));
 
@@ -92,6 +99,13 @@ public class QueryContractTests
     [InlineData("BANK.Balances", "BankAccount", ",\"fromDate\":\"2025-01-01\"")]
     [InlineData("BANK.Balances", "Vendor", "")]
     [InlineData("BANK.Reconciliations", "BankAccount", ",\"status\":\"Pending\"")]
+    [InlineData("AP.VendorTransactions", "VendorInvoice", "")]
+    [InlineData("AP.VendorTransactions", "Vendor", ",\"minimumOutstandingAmount\":1")]
+    [InlineData("AP.VendorPayments", "Vendor", ",\"fromDate\":\"2025-01-01\",\"minimumOutstandingAmount\":1")]
+    [InlineData("AP.VendorPayments", "VendorChange", ",\"fromDate\":\"2025-06-01\"")]
+    [InlineData("AP.VendorPayments", "Vendor", ",\"fromDate\":\"2025-06-01\",\"compareAsOfDate\":\"2025-05-31\"")]
+    [InlineData("AR.CustomerBalances", "CustomerChange", "")]
+    [InlineData("BANK.Transactions", "BankTransaction", "")]
     public void Values_that_do_not_fit_a_report_are_rejected(string dataset, string groupBy, string extra) =>
         Assert.False(Accepts(Report(dataset, groupBy, extra)));
 
@@ -101,6 +115,40 @@ public class QueryContractTests
     [InlineData("agingBasis", "\"DueDate\"")]
     [InlineData("currencyCode", "\"\"")]
     public void Report_values_are_rejected_for_other_datasets(string name, string json) =>
+        Assert.False(Accepts(OpenInvoices, name, JsonNode.Parse(json)));
+
+    [Theory]
+    // FA-005, FA-006, FA-009, FA-011, FA-020, and the other comparison periods.
+    [InlineData("GL.Expenses", "AccountPeriod", ",\"fromDate\":\"2025-01-01\",\"increasesOnly\":true")]
+    [InlineData("GL.Transactions", "Transaction", ",\"fromDate\":\"2025-06-01\",\"mainAccounts\":[\"618900\"],\"minimumOutstandingAmount\":500000")]
+    [InlineData("GL.Expenses", "DepartmentChange", ",\"fromDate\":\"2025-04-01\",\"compareFromDate\":\"2025-01-01\",\"compareAsOfDate\":\"2025-03-31\"")]
+    [InlineData("GL.Expenses", "AccountChange", "")]
+    [InlineData("GL.Expenses", "AccountChange", ",\"increasesOnly\":true,\"department\":\"022\"")]
+    [InlineData("GL.Expenses", "AccountChange", ",\"compareTo\":\"SamePeriodLastYear\",\"currencyCode\":\"USD\"")]
+    public void Ledger_requests_are_accepted(string dataset, string groupBy, string extra) =>
+        Assert.True(Accepts(Report(dataset, groupBy, extra)));
+
+    [Theory]
+    [InlineData("GL.Expenses", "Transaction", "")]
+    [InlineData("GL.Expenses", "AccountPeriod", "")]
+    [InlineData("GL.Transactions", "Transaction", "")]
+    [InlineData("GL.Transactions", "Transaction", ",\"fromDate\":\"2025-06-01\",\"increasesOnly\":true")]
+    [InlineData("GL.Expenses", "AccountChange", ",\"compareFromDate\":\"2025-05-01\",\"compareAsOfDate\":\"2025-05-31\"")]
+    [InlineData("GL.Expenses", "AccountChange", ",\"fromDate\":\"2025-06-01\",\"compareAsOfDate\":\"2025-05-31\"")]
+    [InlineData("GL.Expenses", "AccountChange", ",\"fromDate\":\"2025-06-01\",\"compareTo\":\"PreviousPeriod\",\"compareFromDate\":\"2025-05-01\",\"compareAsOfDate\":\"2025-05-31\"")]
+    [InlineData("GL.Expenses", "AccountChange", ",\"vendorAccounts\":[\"V-1\"]")]
+    [InlineData("GL.Expenses", "AccountChange", ",\"bankAccount\":\"OPER\"")]
+    [InlineData("AP.VendorPayments", "Vendor", ",\"fromDate\":\"2025-01-01\",\"department\":\"022\"")]
+    [InlineData("AP.VendorAging", "Invoice", ",\"mainAccounts\":[\"618900\"]")]
+    public void Values_that_do_not_fit_the_ledger_are_rejected(string dataset, string groupBy, string extra) =>
+        Assert.False(Accepts(Report(dataset, groupBy, extra)));
+
+    [Theory]
+    [InlineData("mainAccounts", "[\"618900\"]")]
+    [InlineData("department", "\"022\"")]
+    [InlineData("compareTo", "\"PreviousPeriod\"")]
+    [InlineData("increasesOnly", "true")]
+    public void Ledger_values_are_rejected_for_open_invoices(string name, string json) =>
         Assert.False(Accepts(OpenInvoices, name, JsonNode.Parse(json)));
 
     [Fact]

@@ -170,3 +170,15 @@ A build fails with "A reference to 'Dynamics.AX.Retail' is required to compile t
 | `NoExchangeRate` on a bank balance | No rate for the currency on the as-of date; the account is left out of the converted total |
 | `totalOutstandingAmount` is 0 | Expected for report datasets; read `totals` |
 | `INVALID_PARAMETER` | A value does not apply to the dataset, or a required `fromDate` or customer is missing ([rules](finance-agent/tool-contracts.md#runfinancialquery-finance-report-datasets)) |
+
+## X++ ledger work: three failures found 2026-12-11
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Fields of a joined table are empty, no error | A `join` written after an `exists join` is nested inside it and returns no fields | Put every `join` that returns fields before the first `exists join` |
+| `The company USMF does not exist` in a test | Tests run in an empty test partition | `[SysTestCaseDataDependencyAttribute('USMF')]` on the class |
+| Tests that need demo data pass alone but get `AUTHORIZATION_DENIED` in a full run | After test-partition classes, the running user has no role | The test class gives itself the role inside its rolled-back transaction |
+
+## D365 does not answer after a VM restart
+
+IIS Express does not start with Windows. Start the `AOSService` site: `iisexpress.exe /config:<user>\Documents\IISExpress\config\applicationHost.config /site:AOSService`. Check it with the environment host name: `https://localhost/` answers 503 from another Windows service on port 443 even when D365 is up.

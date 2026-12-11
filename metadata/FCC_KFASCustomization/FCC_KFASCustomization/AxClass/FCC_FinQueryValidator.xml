@@ -43,7 +43,10 @@ internal final class FCC_FinQueryValidator
             || _request.parmPaymentMethod() != ''
             || _request.parmStatus() != ''
             || _request.parmAgingBasis() != ''
-            || _request.parmInvoiceNumber() != '')
+            || _request.parmInvoiceNumber() != ''
+            || _request.parmCompareFromDate() != ''
+            || _request.parmCompareAsOfDate() != ''
+            || FCC_FinLedgerReportEngine::hasLedgerValues(_request))
         {
             return 'INVALID_PARAMETER';
         }

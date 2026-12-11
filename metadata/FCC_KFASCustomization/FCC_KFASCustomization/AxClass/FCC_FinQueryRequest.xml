@@ -37,6 +37,12 @@ public final class FCC_FinQueryRequest
     str status;
     str agingBasis;
     str invoiceNumber;
+    str compareFromDate;
+    str compareAsOfDate;
+    List mainAccounts;
+    str department;
+    str compareTo;
+    boolean increasesOnly;
 }
 ]]></Declaration>
 		<Methods>
@@ -47,6 +53,7 @@ public final class FCC_FinQueryRequest
     {
         vendorAccounts = new List(Types::String);
         customerAccounts = new List(Types::String);
+        mainAccounts = new List(Types::String);
         bucketDays = new List(Types::Integer);
     }
 
@@ -423,6 +430,92 @@ public final class FCC_FinQueryRequest
     {
         invoiceNumber = _invoiceNumber;
         return invoiceNumber;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCompareFromDate</Name>
+				<Source><![CDATA[
+    [DataMember('compareFromDate')]
+    public str parmCompareFromDate(str _compareFromDate = compareFromDate)
+    {
+        compareFromDate = _compareFromDate;
+        return compareFromDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCompareAsOfDate</Name>
+				<Source><![CDATA[
+    [DataMember('compareAsOfDate')]
+    public str parmCompareAsOfDate(str _compareAsOfDate = compareAsOfDate)
+    {
+        compareAsOfDate = _compareAsOfDate;
+        return compareAsOfDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmMainAccounts</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Ledger datasets only: main accounts to read. Empty means every expense account.
+    /// </summary>
+    [DataMember('mainAccounts'),
+        AifCollectionType('_mainAccounts', Types::String),
+        AifCollectionType('return', Types::String)]
+    public List parmMainAccounts(List _mainAccounts = mainAccounts)
+    {
+        mainAccounts = _mainAccounts;
+        return mainAccounts;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDepartment</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Ledger datasets only: one department dimension value.
+    /// </summary>
+    [DataMember('department')]
+    public str parmDepartment(str _department = department)
+    {
+        department = _department;
+        return department;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCompareTo</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Ledger comparisons only: PreviousPeriod (default) or SamePeriodLastYear.
+    /// </summary>
+    [DataMember('compareTo')]
+    public str parmCompareTo(str _compareTo = compareTo)
+    {
+        compareTo = _compareTo;
+        return compareTo;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmIncreasesOnly</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Ledger expense datasets only: list only rows that increased.
+    /// </summary>
+    [DataMember('increasesOnly')]
+    public boolean parmIncreasesOnly(boolean _increasesOnly = increasesOnly)
+    {
+        increasesOnly = _increasesOnly;
+        return increasesOnly;
     }
 
 ]]></Source>

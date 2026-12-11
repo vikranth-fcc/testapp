@@ -17,6 +17,7 @@ public final class FCC_FinAgentContextCompany
     boolean purchaseReview;
     boolean paymentReview;
     boolean bank;
+    boolean ledger;
 }
 ]]></Declaration>
 		<Methods>
@@ -112,6 +113,18 @@ public final class FCC_FinAgentContextCompany
     {
         bank = _bank;
         return bank;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmLedger</Name>
+				<Source><![CDATA[
+    [DataMember('ledger')]
+    public boolean parmLedger(boolean _ledger = ledger)
+    {
+        ledger = _ledger;
+        return ledger;
     }
 
 ]]></Source>

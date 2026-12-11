@@ -137,7 +137,7 @@ All responses include `errorCode`, `errorMessage`, `dataAreaId`, `retrievedAtUtc
 | `INVALID_PARAMETER` | A value failed validation |
 | `AUTHORIZATION_DENIED` | The user may not read that company, or it does not exist |
 
-Expense trends and unusual-transaction detection are not implemented; see [capability status](capabilities.md).
+General ledger expense comparisons and voucher lines are deployed to DEV (2026-12-11), not tried with the agent; unusual-transaction detection is not implemented; see [capability status](capabilities.md).
 
 ### 2.5 Data sources
 

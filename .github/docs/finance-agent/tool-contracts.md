@@ -181,6 +181,46 @@ A value that belongs to one dataset is rejected on the others (`INVALID_PARAMETE
 
 Response additions: `totals` (one row per currency over every matching record; `totalOutstandingAmount` stays 0 for these datasets), `accountingCurrencyCode` (`BANK.Balances`), and report fields on each row (amounts, aging buckets, cash discount, bank, method, reconciliation; names in the schema). `matchedRowCount` counts all rows before paging. Row flags: `Reversed`, `Cancelled`, `NoBankTransaction`, `SeveralBankAccounts`, `SettledInOtherCompany`, `NoExchangeRate`, `OtherCurrenciesInTotals`.
 
+## `runFinancialQuery`: amounts, comparisons, and ageing
+
+**Deployed to DEV 2026-12-10 (X++ tests passed); not called over HTTP, connector not re-imported.** Direct connector only; same [contract](../../../finance-agent/contracts/run-financial-query.schema.json) and roles as the finance report datasets.
+
+| Need | Request | Result |
+|---|---|---|
+| Largest vendor invoices | `AP.VendorTransactions`, `VendorInvoice`, `fromDate` required | Posted invoices by posting date, largest first, `invoiceAmount` including tax; credit notes and reversed left out |
+| Amount limit | `minimumOutstandingAmount` with `VendorInvoice`, `Payment`, `BANK.Transactions`, or `BANK.UnreconciledTransactions` | Inclusive, ignores the sign, in the transaction currency; send `currencyCode` with it |
+| Payments by month | `AP.VendorPayments`, `Month` | One row per currency and calendar month, with `previousAmount` and `changeAmount`; `PartialMonth` flag |
+| Payments against an earlier period | `AP.VendorPayments`, `VendorChange`, `compareFromDate`, `compareAsOfDate` (before `fromDate`) | Per vendor and currency, largest increase first |
+| Customer outstanding increase | `AR.CustomerBalances`, `CustomerChange`, `compareAsOfDate` (before `asOfDate`) | Open debit items now and then, largest increase first |
+| Age of unreconciled items | `BANK.UnreconciledTransactions` | Oldest first, `agingDays`; totals in 0-30, 31-60, 61-90, and over 90 days |
+| All bank transactions | `BANK.Transactions`, `BankTransaction`, `fromDate` required | Largest first, signed `netMovement` |
+
+## `runFinancialQuery`: general ledger datasets
+
+General ledger (FIN-23), **deployed to DEV 2026-12-11; 172 of 172 model X++ tests passed**; not called over HTTP, not tried with the agent. Direct connector only; [contract](../../../finance-agent/contracts/run-financial-query.schema.json). Role: **Finance Agent ledger reader** for the company; no other role gives ledger access. Definitions are Draft (decisions [E-1 to E-8](capabilities.md#3-general-ledger-expenses-working-defaults)).
+
+| Test case | Request | Result |
+|---|---|---|
+| FA-005 | `GL.Expenses`, `AccountPeriod`, `fromDate`, `increasesOnly` | One row per expense account and fiscal period against the period before, largest increase first |
+| FA-006 | `GL.Transactions`, `Transaction`, `fromDate`, `mainAccounts`, `minimumOutstandingAmount` | Posted voucher lines, largest first: date, voucher, journal number, posting type, text, account, department |
+| FA-009 | `GL.Expenses`, `DepartmentChange` | One row per department: amount, previous, change, percent |
+| FA-011 | `GL.Expenses`, `AccountChange` | One row per expense account against the earlier period |
+| FA-020 | `GL.Expenses`, `AccountChange`, `increasesOnly` | Only the accounts that increased |
+
+| Request value | Rule |
+|---|---|
+| `asOfDate`, `top` | Required; `top` 1 to 100 |
+| `fromDate` | Required for `AccountPeriod` and `GL.Transactions`. Empty for the comparisons means the start of the fiscal period of `asOfDate`. At most 366 days |
+| `compareFromDate`, `compareAsOfDate` | Comparisons only: both, before `fromDate`, which is then required |
+| `compareTo` | Comparisons only, without compare dates: `PreviousPeriod` (default; as many fiscal periods as the window touches) or `SamePeriodLastYear` |
+| `mainAccounts` | Up to 100 account numbers. Empty means expense accounts. In `GL.Transactions` a named account may be of any type |
+| `department` | One department dimension value |
+| `increasesOnly` | `GL.Expenses` only |
+| `minimumOutstandingAmount` | `GL.Transactions`: line amount without its sign. `GL.Expenses`: smallest increase to list |
+| `currencyCode` | Empty or the company's accounting currency |
+
+The totals row carries `accountingAmount`, `previousAmount`, `changeAmount`, `changePercent`, `periodFrom`, `periodTo`, `previousFrom`, `previousTo`, and flags; it covers every matching account, also those `increasesOnly` or a minimum leaves out of the rows. Flags: `PartialPeriod`, `PartialPreviousPeriod`, `NoCurrentData`, `NoPreviousData`, `NoPreviousAmount`, `NoDepartment`. Error code `PERIOD_NOT_AVAILABLE`: the company has no operating fiscal period for one of the dates.
+
 ## `runFinancialQuery`: D365 page link
 
 Deployed to DEV 2026-12-10 (X++ tests passed); a live link is not verified. Response value `d365Url` (FIN-20): a link to the standard D365 list page for the company, empty when there is no page or the user has no access to its menu item.

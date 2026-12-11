@@ -121,6 +121,8 @@ Rollback: remove the privilege from the duty and redeploy. The log table can sta
 
 **Request logging of the three Finance Agent operations** (deployed to DEV 2026-12-01; since 2026-12-02 in the shared `FCC_AgentAuditLog`). After one agent call, confirm its log record. Rollback: restore the model backup.
 
+**General ledger datasets** (deployed to DEV 2026-12-11; 172 of 172 model X++ tests passed; backup `backup-20261211-0323-ledger`, script `deploy-20261211-ledger.ps1`, both outside Git): new `FCC_FinLedgerReportEngine`, `FCC_FinLedgerReportTest`, `FCC_FinLedgerInquire`, `FCC_FinLedgerInquireDuty`, `FCC_FinLedgerReader`; changed `FCC_FinReportEngine`, `FCC_FinQueryRequest`, `FCC_FinQueryRow`, `FCC_FinQueryValidator`, `FCC_FinSecurityGate`, `FCC_FinSemanticCatalog` (generated), `FCC_FinAgentContextCompany`, and `FCC_FinanceAgentService`. Back up, stop the services, import, compile, synchronize security (`SyncEngine.exe -syncmode=partialsecurity -privilegelist=FCC_FinLedgerInquire -dutylist=FCC_FinLedgerInquireDuty -rolelist=FCC_FinLedgerReader`), start, and run all model X++ tests. `FCC_FinLedgerReportTest` runs on the `USMF` demo data. IIS Express does not start with the VM: after a reboot start it, or let Visual Studio start it ([troubleshooting](troubleshooting.md#d365-does-not-answer-after-a-vm-restart)). Then [direct setup, section 11](finance-agent/direct-setup.md#11-general-ledger-datasets-not-done). Rollback: restore the backup.
+
 ### 4.8 Deploying part of the model
 
 Used in DEV on 2026-12-01 to deploy Finance changes while the HR Agent stays out.
@@ -141,6 +143,8 @@ Left out on 2026-12-01: all `FCC_Hr*` objects, `FCC_AgentAuditLog`, the system a
 **D365 page link** (deployed to DEV 2026-12-10; build 0 errors; 158 of 158 model X++ tests passed): `FCC_FinD365Link`, `FCC_FinD365LinkTest`, and the changed `FCC_FinQueryResponse` and `FCC_FinIntelligenceService`. Import, build, restart; no security synchronization. Then re-import the connector. Script `deploy-20261210-d365link.ps1` (outside Git). Rollback: restore the backup.
 
 **Finance report datasets** (deployed to DEV 2026-12-10; build 0 errors; 156 of 156 model X++ tests passed). Import and build, then synchronize the privilege `FCC_FinBankInquire`, the duty `FCC_FinBankInquireDuty`, and the role `FCC_FinBankReader`, restart the services, and run the X++ tests. Backup `backup-20261210-0106-reports`, script `deploy-20261210-reports.ps1` (both outside Git). Rollback: restore the backup.
+
+**Amounts, comparisons, and ageing** (deployed to DEV 2026-12-10; build 0 errors; 163 of 163 model X++ tests passed; script `deploy-20261210-testcases.ps1`, backup `backup-20261210-2002-testcases`): changed `FCC_FinReportEngine`, the four report engines, `FCC_FinQueryRequest`, `FCC_FinQueryRow`, `FCC_FinQueryValidator`, `FCC_FinSecurityGate`, `FCC_FinSemanticCatalog` (generated), and `FCC_FinReportTest`. No security or table synchronization. Back up, stop the services, import, compile, start, run the X++ tests, then re-import the connector and paste the changed agent texts. Rollback: restore the backup.
 
 ### 4.9 HR Agent
 

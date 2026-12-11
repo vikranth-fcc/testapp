@@ -1,0 +1,55 @@
+{
+  "domain": "GeneralLedger",
+  "datasets": [
+    {
+      "id": "GL.Expenses",
+      "version": 1,
+      "status": "Draft",
+      "grain": "One expense main account or department for a period, or one main account and fiscal period",
+      "source": "GeneralJournalAccountEntry with GeneralJournalEntry, MainAccount, and FiscalCalendarPeriod",
+      "groupings": [
+        "AccountChange",
+        "DepartmentChange",
+        "AccountPeriod"
+      ],
+      "basis": "Expense accounts are the main accounts of type Expense. Current posting layer and operating fiscal periods only, so opening and closing entries are left out. Accounting currency, debit positive. AccountChange and DepartmentChange compare the window (without fromDate, the fiscal period of the as-of date up to that day) with compareFromDate to compareAsOfDate, or with the previous fiscal periods or the same periods last year; the total row states both periods. AccountPeriod compares each fiscal period of the window with the one before. Rows are ordered by increase, the largest first. PartialPeriod and PartialPreviousPeriod mark periods covered in part; NoCurrentData and NoPreviousData mark periods without any expense posting, which are not a zero expense. Totals cover every account that matches the filters, also those not listed. No amount is called significant or unusual: no threshold is approved. Not a financial statement. Draft definitions that no finance owner has approved."
+    },
+    {
+      "id": "GL.Transactions",
+      "version": 1,
+      "status": "Draft",
+      "grain": "One posted voucher line",
+      "source": "GeneralJournalAccountEntry with GeneralJournalEntry, MainAccount, and FiscalCalendarPeriod",
+      "groupings": [
+        "Transaction"
+      ],
+      "basis": "Posted voucher lines of the from-date to as-of window, largest amount first, ignoring the sign. Named main accounts may be of any type; without names, expense accounts. Current posting layer and operating fiscal periods only. Accounting currency, debit positive. A minimum amount applies to the amount without its sign; no amount is called significant or unusual: no threshold is approved. Draft definitions that no finance owner has approved."
+    }
+  ],
+  "metrics": [
+    {
+      "id": "GL.ExpenseAmount",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "GL.Expenses",
+      "unit": "AccountingCurrency",
+      "definition": "Net posted amount on expense main accounts in the period, debit positive."
+    },
+    {
+      "id": "GL.ExpenseChange",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "GL.Expenses",
+      "unit": "AccountingCurrency",
+      "definition": "Amount of the period less the amount of the previous period; the percentage is of the previous amount without its sign."
+    },
+    {
+      "id": "GL.PostedLineAmount",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "GL.Transactions",
+      "unit": "AccountingCurrency",
+      "definition": "Amount of one posted voucher line, debit positive."
+    }
+  ]
+}

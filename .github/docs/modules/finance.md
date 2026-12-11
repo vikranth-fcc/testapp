@@ -40,4 +40,6 @@ Prefer configuration, workflows, posting profiles, number sequences, financial d
 
 The [Finance Agent](../finance-agent/overview.md) reads open vendor invoices; since 2026-12-09 (deployed to DEV) the catalogued query also returns net vendor balances (credit, debit, zero), settled vendor invoices, and vendors that exist in several companies ([contract](../finance-agent/tool-contracts.md#runfinancialquery-vendor-ledger-datasets-and-the-not-due-filter)); the [catalogued query](../finance-intelligence/architecture.md#built-so-far) covers payables and receivables (deployed to DEV; not offered to the agent) and, in DEV since 2026-12-03, [purchase invoice review](../finance-agent/priority-agents.md#7-build-step-b-ap-invoice-review-deployed-to-dev) over purchase orders, product receipts, and vendor invoices. Objects: [data model](../data-model.md#1-custom-objects).
 
+General ledger expense comparisons and voucher lines (`GL.Expenses`, `GL.Transactions`, role `FCC_FinLedgerReader`) are **deployed to DEV** (2026-12-11), not tried with the agent ([contract](../finance-agent/tool-contracts.md#runfinancialquery-general-ledger-datasets)).
+
 Deployed to DEV 2026-12-10: [finance report datasets](../finance-agent/tester-findings.md) for payables, receivables, and cash and bank (role `FCC_FinBankReader` for bank data).

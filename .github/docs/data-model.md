@@ -67,11 +67,14 @@ No object owns data, so `SaveDataPerCompany` does not apply. The service switche
 | `FCC_FinPaymentReviewInquire`, `FCC_FinPaymentReviewInquireDuty`, `FCC_FinPaymentReviewReader` | Privilege, duty, role | Payment review access (synchronized in DEV 2026-12-04; assigned to no one) |
 | `FCC_FinPaymentReviewTest` | SysTest class | 8 tests, passed in DEV 2026-12-04 |
 | `FCC_FinQueryRequest`, `FCC_FinQueryResponse`, `FCC_FinQueryRow`, `FCC_FinMetric` | Data contracts | Input and output |
-| `FCC_FinReportEngine` and `FCC_FinOpenItemReportEngine`, `FCC_FinStatementReportEngine`, `FCC_FinPaymentReportEngine`, `FCC_FinBankReportEngine` | Classes | **Deployed to DEV 2026-12-10**. The finance report datasets (`finance-reports.json`): base rules and paging, open items on a date, histories, payments and receipts, bank reports. New request values `bankAccount`, `paymentMethod`, `status`, `agingBasis`, `invoiceNumber`; response `totals`, `accountingCurrencyCode`; report row fields. Read only |
+| `FCC_FinReportEngine` and `FCC_FinOpenItemReportEngine`, `FCC_FinStatementReportEngine`, `FCC_FinPaymentReportEngine`, `FCC_FinBankReportEngine` | Classes | **Deployed to DEV 2026-12-10**. The finance report datasets (`finance-reports.json`): base rules and paging, open items on a date, histories, payments and receipts, bank reports. New request values `bankAccount`, `paymentMethod`, `status`, `agingBasis`, `invoiceNumber`; response `totals`, `accountingCurrencyCode`; report row fields. **Deployed to DEV 2026-12-10**: request values `compareFromDate`, `compareAsOfDate`, row fields `previousAmount`, `changeAmount`, and dataset `BANK.Transactions` (`BankAccountTrans`); no new objects. Read only |
 | `FCC_FinBankInquire`, `FCC_FinBankInquireDuty`, `FCC_FinBankReader` | Privilege, duty, role | Bank data access (deployed to DEV 2026-12-10) |
 | `FCC_FinD365Link` | Class | Builds `d365Url` for the open invoice datasets. Deployed to DEV 2026-12-10 (X++ tests passed); a live link is not verified. |
 | `FCC_FinD365LinkTest` | SysTest class | 2 tests: page choice and link content (not confirmed as run) |
 | `FCC_FinReportTest` | SysTest class | 14 tests (compiled, not run) |
+| `FCC_FinLedgerReportEngine` | Class | General ledger datasets (`ledger.json`); **deployed to DEV 2026-12-11; 172 of 172 model X++ tests passed**; not tried with the agent |
+| `FCC_FinLedgerInquire`, `FCC_FinLedgerInquireDuty`, `FCC_FinLedgerReader` | Privilege, duty, role | Ledger data access (E-8); deployed to DEV 2026-12-11, not assigned |
+| `FCC_FinLedgerReportTest` | SysTest class | 9 tests (passed in DEV 2026-12-11, on `USMF` data) |
 | `FCC_FinAuditLog` | Table | **Earlier** request log of the Finance Agent. New entries go to the shared `FCC_AgentAuditLog`; this table keeps only the rows written before 2026-12-02 |
 | `FCC_FinPayablesInquire` | Security privilege | Invoke the query |
 | `FCC_FinQueryEngineTest` | SysTest class | Query, security, and log tests |
@@ -197,6 +200,18 @@ Request values: `balanceType`, `settlementStatus`, `notDueOnly`, and for sales `
 | Bank balance and movements | `BankAccountTable`, `BankAccountTrans` (`AmountCur` + `AmountCorrect`), `BankGroup` | Per account and currency; method = `PaymentMode` |
 | Reconciliations | `BankAccountStatement`, `BankReconciliationHeader`, `BankStmtISOAccountStatement`, `BankAccountTrans.Reconciled` | Records and unreconciled transactions counted separately |
 | Reversals | `TransactionReversalTrans` | `Reversed` = Yes |
+
+### 2.5 General ledger sources (deployed to DEV 2026-12-11)
+
+| Table or view | Used for |
+|---|---|
+| `GeneralJournalEntry` | Ledger of the company, accounting date, posting layer, fiscal period, voucher, journal number |
+| `GeneralJournalAccountEntry` | Amount in accounting currency (debit positive), main account, ledger dimension, posting type, text |
+| `MainAccount` | Account number, name, type (`Expense` defines expense) |
+| `FiscalCalendarPeriod` | Operating periods of the company's calendar; opening and closing periods are left out |
+| `DimensionAttributeLevelValueAllView`, `DimensionAttribute`, `DimensionAttributeValue` | Department value and name |
+
+`USMF` has 172 main accounts of type Expense with the postings. Two intercompany cost accounts are typed Profit and loss (500640, 609400); they have no postings and are **not** counted (checked in DEV with a read-only query, 2026-12-10).
 
 ## 3. Contract mapping
 

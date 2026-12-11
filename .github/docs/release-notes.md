@@ -6,7 +6,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 
 ## Unreleased
 
-**Current as of:** 2026-12-10
+**Current as of:** 2026-12-11
 **Environment Targets:** development only. Nothing is in UAT or production.
 
 ### What is in this release
@@ -14,6 +14,7 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 | Component | State |
 |---|---|
 | Finance Agent: overdue invoices, vendor balances, aging | In use through the direct connector; agent published |
+| General ledger expense comparisons and voucher lines (FIN-23) | Deployed to DEV 2026-12-11; 172 of 172 model X++ and 249 of 249 .NET tests passed. Role not assigned, connector not re-imported, Skill not created |
 | Finance Assistant inside D365, with dictation and file downloads | Deployed and turned on; live test in progress. Dictation needs approval before it is turned on |
 | Vendor ledger, settled invoices, not-due filter, and sales orders in the catalogued query | Deployed to DEV 2026-12-09; 140 of 140 model X++ tests passed. Connector not re-imported, Skills not created, role not assigned |
 | Finance Intelligence: catalogued payables query (`runFinancialQuery`) | Deployed; not offered to the agent; metric definitions are Draft |
@@ -27,6 +28,8 @@ Maintained according to the [release manager role](standards/agent-roles.md#rele
 ### Changes
 
 **Added**
+- **Consultant test cases: amounts, comparisons, ageing** (FIN-24 to FIN-27, 2026-12-10; **deployed to DEV**, build 0 errors, 163 of 163 model X++ and 228 of 228 .NET tests passed, backup `backup-20261210-2002-testcases`; connector not re-imported, not tried with the agent): largest vendor invoices (`VendorInvoice`), vendor payments by month and against an earlier period (`Month`, `VendorChange`), customer outstanding against an earlier date (`CustomerChange`), minimum amount on invoices, payments, and bank transactions, unreconciled transactions oldest first with age, and dataset `BANK.Transactions`. Request values `compareFromDate`, `compareAsOfDate`; row values `previousAmount`, `changeAmount`. Agent texts changed.
+- **General ledger data for the agent** (FIN-23, consultant FA-005, 006, 009, 011, 020, 2026-12-10; **deployed to DEV 2026-12-11**, backup `backup-20261211-0323-ledger`): datasets `GL.Expenses` and `GL.Transactions` (`FCC_FinLedgerReportEngine`), request values `mainAccounts`, `department`, `compareTo`, `increasesOnly`, error `PERIOD_NOT_AVAILABLE`, `ledger` in the user context, schema, connector definition, 9 X++ tests (passed), Skill text `ledger-reports`, and the main text no longer says expense trends are unavailable. **Security:** new role `FCC_FinLedgerReader` with its own duty and privilege.
 - **Duplicate review with tax-inclusive prices** (FIN-06, 2026-12-10; **deployed to DEV**; build 0 errors, 159 of 159 model X++ tests passed, backup `backup-20261210-0653-fin06`; not tried with the agent): the near rule compares totals including tax for a pending invoice whose prices include sales tax; flags `AmountIncludesSalesTax` and `RelatedAmountIncludesSalesTax`; one test; schema, definitions, and purchase review agent text updated. **Open:** paste the child agent text and compare with real invoices.
 - **D365 link and overdue summary** (2026-12-10; **deployed to DEV**, build 0 errors, 158 of 158 model X++ and 214 of 214 .NET tests passed, backup `backup-20261210-0307-d365link`): `FCC_FinD365Link`, `d365Url` in the catalogued query response, schema, connector definition, 2 tests, and main text changes (overdue ranked by vendor in one call, at most 3 calls, 25 rows). **Open:** re-import the connector, paste, publish, try the link from the D365 window and Teams.
 - Plans, documentation only (2026-12-10): default answer and caps, D365 links, file export, and keeping files away from the model ([long answers](finance-agent/instructions.md#3-plan-for-long-answers)); [assistant timeout and availability](finance-agent/assistant.md#8-d365-timeout-and-availability-planned); [Teams steps](finance-agent/direct-setup.md#10-use-the-agent-in-microsoft-teams). Backlog FIN-19 to FIN-22, UI-08, UI-09.

@@ -1,6 +1,6 @@
 # Finance Agent: review feedback and response
 
-> Status: **Order accepted, step 0 in progress**, 2026-12-01. The author shared [the review](review-original.md) and accepted the order in section 4 on 2026-12-01. **Author review:** who wrote the review. Section 1 summarizes it; sections 2 and 3 are the response, checked against the repository, not against a running environment.
+> Status: **Order accepted, step 0 in progress**, 2026-12-10. The author shared [the review](review-original.md) and accepted the order in section 4 on 2026-12-01. **Author review:** who wrote the review. Section 1 summarizes it; sections 2 and 3 are the response, checked against the repository, not against a running environment.
 
 **Contents:** [Review summary](#1-review-summary) · [Verdict](#2-verdict) · [Point by point](#3-point-by-point) · [Accepted order and progress](#4-accepted-order-and-progress)
 
@@ -36,7 +36,7 @@ The review finds strong security, company isolation, and tool governance, and lo
 
 | Review point | Today | Response | Needed first |
 |---|---|---|---|
-| 1. General ledger | None | Agree, high value. Balances and trial balance before transaction detail | [E-1 to E-8](capabilities.md#3-expense-trends-decisions-needed), ledger privilege |
+| 1. General ledger | None | Agree, high value. Balances and trial balance before transaction detail | [E-1 to E-8](capabilities.md#3-general-ledger-expenses-working-defaults), ledger privilege |
 | 2. Receivables | None | Agree; best next domain, as it mirrors the payables queries. Collection risk later | Invoice definition; receivables privilege; change of plan (now phase 7) |
 | 3. Cash management | None | Balances and upcoming payments first; forecasting much later | Bank access decision; cash definitions |
 | 4. Financial close | Contract text only | Agree; reads task status, so fewer finance definitions | Confirm the period close workspace is used |
@@ -63,7 +63,7 @@ Accepted by the author on 2026-12-01 ([OD-09](../finance-intelligence/architectu
 | 0 | Foundation | **In progress**, see below |
 | 1 | Receivables overdue, aging, and top customers as catalogue datasets | **Deployed to DEV**, see below; not offered to the agent |
 | 2 | Financial close status | **Deployed to DEV** (`getFinancialCloseStatus`; 4 X++ tests passed); connector and agent not updated yet; DEV holds close data (1 project, 195 tasks, 5 companies) |
-| 3 | Ledger balances and trial balance, then transactions | Not started; [E-1 to E-8](capabilities.md#3-expense-trends-decisions-needed) |
+| 3 | Ledger balances and trial balance, then transactions | Expense comparisons and voucher lines deployed to DEV 2026-12-11; balances and trial balance not started; [E-1 to E-8](capabilities.md#3-general-ledger-expenses-working-defaults) |
 | 4 | Variance, trends, KPIs, cash, Excel and PDF output | Not started; needs steps 1 and 3 |
 | 5 | Anomalies, vendor risk, forecasting, scheduled insights | Not started; needs history, thresholds, and owners |
 

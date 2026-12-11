@@ -29,6 +29,8 @@ internal final class FCC_FinBankReportEngine extends FCC_FinReportEngine
                 return ['BANK.NetMovement'];
             case 'BANK.Reconciliations':
                 return ['BANK.PendingReconciliationCount', 'BANK.UnreconciledAmount'];
+            case 'BANK.Transactions':
+                return ['BANK.NetMovement'];
         }
 
         return ['BANK.UnreconciledAmount'];
@@ -51,6 +53,9 @@ internal final class FCC_FinBankReportEngine extends FCC_FinReportEngine
                 break;
             case 'BANK.Reconciliations':
                 this.reconciliations();
+                break;
+            case 'BANK.Transactions':
+                this.transactions();
                 break;
             default:
                 this.unreconciled();
@@ -414,7 +419,7 @@ internal final class FCC_FinBankReportEngine extends FCC_FinReportEngine
         CompanyBankAccountId    filter = bankFilter;
 
         while select bankTrans
-            order by AccountId, TransDate, RecId
+            order by TransDate, AccountId, RecId
             where bankTrans.TransDate  <= asOfDate
                && bankTrans.Reconciled == NoYes::No
                && (!filter || bankTrans.AccountId == filter)
@@ -422,7 +427,31 @@ internal final class FCC_FinBankReportEngine extends FCC_FinReportEngine
                && (!methodFilter || bankTrans.PaymentMode == methodFilter)
         {
             real amount = bankTrans.AmountCur + bankTrans.AmountCorrect;
+
+            if (!this.meetsMinimum(amount))
+            {
+                continue;
+            }
+
+            int age = asOfDate - bankTrans.TransDate;
             FCC_FinQueryRow total = this.total(bankTrans.CurrencyCode);
+
+            if (age <= 30)
+            {
+                total.parmDays0To30(total.parmDays0To30() + amount);
+            }
+            else if (age <= 60)
+            {
+                total.parmDays31To60(total.parmDays31To60() + amount);
+            }
+            else if (age <= 90)
+            {
+                total.parmDays61To90(total.parmDays61To90() + amount);
+            }
+            else
+            {
+                total.parmDaysOver90(total.parmDaysOver90() + amount);
+            }
 
             total.parmUnreconciledCount(total.parmUnreconciledCount() + 1);
             total.parmUnreconciledAmount(total.parmUnreconciledAmount() + amount);
@@ -438,6 +467,7 @@ internal final class FCC_FinBankReportEngine extends FCC_FinReportEngine
                 row.parmPaymentMethod(bankTrans.PaymentMode);
                 row.parmTransactionType(enum2Symbol(enumNum(LedgerTransType), enum2int(bankTrans.LedgerTransType)));
                 row.parmUnreconciledAmount(amount);
+                row.parmAgingDays(age);
                 row.parmCurrencyCode(bankTrans.CurrencyCode);
                 row.parmFlags(bankTrans.Cancel ? 'Cancelled' : '');
                 row.parmTransactionCount(1);
@@ -449,10 +479,63 @@ internal final class FCC_FinBankReportEngine extends FCC_FinReportEngine
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>transactions</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Every bank transaction of the window, reconciled or not, the largest amount first.
+    /// </summary>
+    private void transactions()
+    {
+        BankAccountTrans        bankTrans;
+        CompanyBankAccountId    filter = bankFilter;
+
+        while select bankTrans
+            where bankTrans.TransDate >= fromDate
+               && bankTrans.TransDate <= asOfDate
+               && (!filter || bankTrans.AccountId == filter)
+               && (!currencyCode || bankTrans.CurrencyCode == currencyCode)
+               && (!methodFilter || bankTrans.PaymentMode == methodFilter)
+        {
+            real amount = bankTrans.AmountCur + bankTrans.AmountCorrect;
+
+            if (!this.meetsMinimum(amount))
+            {
+                continue;
+            }
+
+            FCC_FinQueryRow total = this.total(bankTrans.CurrencyCode);
+            FCC_FinQueryRow row = this.groupRow(int642Str(bankTrans.RecId));
+
+            total.parmReceiptsAmount(total.parmReceiptsAmount() + max(amount, 0));
+            total.parmPaymentsAmount(total.parmPaymentsAmount() + max(-amount, 0));
+            total.parmNetMovement(total.parmNetMovement() + amount);
+            total.parmTransactionCount(total.parmTransactionCount() + 1);
+
+            this.setBank(row, bankTrans.AccountId);
+            row.parmTransactionDate(FCC_FinanceAgentGuard::toIsoDate(bankTrans.TransDate));
+            row.parmVoucher(bankTrans.Voucher);
+            row.parmPaymentReference(bankTrans.PaymReference);
+            row.parmPaymentMethod(bankTrans.PaymentMode);
+            row.parmTransactionType(enum2Symbol(enumNum(LedgerTransType), enum2int(bankTrans.LedgerTransType)));
+            row.parmNetMovement(amount);
+            row.parmCurrencyCode(bankTrans.CurrencyCode);
+            row.parmFlags(bankTrans.Cancel ? 'Cancelled' : '');
+            row.parmTransactionCount(1);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>rankKey</Name>
 				<Source><![CDATA[
     protected str rankKey(FCC_FinQueryRow _row)
     {
+        if (datasetId == 'BANK.Transactions')
+        {
+            return _row.parmCurrencyCode() + this.descendingKey(abs(_row.parmNetMovement()));
+        }
+
         // Balances: the largest first, compared in the accounting currency.
         if (datasetId == 'BANK.Balances')
         {

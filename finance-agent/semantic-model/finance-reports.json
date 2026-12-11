@@ -22,9 +22,10 @@
       "source": "VendTrans with VendSettlement",
       "groupings": [
         "Transaction",
-        "Vendor"
+        "Vendor",
+        "VendorInvoice"
       ],
-      "basis": "Every posted vendor transaction up to the as-of date, open or settled: invoices, payments, credit notes, adjustments. A debit is a positive vendor amount. The balance is what is open on the as-of date; positive is owed to the vendor. The from-date limits the rows and the debit, credit, and movement figures, with an opening balance before it. Settlements are never counted as amounts. Reversed transactions are listed and flagged. A reconciliationDifference other than zero means the open items and the transaction sum differ, for example after a settlement across currencies. Read totals, one row per currency; currencies are never added together.  Draft definitions that no finance owner has approved."
+      "basis": "Every posted vendor transaction up to the as-of date, open or settled: invoices, payments, credit notes, adjustments. A debit is a positive vendor amount. The balance is what is open on the as-of date; positive is owed to the vendor. The from-date limits the rows and the debit, credit, and movement figures, with an opening balance before it. Settlements are never counted as amounts. Reversed transactions are listed and flagged. A reconciliationDifference other than zero means the open items and the transaction sum differ, for example after a settlement across currencies. Read totals, one row per currency; currencies are never added together. VendorInvoice lists the posted vendor invoices of the from-date to as-of window by posting date, the largest first: invoiceAmount includes tax, credit notes and reversed transactions are left out. Draft definitions that no finance owner has approved."
     },
     {
       "id": "AP.VendorPayments",
@@ -38,9 +39,11 @@
         "BankAccount",
         "BankVendor",
         "PaymentMethod",
-        "BankMethodVendor"
+        "BankMethodVendor",
+        "Month",
+        "VendorChange"
       ],
-      "basis": "Posted payment transactions in the from-date to as-of window. Each payment is counted once, whatever it settles. The bank account is that of the bank transaction with the same voucher and date; otherwise it is empty and flagged NoBankTransaction or SeveralBankAccounts. Reversed payments are left out and counted in excludedLineCount. Refunds are negative. Amounts are in the transaction currency of the payment. Read totals, one row per currency; currencies are never added together.  Draft definitions that no finance owner has approved."
+      "basis": "Posted payment transactions in the from-date to as-of window. Each payment is counted once, whatever it settles. The bank account is that of the bank transaction with the same voucher and date; otherwise it is empty and flagged NoBankTransaction or SeveralBankAccounts. Reversed payments are left out and counted in excludedLineCount. Refunds are negative. Amounts are in the transaction currency of the payment. Month lists each calendar month of the window with the change from the month before; a month covered only in part is flagged PartialMonth. VendorChange compares the window with the earlier compareFromDate to compareAsOfDate window per vendor, the largest increase first. Read totals, one row per currency; currencies are never added together.  Draft definitions that no finance owner has approved."
     },
     {
       "id": "AR.CustomerReceipts",
@@ -78,9 +81,10 @@
       "grain": "One customer and currency",
       "source": "CustTrans with CustSettlement",
       "groupings": [
-        "Customer"
+        "Customer",
+        "CustomerChange"
       ],
-      "basis": "Open means open on the as-of date: the transaction amount less the settlements dated up to that day, for transactions dated up to that day. outstandingAmount is the open debit items, creditAmount the open credit notes and receipts, netAmount the difference. Overdue is open debit due before the as-of date; the rest is not yet due. Customers are ranked by net amount. Read totals, one row per currency; currencies are never added together.  Draft definitions that no finance owner has approved."
+      "basis": "Open means open on the as-of date: the transaction amount less the settlements dated up to that day, for transactions dated up to that day. outstandingAmount is the open debit items, creditAmount the open credit notes and receipts, netAmount the difference. Overdue is open debit due before the as-of date; the rest is not yet due. Customers are ranked by net amount. CustomerChange compares the open debit items with those open on compareAsOfDate (previousAmount, changeAmount), the largest increase first. Read totals, one row per currency; currencies are never added together.  Draft definitions that no finance owner has approved."
     },
     {
       "id": "AR.PendingTransactions",
@@ -147,7 +151,18 @@
       "groupings": [
         "BankTransaction"
       ],
-      "basis": "Bank transactions dated up to the as-of date that are not reconciled as recorded now, with cancelled ones flagged. Draft definitions that no finance owner has approved."
+      "basis": "Bank transactions dated up to the as-of date that are not reconciled as recorded now, the oldest first, with cancelled ones flagged. agingDays is the as-of date less the transaction date; totals split the amount into 0 to 30, 31 to 60, 61 to 90, and over 90 days. No age is defined as too long. Draft definitions that no finance owner has approved."
+    },
+    {
+      "id": "BANK.Transactions",
+      "version": 1,
+      "status": "Draft",
+      "grain": "One bank transaction",
+      "source": "BankAccountTrans",
+      "groupings": [
+        "BankTransaction"
+      ],
+      "basis": "Every bank transaction of the from-date to as-of window, reconciled or not, the largest amount first, with cancelled ones flagged. netMovement is the signed amount: positive is a receipt, negative a payment. Draft definitions that no finance owner has approved."
     }
   ],
   "metrics": [
@@ -174,6 +189,14 @@
       "dataset": "AP.VendorTransactions",
       "unit": "TransactionCurrency",
       "definition": "Net amount open on the as-of date; positive is owed to the vendor."
+    },
+    {
+      "id": "AP.VendorInvoiceAmount",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "AP.VendorTransactions",
+      "unit": "TransactionCurrency",
+      "definition": "Sum of posted vendor invoices of the window, including tax."
     },
     {
       "id": "AP.VendorPaymentAmount",

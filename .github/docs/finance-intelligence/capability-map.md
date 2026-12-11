@@ -1,6 +1,6 @@
 # Finance Intelligence: capability map
 
-> Status: **Draft**, 2026-12-01. Compares [the charter](charter.md) with what exists. "Partial" means usable for a narrow case only. Phases are in [the delivery plan](architecture.md#7-delivery-plan), which records that receivables comes before the rest of phase 7.
+> Status: **Draft**, 2026-12-10. Compares [the charter](charter.md) with what exists. "Partial" means usable for a narrow case only. Phases are in [the delivery plan](architecture.md#7-delivery-plan), which records that receivables comes before the rest of phase 7.
 
 | Charter capability | State | What exists | Gap | Phase | Blocked by |
 |---|---|---|---|---|---|
@@ -13,7 +13,7 @@
 | Revenue, margins, EBITDA, cash, DSO, DPO, ratios, budget variance | None | Nothing | Definitions, account mapping, sources | 7 | Finance definitions |
 | Knowledge layer | None | Nothing | Library, ownership, versions | 5 | Approved policies, OD-06 |
 | Analytics: aging | Partial | Open vendor invoice aging | Other subjects | 3 | None for payables |
-| Analytics: variance, trend, KPI, comparison | None | Nothing | Engine and posted history | 3, 7 | [Expense trend decisions](../finance-agent/capabilities.md#3-expense-trends-decisions-needed) |
+| Analytics: variance, trend, KPI, comparison | Expense by account, department, and month (deployed to DEV 2026-12-11) | `GL.Expenses`; no KPI | Engine and posted history | 3, 7 | [Ledger working defaults](../finance-agent/capabilities.md#3-general-ledger-expenses-working-defaults) |
 | Change analysis | None | Only current open items are read | History or daily snapshots | 3 | History source |
 | Root cause analysis | None | Nothing | Driver calculation | 4 | Phase 3 |
 | Recommendations | None | Agent separates suggestions from facts | Rules, owners, policy grounding | 5 | Policies |
