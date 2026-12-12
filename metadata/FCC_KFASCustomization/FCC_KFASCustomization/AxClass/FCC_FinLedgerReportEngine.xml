@@ -5,7 +5,8 @@
 		<Declaration><![CDATA[
 /// <summary>
 /// General ledger datasets: expense by main account and fiscal period, period and department
-/// comparisons, posted voucher lines, and the expenses of vouchers that post to a named account.
+/// comparisons, posted voucher lines, the expenses of vouchers that post to a named account, and
+/// balances of main accounts at a date or as a trial balance over a window.
 /// It changes no business data.
 /// </summary>
 /// <remarks>
@@ -38,7 +39,7 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
 				<Source><![CDATA[
     public static boolean handles(str _datasetId)
     {
-        return _datasetId == 'GL.Expenses' || _datasetId == 'GL.Transactions';
+        return _datasetId == 'GL.Expenses' || _datasetId == 'GL.Transactions' || _datasetId == 'GL.Balances';
     }
 
 ]]></Source>
@@ -75,6 +76,7 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
         str currency = _request.parmCurrencyCode();
         int top = _request.parmTop();
         boolean change = _groupBy == 'AccountChange' || _groupBy == 'DepartmentChange';
+        boolean balances = _datasetId == 'GL.Balances';
         boolean explicitPeriod = _request.parmCompareFromDate() != '' || _request.parmCompareAsOfDate() != '';
 
         if (!_groupBy
@@ -100,7 +102,9 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
             || _request.parmAgingBasis() != ''
             || _request.parmInvoiceNumber() != ''
             || FCC_FinPaymentReviewEngine::hasPaymentValues(_request)
-            || (_datasetId == 'GL.Transactions' && _request.parmIncreasesOnly()))
+            || (_datasetId == 'GL.Transactions' && _request.parmIncreasesOnly())
+            || (balances && (_request.parmIncreasesOnly() || _request.parmDepartment() != ''))
+            || FCC_FinAssetReportEngine::hasAssetValues(_request))
         {
             return false;
         }
@@ -112,8 +116,15 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
             return false;
         }
 
-        // The window of a month by month list or a voucher list is always stated.
-        if (_request.parmFromDate() != '')
+        // A balance is read at a date. A trial balance, a month by month list, and a voucher list state their window.
+        if (balances && _groupBy == 'MainAccount')
+        {
+            if (_request.parmFromDate() != '')
+            {
+                return false;
+            }
+        }
+        else if (_request.parmFromDate() != '')
         {
             if (start == dateNull() || start > asOf || asOf - start >= MaxLedgerWindowDays)
             {
@@ -178,6 +189,11 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
             return ['GL.PostedLineAmount'];
         }
 
+        if (datasetId == 'GL.Balances')
+        {
+            return ['GL.AccountBalance'];
+        }
+
         return ['GL.ExpenseAmount', 'GL.ExpenseChange'];
     }
 
@@ -234,6 +250,12 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
                 break;
             case 'PaidFromAccount':
                 this.readPaidFromAccount();
+                break;
+            case 'MainAccount':
+                this.readBalances(false);
+                break;
+            case 'TrialBalance':
+                this.readBalances(true);
                 break;
             case 'AccountPeriod':
                 this.readByPeriod();
@@ -850,6 +872,186 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>readBalances</Name>
+				<Source><![CDATA[
+    // Balance of each main account at the as-of date, or the opening balance, the debits and credits
+    // of the window, and the closing balance. All posting types count, so that year-end closing
+    // entries and opening balances are in the balance; the total says when the window holds closing
+    // entries. Debit positive. The minimum only limits the rows; the total covers every account.
+    private void readBalances(boolean _trial)
+    {
+        GeneralJournalAccountEntry  line;
+        GeneralJournalEntry         entry;
+        FiscalCalendarPeriod        period;
+        MainAccount                 mainAccount;
+        Set                         recIds = new Set(Types::Int64);
+        ListEnumerator              accounts = accountList.getEnumerator();
+        FCC_FinQueryRow             total = this.total(accountingCurrency);
+        TransDate                   openingEnd = _trial ? fromDate - 1 : asOfDate;
+        boolean                     allAccounts;
+
+        total.parmAccountingCurrencyCode(accountingCurrency);
+        total.parmPeriodTo(FCC_FinanceAgentGuard::toIsoDate(asOfDate));
+
+        if (_trial)
+        {
+            total.parmPeriodFrom(FCC_FinanceAgentGuard::toIsoDate(fromDate));
+        }
+
+        while (accounts.moveNext())
+        {
+            str requested = accounts.current();
+            MainAccountNum account = requested;
+
+            if (strLen(account) != strLen(requested))
+            {
+                continue;
+            }
+
+            allAccounts = allAccounts || !account;
+
+            while select sum(AccountingCurrencyAmount) from line
+                group by MainAccount
+                exists join entry
+                    where entry.RecId == line.GeneralJournalEntry
+                       && entry.Ledger == ledgerId
+                       && entry.PostingLayer == CurrentOperationsTax::Current
+                       && entry.AccountingDate <= openingEnd
+                exists join mainAccount
+                    where mainAccount.RecId == line.MainAccount
+                       && (!account || mainAccount.MainAccountId == account)
+            {
+                recIds.add(line.MainAccount);
+                this.addTo('B|' + int642Str(line.MainAccount), line.AccountingCurrencyAmount);
+            }
+
+            if (!_trial)
+            {
+                continue;
+            }
+
+            while select sum(AccountingCurrencyAmount) from line
+                group by MainAccount
+                where line.AccountingCurrencyAmount > 0
+                exists join entry
+                    where entry.RecId == line.GeneralJournalEntry
+                       && entry.Ledger == ledgerId
+                       && entry.PostingLayer == CurrentOperationsTax::Current
+                       && entry.AccountingDate >= fromDate
+                       && entry.AccountingDate <= asOfDate
+                exists join mainAccount
+                    where mainAccount.RecId == line.MainAccount
+                       && (!account || mainAccount.MainAccountId == account)
+            {
+                recIds.add(line.MainAccount);
+                this.addTo('D|' + int642Str(line.MainAccount), line.AccountingCurrencyAmount);
+            }
+
+            while select sum(AccountingCurrencyAmount) from line
+                group by MainAccount
+                where line.AccountingCurrencyAmount < 0
+                exists join entry
+                    where entry.RecId == line.GeneralJournalEntry
+                       && entry.Ledger == ledgerId
+                       && entry.PostingLayer == CurrentOperationsTax::Current
+                       && entry.AccountingDate >= fromDate
+                       && entry.AccountingDate <= asOfDate
+                exists join mainAccount
+                    where mainAccount.RecId == line.MainAccount
+                       && (!account || mainAccount.MainAccountId == account)
+            {
+                recIds.add(line.MainAccount);
+                this.addTo('K|' + int642Str(line.MainAccount), -line.AccountingCurrencyAmount);
+            }
+        }
+
+        SetEnumerator item = recIds.getEnumerator();
+
+        while (item.moveNext())
+        {
+            str key = int642Str(item.current());
+            real opening = this.amountOf('B|' + key);
+            real debit = this.amountOf('D|' + key);
+            real credit = this.amountOf('K|' + key);
+            real closing = opening + debit - credit;
+            FCC_FinQueryRow row = new FCC_FinQueryRow();
+
+            this.setMainAccount(row, key);
+            row.parmTransactionType(this.accountType(item.current()));
+            row.parmBalanceAmount(closing);
+
+            if (_trial)
+            {
+                row.parmOpeningBalance(opening);
+                row.parmDebitAmount(debit);
+                row.parmCreditAmount(credit);
+                total.parmOpeningBalance(total.parmOpeningBalance() + opening);
+                total.parmDebitAmount(total.parmDebitAmount() + debit);
+                total.parmCreditAmount(total.parmCreditAmount() + credit);
+            }
+
+            total.parmBalanceAmount(total.parmBalanceAmount() + closing);
+
+            if (this.meetsMinimum(closing))
+            {
+                row.parmCurrencyCode(accountingCurrency);
+                row.parmAccountingCurrencyCode(accountingCurrency);
+                this.addGroup(key, row);
+            }
+        }
+
+        if (recIds.elements() == 0)
+        {
+            this.addFlag(total, 'NoPostings');
+        }
+
+        // Every account of the ledger together always nets to zero; a named account does not.
+        if (allAccounts && abs(total.parmBalanceAmount()) > 0.005)
+        {
+            this.addFlag(total, 'NotBalanced');
+        }
+
+        if (_trial)
+        {
+            if (!this.isWholePeriods(fromDate, asOfDate))
+            {
+                this.addFlag(total, 'PartialPeriod');
+            }
+
+            select firstonly RecId from entry
+                where entry.Ledger == ledgerId
+                   && entry.PostingLayer == CurrentOperationsTax::Current
+                   && entry.AccountingDate >= fromDate
+                   && entry.AccountingDate <= asOfDate
+                exists join period
+                    where period.RecId == entry.FiscalCalendarPeriod
+                       && period.Type == FiscalPeriodType::Closing;
+
+            if (entry.RecId)
+            {
+                this.addFlag(total, 'IncludesClosingEntries');
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>accountType</Name>
+				<Source><![CDATA[
+    private str accountType(RecId _mainAccount)
+    {
+        MainAccount mainAccount;
+
+        select firstonly Type from mainAccount
+            where mainAccount.RecId == _mainAccount;
+
+        return enum2Symbol(enumNum(DimensionLedgerAccountType), enum2int(mainAccount.Type));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>departmentOf</Name>
 				<Source><![CDATA[
     private str departmentOf(RecId _ledgerDimension)
@@ -998,6 +1200,12 @@ internal final class FCC_FinLedgerReportEngine extends FCC_FinReportEngine
     // Largest increase first; voucher lines by size of the amount.
     protected str rankKey(FCC_FinQueryRow _row)
     {
+        // Balances follow the account number, as a trial balance does.
+        if (datasetId == 'GL.Balances')
+        {
+            return strLFix(_row.parmMainAccountId(), 40);
+        }
+
         return this.descendingKey(datasetId == 'GL.Transactions' ? abs(_row.parmAccountingAmount()) : _row.parmChangeAmount());
     }
 

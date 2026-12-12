@@ -122,7 +122,11 @@ Company bank account IDs, names, balances, and transactions are returned; accoun
 
 ## General ledger datasets
 
-Deployed to DEV 2026-12-11; the author confirmed on 2026-12-11 that the role is assigned to the test user. `GL.Expenses` and `GL.Transactions` need `FCC_FinLedgerReader` (**Finance Agent ledger reader**: duty `FCC_FinLedgerInquireDuty`, privilege `FCC_FinLedgerInquire`), checked per company. No other role includes ledger access. The role opens voucher lines of any main account that the user names, with the voucher line text, which can hold personal data. The `PaidFromAccount` grouping (deployed 2026-12-11) returns the expense lines, with their text, of vouchers that post to a named account; it needs the same role. Dimension restrictions are not evaluated; only main account and department are offered. Assign it only to test users until a security owner approves it (E-8).
+Deployed to DEV 2026-12-11; the author confirmed on 2026-12-11 that the role is assigned to the test user. `GL.Expenses`, `GL.Transactions`, and `GL.Balances` (deployed 2026-12-12) need `FCC_FinLedgerReader` (**Finance Agent ledger reader**: duty `FCC_FinLedgerInquireDuty`, privilege `FCC_FinLedgerInquire`), checked per company. No other role includes ledger access. The role opens voucher lines of any main account that the user names, with the voucher line text, which can hold personal data. The `PaidFromAccount` grouping (deployed 2026-12-11) returns the expense lines, with their text, of vouchers that post to a named account; it needs the same role. Dimension restrictions are not evaluated; only main account and department are offered. Assign it only to test users until a security owner approves it (E-8).
+
+## Fixed asset data
+
+Deployed to DEV 2026-12-12. `FA.Acquisitions` needs `FCC_FinAssetReader` (**Finance Agent fixed asset reader**: duty `FCC_FinAssetInquireDuty`, privilege `FCC_FinAssetInquire`), checked per company; no other role includes it. It returns asset numbers, names, groups, books, dates, voucher numbers, texts, and acquisition amounts, and reads no depreciation, disposal, or location data. The role is not assigned to anyone. `GL.Balances` needs the ledger role and returns account balances without department or other dimensions. **Author review:** who may hold the fixed asset role, as with the ledger role.
 
 ## Agent request log access
 

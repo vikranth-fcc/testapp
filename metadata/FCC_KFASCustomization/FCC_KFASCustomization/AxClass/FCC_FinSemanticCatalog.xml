@@ -47,10 +47,14 @@ internal final class FCC_FinSemanticCatalog
                 return 'BANK.UnreconciledTransactions';
             case 'BANK.Transactions':
                 return 'BANK.Transactions';
+            case 'FA.Acquisitions':
+                return 'FA.Acquisitions';
             case 'GL.Expenses':
                 return 'GL.Expenses';
             case 'GL.Transactions':
                 return 'GL.Transactions';
+            case 'GL.Balances':
+                return 'GL.Balances';
             case 'AP.PurchaseOrderLines':
                 return 'AP.PurchaseOrderLines';
             case 'AP.ProductReceipts':
@@ -117,10 +121,14 @@ internal final class FCC_FinSemanticCatalog
                 return 'Bank transactions dated up to the as-of date that are not reconciled as recorded now, the oldest first, with cancelled ones flagged. agingDays is the as-of date less the transaction date; totals split the amount into 0 to 30, 31 to 60, 61 to 90, and over 90 days. minimumAgeDays lists only transactions at least that many days old, and the totals then cover only those. No age is defined as too long. Draft definitions that no finance owner has approved.';
             case 'BANK.Transactions':
                 return 'Every bank transaction of the from-date to as-of window, reconciled or not, the largest amount first, with cancelled ones flagged. netMovement is the signed amount: positive is a receipt, negative a payment. Draft definitions that no finance owner has approved.';
+            case 'FA.Acquisitions':
+                return 'Posted acquisition and acquisition adjustment transactions of the from-date to as-of window, in the accounting currency. An asset has one transaction for each depreciation book, so bookId must be named when several books hold acquisitions; books are never added together. Acquisition lists the transactions, the largest amount first, ignoring the sign. AssetGroup gives the total per asset group. A minimum amount applies to the amount without its sign and to the totals. No acquisition is called unusual: no rule is approved. Draft definitions that no finance owner has approved.';
             case 'GL.Expenses':
                 return 'Expense accounts are the main accounts of type Expense. Current posting layer and operating fiscal periods only, so opening and closing entries are left out. Accounting currency, debit positive. AccountChange and DepartmentChange compare the window (without fromDate, the fiscal period of the as-of date up to that day) with compareFromDate to compareAsOfDate, or with the previous fiscal periods or the same periods last year; the total row states both periods. AccountPeriod compares each fiscal period of the window with the one before. Rows are ordered by increase, the largest first. PartialPeriod and PartialPreviousPeriod mark periods covered in part; NoCurrentData and NoPreviousData mark periods without any expense posting, which are not a zero expense. Totals cover every account that matches the filters, also those not listed. No amount is called significant or unusual: no threshold is approved. Not a financial statement. Draft definitions that no finance owner has approved.';
             case 'GL.Transactions':
                 return 'Posted voucher lines of the from-date to as-of window, largest amount first, ignoring the sign. Named main accounts may be of any type; without names, expense accounts. Current posting layer and operating fiscal periods only. Accounting currency, debit positive. A minimum amount applies to the amount without its sign; no amount is called significant or unusual: no threshold is approved. PaidFromAccount needs named accounts, for example petty cash, and lists the expense account lines of the vouchers that also post to one of them on the same date; vouchers without an expense line, such as transfers, add nothing, and an expense invoiced in one voucher and paid from the account in another is not included. Draft definitions that no finance owner has approved.';
+            case 'GL.Balances':
+                return 'Balance of each main account of any type from the posted lines of the current posting layer up to the as-of date, in the accounting currency, debit positive. All fiscal period types count, so opening balances and year-end closing entries are in the balance and a closed year\'s revenue and expense accounts show nothing. MainAccount is the balance at the as-of date. TrialBalance needs fromDate: the opening balance before it, the debits and credits of the window, and the closing balance; the total says IncludesClosingEntries when the window holds closing entries, and PartialPeriod when it does not cover whole fiscal periods. Rows follow the account number. A minimum amount lists only accounts whose balance, without its sign, reaches it; the total covers every account that matches the account filter, and NotBalanced marks a total of all accounts that does not net to zero. NoPostings means no posted line up to the date. Draft definitions that no finance owner has approved.';
             case 'AP.PurchaseOrderLines':
                 return 'Lines of purchase orders of every purchase type created from the from-date to the as-of date (UTC), in one order currency, with the price per purchase unit, with the quantity received on product receipts and the quantity invoiced on posted vendor invoices. Read only. Quantities are in the purchase unit of the line. Not a commitment or accrual report, not reconciled to the general ledger. Draft definitions that no finance owner has approved.';
             case 'AP.ProductReceipts':
@@ -187,9 +195,13 @@ internal final class FCC_FinSemanticCatalog
                 return 'Draft';
             case 'BANK.Transactions':
                 return 'Draft';
+            case 'FA.Acquisitions':
+                return 'Draft';
             case 'GL.Expenses':
                 return 'Draft';
             case 'GL.Transactions':
+                return 'Draft';
+            case 'GL.Balances':
                 return 'Draft';
             case 'AP.PurchaseOrderLines':
                 return 'Draft';
@@ -389,6 +401,17 @@ internal final class FCC_FinSemanticCatalog
             }
         }
 
+        if (_datasetId == 'FA.Acquisitions')
+        {
+            switch (_groupBy)
+            {
+                case 'Acquisition':
+                    return 'Acquisition';
+                case 'AssetGroup':
+                    return 'AssetGroup';
+            }
+        }
+
         if (_datasetId == 'GL.Expenses')
         {
             switch (_groupBy)
@@ -410,6 +433,17 @@ internal final class FCC_FinSemanticCatalog
                     return 'PaidFromAccount';
                 case 'Transaction':
                     return 'Transaction';
+            }
+        }
+
+        if (_datasetId == 'GL.Balances')
+        {
+            switch (_groupBy)
+            {
+                case 'MainAccount':
+                    return 'MainAccount';
+                case 'TrialBalance':
+                    return 'TrialBalance';
             }
         }
 
@@ -606,6 +640,10 @@ internal final class FCC_FinSemanticCatalog
                 return FCC_FinMetric::construct('BANK.UnreconciledAmount', 1, 'Draft',
                     'TransactionCurrency',
                     'Net amount of bank transactions not reconciled.');
+            case 'FA.AcquisitionAmount':
+                return FCC_FinMetric::construct('FA.AcquisitionAmount', 1, 'Draft',
+                    'AccountingCurrency',
+                    'Sum of the acquisition and acquisition adjustment amounts of the window in the accounting currency.');
             case 'GL.ExpenseAmount':
                 return FCC_FinMetric::construct('GL.ExpenseAmount', 1, 'Draft',
                     'AccountingCurrency',
@@ -618,6 +656,10 @@ internal final class FCC_FinSemanticCatalog
                 return FCC_FinMetric::construct('GL.PostedLineAmount', 1, 'Draft',
                     'AccountingCurrency',
                     'Amount of one posted voucher line, debit positive.');
+            case 'GL.AccountBalance':
+                return FCC_FinMetric::construct('GL.AccountBalance', 1, 'Draft',
+                    'AccountingCurrency',
+                    'Net posted amount on a main account up to the date, debit positive; in a trial balance, the opening balance plus the debits less the credits of the window.');
             case 'AP.PurchaseOrderLineCount':
                 return FCC_FinMetric::construct('AP.PurchaseOrderLineCount', 1, 'Draft',
                     'Count',

@@ -355,6 +355,159 @@ internal final class FCC_FinLedgerReportTest extends SysTestCase
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>testFIN12BalanceAtDate</Name>
+				<Source><![CDATA[
+    // A balance counts every posting type up to the date; accounts follow their number.
+    [SysTestMethodAttribute]
+    public void testFIN12BalanceAtDate()
+    {
+        this.post(AccountOther, mkDate(1, 1, 2029), 1000, '', '', CurrentOperationsTax::Current, FiscalPeriodType::Opening);
+        this.post(AccountOther, mkDate(11, 2, 2029), 250);
+        this.post(AccountOther, mkDate(1, 4, 2029), -50);
+        this.post(AccountA, mkDate(10, 2, 2029), 100);
+        this.post(AccountA, mkDate(12, 2, 2029), 999, '', '', CurrentOperationsTax::Tax);
+
+        FCC_FinQueryRequest request = this.request('GL.Balances', 'MainAccount', '', '2029-03-31');
+
+        request.parmMainAccounts().addEnd(AccountOther);
+        request.parmMainAccounts().addEnd(AccountA);
+
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals(2, response.parmMatchedRowCount());
+        this.assertEquals(AccountA, this.row(response).parmMainAccountId());
+        this.assertEquals('Expense', this.row(response).parmTransactionType());
+        this.assertEquals(100.0, this.row(response).parmBalanceAmount());
+        this.assertEquals('Asset', this.row(response, 2).parmTransactionType());
+        this.assertEquals(1250.0, this.row(response, 2).parmBalanceAmount());
+        this.assertEquals(1350.0, this.total(response).parmBalanceAmount());
+        this.assertFlag(this.total(response), 'NotBalanced', false);
+
+        request.parmAsOfDate('2029-04-30');
+        this.assertEquals(1300.0, this.total(this.query(request)).parmBalanceAmount());
+
+        // A minimum lists fewer accounts; the total still covers both.
+        request.parmMinimumOutstandingAmount(1000);
+        response = this.query(request);
+
+        this.assertEquals(1, response.parmMatchedRowCount());
+        this.assertEquals(AccountOther, this.row(response).parmMainAccountId());
+        this.assertEquals(1300.0, this.total(response).parmBalanceAmount());
+
+        // Nothing is posted that early.
+        request = this.request('GL.Balances', 'MainAccount', '', '2028-12-31');
+        request.parmMainAccounts().addEnd(AccountA);
+        response = this.query(request);
+
+        this.assertEquals(0, response.parmMatchedRowCount());
+        this.assertFlag(this.total(response), 'NoPostings');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testFIN12TrialBalance</Name>
+				<Source><![CDATA[
+    // Opening balance, debits, credits, and closing balance of a window; closing entries are named.
+    [SysTestMethodAttribute]
+    public void testFIN12TrialBalance()
+    {
+        this.post(AccountOther, mkDate(1, 1, 2029), 1000, '', '', CurrentOperationsTax::Current, FiscalPeriodType::Opening);
+        this.post(AccountOther, mkDate(11, 2, 2029), 250);
+        this.post(AccountOther, mkDate(1, 4, 2029), -50);
+        this.post(AccountA, mkDate(10, 2, 2029), 100);
+
+        FCC_FinQueryRequest request = this.request('GL.Balances', 'TrialBalance', '2029-02-01', '2029-03-31');
+
+        request.parmMainAccounts().addEnd(AccountA);
+        request.parmMainAccounts().addEnd(AccountOther);
+
+        FCC_FinQueryResponse response = this.query(request);
+        FCC_FinQueryRow expense = this.row(response);
+        FCC_FinQueryRow asset = this.row(response, 2);
+
+        this.assertEquals(0.0, expense.parmOpeningBalance());
+        this.assertEquals(100.0, expense.parmDebitAmount());
+        this.assertEquals(100.0, expense.parmBalanceAmount());
+        this.assertEquals(1000.0, asset.parmOpeningBalance());
+        this.assertEquals(250.0, asset.parmDebitAmount());
+        this.assertEquals(0.0, asset.parmCreditAmount());
+        this.assertEquals(1250.0, asset.parmBalanceAmount());
+        this.assertEquals(1350.0, this.total(response).parmBalanceAmount());
+        this.assertEquals('2029-02-01', this.total(response).parmPeriodFrom());
+        this.assertFlag(this.total(response), 'IncludesClosingEntries', false);
+
+        // A year-end closing entry zeroes the expense account and is said to be in the window.
+        this.post(AccountA, mkDate(31, 12, 2029), -100, '', '', CurrentOperationsTax::Current, FiscalPeriodType::Closing);
+
+        request = this.request('GL.Balances', 'TrialBalance', '2029-01-01', '2029-12-31');
+        request.parmMainAccounts().addEnd(AccountA);
+        request.parmMainAccounts().addEnd(AccountOther);
+        response = this.query(request);
+
+        this.assertEquals(100.0, this.row(response).parmDebitAmount());
+        this.assertEquals(100.0, this.row(response).parmCreditAmount());
+        this.assertEquals(0.0, this.row(response).parmBalanceAmount());
+        this.assertEquals(1200.0, this.row(response, 2).parmBalanceAmount());
+        this.assertFlag(this.total(response), 'IncludesClosingEntries');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testFIN12RejectedValues</Name>
+				<Source><![CDATA[
+    public void testFIN12RejectedValues()
+    {
+        // A balance is read at a date; a trial balance states its window of at most 366 days.
+        this.query(this.request('GL.Balances', 'MainAccount', '2029-01-01', '2029-03-31'), 'INVALID_PARAMETER');
+        this.query(this.request('GL.Balances', 'TrialBalance', '', '2029-03-31'), 'INVALID_PARAMETER');
+        this.query(this.request('GL.Balances', 'TrialBalance', '2028-01-01', '2029-03-31'), 'INVALID_PARAMETER');
+
+        FCC_FinQueryRequest request = this.request('GL.Balances', 'MainAccount', '', '2029-03-31');
+
+        request.parmDepartment('022');
+        this.query(request, 'INVALID_PARAMETER');
+
+        request = this.request('GL.Balances', 'MainAccount', '', '2029-03-31');
+        request.parmIncreasesOnly(true);
+        this.query(request, 'INVALID_PARAMETER');
+
+        request = this.request('GL.Balances', 'MainAccount', '', '2029-03-31');
+        request.parmBookId('ZZB1');
+        this.query(request, 'INVALID_PARAMETER');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testFIN12UsmfBalances</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The USMF demo ledger up to 2017-12-31. The expected figures were read with a separate SQL query:
+    /// 120 accounts, a net of zero, and two sample balances.
+    /// </summary>
+    public void testFIN12UsmfBalances()
+    {
+        FCC_FinQueryResponse response = this.query(this.request('GL.Balances', 'MainAccount', '', '2017-12-31'));
+
+        this.assertEquals(120, response.parmMatchedRowCount());
+        this.assertEquals(0.0, decRound(this.total(response).parmBalanceAmount(), 2));
+        this.assertFlag(this.total(response), 'NotBalanced', false);
+
+        FCC_FinQueryRequest request = this.request('GL.Balances', 'MainAccount', '', '2017-12-31');
+
+        request.parmMainAccounts().addEnd('110110');
+        request.parmMainAccounts().addEnd('401100');
+        response = this.query(request);
+
+        this.assertEquals(58252256.07, decRound(this.row(response).parmBalanceAmount(), 2));
+        this.assertEquals(-96917566.00, decRound(this.row(response, 2).parmBalanceAmount(), 2));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>testFA009DepartmentComparison</Name>
 				<Source><![CDATA[
     public void testFA009DepartmentComparison()

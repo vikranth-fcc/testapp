@@ -102,7 +102,8 @@
               "purchaseReview": { "type": "boolean", "description": "Purchase review is available" },
               "paymentReview": { "type": "boolean", "description": "Payment review is available" },
               "bank": { "type": "boolean", "description": "The user may ask for bank balances, reconciliations, and payments by bank." },
-              "ledger": { "type": "boolean", "description": "The user may ask for general ledger expenses and voucher lines." }
+              "ledger": { "type": "boolean", "description": "The user may ask for general ledger expenses, voucher lines, and balances." },
+              "fixedAssets": { "type": "boolean", "description": "The user may ask for fixed asset acquisitions." }
             }
           }
         }
@@ -325,7 +326,7 @@
             "datasetId": {
               "type": "string",
               "x-ms-summary": "Dataset",
-              "description": "AP.OpenVendorInvoices: open vendor invoices. AR.OpenCustomerInvoices: open customer invoices. Purchase review: AP.PurchaseOrderLines, AP.ProductReceipts, AP.VendorInvoices, AP.InvoiceMatching, AP.DuplicateInvoices. Payment review: AP.PaymentJournalLines. AP.VendorBalances: net balance per vendor (credit, debit, zero). AP.VendorsInMultipleCompanies: vendors that exist in more than one company. AP.InvoiceSettlement: partly or fully settled vendor invoices. SD.SalesOrders: sales orders created, in a date window or all. AR.CustomerInvoices: all posted invoices of one customer, paid or open. Finance reports (currency optional, read the totals array): AP.VendorAging: vendor aging with cash discounts. AP.VendorTransactions: all vendor transactions and balances. AP.VendorPayments: vendor payments by bank and method. AR.CustomerAging: customer aging. AR.CustomerBalances: customer outstanding, overdue and not yet due. AR.PendingTransactions: open and unapplied customer transactions. AR.PaymentHistory: payments applied to one customer's invoices. AR.CustomerReceipts: receipts by customer, bank and method. BANK.Balances: ledger balance per bank account. BANK.PaymentMethodMovements: receipts and payments per method. BANK.Reconciliations: reconciliation status. BANK.UnreconciledTransactions: unreconciled transactions, oldest first, with age. BANK.Transactions: all bank transactions of a period, largest first. General ledger (leave currency empty): GL.Expenses: expense by main account or department against an earlier period, or month by month. GL.Transactions: posted voucher lines on main accounts, largest first.",
+              "description": "AP.OpenVendorInvoices: open vendor invoices. AR.OpenCustomerInvoices: open customer invoices. Purchase review: AP.PurchaseOrderLines, AP.ProductReceipts, AP.VendorInvoices, AP.InvoiceMatching, AP.DuplicateInvoices. Payment review: AP.PaymentJournalLines. AP.VendorBalances: net balance per vendor (credit, debit, zero). AP.VendorsInMultipleCompanies: vendors that exist in more than one company. AP.InvoiceSettlement: partly or fully settled vendor invoices. SD.SalesOrders: sales orders created, in a date window or all. AR.CustomerInvoices: all posted invoices of one customer, paid or open. Finance reports (currency optional, read the totals array): AP.VendorAging: vendor aging with cash discounts. AP.VendorTransactions: all vendor transactions and balances. AP.VendorPayments: vendor payments by bank and method. AR.CustomerAging: customer aging. AR.CustomerBalances: customer outstanding, overdue and not yet due. AR.PendingTransactions: open and unapplied customer transactions. AR.PaymentHistory: payments applied to one customer's invoices. AR.CustomerReceipts: receipts by customer, bank and method. BANK.Balances: ledger balance per bank account. BANK.PaymentMethodMovements: receipts and payments per method. BANK.Reconciliations: reconciliation status. BANK.UnreconciledTransactions: unreconciled transactions, oldest first, with age. BANK.Transactions: all bank transactions of a period, largest first. General ledger (leave currency empty): GL.Expenses: expense by main account or department against an earlier period, or month by month. GL.Transactions: posted voucher lines on main accounts, largest first. GL.Balances: balance of main accounts at a date, or a trial balance. FA.Acquisitions: fixed asset acquisitions of a period.",
               "enum": [
                 "AP.OpenVendorInvoices",
                 "AR.OpenCustomerInvoices",
@@ -354,7 +355,9 @@
                 "BANK.UnreconciledTransactions",
                 "BANK.Transactions",
                 "GL.Expenses",
-                "GL.Transactions"
+                "GL.Transactions",
+                "GL.Balances",
+                "FA.Acquisitions"
               ]
             },
             "groupBy": {
@@ -393,10 +396,14 @@
                 "CustomerChange",
                 "AccountChange",
                 "DepartmentChange",
-                "AccountPeriod"
+                "AccountPeriod",
+                "MainAccount",
+                "TrialBalance",
+                "Acquisition",
+                "AssetGroup"
               ],
               "x-ms-summary": "Group by",
-              "description": "InvoiceLine lists invoice lines. Vendor (payables) or Customer (receivables) ranks accounts by open amount. AgingBucket gives amounts by days past due. Each purchase review dataset has one grouping, in this order: PurchaseOrderLine, ReceiptLine, Invoice, MatchLine, DuplicateCandidate. Payment review uses PaymentLine. VendorBalance, VendorCompany, SettledInvoice and PostedInvoice and SalesOrder are the one grouping of their datasets. Finance reports have their own groupings, listed in the finance report Skills. GL.Expenses: AccountChange, DepartmentChange, AccountPeriod. GL.Transactions: Transaction, or PaidFromAccount (expenses paid from a named account such as petty cash)."
+              "description": "InvoiceLine lists invoice lines. Vendor (payables) or Customer (receivables) ranks accounts by open amount. AgingBucket gives amounts by days past due. Each purchase review dataset has one grouping, in this order: PurchaseOrderLine, ReceiptLine, Invoice, MatchLine, DuplicateCandidate. Payment review uses PaymentLine. VendorBalance, VendorCompany, SettledInvoice and PostedInvoice and SalesOrder are the one grouping of their datasets. Finance reports have their own groupings, listed in the finance report Skills. GL.Expenses: AccountChange, DepartmentChange, AccountPeriod. GL.Transactions: Transaction, or PaidFromAccount (expenses paid from a named account such as petty cash). GL.Balances: MainAccount (balance at the as-of date) or TrialBalance (opening, debits, credits, closing; needs From date). FA.Acquisitions: Acquisition or AssetGroup."
             },
             "dataAreaId": { "type": "string", "pattern": "^[A-Za-z0-9]{1,5}$", "x-ms-summary": "Company", "description": "Legal entity ID, for example USMF. One company only." },
             "asOfDate": { "type": "string", "x-ms-summary": "As-of date", "description": "Format yyyy-MM-dd. It decides what is overdue; it does not reconstruct past balances." },
@@ -527,10 +534,12 @@
             "compareFromDate": { "type": "string", "x-ms-summary": "Compare from date", "description": "yyyy-MM-dd. VendorChange, AccountChange, DepartmentChange: start of the earlier period." },
             "compareAsOfDate": { "type": "string", "x-ms-summary": "Compare as-of date", "description": "yyyy-MM-dd. VendorChange, AccountChange, DepartmentChange: end of the earlier period, before From date. CustomerChange: the earlier date. Empty elsewhere." },
             "minimumAgeDays": { "type": "integer", "format": "int32", "default": 0, "x-ms-summary": "Minimum age in days", "description": "BANK.UnreconciledTransactions only: list transactions at least this many days old. 0 means all." },
-            "mainAccounts": { "type": "array", "maxItems": 100, "items": { "type": "string", "minLength": 1, "maxLength": 40 }, "x-ms-summary": "Main accounts", "description": "GL datasets only: main account numbers. Empty means every expense account; for GL.Transactions a named account may be of any type." },
+            "mainAccounts": { "type": "array", "maxItems": 100, "items": { "type": "string", "minLength": 1, "maxLength": 40 }, "x-ms-summary": "Main accounts", "description": "GL datasets only: main account numbers. Empty means every expense account; for GL.Transactions a named account may be of any type. GL.Balances: empty means every account with postings; a named account may be of any type." },
             "department": { "type": "string", "x-ms-summary": "Department", "description": "GL datasets only: one department dimension value. Empty means all." },
             "compareTo": { "type": "string", "x-ms-summary": "Compare to", "description": "Ledger comparisons only: PreviousPeriod (empty means this) or SamePeriodLastYear. Not with compare dates.", "enum": ["", "PreviousPeriod", "SamePeriodLastYear"] },
-            "increasesOnly": { "type": "boolean", "default": false, "x-ms-summary": "Increases only", "description": "GL.Expenses only: list only rows that increased." }
+            "increasesOnly": { "type": "boolean", "default": false, "x-ms-summary": "Increases only", "description": "GL.Expenses only: list only rows that increased." },
+            "bookId": { "type": "string", "x-ms-summary": "Depreciation book", "description": "FA.Acquisitions only: one depreciation book. Required when several books hold acquisitions (error BOOK_REQUIRED)." },
+            "assetGroup": { "type": "string", "x-ms-summary": "Asset group", "description": "FA.Acquisitions only: one asset group. Empty means all." }
           }
         }
       }
@@ -676,6 +685,10 @@
               "previousFrom": { "type": "string", "description": "Total row of a ledger comparison: first date of the earlier period." },
               "previousTo": { "type": "string", "description": "Total row of a ledger comparison: last date of the earlier period." },
               "changePercent": { "type": "number", "format": "float", "description": "changeAmount in percent of previousAmount without its sign. Not meaningful with the flag NoPreviousAmount." },
+              "assetId": { "type": "string", "description": "FA.Acquisitions: the fixed asset." },
+              "assetName": { "type": "string" },
+              "assetGroupId": { "type": "string" },
+              "bookId": { "type": "string", "description": "FA.Acquisitions: the depreciation book of the transaction." },
               "transactionCount": { "type": "integer", "format": "int32" },
               "pendingCount": { "type": "integer", "format": "int32" },
               "reconciledCount": { "type": "integer", "format": "int32" },
@@ -807,6 +820,10 @@
               "previousFrom": { "type": "string", "description": "Total row of a ledger comparison: first date of the earlier period." },
               "previousTo": { "type": "string", "description": "Total row of a ledger comparison: last date of the earlier period." },
               "changePercent": { "type": "number", "format": "float", "description": "changeAmount in percent of previousAmount without its sign. Not meaningful with the flag NoPreviousAmount." },
+              "assetId": { "type": "string", "description": "FA.Acquisitions: the fixed asset." },
+              "assetName": { "type": "string" },
+              "assetGroupId": { "type": "string" },
+              "bookId": { "type": "string", "description": "FA.Acquisitions: the depreciation book of the transaction." },
               "transactionCount": { "type": "integer", "format": "int32" },
               "pendingCount": { "type": "integer", "format": "int32" },
               "reconciledCount": { "type": "integer", "format": "int32" },

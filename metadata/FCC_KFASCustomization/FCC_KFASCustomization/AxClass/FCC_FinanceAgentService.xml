@@ -409,8 +409,9 @@ public final class FCC_FinanceAgentService
             boolean paymentReview  = FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinPaymentReviewReader), companyId);
             boolean bank           = FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinBankReader), companyId);
             boolean ledger         = FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinLedgerReader), companyId);
+            boolean fixedAssets    = FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinAssetReader), companyId);
 
-            if (!vendorInvoices && !receivables && !purchaseReview && !paymentReview && !bank && !ledger)
+            if (!vendorInvoices && !receivables && !purchaseReview && !paymentReview && !bank && !ledger && !fixedAssets)
             {
                 continue;
             }
@@ -450,6 +451,7 @@ public final class FCC_FinanceAgentService
                 item.parmPaymentReview(paymentReview);
                 item.parmBank(bank);
                 item.parmLedger(ledger);
+                item.parmFixedAssets(fixedAssets);
                 companies.addEnd(item);
             }
         }

@@ -20,7 +20,15 @@ internal final class FCC_FinD365LinkTest extends SysTestCase
         this.assertEquals(menuItemDisplayStr(VendOpenInvoicesPastDueListPage), FCC_FinD365Link::menuItem('AP.OpenVendorInvoices', true, true));
         this.assertEquals(menuItemDisplayStr(VendOpenInvoicesListPage), FCC_FinD365Link::menuItem('AP.OpenVendorInvoices', true, false));
         this.assertEquals(menuItemDisplayStr(CustOpenInvoicesPastDueListPage), FCC_FinD365Link::menuItem('AR.OpenCustomerInvoices', true, true));
-        this.assertEquals('', FCC_FinD365Link::menuItem('AP.PurchaseOrderLines', false, true));
+        this.assertEquals(menuItemDisplayStr(VendTrans), FCC_FinD365Link::menuItem('AP.VendorPayments', false, true));
+        this.assertEquals(menuItemDisplayStr(CustTransOpen), FCC_FinD365Link::menuItem('AR.CustomerAging', false, true));
+        this.assertEquals(menuItemDisplayStr(BankAccountTrans), FCC_FinD365Link::menuItem('BANK.UnreconciledTransactions', false, true));
+        this.assertEquals(menuItemDisplayStr(LedgerTransVoucher), FCC_FinD365Link::menuItem('GL.Transactions', false, true));
+        this.assertEquals(menuItemDisplayStr(LedgerTrialBalanceListPage), FCC_FinD365Link::menuItem('GL.Balances', false, true));
+        this.assertEquals(menuItemDisplayStr(AssetTable), FCC_FinD365Link::menuItem('FA.Acquisitions', false, true));
+        // A dataset without a page gets no link; the "past due" page is used only for today.
+        this.assertEquals('', FCC_FinD365Link::menuItem('AP.ProductReceipts', false, true));
+        this.assertEquals(menuItemDisplayStr(VendOpenInvoicesListPage), FCC_FinD365Link::menuItem('AP.OpenVendorInvoices', true, false));
     }
 
 ]]></Source>

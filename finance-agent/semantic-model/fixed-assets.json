@@ -1,0 +1,27 @@
+{
+  "domain": "FixedAssets",
+  "datasets": [
+    {
+      "id": "FA.Acquisitions",
+      "version": 1,
+      "status": "Draft",
+      "grain": "One acquisition or acquisition adjustment of a fixed asset in one depreciation book, or one asset group",
+      "source": "AssetTrans with AssetTable",
+      "groupings": [
+        "Acquisition",
+        "AssetGroup"
+      ],
+      "basis": "Posted acquisition and acquisition adjustment transactions of the from-date to as-of window, in the accounting currency. An asset has one transaction for each depreciation book, so bookId must be named when several books hold acquisitions; books are never added together. Acquisition lists the transactions, the largest amount first, ignoring the sign. AssetGroup gives the total per asset group. A minimum amount applies to the amount without its sign and to the totals. No acquisition is called unusual: no rule is approved. Draft definitions that no finance owner has approved."
+    }
+  ],
+  "metrics": [
+    {
+      "id": "FA.AcquisitionAmount",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "FA.Acquisitions",
+      "unit": "AccountingCurrency",
+      "definition": "Sum of the acquisition and acquisition adjustment amounts of the window in the accounting currency."
+    }
+  ]
+}

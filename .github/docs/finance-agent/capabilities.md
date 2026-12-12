@@ -76,7 +76,7 @@ Required behavior once decided: each flag names the rule, threshold, baseline, a
 
 ## 5. Other reports
 
-Trial balance, profit and loss, balance sheet, cash flow, and other statements are not provided. Use D365 Financial reporting. Adding one needs its definition, source, controls, and security decisions.
+Balances of main accounts and a trial balance of the posted lines are built as data (`GL.Balances`, FIN-12; deployed to DEV 2026-12-12). Profit and loss, balance sheet, cash flow, and other statements are not provided. Use D365 Financial reporting. Adding one needs its definition, source, controls, and security decisions.
 
 ## 6. Consultant test cases of 2026-12-10
 
@@ -99,7 +99,7 @@ The functional consultant sent test cases FA-001 to FA-024 (no FA-015). These ID
 | FA-007 | Unusual bank transactions | Partly | Movements by method of payment, payments, unreconciled transactions; no list of all bank transactions and no rule. **Built: all bank transactions, minimum amount; still no rule** | FIN-24, FIN-28 |
 | FA-008 | Unusual posting dates | Not available | No rule | FIN-28 |
 | FA-009 | Department expense increase | Not available | No ledger or dimension data. **Built: change by department** | FIN-23 |
-| FA-010 | Unusual fixed asset acquisitions | Not available | No fixed asset data | FIN-29 |
+| FA-010 | Unusual fixed asset acquisitions | Partly | Acquisitions of a period for one depreciation book, largest first or per asset group (`FA.Acquisitions`): **deployed to DEV 2026-12-12, not tried with the agent**. The deviation check needs the FIN-28 rules; no acquisition is called unusual | FIN-29, FIN-28 |
 | FA-011 | Expenses against previous month | Not available | No general ledger data. **Built: current against previous period** | FIN-23 |
 | FA-012 | Vendor payments by year | Partly | `AP.VendorPayments`, one call per year; the model joins the results. **Built: compare two periods** | FIN-25 |
 | FA-013 | Vendors paid more than usual | Partly | Payments by vendor; "usual" is not defined. **Built: increase by vendor; still no definition of usual** | FIN-25, FIN-28 |

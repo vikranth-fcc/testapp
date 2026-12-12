@@ -183,9 +183,15 @@ Skill `bank-reports`. Description ("When will this be used"): "Total and per acc
 
 ## 2L. Ledger reports Skill (draft, not tried)
 
-Skill `ledger-reports`. Description ("When will this be used"): "General ledger expenses: which expense accounts increased, this month or period against an earlier one, month by month increases, expenses by department, and journal or voucher transactions on main accounts, including high-value ones, and petty cash or other expenses paid from a cash account. Not for vendor invoices, payments, or bank transactions." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Needs the role **Finance Agent ledger reader** for the company. Contract: [tool contracts](tool-contracts.md#runfinancialquery-general-ledger-datasets).
+Skill `ledger-reports`. Description ("When will this be used"): "General ledger expenses: which expense accounts increased, this month or period against an earlier one, month by month increases, expenses by department, and journal or voucher transactions on main accounts, including high-value ones, balances of accounts and trial balances, and petty cash or other expenses paid from a cash account. Not for vendor invoices, payments, or bank transactions." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Needs the role **Finance Agent ledger reader** for the company. Contract: [tool contracts](tool-contracts.md#runfinancialquery-general-ledger-datasets).
 
 **Text:** [ledger-reports.md](agent-texts/ledger-reports.md)
+
+## 2M. Fixed asset reports Skill (draft, not tried)
+
+Skill `fixed-asset-reports`. Description ("When will this be used"): "Fixed asset acquisitions: assets acquired in a period, the largest acquisitions, and acquisition totals per asset group, for one depreciation book. Not for depreciation, disposals, or the general ledger." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Needs the role **Finance Agent fixed asset reader** for the company. Contract: [tool contracts](tool-contracts.md#runfinancialquery-balances-and-fixed-asset-acquisitions).
+
+**Text:** [fixed-asset-reports.md](agent-texts/fixed-asset-reports.md)
 
 ## 3. Plan for long answers
 
@@ -228,7 +234,7 @@ Say when a cap applies ("Showing 10 of 52 lines"). Put the chat caps in the inst
 
 ### D365 links for full detail (FIN-20)
 
-**First version deployed to DEV 2026-12-10** (158 of 158 model X++ tests passed); not yet tried through the connector or agent. `runFinancialQuery` returns `d365Url` for `AP.OpenVendorInvoices` and `AR.OpenCustomerInvoices`: the **Open invoices** page, or **Past due invoices** when `overdueOnly` is set and the as-of date is today. It is empty when the user cannot open the page. The link carries only the company and page, so currency, vendor, and amount filters are not applied, and the page's figures are **not yet compared** with the chat.
+**First version deployed to DEV 2026-12-10** (158 of 158 model X++ tests passed); not yet tried through the connector or agent. **Extended 2026-12-11 to every dataset that has a standard list page ([table](tool-contracts.md#runfinancialquery-d365-page-link); deployed to DEV 2026-12-12).** `runFinancialQuery` returns `d365Url` for `AP.OpenVendorInvoices` and `AR.OpenCustomerInvoices`: the **Open invoices** page, or **Past due invoices** when `overdueOnly` is set and the as-of date is today. It is empty when the user cannot open the page. The link carries only the company and page, so currency, vendor, and amount filters are not applied, and the page's figures are **not yet compared** with the chat.
 
 **To see it:** re-import the connector, paste the [main text](agent-texts/main.md), publish, then ask "show overdue invoices" in a new chat.
 

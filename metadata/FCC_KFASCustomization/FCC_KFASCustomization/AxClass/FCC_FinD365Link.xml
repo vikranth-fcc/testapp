@@ -27,6 +27,54 @@ internal final class FCC_FinD365Link
                 return pastDue ? menuItemDisplayStr(VendOpenInvoicesPastDueListPage) : menuItemDisplayStr(VendOpenInvoicesListPage);
             case 'AR.OpenCustomerInvoices':
                 return pastDue ? menuItemDisplayStr(CustOpenInvoicesPastDueListPage) : menuItemDisplayStr(CustOpenInvoicesListPage);
+
+            // Payables: the standard list that holds the records behind the figures.
+            case 'AP.VendorTransactions':
+            case 'AP.VendorPayments':
+            case 'AP.InvoiceSettlement':
+                return menuItemDisplayStr(VendTrans);
+            case 'AP.VendorAging':
+                return menuItemDisplayStr(VendTransOpen);
+            case 'AP.VendorBalances':
+            case 'AP.VendorsInMultipleCompanies':
+                return menuItemDisplayStr(VendTableListPage);
+            case 'AP.PurchaseOrderLines':
+                return menuItemDisplayStr(PurchTableListPage);
+            case 'AP.VendorInvoices':
+                return menuItemDisplayStr(VendInvoiceJournal);
+
+            // Receivables and sales.
+            case 'AR.CustomerAging':
+            case 'AR.PendingTransactions':
+                return menuItemDisplayStr(CustTransOpen);
+            case 'AR.CustomerBalances':
+                return menuItemDisplayStr(CustTableListPage);
+            case 'AR.PaymentHistory':
+            case 'AR.CustomerReceipts':
+                return menuItemDisplayStr(CustTrans);
+            case 'AR.CustomerInvoices':
+                return menuItemDisplayStr(CustInvoiceJournal);
+            case 'SD.SalesOrders':
+                return menuItemDisplayStr(SalesTableListPage);
+
+            // Bank.
+            case 'BANK.Balances':
+                return menuItemDisplayStr(BankAccountTable);
+            case 'BANK.PaymentMethodMovements':
+            case 'BANK.UnreconciledTransactions':
+            case 'BANK.Transactions':
+                return menuItemDisplayStr(BankAccountTrans);
+            case 'BANK.Reconciliations':
+                return menuItemDisplayStr(BankReconciliation);
+
+            // General ledger and fixed assets.
+            case 'GL.Expenses':
+            case 'GL.Transactions':
+                return menuItemDisplayStr(LedgerTransVoucher);
+            case 'GL.Balances':
+                return menuItemDisplayStr(LedgerTrialBalanceListPage);
+            case 'FA.Acquisitions':
+                return menuItemDisplayStr(AssetTable);
         }
         return '';
     }

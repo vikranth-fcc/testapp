@@ -1,0 +1,317 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinAssetReportTest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// The fixed asset acquisition dataset: the transactions of a book, the book that must be named when
+/// several hold acquisitions, the total per asset group, a minimum amount, and rejected values.
+/// </summary>
+/// <remarks>
+/// Each test runs in a transaction that is always rolled back, on the DEV demo data of USMF. The
+/// asset rows are inserted directly in a year without postings, so these tests check the calculations,
+/// not D365 posting. The running user is given the fixed asset role inside that transaction.
+/// </remarks>
+[SysTestCaseDataDependencyAttribute('USMF')]
+internal final class FCC_FinAssetReportTest extends SysTestCase
+{
+    private const str Company = 'USMF';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>setUp</Name>
+				<Source><![CDATA[
+    public void setUp()
+    {
+        super();
+        ttsbegin;
+        this.grantAssetRole();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tearDown</Name>
+				<Source><![CDATA[
+    public void tearDown()
+    {
+        ttsabort;
+        super();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>grantAssetRole</Name>
+				<Source><![CDATA[
+    private void grantAssetRole()
+    {
+        SecurityRole        role;
+        SecurityUserRole    userRole;
+
+        select firstonly RecId from role
+            where role.AotName == roleStr(FCC_FinAssetReader);
+
+        this.assertNotEqual(0, role.RecId);
+
+        select firstonly RecId from userRole
+            where userRole.User         == curUserId()
+               && userRole.SecurityRole == role.RecId;
+
+        if (!userRole.RecId)
+        {
+            userRole.User             = curUserId();
+            userRole.SecurityRole     = role.RecId;
+            userRole.AssignmentStatus = RoleAssignmentStatus::Enabled;
+            userRole.doInsert();
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>asset</Name>
+				<Source><![CDATA[
+    private void asset(str _assetId, str _name, str _group, str _book, TransDate _date, real _amount, AssetTransType _type = AssetTransType::Acquisition)
+    {
+        changecompany (Company)
+        {
+            AssetTable  asset;
+            AssetTrans  trans;
+
+            select firstonly RecId from asset
+                where asset.AssetId == _assetId;
+
+            if (!asset.RecId)
+            {
+                asset.AssetId    = _assetId;
+                asset.Name       = _name;
+                asset.AssetGroup = _group;
+                asset.doInsert();
+            }
+
+            trans.AssetId    = _assetId;
+            trans.BookId     = _book;
+            trans.AssetGroup = _group;
+            trans.TransDate  = _date;
+            trans.TransType  = _type;
+            trans.AmountMST  = _amount;
+            trans.Voucher    = strFmt('ZZV%1', _assetId);
+            trans.Txt        = 'Test acquisition';
+            trans.doInsert();
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>request</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRequest request(str _groupBy, str _book = '')
+    {
+        FCC_FinQueryRequest request = new FCC_FinQueryRequest();
+
+        request.parmDatasetId('FA.Acquisitions');
+        request.parmGroupBy(_groupBy);
+        request.parmDataAreaId(Company);
+        request.parmFromDate('2029-03-01');
+        request.parmAsOfDate('2029-03-31');
+        request.parmBookId(_book);
+        request.parmTop(100);
+
+        return request;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>query</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryResponse query(FCC_FinQueryRequest _request, str _errorCode = '')
+    {
+        FCC_FinQueryResponse response = new FCC_FinIntelligenceService().runFinancialQuery(_request);
+
+        this.assertEquals(_errorCode, response.parmErrorCode());
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>row</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRow row(FCC_FinQueryResponse _response, int _position = 1)
+    {
+        ListEnumerator rows = _response.parmRows().getEnumerator();
+
+        for (int position = 1; position <= _position; position++)
+        {
+            rows.moveNext();
+        }
+
+        return rows.current();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>total</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRow total(FCC_FinQueryResponse _response)
+    {
+        ListEnumerator totals = _response.parmTotals().getEnumerator();
+
+        totals.moveNext();
+
+        return totals.current();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testFA010AcquisitionsOfABook</Name>
+				<Source><![CDATA[
+    // Acquisitions and adjustments of the window, largest first; other types and dates are left out.
+    [SysTestMethodAttribute]
+    public void testFA010AcquisitionsOfABook()
+    {
+        this.asset('ZZFA1', 'Test server', 'ZZG1', 'ZZB1', mkDate(5, 3, 2029), 500);
+        this.asset('ZZFA2', 'Test chairs', 'ZZG2', 'ZZB1', mkDate(9, 3, 2029), 90);
+        this.asset('ZZFA2', 'Test chairs', 'ZZG2', 'ZZB1', mkDate(10, 3, 2029), -10, AssetTransType::AcquisitionAdj);
+        this.asset('ZZFA3', 'Test van', 'ZZG1', 'ZZB1', mkDate(5, 4, 2029), 7000);
+        this.asset('ZZFA1', 'Test server', 'ZZG1', 'ZZB1', mkDate(31, 3, 2029), -40, AssetTransType::Depreciation);
+
+        FCC_FinQueryResponse response = this.query(this.request('Acquisition'));
+        FCC_FinQueryRow first = this.row(response);
+
+        this.assertEquals(3, response.parmMatchedRowCount());
+        this.assertEquals('ZZFA1', first.parmAssetId());
+        this.assertEquals('Test server', first.parmAssetName());
+        this.assertEquals('ZZG1', first.parmAssetGroupId());
+        this.assertEquals('ZZB1', first.parmBookId());
+        this.assertEquals('2029-03-05', first.parmTransactionDate());
+        this.assertEquals('Acquisition', first.parmTransactionType());
+        this.assertEquals(500.0, first.parmAccountingAmount());
+        this.assertEquals('AcquisitionAdj', this.row(response, 3).parmTransactionType());
+        this.assertEquals(580.0, this.total(response).parmAccountingAmount());
+        this.assertEquals('ZZB1', this.total(response).parmBookId());
+
+        // A minimum applies to the amount without its sign, and to the total.
+        FCC_FinQueryRequest request = this.request('Acquisition');
+
+        request.parmMinimumOutstandingAmount(100);
+        response = this.query(request);
+
+        this.assertEquals(1, response.parmMatchedRowCount());
+        this.assertEquals(500.0, this.total(response).parmAccountingAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testBookMustBeNamedWhenSeveralHoldAcquisitions</Name>
+				<Source><![CDATA[
+    public void testBookMustBeNamedWhenSeveralHoldAcquisitions()
+    {
+        this.asset('ZZFA1', 'Test server', 'ZZG1', 'ZZB1', mkDate(5, 3, 2029), 500);
+        this.asset('ZZFA1', 'Test server', 'ZZG1', 'ZZB2', mkDate(5, 3, 2029), 450);
+
+        FCC_FinQueryResponse response = this.query(this.request('Acquisition'), 'BOOK_REQUIRED');
+
+        this.assertTrue(strScan(response.parmErrorMessage(), 'ZZB1', 1, strLen(response.parmErrorMessage())) > 0, response.parmErrorMessage());
+        this.assertTrue(strScan(response.parmErrorMessage(), 'ZZB2', 1, strLen(response.parmErrorMessage())) > 0, response.parmErrorMessage());
+
+        response = this.query(this.request('Acquisition', 'ZZB2'));
+
+        this.assertEquals(1, response.parmMatchedRowCount());
+        this.assertEquals(450.0, this.total(response).parmAccountingAmount());
+
+        // A book without acquisitions gives no rows, and no error.
+        this.assertEquals(0, this.query(this.request('Acquisition', 'ZZB9')).parmMatchedRowCount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testTotalPerAssetGroup</Name>
+				<Source><![CDATA[
+    public void testTotalPerAssetGroup()
+    {
+        this.asset('ZZFA1', 'Test server', 'ZZG1', 'ZZB1', mkDate(5, 3, 2029), 500);
+        this.asset('ZZFA3', 'Test van', 'ZZG1', 'ZZB1', mkDate(6, 3, 2029), 300);
+        this.asset('ZZFA2', 'Test chairs', 'ZZG2', 'ZZB1', mkDate(9, 3, 2029), 90);
+
+        FCC_FinQueryResponse response = this.query(this.request('AssetGroup'));
+
+        this.assertEquals(2, response.parmMatchedRowCount());
+        this.assertEquals('ZZG1', this.row(response).parmAssetGroupId());
+        this.assertEquals(800.0, this.row(response).parmAccountingAmount());
+        this.assertEquals(2, this.row(response).parmTransactionCount());
+        this.assertEquals('ZZG2', this.row(response, 2).parmAssetGroupId());
+        this.assertEquals(890.0, this.total(response).parmAccountingAmount());
+
+        FCC_FinQueryRequest request = this.request('Acquisition');
+
+        request.parmAssetGroup('ZZG2');
+        this.assertEquals(1, this.query(request).parmMatchedRowCount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testRejectedValues</Name>
+				<Source><![CDATA[
+    public void testRejectedValues()
+    {
+        // The window is stated; the currency is the accounting currency.
+        FCC_FinQueryRequest request = this.request('Acquisition');
+
+        request.parmFromDate('');
+        this.query(request, 'INVALID_PARAMETER');
+
+        request = this.request('Acquisition');
+        request.parmCurrencyCode('XTS');
+        this.query(request, 'INVALID_PARAMETER');
+
+        // Values of other datasets, and book values elsewhere.
+        request = this.request('Acquisition');
+        request.parmBankAccount('OPER');
+        this.query(request, 'INVALID_PARAMETER');
+
+        request = this.request('Acquisition');
+        request.parmMinimumAgeDays(30);
+        this.query(request, 'INVALID_PARAMETER');
+
+        request = this.request('Acquisition');
+        request.parmMainAccounts().addEnd('110110');
+        this.query(request, 'INVALID_PARAMETER');
+
+        request = new FCC_FinQueryRequest();
+        request.parmDatasetId('GL.Transactions');
+        request.parmGroupBy('Transaction');
+        request.parmDataAreaId(Company);
+        request.parmFromDate('2029-03-01');
+        request.parmAsOfDate('2029-03-31');
+        request.parmBookId('ZZB1');
+        request.parmTop(10);
+        this.query(request, 'INVALID_PARAMETER');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testFixedAssetRoleIsSeparate</Name>
+				<Source><![CDATA[
+    public void testFixedAssetRoleIsSeparate()
+    {
+        this.assertTrue(FCC_FinSecurityGate::canQuery('FA.Acquisitions', Company));
+        this.assertTrue(FCC_FinSecurityGate::canQuery('GL.Balances', 'USMF') == FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinLedgerReader), 'USMF'));
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

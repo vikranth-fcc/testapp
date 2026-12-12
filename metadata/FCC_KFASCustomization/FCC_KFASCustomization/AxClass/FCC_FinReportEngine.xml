@@ -65,6 +65,8 @@ internal abstract class FCC_FinReportEngine
             case 'BANK.Transactions':
             case 'GL.Expenses':
             case 'GL.Transactions':
+            case 'GL.Balances':
+            case 'FA.Acquisitions':
                 return true;
         }
 
@@ -103,7 +105,11 @@ internal abstract class FCC_FinReportEngine
 
             case 'GL.Expenses':
             case 'GL.Transactions':
+            case 'GL.Balances':
                 return new FCC_FinLedgerReportEngine();
+
+            case 'FA.Acquisitions':
+                return new FCC_FinAssetReportEngine();
         }
 
         throw error('The dataset has no query engine.');
@@ -122,6 +128,11 @@ internal abstract class FCC_FinReportEngine
         if (FCC_FinLedgerReportEngine::handles(_datasetId))
         {
             return FCC_FinLedgerReportEngine::accepts(_request, _datasetId, _groupBy);
+        }
+
+        if (FCC_FinAssetReportEngine::handles(_datasetId))
+        {
+            return FCC_FinAssetReportEngine::accepts(_request, _datasetId, _groupBy);
         }
 
         TransDate asOf = FCC_FinanceAgentGuard::parseIsoDate(_request.parmAsOfDate());
@@ -172,7 +183,8 @@ internal abstract class FCC_FinReportEngine
             || _request.parmDuplicateWindowDays() != 0
             || _request.parmBalanceType() != ''
             || FCC_FinPaymentReviewEngine::hasPaymentValues(_request)
-            || FCC_FinLedgerReportEngine::hasLedgerValues(_request))
+            || FCC_FinLedgerReportEngine::hasLedgerValues(_request)
+            || FCC_FinAssetReportEngine::hasAssetValues(_request))
         {
             return false;
         }

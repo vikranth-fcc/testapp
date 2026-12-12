@@ -1,0 +1,228 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinAssetReportEngine</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Fixed asset acquisitions of a window: one row per acquisition transaction of a depreciation book,
+/// or the totals per asset group. It changes no business data.
+/// </summary>
+/// <remarks>
+/// Acquisitions and acquisition adjustments, in the accounting currency. An asset has one transaction
+/// for each depreciation book, so a request must name the book when several hold acquisitions; the
+/// engine never adds books together. No acquisition is called unusual: no rule is approved.
+/// </remarks>
+internal final class FCC_FinAssetReportEngine extends FCC_FinReportEngine
+{
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>handles</Name>
+				<Source><![CDATA[
+    public static boolean handles(str _datasetId)
+    {
+        return _datasetId == 'FA.Acquisitions';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>hasAssetValues</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Whether a request carries a value that only the fixed asset dataset takes.
+    /// </summary>
+    public static boolean hasAssetValues(FCC_FinQueryRequest _request)
+    {
+        return _request.parmBookId() != '' || _request.parmAssetGroup() != '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>accepts</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Whether the values fit the fixed asset dataset. A value that does not apply is rejected, not ignored.
+    /// </summary>
+    public static boolean accepts(FCC_FinQueryRequest _request, str _datasetId, str _groupBy)
+    {
+        TransDate asOf = FCC_FinanceAgentGuard::parseIsoDate(_request.parmAsOfDate());
+        TransDate start = FCC_FinanceAgentGuard::parseIsoDate(_request.parmFromDate());
+        str currency = _request.parmCurrencyCode();
+        int top = _request.parmTop();
+
+        if (!_groupBy
+            || asOf == dateNull()
+            || start == dateNull() || start > asOf || asOf - start > MaxWindowDays
+            || top < 1 || top > MaxTop
+            || _request.parmAfterRecId() < 0 || _request.parmAfterRecId() > MaxOffset
+            || _request.parmMinimumOutstandingAmount() < 0
+            || _request.parmMinimumAgeDays() != 0
+            || (_request.parmVendorAccounts() && _request.parmVendorAccounts().elements() > 0)
+            || (_request.parmCustomerAccounts() && _request.parmCustomerAccounts().elements() > 0)
+            || (_request.parmBucketDays() && _request.parmBucketDays().elements() > 0)
+            || _request.parmOverdueOnly()
+            || _request.parmNotDueOnly()
+            || (_request.parmDisputeScope() != '' && _request.parmDisputeScope() != 'All')
+            || _request.parmInvoiceStatus() != ''
+            || _request.parmPurchaseOrder() != ''
+            || _request.parmDuplicateWindowDays() != 0
+            || _request.parmBalanceType() != ''
+            || _request.parmSettlementStatus() != ''
+            || _request.parmBankAccount() != ''
+            || _request.parmPaymentMethod() != ''
+            || _request.parmStatus() != ''
+            || _request.parmAgingBasis() != ''
+            || _request.parmInvoiceNumber() != ''
+            || _request.parmCompareFromDate() != ''
+            || _request.parmCompareAsOfDate() != ''
+            || FCC_FinPaymentReviewEngine::hasPaymentValues(_request)
+            || FCC_FinLedgerReportEngine::hasLedgerValues(_request))
+        {
+            return false;
+        }
+
+        // Amounts are in the accounting currency only.
+        return currency == ''
+            || currency == Ledger::accountingCurrency(CompanyInfo::findDataArea(_request.parmDataAreaId()).RecId);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>metricIds</Name>
+				<Source><![CDATA[
+    protected container metricIds()
+    {
+        return ['FA.AcquisitionAmount'];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>read</Name>
+				<Source><![CDATA[
+    protected void read()
+    {
+        AssetTrans      trans;
+        AssetTable      asset;
+        AssetBookId     book = request.parmBookId();
+        AssetGroupId    assetGroupFilter = request.parmAssetGroup();
+        Set             books = new Set(Types::String);
+        CurrencyCode    accountingCurrency = Ledger::accountingCurrencyByLedger(Ledger::current());
+
+        // A value longer than its field matches nothing.
+        if (strLen(book) != strLen(request.parmBookId()) || strLen(assetGroupFilter) != strLen(request.parmAssetGroup()))
+        {
+            this.total(accountingCurrency).parmAccountingCurrencyCode(accountingCurrency);
+            return;
+        }
+
+        while select BookId from trans
+            group by BookId
+            where trans.TransDate >= fromDate
+               && trans.TransDate <= asOfDate
+               && (trans.TransType == AssetTransType::Acquisition || trans.TransType == AssetTransType::AcquisitionAdj)
+               && (!book || trans.BookId == book)
+               && (!assetGroupFilter || trans.AssetGroup == assetGroupFilter)
+        {
+            books.add(trans.BookId);
+        }
+
+        // One asset has one transaction for each book; adding the books together would count it several times.
+        if (!book && books.elements() > 1)
+        {
+            SetEnumerator named = books.getEnumerator();
+            str list;
+            int shown;
+
+            while (named.moveNext() && shown < 10)
+            {
+                list += (shown ? ', ' : '') + named.current();
+                shown++;
+            }
+
+            response.parmErrorCode('BOOK_REQUIRED');
+            response.parmErrorMessage(strFmt('Several depreciation books hold acquisitions. Name one in bookId: %1.', list));
+            return;
+        }
+
+        FCC_FinQueryRow total = this.total(accountingCurrency);
+
+        total.parmAccountingCurrencyCode(accountingCurrency);
+        total.parmPeriodFrom(FCC_FinanceAgentGuard::toIsoDate(fromDate));
+        total.parmPeriodTo(FCC_FinanceAgentGuard::toIsoDate(asOfDate));
+
+        if (books.elements() == 1)
+        {
+            SetEnumerator only = books.getEnumerator();
+
+            only.moveNext();
+            total.parmBookId(only.current());
+        }
+
+        while select RecId, AssetId, BookId, AssetGroup, TransDate, Voucher, AmountMST, TransType, Txt from trans
+            where trans.TransDate >= fromDate
+               && trans.TransDate <= asOfDate
+               && (trans.TransType == AssetTransType::Acquisition || trans.TransType == AssetTransType::AcquisitionAdj)
+               && (!book || trans.BookId == book)
+               && (!assetGroupFilter || trans.AssetGroup == assetGroupFilter)
+            join Name from asset
+                where asset.AssetId == trans.AssetId
+        {
+            if (!this.meetsMinimum(trans.AmountMST))
+            {
+                continue;
+            }
+
+            total.parmAccountingAmount(total.parmAccountingAmount() + trans.AmountMST);
+            total.parmTransactionCount(total.parmTransactionCount() + 1);
+
+            if (groupBy == 'AssetGroup')
+            {
+                FCC_FinQueryRow row = this.groupRow(trans.AssetGroup);
+
+                row.parmAssetGroupId(trans.AssetGroup);
+                row.parmAccountingAmount(row.parmAccountingAmount() + trans.AmountMST);
+                row.parmTransactionCount(row.parmTransactionCount() + 1);
+                row.parmCurrencyCode(accountingCurrency);
+                row.parmAccountingCurrencyCode(accountingCurrency);
+                continue;
+            }
+
+            FCC_FinQueryRow row = new FCC_FinQueryRow();
+
+            row.parmAssetId(trans.AssetId);
+            row.parmAssetName(asset.Name);
+            row.parmAssetGroupId(trans.AssetGroup);
+            row.parmBookId(trans.BookId);
+            row.parmTransactionDate(FCC_FinanceAgentGuard::toIsoDate(trans.TransDate));
+            row.parmVoucher(trans.Voucher);
+            row.parmTransactionType(enum2Symbol(enumNum(AssetTransType), enum2int(trans.TransType)));
+            row.parmDescription(trans.Txt);
+            row.parmAccountingAmount(trans.AmountMST);
+            row.parmCurrencyCode(accountingCurrency);
+            row.parmAccountingCurrencyCode(accountingCurrency);
+            row.parmTransactionCount(1);
+            this.addGroup(int642Str(trans.RecId), row);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>rankKey</Name>
+				<Source><![CDATA[
+    // The largest amount first, ignoring the sign.
+    protected str rankKey(FCC_FinQueryRow _row)
+    {
+        return this.descendingKey(abs(_row.parmAccountingAmount()));
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

@@ -223,17 +223,48 @@ General ledger (FIN-23), **deployed to DEV 2026-12-11; 172 of 172 model X++ test
 
 The totals row carries `accountingAmount`, `previousAmount`, `changeAmount`, `changePercent`, `periodFrom`, `periodTo`, `previousFrom`, `previousTo`, and flags; it covers every matching account, also those `increasesOnly` or a minimum leaves out of the rows. Flags: `PartialPeriod`, `PartialPreviousPeriod`, `NoCurrentData`, `NoPreviousData`, `NoPreviousAmount`, `NoDepartment`. Error code `PERIOD_NOT_AVAILABLE`: the company has no operating fiscal period for one of the dates.
 
+## `runFinancialQuery`: balances and fixed asset acquisitions
+
+FIN-12 and FIN-29 (data part, consultant FA-010), deployed to DEV 2026-12-12; 182 of 182 model X++ tests passed, 271 of 271 .NET tests passed; not tried with the agent. Direct connector only; [contract](../../../finance-agent/contracts/run-financial-query.schema.json). Balances need **Finance Agent ledger reader**; acquisitions need the new role **Finance Agent fixed asset reader** (`FCC_FinAssetReader`), per company. Definitions are Draft.
+
+| Need | Request | Result |
+|---|---|---|
+| Balance of accounts at a date | `GL.Balances`, `MainAccount`, `asOfDate`, no `fromDate`; `mainAccounts` optional | One row per main account with postings up to the date, by account number: `balanceAmount` (debit positive), `transactionType` is the account type |
+| Trial balance of a period | `GL.Balances`, `TrialBalance`, `fromDate` required (at most 366 days) | Per account `openingBalance`, `debitAmount`, `creditAmount`, `balanceAmount` (closing) |
+| Acquisitions of a period | `FA.Acquisitions`, `Acquisition`, `fromDate` required, `bookId`, `assetGroup`, `minimumOutstandingAmount` optional | Acquisition and acquisition adjustment transactions, largest first: `assetId`, `assetName`, `assetGroupId`, `bookId`, date, voucher, `accountingAmount` |
+| Acquisitions per asset group | `FA.Acquisitions`, `AssetGroup` | One row per asset group: amount and number of transactions |
+
+Rules:
+
+- **Balances:** current posting layer, every fiscal period type, so opening balances and year-end closing entries are in the balance and a closed year's revenue and expense accounts show nothing; accounting currency, debit positive. A minimum amount (without its sign) lists fewer accounts and leaves the total unchanged. Total flags: `NotBalanced` (all accounts together do not net to zero), `IncludesClosingEntries` and `PartialPeriod` (trial balance), `NoPostings` (nothing posted up to the date, not a zero balance). `department` and `increasesOnly` are rejected: only main account is offered (E-7).
+- **Acquisitions:** an asset has one transaction for each depreciation book. When `bookId` is empty and several books hold acquisitions, the error `BOOK_REQUIRED` lists them; books are never added together. The total row names the book used. No acquisition is called unusual: the deviation check needs the FIN-28 rules.
+- `bookId` and `assetGroup` are rejected for other datasets; ledger and bank values are rejected for `FA.Acquisitions`.
+
 ## `runFinancialQuery`: D365 page link
 
-Deployed to DEV 2026-12-10 (X++ tests passed); a live link is not verified. Response value `d365Url` (FIN-20): a link to the standard D365 list page for the company, empty when there is no page or the user has no access to its menu item.
+Deployed to DEV 2026-12-10 for the two open invoice datasets; **extended 2026-12-11 to the other datasets (deployed to DEV 2026-12-12; 182 of 182 model X++ tests passed, 271 of 271 .NET tests passed; not tried with the agent)**. Response value `d365Url` (FIN-20): a link to the standard D365 page for the company, empty when there is no page or the user has no access to its menu item.
 
-| Dataset | Page |
+| Dataset | Page (menu item) |
 |---|---|
 | `AP.OpenVendorInvoices` | Open vendor invoices; the past due list when `overdueOnly` and `asOfDate` is today |
 | `AR.OpenCustomerInvoices` | Open customer invoices; the past due list under the same condition |
-| Others | None |
+| `AP.VendorTransactions`, `AP.VendorPayments`, `AP.InvoiceSettlement` | Vendor transactions (`VendTrans`) |
+| `AP.VendorAging` | Open vendor transactions (`VendTransOpen`) |
+| `AP.VendorBalances`, `AP.VendorsInMultipleCompanies` | All vendors (`VendTableListPage`) |
+| `AP.PurchaseOrderLines`, `AP.VendorInvoices` | All purchase orders (`PurchTableListPage`), vendor invoice journal (`VendInvoiceJournal`) |
+| `AR.CustomerAging`, `AR.PendingTransactions` | Open customer transactions (`CustTransOpen`) |
+| `AR.CustomerBalances` | All customers (`CustTableListPage`) |
+| `AR.PaymentHistory`, `AR.CustomerReceipts` | Customer transactions (`CustTrans`) |
+| `AR.CustomerInvoices`, `SD.SalesOrders` | Customer invoice journal (`CustInvoiceJournal`), all sales orders (`SalesTableListPage`) |
+| `BANK.Balances` | Bank accounts (`BankAccountTable`) |
+| `BANK.PaymentMethodMovements`, `BANK.UnreconciledTransactions`, `BANK.Transactions` | Bank transactions (`BankAccountTrans`) |
+| `BANK.Reconciliations` | Bank reconciliation (`BankReconciliation`) |
+| `GL.Expenses`, `GL.Transactions` | Voucher transactions (`LedgerTransVoucher`) |
+| `GL.Balances` | Trial balance (`LedgerTrialBalanceListPage`) |
+| `FA.Acquisitions` | Fixed assets (`AssetTable`) |
+| Others (receipts, matching, duplicates, payment journals, sales not listed) | None |
 
-The link carries only the company and the menu item, not the other filters, so the page can show different figures. The agent shows it unchanged.
+The link carries only the company and the menu item, not the other filters, so the page can show different figures. **Author review:** open each page from the link in DEV and say which ones show the same data as the chat answer; a page that does not gets its mapping removed. The agent shows the link unchanged.
 
 ## Error contract
 

@@ -38,7 +38,9 @@
             "BANK.UnreconciledTransactions",
             "BANK.Transactions",
             "GL.Expenses",
-            "GL.Transactions"
+            "GL.Transactions",
+            "GL.Balances",
+            "FA.Acquisitions"
           ]
         },
         "groupBy": {
@@ -60,6 +62,10 @@
             "SalesOrder",
             "Transaction",
             "PaidFromAccount",
+            "MainAccount",
+            "TrialBalance",
+            "Acquisition",
+            "AssetGroup",
             "Payment",
             "BankAccount",
             "BankVendor",
@@ -112,10 +118,12 @@
         "compareFromDate": { "type": "string", "pattern": "^$|^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "AP.VendorPayments with groupBy VendorChange only: first date of the earlier period." },
         "compareAsOfDate": { "type": "string", "pattern": "^$|^[0-9]{4}-[0-9]{2}-[0-9]{2}$", "description": "VendorChange: last date of the earlier period, before fromDate. CustomerChange: the earlier date, before asOfDate. Empty elsewhere." },
         "minimumAgeDays": { "type": "integer", "minimum": 0, "maximum": 3650, "default": 0, "description": "BANK.UnreconciledTransactions only: list transactions at least this many days old. 0 means all." },
-        "mainAccounts": { "type": "array", "maxItems": 100, "items": { "type": "string", "minLength": 1, "maxLength": 40 }, "description": "GL datasets only: main account numbers. Empty means every expense account; for GL.Transactions a named account may be of any type." },
+        "mainAccounts": { "type": "array", "maxItems": 100, "items": { "type": "string", "minLength": 1, "maxLength": 40 }, "description": "GL datasets only: main account numbers. Empty means every expense account; for GL.Transactions and GL.Balances a named account may be of any type. GL.Balances: empty means every account with postings." },
         "department": { "type": "string", "maxLength": 30, "description": "GL datasets only: one department dimension value. Empty means all." },
         "compareTo": { "enum": ["", "PreviousPeriod", "SamePeriodLastYear"], "description": "Ledger comparisons only: PreviousPeriod (empty means this) or SamePeriodLastYear. Not with compare dates." },
-        "increasesOnly": { "type": "boolean", "default": false, "description": "GL.Expenses only: list only rows that increased." }
+        "increasesOnly": { "type": "boolean", "default": false, "description": "GL.Expenses only: list only rows that increased." },
+        "bookId": { "type": "string", "maxLength": 10, "description": "FA.Acquisitions only: one depreciation book. Required when several books hold acquisitions (error BOOK_REQUIRED)." },
+        "assetGroup": { "type": "string", "maxLength": 10, "description": "FA.Acquisitions only: one asset group. Empty means all." }
       },
       "allOf": [
         { "if": { "properties": { "datasetId": { "const": "AP.OpenVendorInvoices" } }, "required": ["datasetId"] }, "then": { "properties": { "groupBy": { "enum": ["InvoiceLine", "Vendor", "AgingBucket"] }, "customerAccounts": { "maxItems": 0 } } } },
@@ -124,7 +132,7 @@
           "if": {
             "properties": { "groupBy": { "const": "InvoiceLine" } },
             "required": ["groupBy"],
-            "allOf": [{ "not": { "properties": { "datasetId": { "enum": ["AP.VendorAging", "AP.VendorTransactions", "AP.VendorPayments", "AR.CustomerAging", "AR.CustomerBalances", "AR.PendingTransactions", "AR.PaymentHistory", "AR.CustomerReceipts", "BANK.Balances", "BANK.PaymentMethodMovements", "BANK.Reconciliations", "BANK.UnreconciledTransactions", "BANK.Transactions", "GL.Expenses", "GL.Transactions"] } }, "required": ["datasetId"] } }]
+            "allOf": [{ "not": { "properties": { "datasetId": { "enum": ["AP.VendorAging", "AP.VendorTransactions", "AP.VendorPayments", "AR.CustomerAging", "AR.CustomerBalances", "AR.PendingTransactions", "AR.PaymentHistory", "AR.CustomerReceipts", "BANK.Balances", "BANK.PaymentMethodMovements", "BANK.Reconciliations", "BANK.UnreconciledTransactions", "BANK.Transactions", "GL.Expenses", "GL.Transactions", "GL.Balances", "FA.Acquisitions"] } }, "required": ["datasetId"] } }]
           },
           "then": { "required": ["top"], "properties": { "vendorAccounts": { "maxItems": 1 }, "customerAccounts": { "maxItems": 1 }, "bucketDays": false } }
         },
@@ -132,7 +140,7 @@
           "if": {
             "properties": { "groupBy": { "enum": ["Vendor", "Customer"] } },
             "required": ["groupBy"],
-            "allOf": [{ "not": { "properties": { "datasetId": { "enum": ["AP.VendorAging", "AP.VendorTransactions", "AP.VendorPayments", "AR.CustomerAging", "AR.CustomerBalances", "AR.PendingTransactions", "AR.PaymentHistory", "AR.CustomerReceipts", "BANK.Balances", "BANK.PaymentMethodMovements", "BANK.Reconciliations", "BANK.UnreconciledTransactions", "BANK.Transactions", "GL.Expenses", "GL.Transactions"] } }, "required": ["datasetId"] } }]
+            "allOf": [{ "not": { "properties": { "datasetId": { "enum": ["AP.VendorAging", "AP.VendorTransactions", "AP.VendorPayments", "AR.CustomerAging", "AR.CustomerBalances", "AR.PendingTransactions", "AR.PaymentHistory", "AR.CustomerReceipts", "BANK.Balances", "BANK.PaymentMethodMovements", "BANK.Reconciliations", "BANK.UnreconciledTransactions", "BANK.Transactions", "GL.Expenses", "GL.Transactions", "GL.Balances", "FA.Acquisitions"] } }, "required": ["datasetId"] } }]
           },
           "then": { "required": ["top"], "properties": { "bucketDays": false, "afterRecId": { "const": 0 } } }
         },
@@ -140,7 +148,7 @@
           "if": {
             "properties": { "groupBy": { "const": "AgingBucket" } },
             "required": ["groupBy"],
-            "allOf": [{ "not": { "properties": { "datasetId": { "enum": ["AP.VendorAging", "AP.VendorTransactions", "AP.VendorPayments", "AR.CustomerAging", "AR.CustomerBalances", "AR.PendingTransactions", "AR.PaymentHistory", "AR.CustomerReceipts", "BANK.Balances", "BANK.PaymentMethodMovements", "BANK.Reconciliations", "BANK.UnreconciledTransactions", "BANK.Transactions", "GL.Expenses", "GL.Transactions"] } }, "required": ["datasetId"] } }]
+            "allOf": [{ "not": { "properties": { "datasetId": { "enum": ["AP.VendorAging", "AP.VendorTransactions", "AP.VendorPayments", "AR.CustomerAging", "AR.CustomerBalances", "AR.PendingTransactions", "AR.PaymentHistory", "AR.CustomerReceipts", "BANK.Balances", "BANK.PaymentMethodMovements", "BANK.Reconciliations", "BANK.UnreconciledTransactions", "BANK.Transactions", "GL.Expenses", "GL.Transactions", "GL.Balances", "FA.Acquisitions"] } }, "required": ["datasetId"] } }]
           },
           "then": { "required": ["bucketDays"], "properties": { "vendorAccounts": { "maxItems": 1 }, "customerAccounts": { "maxItems": 1 }, "top": false, "afterRecId": { "const": 0 }, "overdueOnly": { "const": false } } }
         },
@@ -290,7 +298,7 @@
         },
         {
           "$comment": "other",
-          "if": { "not": { "properties": { "datasetId": { "enum": ["AP.VendorAging", "AP.VendorTransactions", "AP.VendorPayments", "AR.CustomerAging", "AR.CustomerBalances", "AR.PendingTransactions", "AR.PaymentHistory", "AR.CustomerReceipts", "BANK.Balances", "BANK.PaymentMethodMovements", "BANK.Reconciliations", "BANK.UnreconciledTransactions", "BANK.Transactions", "GL.Expenses", "GL.Transactions"] } }, "required": ["datasetId"] } },
+          "if": { "not": { "properties": { "datasetId": { "enum": ["AP.VendorAging", "AP.VendorTransactions", "AP.VendorPayments", "AR.CustomerAging", "AR.CustomerBalances", "AR.PendingTransactions", "AR.PaymentHistory", "AR.CustomerReceipts", "BANK.Balances", "BANK.PaymentMethodMovements", "BANK.Reconciliations", "BANK.UnreconciledTransactions", "BANK.Transactions", "GL.Expenses", "GL.Transactions", "GL.Balances", "FA.Acquisitions"] } }, "required": ["datasetId"] } },
           "then": { "required": ["currencyCode"], "properties": { "currencyCode": { "pattern": "^[A-Z]{3}$" }, "bankAccount": { "const": "" }, "paymentMethod": { "const": "" }, "status": { "const": "" }, "agingBasis": { "const": "" }, "invoiceNumber": { "const": "" } } }
         },
         {
@@ -650,9 +658,12 @@
         },
         {"if": {"properties": {"datasetId": {"const": "GL.Expenses"}}, "required": ["datasetId"]}, "then": {"required": ["top"], "properties": {"bucketDays": false, "overdueOnly": {"const": false}, "notDueOnly": {"const": false}, "invoiceStatus": {"const": ""}, "purchaseOrder": {"const": ""}, "duplicateWindowDays": {"const": 0}, "paymentJournal": {"const": ""}, "largeAmount": {"const": 0}, "earlyPaymentDays": {"const": 0}, "balanceType": {"const": ""}, "settlementStatus": {"const": ""}, "disputeScope": {"enum": ["", "All"]}, "vendorAccounts": {"maxItems": 0}, "customerAccounts": {"maxItems": 0}, "afterRecId": {"maximum": 100000}, "bankAccount": {"const": ""}, "paymentMethod": {"const": ""}, "status": {"const": ""}, "agingBasis": {"const": ""}, "invoiceNumber": {"const": ""}, "groupBy": {"enum": ["AccountChange", "DepartmentChange", "AccountPeriod"]}}, "allOf": [{"if": {"properties": {"groupBy": {"const": "AccountPeriod"}}, "required": ["groupBy"]}, "then": {"required": ["fromDate"], "properties": {"compareTo": {"const": ""}, "compareFromDate": {"const": ""}, "compareAsOfDate": {"const": ""}, "fromDate": {"$ref": "#/$defs/date"}}}}, {"if": {"anyOf": [{"properties": {"compareFromDate": {"minLength": 1}}, "required": ["compareFromDate"]}, {"properties": {"compareAsOfDate": {"minLength": 1}}, "required": ["compareAsOfDate"]}]}, "then": {"required": ["fromDate", "compareFromDate", "compareAsOfDate"], "properties": {"fromDate": {"$ref": "#/$defs/date"}, "compareFromDate": {"$ref": "#/$defs/date"}, "compareAsOfDate": {"$ref": "#/$defs/date"}, "compareTo": {"const": ""}}}}]}},
         {"if": {"properties": {"datasetId": {"const": "GL.Transactions"}}, "required": ["datasetId"]}, "then": {"required": ["top", "fromDate"], "properties": {"bucketDays": false, "overdueOnly": {"const": false}, "notDueOnly": {"const": false}, "invoiceStatus": {"const": ""}, "purchaseOrder": {"const": ""}, "duplicateWindowDays": {"const": 0}, "paymentJournal": {"const": ""}, "largeAmount": {"const": 0}, "earlyPaymentDays": {"const": 0}, "balanceType": {"const": ""}, "settlementStatus": {"const": ""}, "disputeScope": {"enum": ["", "All"]}, "vendorAccounts": {"maxItems": 0}, "customerAccounts": {"maxItems": 0}, "afterRecId": {"maximum": 100000}, "bankAccount": {"const": ""}, "paymentMethod": {"const": ""}, "status": {"const": ""}, "agingBasis": {"const": ""}, "invoiceNumber": {"const": ""}, "groupBy": {"enum": ["Transaction", "PaidFromAccount"]}, "fromDate": {"$ref": "#/$defs/date"}, "increasesOnly": {"const": false}, "compareTo": {"const": ""}, "compareFromDate": {"const": ""}, "compareAsOfDate": {"const": ""}}}},
+        {"$comment": "ledger balances", "if": {"properties": {"datasetId": {"const": "GL.Balances"}}, "required": ["datasetId"]}, "then": {"required": ["top"], "properties": {"bucketDays": false, "overdueOnly": {"const": false}, "notDueOnly": {"const": false}, "invoiceStatus": {"const": ""}, "purchaseOrder": {"const": ""}, "duplicateWindowDays": {"const": 0}, "paymentJournal": {"const": ""}, "largeAmount": {"const": 0}, "earlyPaymentDays": {"const": 0}, "balanceType": {"const": ""}, "settlementStatus": {"const": ""}, "disputeScope": {"enum": ["", "All"]}, "vendorAccounts": {"maxItems": 0}, "customerAccounts": {"maxItems": 0}, "afterRecId": {"maximum": 100000}, "bankAccount": {"const": ""}, "paymentMethod": {"const": ""}, "status": {"const": ""}, "agingBasis": {"const": ""}, "invoiceNumber": {"const": ""}, "groupBy": {"enum": ["MainAccount", "TrialBalance"]}, "department": {"const": ""}, "increasesOnly": {"const": false}, "compareTo": {"const": ""}, "compareFromDate": {"const": ""}, "compareAsOfDate": {"const": ""}}, "allOf": [{"if": {"properties": {"groupBy": {"const": "TrialBalance"}}, "required": ["groupBy"]}, "then": {"required": ["fromDate"], "properties": {"fromDate": {"$ref": "#/$defs/date"}}}, "else": {"properties": {"fromDate": {"const": ""}}}}]}},
+        {"$comment": "fixed asset acquisitions", "if": {"properties": {"datasetId": {"const": "FA.Acquisitions"}}, "required": ["datasetId"]}, "then": {"required": ["top", "fromDate"], "properties": {"bucketDays": false, "overdueOnly": {"const": false}, "notDueOnly": {"const": false}, "invoiceStatus": {"const": ""}, "purchaseOrder": {"const": ""}, "duplicateWindowDays": {"const": 0}, "paymentJournal": {"const": ""}, "largeAmount": {"const": 0}, "earlyPaymentDays": {"const": 0}, "balanceType": {"const": ""}, "settlementStatus": {"const": ""}, "disputeScope": {"enum": ["", "All"]}, "vendorAccounts": {"maxItems": 0}, "customerAccounts": {"maxItems": 0}, "afterRecId": {"maximum": 100000}, "bankAccount": {"const": ""}, "paymentMethod": {"const": ""}, "status": {"const": ""}, "agingBasis": {"const": ""}, "invoiceNumber": {"const": ""}, "groupBy": {"enum": ["Acquisition", "AssetGroup"]}, "fromDate": {"$ref": "#/$defs/date"}, "mainAccounts": {"maxItems": 0}, "department": {"const": ""}, "increasesOnly": {"const": false}, "compareTo": {"const": ""}, "compareFromDate": {"const": ""}, "compareAsOfDate": {"const": ""}}}},
+        {"$comment": "asset values elsewhere", "if": {"not": {"properties": {"datasetId": {"const": "FA.Acquisitions"}}, "required": ["datasetId"]}}, "then": {"properties": {"bookId": {"const": ""}, "assetGroup": {"const": ""}}}},
         {"$comment": "minimum age elsewhere", "if": {"not": {"properties": {"datasetId": {"const": "BANK.UnreconciledTransactions"}}, "required": ["datasetId"]}}, "then": {"properties": {"minimumAgeDays": {"const": 0}}}},
         {"$comment": "paid from account", "if": {"properties": {"groupBy": {"const": "PaidFromAccount"}}, "required": ["groupBy"]}, "then": {"required": ["mainAccounts"], "properties": {"datasetId": {"const": "GL.Transactions"}, "mainAccounts": {"minItems": 1}}}},
-        {"$comment": "ledger values elsewhere", "if": {"not": {"properties": {"datasetId": {"enum": ["GL.Expenses", "GL.Transactions"]}}, "required": ["datasetId"]}}, "then": {"properties": {"mainAccounts": {"maxItems": 0}, "department": {"const": ""}, "compareTo": {"const": ""}, "increasesOnly": {"const": false}}}},
+        {"$comment": "ledger values elsewhere", "if": {"not": {"properties": {"datasetId": {"enum": ["GL.Expenses", "GL.Transactions", "GL.Balances"]}}, "required": ["datasetId"]}}, "then": {"properties": {"mainAccounts": {"maxItems": 0}, "department": {"const": ""}, "compareTo": {"const": ""}, "increasesOnly": {"const": false}}}},
         {
           "$comment": "report",
           "if": { "properties": { "datasetId": { "const": "BANK.Transactions" } }, "required": ["datasetId"] },
@@ -798,6 +809,10 @@
         "previousFrom": { "type": "string", "description": "Total row of a ledger comparison: first date of the earlier period." },
         "previousTo": { "type": "string", "description": "Total row of a ledger comparison: last date of the earlier period." },
         "changePercent": { "type": "number", "description": "changeAmount in percent of previousAmount without its sign. Not meaningful with the flag NoPreviousAmount." },
+        "assetId": { "type": "string", "description": "FA.Acquisitions: the fixed asset." },
+        "assetName": { "type": "string" },
+        "assetGroupId": { "type": "string" },
+        "bookId": { "type": "string", "description": "FA.Acquisitions: the depreciation book of the transaction." },
         "unreconciledCount": { "type": "integer" }
       },
       "required": ["outstandingAmount", "invoiceLineCount"]
@@ -806,7 +821,7 @@
       "type": "object",
       "required": ["errorCode", "correlationId", "sourceSystem", "retrievedAtUtc"],
       "properties": {
-        "errorCode": { "enum": ["", "COMPANY_CONTEXT_REQUIRED", "INVALID_PARAMETER", "AUTHORIZATION_DENIED", "JOURNAL_NOT_AVAILABLE", "PERIOD_NOT_AVAILABLE"] },
+        "errorCode": { "enum": ["", "COMPANY_CONTEXT_REQUIRED", "INVALID_PARAMETER", "AUTHORIZATION_DENIED", "JOURNAL_NOT_AVAILABLE", "PERIOD_NOT_AVAILABLE", "BOOK_REQUIRED"] },
         "errorMessage": { "type": "string" },
         "correlationId": { "type": "string" },
         "sourceSystem": { "const": "D365 Finance" },

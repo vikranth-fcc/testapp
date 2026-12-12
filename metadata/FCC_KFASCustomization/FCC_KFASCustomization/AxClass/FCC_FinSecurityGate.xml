@@ -52,7 +52,12 @@ internal final class FCC_FinSecurityGate
             // Ledger access is its own role; no other role includes it.
             case 'GL.Expenses':
             case 'GL.Transactions':
+            case 'GL.Balances':
                 return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinLedgerReader), _dataAreaId);
+
+            // Fixed asset data is its own role as well.
+            case 'FA.Acquisitions':
+                return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinAssetReader), _dataAreaId);
 
             case 'AP.OpenVendorInvoices':
             case 'AP.VendorBalances':

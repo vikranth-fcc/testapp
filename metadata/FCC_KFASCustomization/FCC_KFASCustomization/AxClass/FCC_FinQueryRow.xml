@@ -120,6 +120,10 @@ public final class FCC_FinQueryRow
     str previousFrom;
     str previousTo;
     real changePercent;
+    str assetId;
+    str assetName;
+    str assetGroupId;
+    str bookId;
 }
 ]]></Declaration>
 		<Methods>
@@ -1457,6 +1461,54 @@ public final class FCC_FinQueryRow
     {
         changePercent = _changePercent;
         return changePercent;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAssetId</Name>
+				<Source><![CDATA[
+    [DataMember('assetId')]
+    public str parmAssetId(str _assetId = assetId)
+    {
+        assetId = _assetId;
+        return assetId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAssetName</Name>
+				<Source><![CDATA[
+    [DataMember('assetName')]
+    public str parmAssetName(str _assetName = assetName)
+    {
+        assetName = _assetName;
+        return assetName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAssetGroupId</Name>
+				<Source><![CDATA[
+    [DataMember('assetGroupId')]
+    public str parmAssetGroupId(str _assetGroupId = assetGroupId)
+    {
+        assetGroupId = _assetGroupId;
+        return assetGroupId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmBookId</Name>
+				<Source><![CDATA[
+    [DataMember('bookId')]
+    public str parmBookId(str _bookId = bookId)
+    {
+        bookId = _bookId;
+        return bookId;
     }
 
 ]]></Source>

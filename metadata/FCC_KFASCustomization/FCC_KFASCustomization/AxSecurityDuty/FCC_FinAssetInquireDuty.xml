@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxSecurityDuty xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinAssetInquireDuty</Name>
+	<Description>Inquire into fixed asset data through the Finance Agent</Description>
+	<Label>Inquire into Finance Agent fixed asset data</Label>
+	<Privileges>
+		<AxSecurityPrivilegeReference>
+			<Name>FCC_FinAssetInquire</Name>
+		</AxSecurityPrivilegeReference>
+	</Privileges>
+</AxSecurityDuty>

@@ -25,6 +25,18 @@
         "PaidFromAccount"
       ],
       "basis": "Posted voucher lines of the from-date to as-of window, largest amount first, ignoring the sign. Named main accounts may be of any type; without names, expense accounts. Current posting layer and operating fiscal periods only. Accounting currency, debit positive. A minimum amount applies to the amount without its sign; no amount is called significant or unusual: no threshold is approved. PaidFromAccount needs named accounts, for example petty cash, and lists the expense account lines of the vouchers that also post to one of them on the same date; vouchers without an expense line, such as transfers, add nothing, and an expense invoiced in one voucher and paid from the account in another is not included. Draft definitions that no finance owner has approved."
+    },
+    {
+      "id": "GL.Balances",
+      "version": 1,
+      "status": "Draft",
+      "grain": "One main account, at a date or over a window",
+      "source": "GeneralJournalAccountEntry with GeneralJournalEntry and MainAccount",
+      "groupings": [
+        "MainAccount",
+        "TrialBalance"
+      ],
+      "basis": "Balance of each main account of any type from the posted lines of the current posting layer up to the as-of date, in the accounting currency, debit positive. All fiscal period types count, so opening balances and year-end closing entries are in the balance and a closed year's revenue and expense accounts show nothing. MainAccount is the balance at the as-of date. TrialBalance needs fromDate: the opening balance before it, the debits and credits of the window, and the closing balance; the total says IncludesClosingEntries when the window holds closing entries, and PartialPeriod when it does not cover whole fiscal periods. Rows follow the account number. A minimum amount lists only accounts whose balance, without its sign, reaches it; the total covers every account that matches the account filter, and NotBalanced marks a total of all accounts that does not net to zero. NoPostings means no posted line up to the date. Draft definitions that no finance owner has approved."
     }
   ],
   "metrics": [
@@ -51,6 +63,14 @@
       "dataset": "GL.Transactions",
       "unit": "AccountingCurrency",
       "definition": "Amount of one posted voucher line, debit positive."
+    },
+    {
+      "id": "GL.AccountBalance",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "GL.Balances",
+      "unit": "AccountingCurrency",
+      "definition": "Net posted amount on a main account up to the date, debit positive; in a trial balance, the opening balance plus the debits less the credits of the window."
     }
   ]
 }

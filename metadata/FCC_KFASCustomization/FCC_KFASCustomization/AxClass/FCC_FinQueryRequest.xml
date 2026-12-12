@@ -44,6 +44,8 @@ public final class FCC_FinQueryRequest
     str compareTo;
     boolean increasesOnly;
     int minimumAgeDays;
+    str bookId;
+    str assetGroup;
 }
 ]]></Declaration>
 		<Methods>
@@ -529,6 +531,30 @@ public final class FCC_FinQueryRequest
     {
         minimumAgeDays = _minimumAgeDays;
         return minimumAgeDays;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmBookId</Name>
+				<Source><![CDATA[
+    [DataMember('bookId')]
+    public str parmBookId(str _bookId = bookId)
+    {
+        bookId = _bookId;
+        return bookId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAssetGroup</Name>
+				<Source><![CDATA[
+    [DataMember('assetGroup')]
+    public str parmAssetGroup(str _assetGroup = assetGroup)
+    {
+        assetGroup = _assetGroup;
+        return assetGroup;
     }
 
 ]]></Source>

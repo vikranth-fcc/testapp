@@ -1,6 +1,6 @@
 # Finance Agent: direct setup (no Azure API)
 
-> Status: **In use in development**, 2026-12-10. This is the path that runs today. In the development environment the connector tests passed: sign-in with a managed identity, vendor balances and overdue invoices reconciled to the database, and a second company was denied. The Copilot Studio agent passed the overdue summary, ranking, clarification, other-company, write-refusal, and off-topic tests. Paging, timeout, and failure tests are not yet run. The agent was published on 2026-11-30. The [API setup](api-setup.md) remains the option for production.
+> Status: **In use in development**, 2026-12-11. This is the path that runs today. In the development environment the connector tests passed: sign-in with a managed identity, vendor balances and overdue invoices reconciled to the database, and a second company was denied. The Copilot Studio agent passed the overdue summary, ranking, clarification, other-company, write-refusal, and off-topic tests. Paging, timeout, and failure tests are not yet run. The agent was published on 2026-11-30. The [API setup](api-setup.md) remains the option for production.
 
 ## What differs from the API design
 
@@ -156,3 +156,22 @@ For consultant cases FA-005, FA-006, FA-009, FA-011, and FA-020. The author conf
 | FA-020 | Which expense accounts increased in March 2017? |
 | No data | Which expense accounts have increased this month? (must say no expense is posted, not zero) |
 | Refused | Remove the ledger role and ask FA-011 again |
+
+## 12. Balances, fixed asset acquisitions, and page links (deployed to DEV 2026-12-12)
+
+For FIN-12, FIN-29 (data part for consultant FA-010), and FIN-20. Model deployed to DEV 2026-12-12 (the role and test user steps below are yours).
+
+1. Assign **Finance Agent fixed asset reader** (`FCC_FinAssetReader`) to the test user for `USMF` (balances need the ledger role from section 11).
+2. Update the connector as in section 7, step 2; check that `runFinancialQuery` shows **Depreciation book** and **Asset group**, and that the dataset list has `GL.Balances` and `FA.Acquisitions`.
+3. Create the Skill `fixed-asset-reports` with its [description and text](instructions.md#2m-fixed-asset-reports-skill-draft-not-tried); paste the changed `ledger-reports` text and description and the main text; publish.
+4. Test in a new chat:
+
+| Question | Expect |
+|---|---|
+| What is the balance of account 110110 in USMF at 31 December 2017? | 58,252,256.07 USD |
+| Show the USMF trial balance for March 2017 | Rows by account number; opening, debits, credits, closing; the flag `NotBalanced` is not set |
+| Which fixed assets were acquired in USMF in January 2015? | The agent asks for the depreciation book, as several books hold acquisitions |
+| The same, for book `200_SLLR` | Largest first; the first is BUIL-000001 at 3,000,000 |
+| Show overdue vendor payments (any report) | A link "Open in D365" for the page of the dataset |
+
+5. Open the links and compare the page with the answer.

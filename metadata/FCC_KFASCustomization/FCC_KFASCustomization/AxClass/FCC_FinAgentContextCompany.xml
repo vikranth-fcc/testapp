@@ -18,6 +18,7 @@ public final class FCC_FinAgentContextCompany
     boolean paymentReview;
     boolean bank;
     boolean ledger;
+    boolean fixedAssets;
 }
 ]]></Declaration>
 		<Methods>
@@ -125,6 +126,18 @@ public final class FCC_FinAgentContextCompany
     {
         ledger = _ledger;
         return ledger;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmFixedAssets</Name>
+				<Source><![CDATA[
+    [DataMember('fixedAssets')]
+    public boolean parmFixedAssets(boolean _fixedAssets = fixedAssets)
+    {
+        fixedAssets = _fixedAssets;
+        return fixedAssets;
     }
 
 ]]></Source>

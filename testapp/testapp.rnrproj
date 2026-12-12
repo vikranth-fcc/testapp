@@ -391,6 +391,31 @@
       <Name>FCC_FinLedgerReader</Name>
       <Link>Security Roles\FCC_FinLedgerReader</Link>
     </Content>
+    <Content Include="AxClass\FCC_FinAssetReportEngine">
+      <SubType>Content</SubType>
+      <Name>FCC_FinAssetReportEngine</Name>
+      <Link>Classes\FCC_FinAssetReportEngine</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinAssetReportTest">
+      <SubType>Content</SubType>
+      <Name>FCC_FinAssetReportTest</Name>
+      <Link>Classes\FCC_FinAssetReportTest</Link>
+    </Content>
+    <Content Include="AxSecurityPrivilege\FCC_FinAssetInquire">
+      <SubType>Content</SubType>
+      <Name>FCC_FinAssetInquire</Name>
+      <Link>Security Privileges\FCC_FinAssetInquire</Link>
+    </Content>
+    <Content Include="AxSecurityDuty\FCC_FinAssetInquireDuty">
+      <SubType>Content</SubType>
+      <Name>FCC_FinAssetInquireDuty</Name>
+      <Link>Security Duties\FCC_FinAssetInquireDuty</Link>
+    </Content>
+    <Content Include="AxSecurityRole\FCC_FinAssetReader">
+      <SubType>Content</SubType>
+      <Name>FCC_FinAssetReader</Name>
+      <Link>Security Roles\FCC_FinAssetReader</Link>
+    </Content>
     <Content Include="AxClass\FCC_FinReportTest">
       <SubType>Content</SubType>
       <Name>FCC_FinReportTest</Name>

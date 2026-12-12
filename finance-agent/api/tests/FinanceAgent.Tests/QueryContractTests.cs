@@ -126,6 +126,12 @@ public class QueryContractTests
     [InlineData("GL.Transactions", "Transaction", ",\"fromDate\":\"2025-06-01\",\"mainAccounts\":[\"618900\"],\"minimumOutstandingAmount\":500000")]
     [InlineData("GL.Expenses", "DepartmentChange", ",\"fromDate\":\"2025-04-01\",\"compareFromDate\":\"2025-01-01\",\"compareAsOfDate\":\"2025-03-31\"")]
     [InlineData("GL.Expenses", "AccountChange", "")]
+    // FIN-12: balances and trial balance; FA-010: fixed asset acquisitions.
+    [InlineData("GL.Balances", "MainAccount", "")]
+    [InlineData("GL.Balances", "MainAccount", ",\"mainAccounts\":[\"110180\"],\"minimumOutstandingAmount\":1000000")]
+    [InlineData("GL.Balances", "TrialBalance", ",\"fromDate\":\"2017-01-01\"")]
+    [InlineData("FA.Acquisitions", "Acquisition", ",\"fromDate\":\"2017-01-01\",\"bookId\":\"CURRENT\",\"minimumOutstandingAmount\":50000")]
+    [InlineData("FA.Acquisitions", "AssetGroup", ",\"fromDate\":\"2017-01-01\",\"assetGroup\":\"BUILDINGS\"")]
     // FA-017: expenses paid from a named account.
     [InlineData("GL.Transactions", "PaidFromAccount", ",\"fromDate\":\"2025-06-01\",\"mainAccounts\":[\"110180\"]")]
     [InlineData("GL.Expenses", "AccountChange", ",\"increasesOnly\":true,\"department\":\"022\"")]
@@ -136,6 +142,15 @@ public class QueryContractTests
     [Theory]
     [InlineData("GL.Expenses", "Transaction", "")]
     [InlineData("GL.Transactions", "PaidFromAccount", ",\"fromDate\":\"2025-06-01\"")]
+    [InlineData("GL.Balances", "MainAccount", ",\"fromDate\":\"2025-06-01\"")]
+    [InlineData("GL.Balances", "TrialBalance", "")]
+    [InlineData("GL.Balances", "TrialBalance", ",\"fromDate\":\"2025-06-01\",\"department\":\"022\"")]
+    [InlineData("GL.Balances", "MainAccount", ",\"increasesOnly\":true")]
+    [InlineData("GL.Balances", "MainAccount", ",\"bookId\":\"CURRENT\"")]
+    [InlineData("FA.Acquisitions", "Acquisition", "")]
+    [InlineData("FA.Acquisitions", "Acquisition", ",\"fromDate\":\"2025-06-01\",\"mainAccounts\":[\"110180\"]")]
+    [InlineData("FA.Acquisitions", "Acquisition", ",\"fromDate\":\"2025-06-01\",\"bankAccount\":\"OPER\"")]
+    [InlineData("FA.Acquisitions", "Transaction", ",\"fromDate\":\"2025-06-01\"")]
     [InlineData("GL.Expenses", "PaidFromAccount", ",\"fromDate\":\"2025-06-01\",\"mainAccounts\":[\"110180\"]")]
     [InlineData("GL.Expenses", "AccountPeriod", "")]
     [InlineData("GL.Transactions", "Transaction", "")]
@@ -155,6 +170,8 @@ public class QueryContractTests
     [InlineData("department", "\"022\"")]
     [InlineData("compareTo", "\"PreviousPeriod\"")]
     [InlineData("increasesOnly", "true")]
+    [InlineData("bookId", "\"CURRENT\"")]
+    [InlineData("assetGroup", "\"BUILDINGS\"")]
     public void Ledger_values_are_rejected_for_open_invoices(string name, string json) =>
         Assert.False(Accepts(OpenInvoices, name, JsonNode.Parse(json)));
 

@@ -49,7 +49,7 @@ Deployed to DEV on 2026-12-10, not tried with the agent: vendor and customer agi
 - Changing vendor, customer, or bank master data; changing accounting periods.
 - Creating or approving purchase orders; inventory adjustments.
 - Cross-company queries or wildcard company access.
-- Financial statements, budgets, and unusual-transaction detection: decisions are open (see [capability status](finance-agent/capabilities.md)). General ledger expense comparisons and voucher lines are deployed to DEV, not tried with the agent (BR-32).
+- Financial statements, budgets, and unusual-transaction detection: decisions are open (see [capability status](finance-agent/capabilities.md)). General ledger expense comparisons and voucher lines are deployed to DEV, not tried with the agent (BR-32). Balances, trial balance, and fixed asset acquisitions are deployed to DEV 2026-12-12, not tried with the agent (BR-33).
 - Planned tools without a schema yet: `getVendorTransactions`, `getLedgerTransactions`, `getExpenseSummary`, `getFinancialCloseStatus`, `getReconciliationExceptions`.
 - Inventory, procurement, and sales scenarios listed in [future scope](finance-agent/future-scope.md#2-candidate-scenarios). These are planned for later phases.
 
@@ -92,6 +92,7 @@ Deployed to DEV on 2026-12-10, not tried with the agent: vendor and customer agi
 | BR-32 | **Draft:** a chat answer shows at most 10 rows (25 on request) with totals for all matching rows; overdue vendor questions rank vendors; at most three query calls, never paging to build a total. Open and overdue invoice answers offer a link to the D365 page, only to a user who can open it. The link filters by company only |
 
 | BR-32 | **Draft:** expense is the posted amount on main accounts of type Expense, current posting layer, without opening and closing entries, in the accounting currency, debit positive. Comparisons use the company's fiscal periods: the previous period, the same period last year, or two stated windows; a period covered in part is flagged, and a period without postings is reported as such, not as zero. Breakdown by main account and department only. Expenses paid from an account, such as petty cash, are listed only for an account that the user names. Amount thresholds come from the user; nothing is called significant, unusual, or abnormal. Ledger access is its own role per company |
+| BR-33 | **Draft:** a balance is the net posted amount on a main account of any type up to a date, in the accounting currency, debit positive, current posting layer, all fiscal period types; a trial balance shows the opening balance, debits, credits, and closing balance of a window and says when it holds closing entries. A ledger that does not net to zero is flagged, never explained away. Fixed asset acquisitions are the posted acquisition and acquisition adjustment transactions of a period for one depreciation book; the agent asks for the book when several hold acquisitions and never adds books together. No acquisition is called unusual while no rule is approved. Only main account is offered as a ledger breakdown |
 
 ## 6. Response requirements
 
@@ -129,6 +130,7 @@ Each successful answer contains:
 | AC-28 | The finance reports (BR-28 to BR-31) match the corresponding D365 reports, are refused without their roles, and reject values that do not apply | `FCC_FinReportTest` (passed in DEV 2026-12-10); .NET contract tests (passed 2026-12-10); live comparison (open) |
 | AC-26 | Payment review returns the totals of the whole journal with each page, counts the lines left out, names each flag, reports a missing or posted journal as an error rather than an empty result, rejects values that do not apply, and is refused without its role; each call is logged | `FCC_FinPaymentReviewTest` (passed in DEV on test data, 2026-12-04); agent behavior not tested |
 | AC-29 | The five ledger questions (consultant FA-005, 006, 009, 011, 020) are answered from the catalogued datasets, totals match the D365 ledger, and the request is refused without the ledger role | `FCC_FinLedgerReportTest` (passed in DEV 2026-12-11); .NET contract tests (passed 2026-12-10); agent test (open) |
+| AC-30 | Balances, the trial balance, and fixed asset acquisitions match D365 (ledger and fixed asset inquiries), are refused without their roles, ask for the depreciation book when needed, and reject values that do not apply | `FCC_FinLedgerReportTest` and `FCC_FinAssetReportTest` (passed on DEV 2026-12-12); .NET contract tests (passed 2026-12-11); live comparison (open) |
 | AC-20 | The receivables query totals and ages open customer invoices, ranks customers, ignores credits, and is refused without the receivables role | `FCC_FinReceivablesQueryTest` (passed in DEV on test data, 2026-12-01); live reconciliation (open) |
 
 ### HR Agent (backend built, not verified)
