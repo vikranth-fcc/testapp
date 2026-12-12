@@ -69,8 +69,8 @@
     "/runFinancialQuery": {
       "post": {
         "operationId": "runFinancialQuery",
-        "summary": "Query payables, receivables and bank data",
-        "description": "One query for payables and receivables. Pick the dataset, the grouping, one company, one currency, and an as-of date. Check errorCode first. Totals cover every matching line, not only the rows returned. If isComplete is false for InvoiceLine, call again with the same inputs and afterRecId set to nextRecId. Definitions marked Draft must be described as draft.",
+        "summary": "Query payables, receivables, bank, ledger and fixed asset data",
+        "description": "One query for payables, receivables, bank, general ledger and fixed asset data. Pick the dataset, the grouping, one company, one currency, and an as-of date. Check errorCode first. Totals cover every matching line, not only the rows returned. If isComplete is false for InvoiceLine, call again with the same inputs and afterRecId set to nextRecId. Definitions marked Draft must be described as draft.",
         "parameters": [{ "name": "body", "in": "body", "required": true, "schema": { "$ref": "#/definitions/QueryBody" } }],
         "responses": { "200": { "description": "Rows and totals, or an error code", "schema": { "$ref": "#/definitions/QueryResponse" } } }
       }

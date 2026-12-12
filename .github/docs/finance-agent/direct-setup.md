@@ -1,6 +1,6 @@
 # Finance Agent: direct setup (no Azure API)
 
-> Status: **In use in development**, 2026-12-11. This is the path that runs today. In the development environment the connector tests passed: sign-in with a managed identity, vendor balances and overdue invoices reconciled to the database, and a second company was denied. The Copilot Studio agent passed the overdue summary, ranking, clarification, other-company, write-refusal, and off-topic tests. Paging, timeout, and failure tests are not yet run. The agent was published on 2026-11-30. The [API setup](api-setup.md) remains the option for production.
+> Status: **In use in development**, 2026-12-12. This is the path that runs today. In the development environment the connector tests passed: sign-in with a managed identity, vendor balances and overdue invoices reconciled to the database, and a second company was denied. The Copilot Studio agent passed the overdue summary, ranking, clarification, other-company, write-refusal, and off-topic tests. Paging, timeout, and failure tests are not yet run. The agent was published on 2026-11-30. The [API setup](api-setup.md) remains the option for production.
 
 ## What differs from the API design
 
@@ -159,12 +159,18 @@ For consultant cases FA-005, FA-006, FA-009, FA-011, and FA-020. The author conf
 
 ## 12. Balances, fixed asset acquisitions, and page links (deployed to DEV 2026-12-12)
 
-For FIN-12, FIN-29 (data part for consultant FA-010), and FIN-20. Model deployed to DEV 2026-12-12 (the role and test user steps below are yours).
+For FIN-12, FIN-29 (data part for consultant FA-010), and FIN-20. The D365 side is deployed. Steps 1 to 6 are yours, in this order; the file `finance-agent-d365-direct.FCC-DEVDemo.20261212-assets.swagger.json` in `Documents\FinanceAgent` already holds the host and tenant, so nothing in it needs editing.
 
-1. Assign **Finance Agent fixed asset reader** (`FCC_FinAssetReader`) to the test user for `USMF` (balances need the ledger role from section 11).
-2. Update the connector as in section 7, step 2; check that `runFinancialQuery` shows **Depreciation book** and **Asset group**, and that the dataset list has `GL.Balances` and `FA.Acquisitions`.
-3. Create the Skill `fixed-asset-reports` with its [description and text](instructions.md#2m-fixed-asset-reports-skill-draft-not-tried); paste the changed `ledger-reports` text and description and the main text; publish.
-4. Test in a new chat:
+1. **D365:** System administration → Security → Assign users to roles. Pick the test user, then **Assign roles** and add **Finance Agent fixed asset reader** for company `USMF`. Balances also need **Finance Agent ledger reader**, which is already assigned.
+2. **Power Apps → Custom connectors → Finance Agent D365 Direct → Edit** (do not create a new connector). On **General**, choose **Import an OpenAPI file** and select the file named above. Check that **Host** and, on **Security**, the sign-in type, client ID, tenant ID, and resource URL are as before, then **Update connector**.
+3. **Copilot Studio → the agent → Tools.** Open **Query payables, receivables, bank, ledger and fixed asset data** and check that its inputs include **Depreciation book** and **Asset group**. If they are missing, remove the tool and add it again from the connector (set **User authentication**). The six tools you already have are enough; no other tool is added.
+4. **Skills:**
+   1. Create the Skill `fixed-asset-reports` the same way as `bank-reports`. Description: *Fixed asset acquisitions: assets acquired in a period, the largest acquisitions, and acquisition totals per asset group, for one depreciation book. Not for depreciation, disposals, or the general ledger.*
+   2. Select its two tools: **Query payables, receivables, bank, ledger and fixed asset data** and **Companies, currencies and today**.
+   3. Paste the text from [fixed-asset-reports.md](agent-texts/fixed-asset-reports.md) (the code block).
+   4. Replace the text of the Skill `ledger-reports` with [ledger-reports.md](agent-texts/ledger-reports.md), and the agent's main text with [main.md](agent-texts/main.md).
+5. **Publish** the agent.
+6. **Test in a new chat** as the test user:
 
 | Question | Expect |
 |---|---|
@@ -174,4 +180,4 @@ For FIN-12, FIN-29 (data part for consultant FA-010), and FIN-20. Model deployed
 | The same, for book `200_SLLR` | Largest first; the first is BUIL-000001 at 3,000,000 |
 | Show overdue vendor payments (any report) | A link "Open in D365" for the page of the dataset |
 
-5. Open the links and compare the page with the answer.
+7. Open each link and compare the D365 page with the answer; tell me which pages show different data.
