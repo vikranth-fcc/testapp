@@ -19,6 +19,7 @@ public final class FCC_FinAgentContextCompany
     boolean bank;
     boolean ledger;
     boolean fixedAssets;
+    boolean salesAnalysis;
 }
 ]]></Declaration>
 		<Methods>
@@ -138,6 +139,18 @@ public final class FCC_FinAgentContextCompany
     {
         fixedAssets = _fixedAssets;
         return fixedAssets;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmSalesAnalysis</Name>
+				<Source><![CDATA[
+    [DataMember('salesAnalysis')]
+    public boolean parmSalesAnalysis(boolean _salesAnalysis = salesAnalysis)
+    {
+        salesAnalysis = _salesAnalysis;
+        return salesAnalysis;
     }
 
 ]]></Source>

@@ -21,6 +21,31 @@
   },
   "security": [{ "oauth2": [] }],
   "paths": {
+    "/getExchangeRates": {
+      "post": {
+        "operationId": "getExchangeRates",
+        "summary": "Exchange rates and currency conversion",
+        "description": "Exchange rates of the D365 currency module for one company's rate type on a date: the rate from each source currency to the target currency, how it was found (Direct, or Cross through another currency when D365 has no direct rate), and the converted amount when an amount is given. RateMissing means no rate and no cross rate exists: say so and never guess a rate. Read only. Check errorCode first.",
+        "parameters": [
+          {
+            "name": "body",
+            "in": "body",
+            "required": true,
+            "schema": {
+              "$ref": "#/definitions/ExchangeRateBody"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Rates, or an error code",
+            "schema": {
+              "$ref": "#/definitions/ExchangeRateResponse"
+            }
+          }
+        }
+      }
+    },
     "/getUserContext": {
       "post": {
         "operationId": "getUserContext",
@@ -103,7 +128,8 @@
               "paymentReview": { "type": "boolean", "description": "Payment review is available" },
               "bank": { "type": "boolean", "description": "The user may ask for bank balances, reconciliations, and payments by bank." },
               "ledger": { "type": "boolean", "description": "The user may ask for general ledger expenses, voucher lines, and balances." },
-              "fixedAssets": { "type": "boolean", "description": "The user may ask for fixed asset acquisitions." }
+              "fixedAssets": { "type": "boolean", "description": "The user may ask for fixed asset acquisitions." },
+              "salesAnalysis": { "type": "boolean", "description": "The user may ask for posted sales revenue, cost and gross profit." }
             }
           }
         }
@@ -315,6 +341,143 @@
         }
       }
     },
+    "ExchangeRateBody": {
+      "type": "object",
+      "required": [
+        "_request"
+      ],
+      "properties": {
+        "_request": {
+          "type": "object",
+          "required": [
+            "dataAreaId",
+            "toCurrencyCode"
+          ],
+          "properties": {
+            "dataAreaId": {
+              "type": "string",
+              "maxLength": 5,
+              "x-ms-summary": "Company",
+              "description": "Legal entity ID, for example USMF. Its default exchange rate type is used."
+            },
+            "toCurrencyCode": {
+              "type": "string",
+              "maxLength": 3,
+              "x-ms-summary": "To currency",
+              "description": "Target currency code, for example KWD."
+            },
+            "fromCurrencyCodes": {
+              "type": "array",
+              "maxItems": 50,
+              "items": {
+                "type": "string",
+                "maxLength": 3
+              },
+              "x-ms-summary": "From currencies",
+              "description": "Source currency codes, for example USD, EUR. Empty: every currency with a rate in the rate type."
+            },
+            "asOfDate": {
+              "type": "string",
+              "x-ms-summary": "Date",
+              "description": "Format yyyy-MM-dd. Empty: today."
+            },
+            "amount": {
+              "type": "number",
+              "format": "double",
+              "minimum": 0,
+              "default": 0,
+              "x-ms-summary": "Amount",
+              "description": "Optional amount in each source currency to convert; 0 gives rates only."
+            }
+          }
+        }
+      }
+    },
+    "ExchangeRateResponse": {
+      "type": "object",
+      "properties": {
+        "errorCode": {
+          "type": "string",
+          "description": "Empty when successful; INVALID_PARAMETER, AUTHORIZATION_DENIED, NO_DATA"
+        },
+        "errorMessage": {
+          "type": "string",
+          "description": "Message for the user when errorCode is not empty"
+        },
+        "sourceSystem": {
+          "type": "string"
+        },
+        "retrievedAtUtc": {
+          "type": "string"
+        },
+        "dataAreaId": {
+          "type": "string"
+        },
+        "asOfDate": {
+          "type": "string",
+          "description": "The date the rates are valid on"
+        },
+        "rateType": {
+          "type": "string",
+          "description": "The exchange rate type used"
+        },
+        "toCurrencyCode": {
+          "type": "string"
+        },
+        "calculationBasis": {
+          "type": "string",
+          "description": "Which rates were used, cross rates and missing rates, in words"
+        },
+        "isComplete": {
+          "type": "boolean"
+        },
+        "rates": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "fromCurrencyCode": {
+                "type": "string"
+              },
+              "toCurrencyCode": {
+                "type": "string"
+              },
+              "rate": {
+                "type": "number",
+                "format": "double",
+                "description": "Amount of the target currency for 1 unit of the source currency, 6 decimals; 0 when RateMissing"
+              },
+              "inverseRate": {
+                "type": "number",
+                "format": "double",
+                "description": "Amount of the source currency for 1 unit of the target currency"
+              },
+              "method": {
+                "type": "string",
+                "description": "Same, Direct, Cross, or empty when missing"
+              },
+              "viaCurrencyCode": {
+                "type": "string",
+                "description": "The currency a cross rate goes through"
+              },
+              "amount": {
+                "type": "number",
+                "format": "double"
+              },
+              "convertedAmount": {
+                "type": "number",
+                "format": "double",
+                "description": "Amount in the target currency, rounded as D365 rounds it"
+              },
+              "flags": {
+                "type": "string",
+                "description": "RateMissing when no rate and no cross rate exists"
+              }
+            }
+          }
+        }
+      }
+    },
     "QueryBody": {
       "type": "object",
       "required": ["_request"],
@@ -326,7 +489,7 @@
             "datasetId": {
               "type": "string",
               "x-ms-summary": "Dataset",
-              "description": "AP.OpenVendorInvoices: open vendor invoices. AR.OpenCustomerInvoices: open customer invoices. Purchase review: AP.PurchaseOrderLines, AP.ProductReceipts, AP.VendorInvoices, AP.InvoiceMatching, AP.DuplicateInvoices. Payment review: AP.PaymentJournalLines. AP.VendorBalances: net balance per vendor (credit, debit, zero). AP.VendorsInMultipleCompanies: vendors that exist in more than one company. AP.InvoiceSettlement: partly or fully settled vendor invoices. SD.SalesOrders: sales orders created, in a date window or all. AR.CustomerInvoices: all posted invoices of one customer, paid or open. Finance reports (currency optional, read the totals array): AP.VendorAging: vendor aging with cash discounts. AP.VendorTransactions: all vendor transactions and balances. AP.VendorPayments: vendor payments by bank and method. AR.CustomerAging: customer aging. AR.CustomerBalances: customer outstanding, overdue and not yet due. AR.PendingTransactions: open and unapplied customer transactions. AR.PaymentHistory: payments applied to one customer's invoices. AR.CustomerReceipts: receipts by customer, bank and method. BANK.Balances: ledger balance per bank account. BANK.PaymentMethodMovements: receipts and payments per method. BANK.Reconciliations: reconciliation status. BANK.UnreconciledTransactions: unreconciled transactions, oldest first, with age. BANK.Transactions: all bank transactions of a period, largest first. General ledger (leave currency empty): GL.Expenses: expense by main account or department against an earlier period, or month by month. GL.Transactions: posted voucher lines on main accounts, largest first. GL.Balances: balance of main accounts at a date, or a trial balance. FA.Acquisitions: fixed asset acquisitions of a period.",
+              "description": "AP.OpenVendorInvoices: open vendor invoices. AR.OpenCustomerInvoices: open customer invoices. Purchase review: AP.PurchaseOrderLines, AP.ProductReceipts, AP.VendorInvoices, AP.InvoiceMatching, AP.DuplicateInvoices. Payment review: AP.PaymentJournalLines. AP.VendorBalances: net balance per vendor (credit, debit, zero). AP.VendorsInMultipleCompanies: vendors that exist in more than one company. AP.InvoiceSettlement: partly or fully settled vendor invoices. SD.SalesOrders: sales orders created, in a date window or all. AR.CustomerInvoices: all posted invoices of one customer, paid or open. Finance reports (currency optional, read the totals array): AP.VendorAging: vendor aging with cash discounts. AP.VendorTransactions: all vendor transactions and balances. AP.VendorPayments: vendor payments by bank and method. AR.CustomerAging: customer aging. AR.CustomerBalances: customer outstanding, overdue and not yet due. AR.PendingTransactions: open and unapplied customer transactions. AR.PaymentHistory: payments applied to one customer's invoices. AR.CustomerReceipts: receipts by customer, bank and method. BANK.Balances: ledger balance per bank account. BANK.PaymentMethodMovements: receipts and payments per method. BANK.Reconciliations: reconciliation status. BANK.UnreconciledTransactions: unreconciled transactions, oldest first, with age. BANK.Transactions: all bank transactions of a period, largest first. General ledger (leave currency empty): GL.Expenses: expense by main account or department against an earlier period, or month by month. GL.Transactions: posted voucher lines on main accounts, largest first. GL.Balances: balance of main accounts at a date, or a trial balance. FA.Acquisitions: fixed asset acquisitions of a period. SD.SalesAnalysis: posted sales revenue, quantity, cost and gross profit from customer invoices, by Year, Period, Customer, Item, CustomerItem, Dimension or Company (fromDate empty means all history, leave currency empty).",
               "enum": [
                 "AP.OpenVendorInvoices",
                 "AR.OpenCustomerInvoices",
@@ -357,7 +520,8 @@
                 "GL.Expenses",
                 "GL.Transactions",
                 "GL.Balances",
-                "FA.Acquisitions"
+                "FA.Acquisitions",
+                "SD.SalesAnalysis"
               ]
             },
             "groupBy": {
@@ -400,7 +564,13 @@
                 "MainAccount",
                 "TrialBalance",
                 "Acquisition",
-                "AssetGroup"
+                "AssetGroup",
+                "Item",
+                "CustomerItem",
+                "Company",
+                "Year",
+                "Period",
+                "Dimension"
               ],
               "x-ms-summary": "Group by",
               "description": "InvoiceLine lists invoice lines. Vendor (payables) or Customer (receivables) ranks accounts by open amount. AgingBucket gives amounts by days past due. Each purchase review dataset has one grouping, in this order: PurchaseOrderLine, ReceiptLine, Invoice, MatchLine, DuplicateCandidate. Payment review uses PaymentLine. VendorBalance, VendorCompany, SettledInvoice and PostedInvoice and SalesOrder are the one grouping of their datasets. Finance reports have their own groupings, listed in the finance report Skills. GL.Expenses: AccountChange, DepartmentChange, AccountPeriod. GL.Transactions: Transaction, or PaidFromAccount (expenses paid from a named account such as petty cash). GL.Balances: MainAccount (balance at the as-of date) or TrialBalance (opening, debits, credits, closing; needs From date). FA.Acquisitions: Acquisition or AssetGroup."
@@ -547,7 +717,9 @@
             "outputFormat": { "type": "string", "default": "", "x-ms-summary": "Report file format", "description": "For the report flow only; the agent must leave it empty. Pdf, Xlsx, Csv, or Docx: the response then holds the file and the totals, not the rows. The file holds up to 5,000 rows.", "enum": ["", "Pdf", "Xlsx", "Csv", "Docx"] },
             "excludeYearEndEntries": { "type": "boolean", "default": false, "x-ms-summary": "Exclude year-end entries", "description": "GL.Expenses and GL.Transactions only: leave out opening and closing (year-end) entries. Default false: they are included." },
             "bookId": { "type": "string", "x-ms-summary": "Depreciation book", "description": "FA.Acquisitions only: one depreciation book. Required when several books hold acquisitions (error BOOK_REQUIRED)." },
-            "assetGroup": { "type": "string", "x-ms-summary": "Asset group", "description": "FA.Acquisitions only: one asset group. Empty means all." }
+            "assetGroup": { "type": "string", "x-ms-summary": "Asset group", "description": "FA.Acquisitions only: one asset group. Empty means all." },
+            "rankBy": {"type": "string", "x-ms-summary": "Rank by", "description": "SD.SalesAnalysis only: Revenue (default), Quantity (Item and CustomerItem), GrossProfit, or Invoices (how often)."},
+            "dimensionName": {"type": "string", "description": "SD.SalesAnalysis with groupBy Dimension: up to four financial dimension names separated by commas, for example Department, BusinessUnit. Each gets its own rows.", "x-ms-summary": "Dimension"}
           }
         }
       }
@@ -693,6 +865,16 @@
               "previousFrom": { "type": "string", "description": "Total row of a ledger comparison: first date of the earlier period." },
               "previousTo": { "type": "string", "description": "Total row of a ledger comparison: last date of the earlier period." },
               "changePercent": { "type": "number", "format": "float", "description": "changeAmount in percent of previousAmount without its sign. Not meaningful with the flag NoPreviousAmount." },
+              "itemName": { "type": "string" },
+              "dimensionName": { "type": "string" },
+              "dimensionValue": { "type": "string" },
+              "dimensionValueName": { "type": "string" },
+              "costAmount": { "type": "number" },
+              "grossProfit": { "type": "number" },
+              "marginPercent": { "type": "number" },
+              "intercompanyAmount": { "type": "number" },
+              "projectRevenue": { "type": "number" },
+              "uncostedRevenue": { "type": "number" },
               "assetId": { "type": "string", "description": "FA.Acquisitions: the fixed asset." },
               "assetName": { "type": "string" },
               "assetGroupId": { "type": "string" },
@@ -828,6 +1010,16 @@
               "previousFrom": { "type": "string", "description": "Total row of a ledger comparison: first date of the earlier period." },
               "previousTo": { "type": "string", "description": "Total row of a ledger comparison: last date of the earlier period." },
               "changePercent": { "type": "number", "format": "float", "description": "changeAmount in percent of previousAmount without its sign. Not meaningful with the flag NoPreviousAmount." },
+              "itemName": { "type": "string" },
+              "dimensionName": { "type": "string" },
+              "dimensionValue": { "type": "string" },
+              "dimensionValueName": { "type": "string" },
+              "costAmount": { "type": "number" },
+              "grossProfit": { "type": "number" },
+              "marginPercent": { "type": "number" },
+              "intercompanyAmount": { "type": "number" },
+              "projectRevenue": { "type": "number" },
+              "uncostedRevenue": { "type": "number" },
               "assetId": { "type": "string", "description": "FA.Acquisitions: the fixed asset." },
               "assetName": { "type": "string" },
               "assetGroupId": { "type": "string" },

@@ -224,6 +224,48 @@ internal final class FCC_FinCurrencyTest extends SysTestCase
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>testOnlyTheCurrencyWithoutRateStaysApart</Name>
+				<Source><![CDATA[
+    // One currency without any rate no longer stops the others: USD is converted, ZZZ stays apart and flagged.
+    [SysTestMethodAttribute]
+    public void testOnlyTheCurrencyWithoutRateStaysApart()
+    {
+        FCC_FinQueryRequest request = this.request('EUR');
+        real expectedAmount = this.expected(100, 'USD', 'EUR', request);
+
+        if (expectedAmount < 0)
+        {
+            return;
+        }
+
+        FCC_FinQueryResponse response = this.response(this.row('USD', 100), this.row('USD', 100));
+        response.parmRows().addEnd(this.row(MissingCurrency, 50));
+        response.parmTotals().addEnd(this.row(MissingCurrency, 50));
+
+        FCC_FinCurrencyConverter::convert(request, response);
+
+        ListEnumerator rows = response.parmRows().getEnumerator();
+        rows.moveNext();
+        FCC_FinQueryRow converted = rows.current();
+        rows.moveNext();
+        FCC_FinQueryRow apart = rows.current();
+
+        this.assertEquals('EUR', converted.parmCurrencyCode());
+        this.assertEquals(expectedAmount, converted.parmOutstandingAmount());
+        this.assertEquals(MissingCurrency, apart.parmCurrencyCode());
+        this.assertEquals(50.0, apart.parmOutstandingAmount());
+        this.assertTrue(strScan(apart.parmFlags(), 'RateMissing', 1, 200) > 0);
+
+        this.assertEquals(2, response.parmTotals().elements());
+        FCC_FinQueryRow total = this.first(response.parmTotals());
+        this.assertEquals('EUR', total.parmCurrencyCode());
+        this.assertEquals(expectedAmount, total.parmOutstandingAmount());
+        this.assertTrue(strScan(response.parmCalculationBasis(), 'ZZZ to EUR', 1, 1000) > 0);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>ledger</Name>
 				<Source><![CDATA[
     // The real USMF ledger up to 2017-12-31, run through the engine. This class opens no transaction:

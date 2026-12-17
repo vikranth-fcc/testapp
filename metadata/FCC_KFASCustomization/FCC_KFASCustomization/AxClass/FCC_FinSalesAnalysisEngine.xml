@@ -1,0 +1,1028 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinSalesAnalysisEngine</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Posted sales: revenue, quantity, cost, and gross profit of sales order invoices and project
+/// invoices, grouped by year, month, customer, item, customer and item, a financial
+/// dimension, or company. It changes no business data.
+/// </summary>
+/// <remarks>
+/// Amounts are in the accounting currency of each company; different currencies are never added.
+/// Revenue is the line amount of posted invoices and credit notes, without tax, header charges, and
+/// header discounts. Free text invoices are not read. Project hours, expenses, fees, and on-account
+/// lines have no cost here: they are reported as uncosted revenue and left out of the gross profit. Company grouping reads only the
+/// companies for which the user holds the sales analysis role, and reads no cost unless the ranking is by gross profit
+/// (flag CostNotRead): one cost lookup per invoice line in every company is too slow for a chat answer.
+/// </remarks>
+internal final class FCC_FinSalesAnalysisEngine extends FCC_FinReportEngine
+{
+    // Without a customer, CustomerItem gives each customer's leading item, so a page covers many customers.
+    private const int ItemsPerCustomer = 1;
+    private const int MaxDimensions = 4;
+
+    private Map                 salesRows;
+    private Map                 customerRevenue;
+    private Map                 rowUnits;
+    private Set                 countedInvoices;
+    private Map                 dimensionNames;
+    private Map                 itemNames;
+    private Map                 partyNames;
+    private container           dimensionIds;
+    private container           dimensionLabels;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>handles</Name>
+				<Source><![CDATA[
+    public static boolean handles(str _datasetId)
+    {
+        return _datasetId == 'SD.SalesAnalysis';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>accepts</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Whether the values fit the sales analysis dataset. A value that does not apply is rejected, not ignored.
+    /// </summary>
+    public static boolean accepts(FCC_FinQueryRequest _request, str _datasetId, str _groupBy)
+    {
+        TransDate asOf = FCC_FinanceAgentGuard::parseIsoDate(_request.parmAsOfDate());
+        TransDate start = FCC_FinanceAgentGuard::parseIsoDate(_request.parmFromDate());
+        TransDate otherFrom = FCC_FinanceAgentGuard::parseIsoDate(_request.parmCompareFromDate());
+        TransDate otherAsOf = FCC_FinanceAgentGuard::parseIsoDate(_request.parmCompareAsOfDate());
+        str currency = _request.parmCurrencyCode();
+        str rankBy = _request.parmRankBy();
+        int top = _request.parmTop();
+        int customers = _request.parmCustomerAccounts() ? _request.parmCustomerAccounts().elements() : 0;
+        boolean byItem = _groupBy == 'Item' || _groupBy == 'CustomerItem';
+
+        if (!_groupBy
+            || asOf == dateNull()
+            // Empty means all history; a value that is not a date is an error.
+            || (_request.parmFromDate() != '' && (start == dateNull() || start > asOf))
+            || top < 1 || top > MaxTop
+            || _request.parmAfterRecId() < 0 || _request.parmAfterRecId() > MaxOffset
+            || customers > 1
+            || !FCC_FinReportEngine::isAccount(_request.parmCustomerAccounts())
+            || (customers && _groupBy == 'Company'))
+        {
+            return false;
+        }
+
+        if (rankBy != '' && rankBy != 'Revenue' && rankBy != 'GrossProfit' && rankBy != 'Invoices'
+            && !(rankBy == 'Quantity' && byItem))
+        {
+            return false;
+        }
+
+        // A comparison period is complete and ends before the requested one starts.
+        if (_request.parmCompareFromDate() != '' || _request.parmCompareAsOfDate() != '')
+        {
+            if (otherFrom == dateNull() || otherAsOf == dateNull() || otherFrom > otherAsOf
+                || start == dateNull() || otherAsOf >= start
+                || _groupBy == 'Period' || _groupBy == 'Year')
+            {
+                return false;
+            }
+        }
+
+        // Companies can have different accounting currencies; a comparison needs one currency.
+        if (_groupBy == 'Company'
+            && (currency != '' || !FCC_FinanceAgentGuard::isCurrencyCode(_request.parmReportingCurrencyCode())))
+        {
+            return false;
+        }
+
+        // A dimension name belongs to the dimension grouping only: up to four names, separated by commas.
+        if ((_groupBy == 'Dimension') != (_request.parmDimensionName() != '')
+            || (_groupBy == 'Dimension' && !FCC_FinSalesAnalysisEngine::isDimensionList(_request.parmDimensionName())))
+        {
+            return false;
+        }
+
+        if ((_request.parmVendorAccounts() && _request.parmVendorAccounts().elements() > 0)
+            || (_request.parmBucketDays() && _request.parmBucketDays().elements() > 0)
+            || _request.parmMinimumOutstandingAmount() != 0
+            || _request.parmMinimumAgeDays() != 0
+            || _request.parmOverdueOnly()
+            || _request.parmNotDueOnly()
+            || (_request.parmDisputeScope() != '' && _request.parmDisputeScope() != 'All')
+            || _request.parmInvoiceStatus() != ''
+            || _request.parmPurchaseOrder() != ''
+            || _request.parmDuplicateWindowDays() != 0
+            || _request.parmBalanceType() != ''
+            || _request.parmSettlementStatus() != ''
+            || _request.parmBankAccount() != ''
+            || _request.parmPaymentMethod() != ''
+            || _request.parmStatus() != ''
+            || _request.parmAgingBasis() != ''
+            || _request.parmInvoiceNumber() != ''
+            || FCC_FinPaymentReviewEngine::hasPaymentValues(_request)
+            || FCC_FinLedgerReportEngine::hasLedgerValues(_request)
+            || FCC_FinAssetReportEngine::hasAssetValues(_request))
+        {
+            return false;
+        }
+
+        return currency == ''
+            || currency == Ledger::accountingCurrency(CompanyInfo::findDataArea(_request.parmDataAreaId()).RecId);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>isDimensionList</Name>
+				<Source><![CDATA[
+    private static boolean isDimensionList(str _names)
+    {
+        List            requestedNames = strSplit(_names, ',');
+        ListEnumerator  name = requestedNames.getEnumerator();
+        Set             seen = new Set(Types::String);
+
+        if (requestedNames.elements() < 1 || requestedNames.elements() > MaxDimensions)
+        {
+            return false;
+        }
+
+        while (name.moveNext())
+        {
+            str wanted = strLRTrim(name.current());
+
+            if (!wanted || seen.in(wanted))
+            {
+                return false;
+            }
+
+            seen.add(wanted);
+        }
+
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readsCost</Name>
+				<Source><![CDATA[
+    // A company comparison reads cost only when it ranks by gross profit.
+    private boolean readsCost()
+    {
+        return groupBy != 'Company' || request.parmRankBy() == 'GrossProfit';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>metricIds</Name>
+				<Source><![CDATA[
+    protected container metricIds()
+    {
+        return ['SD.SalesRevenue', 'SD.SalesCost', 'SD.GrossProfit'];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>read</Name>
+				<Source><![CDATA[
+    protected void read()
+    {
+        salesRows       = new Map(Types::String, Types::Class);
+        customerRevenue = new Map(Types::String, Types::Real);
+        rowUnits        = new Map(Types::String, Types::String);
+        countedInvoices = new Set(Types::String);
+        dimensionNames  = new Map(Types::String, Types::String);
+        itemNames       = new Map(Types::String, Types::String);
+        partyNames      = new Map(Types::String, Types::String);
+
+        if (groupBy == 'Dimension' && !this.findDimension())
+        {
+            return;
+        }
+
+        if (groupBy == 'Company')
+        {
+            DataArea dataArea;
+
+            while select Id from dataArea
+                where dataArea.IsVirtual == NoYes::No
+            {
+                if (FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinSalesAnalysisReader), dataArea.Id))
+                {
+                    this.readCompany(dataArea.Id);
+                }
+            }
+        }
+        else
+        {
+            this.readCompany(request.parmDataAreaId());
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readCompany</Name>
+				<Source><![CDATA[
+    private void readCompany(str _companyId)
+    {
+        changecompany (_companyId)
+        {
+            CurrencyCode accounting = Ledger::accountingCurrency(CompanyInfo::findDataArea(_companyId).RecId);
+            // In a comparison a company without invoices adds no total: an empty total in a currency
+            // without an exchange rate would stop the conversion of all the others.
+            if (groupBy != 'Company')
+            {
+                this.periodTotal(accounting);
+            }
+
+            this.readPeriod(_companyId, accounting, fromDate, asOfDate, false);
+
+            if (compareFrom != dateNull())
+            {
+                this.readPeriod(_companyId, accounting, compareFrom, compareAsOf, true);
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readPeriod</Name>
+				<Source><![CDATA[
+    private void readPeriod(str _companyId, CurrencyCode _accounting, TransDate _from, TransDate _to, boolean _previous)
+    {
+        this.readSalesInvoices(_companyId, _accounting, _from, _to, _previous);
+        this.readProjectInvoices(_companyId, _accounting, _from, _to, _previous);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addLine</Name>
+				<Source><![CDATA[
+    private void addLine(str _companyId, CurrencyCode _accounting, CustAccount _customer, str _invoice,
+        TransDate _date, ItemId _item, str _unit, real _quantity, RecId _defaultDimension, real _revenue,
+        real _cost, boolean _costMissing, boolean _intercompany, boolean _project, boolean _uncosted,
+        boolean _previous)
+    {
+        container   keys;
+        container   period;
+        boolean     costRead = this.readsCost();
+        int         position;
+
+        if (customerFilter && _customer != customerFilter)
+        {
+            return;
+        }
+
+        switch (groupBy)
+        {
+            case 'Year':
+            case 'Period':
+                period = this.calendarPeriod(_date);
+                keys = [conPeek(period, groupBy == 'Year' ? 1 : 3)];
+                break;
+            case 'Customer':
+                keys = [_customer];
+                break;
+            case 'Item':
+                keys = [_item];
+                break;
+            case 'CustomerItem':
+                keys = [_customer + '|' + _item];
+                break;
+            case 'Dimension':
+                // One group of rows per dimension asked; the line counts once in the total.
+                for (position = 1; position <= conLen(dimensionIds); position++)
+                {
+                    keys += [int2Str(position) + '|' + this.dimensionValue(_defaultDimension, conPeek(dimensionIds, position))];
+                }
+                break;
+            case 'Company':
+                keys = [_companyId];
+                break;
+        }
+
+        FCC_FinQueryRow total = this.periodTotal(_accounting);
+
+        if (_previous)
+        {
+            total.parmPreviousAmount(total.parmPreviousAmount() + _revenue);
+        }
+        else
+        {
+            this.addAmounts(total, _revenue, _cost, _intercompany, _project, _uncosted);
+
+            if (this.firstOfInvoice('', _companyId, _invoice))
+            {
+                total.parmTransactionCount(total.parmTransactionCount() + 1);
+            }
+
+            if (_costMissing)
+            {
+                this.flag(total, 'CostMissing');
+            }
+
+            if (!costRead)
+            {
+                this.flag(total, 'CostNotRead');
+            }
+        }
+
+        for (position = 1; position <= conLen(keys); position++)
+        {
+            this.addToRow(conPeek(keys, position), _companyId, _accounting, _customer, _invoice, _item, _unit,
+                _quantity, _revenue, _cost, _costMissing, _intercompany, _project, _uncosted, _previous, period,
+                costRead);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addToRow</Name>
+				<Source><![CDATA[
+    private void addToRow(str _key, str _companyId, CurrencyCode _accounting, CustAccount _customer, str _invoice,
+        ItemId _item, str _unit, real _quantity, real _revenue, real _cost, boolean _costMissing,
+        boolean _intercompany, boolean _project, boolean _uncosted, boolean _previous, container _period,
+        boolean _costRead)
+    {
+        if (!salesRows.exists(_key))
+        {
+            FCC_FinQueryRow created = new FCC_FinQueryRow();
+
+            created.parmCurrencyCode(_accounting);
+            created.parmAccountingCurrencyCode(_accounting);
+            this.describe(created, _key, _companyId, _customer, _item, _period);
+            salesRows.insert(_key, created);
+        }
+
+        FCC_FinQueryRow row = salesRows.lookup(_key);
+
+        if (_previous)
+        {
+            row.parmPreviousAmount(row.parmPreviousAmount() + _revenue);
+            return;
+        }
+
+        this.addAmounts(row, _revenue, _cost, _intercompany, _project, _uncosted);
+
+        if (this.firstOfInvoice(_key, _companyId, _invoice))
+        {
+            row.parmTransactionCount(row.parmTransactionCount() + 1);
+        }
+
+        if (_costMissing)
+        {
+            this.flag(row, 'CostMissing');
+        }
+
+        if (!_costRead)
+        {
+            this.flag(row, 'CostNotRead');
+        }
+
+        // Quantities are only meaningful for one item; units are never converted or hidden.
+        if ((groupBy == 'Item' || groupBy == 'CustomerItem') && _item)
+        {
+            row.parmQuantity(row.parmQuantity() + _quantity);
+
+            if (!rowUnits.exists(_key))
+            {
+                rowUnits.insert(_key, _unit);
+            }
+            else if (rowUnits.lookup(_key) != _unit)
+            {
+                this.flag(row, 'MixedUnits');
+            }
+        }
+
+        if (groupBy == 'CustomerItem')
+        {
+            real soFar = customerRevenue.exists(_customer) ? customerRevenue.lookup(_customer) : 0;
+
+            customerRevenue.insert(_customer, soFar + _revenue);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addAmounts</Name>
+				<Source><![CDATA[
+    private void addAmounts(FCC_FinQueryRow _row, real _revenue, real _cost, boolean _intercompany,
+        boolean _project, boolean _uncosted)
+    {
+        _row.parmLineAmount(_row.parmLineAmount() + _revenue);
+        _row.parmCostAmount(_row.parmCostAmount() + _cost);
+        _row.parmInvoiceLineCount(_row.parmInvoiceLineCount() + 1);
+
+        if (_intercompany)
+        {
+            _row.parmIntercompanyAmount(_row.parmIntercompanyAmount() + _revenue);
+        }
+
+        if (_project)
+        {
+            _row.parmProjectRevenue(_row.parmProjectRevenue() + _revenue);
+        }
+
+        if (_uncosted)
+        {
+            _row.parmUncostedRevenue(_row.parmUncostedRevenue() + _revenue);
+        }
+
+        // Revenue without any cost must not count as profit.
+        _row.parmGrossProfit(_row.parmLineAmount() - _row.parmUncostedRevenue() - _row.parmCostAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>flag</Name>
+				<Source><![CDATA[
+    private void flag(FCC_FinQueryRow _row, str _flag)
+    {
+        if (strScan(_row.parmFlags(), _flag, 1, strLen(_row.parmFlags())) == 0)
+        {
+            _row.parmFlags(FCC_FinApReviewRules::append(_row.parmFlags(), _flag));
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>firstOfInvoice</Name>
+				<Source><![CDATA[
+    private boolean firstOfInvoice(str _key, str _companyId, str _invoice)
+    {
+        str invoiceKey = _key + '|' + _companyId + '|' + _invoice;
+
+        if (countedInvoices.in(invoiceKey))
+        {
+            return false;
+        }
+
+        countedInvoices.add(invoiceKey);
+        return true;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>lineCost</Name>
+				<Source><![CDATA[
+    // Posted cost of the invoiced stock movement, in the accounting currency; issues are negative in inventory.
+    private container lineCost(ItemId _item, InventTransId _inventTransId, str _invoiceId, TransDate _date)
+    {
+        InventTrans         inventTrans;
+        InventTransOrigin   origin;
+
+        if (!_item || !_inventTransId)
+        {
+            // A free text or service line without stock movements has no cost.
+            return [0.0, _item != ''];
+        }
+
+        select sum(CostAmountPosted), sum(CostAmountAdjustment), count(RecId) from inventTrans
+            where inventTrans.InvoiceId == _invoiceId
+               && inventTrans.DateFinancial == _date
+            exists join origin
+                where origin.RecId         == inventTrans.InventTransOrigin
+                   && origin.InventTransId == _inventTransId;
+
+        return [-(inventTrans.CostAmountPosted + inventTrans.CostAmountAdjustment), inventTrans.RecId == 0];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>dimensionValue</Name>
+				<Source><![CDATA[
+    private str dimensionValue(RecId _defaultDimension, RecId _attribute)
+    {
+        DimensionAttributeValueSetItem  item;
+        DimensionAttributeValue         value;
+
+        select firstonly DisplayValue from item
+            where item.DimensionAttributeValueSet == _defaultDimension
+            exists join value
+                where value.RecId              == item.DimensionAttributeValue
+                   && value.DimensionAttribute == _attribute;
+
+        return item.DisplayValue;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>describe</Name>
+				<Source><![CDATA[
+    private void describe(FCC_FinQueryRow _row, str _key, str _companyId, CustAccount _customer, ItemId _item,
+        container _period)
+    {
+        int     separator = strScan(_key, '|', 1, strLen(_key));
+        int     position;
+        str     value;
+
+        switch (groupBy)
+        {
+            case 'Year':
+            case 'Period':
+                _row.parmPeriodName(conPeek(_period, groupBy == 'Year' ? 2 : 4));
+
+                if (groupBy == 'Period')
+                {
+                    _row.parmPeriodFrom(conPeek(_period, 5));
+                    _row.parmPeriodTo(conPeek(_period, 6));
+                }
+                break;
+
+            case 'Company':
+                _row.parmCompanyId(_companyId);
+                break;
+
+            case 'Dimension':
+                // The key is the position of the dimension in the request and its value.
+                position = str2Int(subStr(_key, 1, separator - 1));
+                value = subStr(_key, separator + 1, strLen(_key));
+                _row.parmDimensionName(conPeek(dimensionLabels, position));
+
+                if (!value)
+                {
+                    this.flag(_row, 'NoDimension');
+                    break;
+                }
+
+                _row.parmDimensionValue(value);
+                _row.parmDimensionValueName(this.dimensionName(conPeek(dimensionIds, position), value));
+                break;
+
+            default:
+                if (groupBy == 'Customer' || groupBy == 'CustomerItem')
+                {
+                    if (!partyNames.exists(_customer))
+                    {
+                        partyNames.insert(_customer, CustTable::find(_customer).name());
+                    }
+
+                    _row.parmCustomerAccount(_customer);
+                    _row.parmCustomerName(partyNames.lookup(_customer));
+                }
+
+                if (groupBy == 'Item' || groupBy == 'CustomerItem')
+                {
+                    if (!_item)
+                    {
+                        this.flag(_row, 'NoItem');
+                        break;
+                    }
+
+                    if (!itemNames.exists(_item))
+                    {
+                        itemNames.insert(_item, InventTable::find(_item).productName(new xInfo().language()));
+                    }
+
+                    _row.parmItemId(_item);
+                    _row.parmItemName(itemNames.lookup(_item));
+                }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>dimensionName</Name>
+				<Source><![CDATA[
+    private str dimensionName(RecId _attribute, str _value)
+    {
+        str cacheKey = int642Str(_attribute) + '|' + _value;
+
+        if (!dimensionNames.exists(cacheKey))
+        {
+            dimensionNames.insert(cacheKey, DimensionAttributeValue::findByDimensionAttributeAndValueNoError(
+                DimensionAttribute::find(_attribute), _value).getName());
+        }
+
+        return dimensionNames.lookup(cacheKey);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>complete</Name>
+				<Source><![CDATA[
+    // Margin and change, once the sums are complete.
+    private void complete(FCC_FinQueryRow _row)
+    {
+        real costedRevenue = _row.parmLineAmount() - _row.parmUncostedRevenue();
+
+        if (costedRevenue)
+        {
+            _row.parmMarginPercent(decRound(_row.parmGrossProfit() / abs(costedRevenue) * 100, 1));
+        }
+        else
+        {
+            // No costed revenue: a margin of 0 would be a figure that does not exist.
+            this.flag(_row, 'NoMargin');
+        }
+
+        if (compareFrom != dateNull())
+        {
+            _row.parmChangeAmount(_row.parmLineAmount() - _row.parmPreviousAmount());
+
+            if (_row.parmPreviousAmount())
+            {
+                _row.parmChangePercent(decRound(_row.parmChangeAmount() / abs(_row.parmPreviousAmount()) * 100, 1));
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>rankValue</Name>
+				<Source><![CDATA[
+    private real rankValue(FCC_FinQueryRow _row)
+    {
+        switch (request.parmRankBy())
+        {
+            case 'Quantity':
+                return _row.parmQuantity();
+            case 'GrossProfit':
+                return this.comparable(_row, _row.parmGrossProfit());
+            case 'Invoices':
+                return _row.parmTransactionCount();
+        }
+
+        return this.comparable(_row, _row.parmLineAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>comparable</Name>
+				<Source><![CDATA[
+    // Companies are ranked in the reporting currency; without a rate the own amount is used and the
+    // converter reports the missing rate.
+    private real comparable(FCC_FinQueryRow _row, real _amount)
+    {
+        str target = request.parmReportingCurrencyCode();
+        real converted = _amount;
+
+        if (groupBy != 'Company' || !_amount || _row.parmCurrencyCode() == target)
+        {
+            return _amount;
+        }
+
+        real rate = conPeek(FCC_AgentExchangeRate::find(_row.parmCurrencyCode(), target, asOfDate), 1);
+
+        if (rate)
+        {
+            converted = _amount * rate;
+        }
+
+        return converted;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>finish</Name>
+				<Source><![CDATA[
+    // Years and periods newest first, so that the first page holds the latest ones; customer and item by customer,
+    // the largest customer first, with its leading item only unless one customer is asked for; dimensions in the
+    // order asked, each largest first; everything else largest first.
+    protected void finish()
+    {
+        MapEnumerator   rows = salesRows.getEnumerator();
+        Map             ranked = new Map(Types::String, Types::Class);
+        Map             perCustomer = new Map(Types::String, Types::Integer);
+        MapEnumerator   totalRows;
+        int             rank;
+
+        while (rows.moveNext())
+        {
+            FCC_FinQueryRow row = rows.currentValue();
+            str sortKey;
+
+            this.complete(row);
+
+            if (groupBy == 'Year' || groupBy == 'Period')
+            {
+                sortKey = this.descendingKey(str2Num(strRem(rows.currentKey(), '-')));
+            }
+            else if (groupBy == 'CustomerItem')
+            {
+                sortKey = this.descendingKey(customerRevenue.exists(row.parmCustomerAccount())
+                        ? customerRevenue.lookup(row.parmCustomerAccount()) : 0)
+                    + '|' + row.parmCustomerAccount() + '|' + this.descendingKey(this.rankValue(row))
+                    + '|' + this.descendingKey(row.parmLineAmount());
+            }
+            else if (groupBy == 'Dimension')
+            {
+                sortKey = this.dimensionPosition(rows.currentKey()) + '|' + this.descendingKey(this.rankValue(row));
+            }
+            else
+            {
+                sortKey = this.descendingKey(this.rankValue(row));
+            }
+
+            ranked.insert(sortKey + '|' + rows.currentKey(), row);
+        }
+
+        MapEnumerator ordered = ranked.getEnumerator();
+
+        while (ordered.moveNext())
+        {
+            FCC_FinQueryRow row = ordered.currentValue();
+
+            if (groupBy == 'CustomerItem')
+            {
+                str account = row.parmCustomerAccount();
+                int shown = perCustomer.exists(account) ? perCustomer.lookup(account) : 0;
+
+                if (!customerFilter && shown >= ItemsPerCustomer)
+                {
+                    continue;
+                }
+
+                perCustomer.insert(account, shown + 1);
+                rank = shown + 1;
+            }
+            else if (groupBy == 'Dimension')
+            {
+                // Each dimension is ranked on its own.
+                str position = this.dimensionPosition(ordered.currentKey());
+                int shownInDimension = perCustomer.exists(position) ? perCustomer.lookup(position) : 0;
+
+                perCustomer.insert(position, shownInDimension + 1);
+                rank = shownInDimension + 1;
+            }
+            else
+            {
+                rank++;
+            }
+
+            if (this.takeRow())
+            {
+                row.parmRank(rank);
+                this.addRow(row);
+            }
+        }
+
+        totalRows = this.totalRows();
+
+        while (totalRows.moveNext())
+        {
+            this.complete(totalRows.currentValue());
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>findDimension</Name>
+				<Source><![CDATA[
+    // The financial dimensions the user named, in that order; the error names the missing one and lists those that exist.
+    private boolean findDimension()
+    {
+        DimensionAttribute  attribute;
+        str                 available;
+        ListEnumerator      requested = strSplit(request.parmDimensionName(), ',').getEnumerator();
+
+        dimensionIds = conNull();
+        dimensionLabels = conNull();
+
+        while (requested.moveNext())
+        {
+            str wanted = strLRTrim(requested.current());
+
+            select firstonly attribute
+                where attribute.Name == wanted
+                   && attribute.BackingEntityType != tableNum(MainAccount);
+
+            if (!attribute.RecId)
+            {
+                while select Name from attribute
+                    order by Name
+                    where attribute.BackingEntityType != tableNum(MainAccount)
+                {
+                    available += (available ? ', ' : '') + attribute.Name;
+                }
+
+                response.parmErrorCode('DIMENSION_NOT_FOUND');
+                response.parmErrorMessage(strFmt('There is no financial dimension %1. Available: %2.', wanted, available));
+                return false;
+            }
+
+            dimensionIds += [attribute.RecId];
+            dimensionLabels += [attribute.Name];
+        }
+
+        return conLen(dimensionIds) > 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>dimensionPosition</Name>
+				<Source><![CDATA[
+    // The position of the dimension in a row key (position|value), padded so that it sorts in order.
+    private str dimensionPosition(str _key)
+    {
+        return strRFix(subStr(_key, 1, strScan(_key, '|', 1, strLen(_key)) - 1), 2);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>calendarPeriod</Name>
+				<Source><![CDATA[
+    // The financial year is January to December (author, 2026-12-16), in every company:
+    // [year key, year name, month key, month name, month from, month to].
+    private container calendarPeriod(TransDate _date)
+    {
+        str isoDate = FCC_FinanceAgentGuard::toIsoDate(_date);
+        str year = subStr(isoDate, 1, 4);
+        str month = subStr(isoDate, 1, 7);
+
+        return [year, year, month, month,
+            FCC_FinanceAgentGuard::toIsoDate(dateStartMth(_date)),
+            FCC_FinanceAgentGuard::toIsoDate(dateEndMth(_date))];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readSalesInvoices</Name>
+				<Source><![CDATA[
+    private void readSalesInvoices(str _companyId, CurrencyCode _accounting, TransDate _from, TransDate _to, boolean _previous)
+    {
+        CustInvoiceJour     journal;
+        CustInvoiceTrans    line;
+
+        // An invoice without a sales order is a free text invoice and is not sales revenue here.
+        while select RecId, OrderAccount, InvoiceAccount, InvoiceId, InvoiceDate, InterCompanyCompanyId from journal
+            where journal.InvoiceDate >= _from
+               && journal.InvoiceDate <= _to
+               && journal.SalesId != ''
+            join InvoiceId, InvoiceDate, ItemId, InventTransId, Qty, SalesUnit, LineAmountMST, DefaultDimension from line
+                where line.SalesId        == journal.SalesId
+                   && line.InvoiceId      == journal.InvoiceId
+                   && line.InvoiceDate    == journal.InvoiceDate
+                   && line.numberSequenceGroup == journal.numberSequenceGroup
+        {
+            boolean costMissing = false;
+            real    cost = 0;
+
+            if (!_previous && this.readsCost())
+            {
+                [cost, costMissing] = this.lineCost(line.ItemId, line.InventTransId, line.InvoiceId, line.InvoiceDate);
+            }
+
+            this.addLine(_companyId, _accounting, journal.OrderAccount ? journal.OrderAccount : journal.InvoiceAccount,
+                'S' + int642Str(journal.RecId), journal.InvoiceDate, line.ItemId, line.SalesUnit, line.Qty,
+                line.DefaultDimension, line.LineAmountMST, cost, costMissing,
+                journal.InterCompanyCompanyId != '', false, !this.readsCost(), _previous);
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>readProjectInvoices</Name>
+				<Source><![CDATA[
+    // Project invoices keep one table per line type. Only item lines have a stock cost.
+    private void readProjectInvoices(str _companyId, CurrencyCode _accounting, TransDate _from, TransDate _to, boolean _previous)
+    {
+        ProjInvoiceJour     journal;
+        ProjInvoiceItem     itemLine;
+        ProjInvoiceEmpl     hourLine;
+        ProjInvoiceCost     expenseLine;
+        ProjInvoiceRevenue  feeLine;
+        ProjInvoiceOnAcc    onAccountLine;
+
+        while select RecId, ProjInvoiceId, InvoiceDate, OrderAccount, InvoiceAccount, CurrencyId from journal
+            where journal.InvoiceDate >= _from
+               && journal.InvoiceDate <= _to
+               && journal.IsProforma == NoYes::No
+        {
+            CustAccount customer = journal.OrderAccount ? journal.OrderAccount : journal.InvoiceAccount;
+            str         invoice  = 'P' + int642Str(journal.RecId);
+
+            while select ItemId, InventTransId, Qty, SalesUnit, LineAmount, DefaultDimension from itemLine
+                where itemLine.ProjInvoiceId == journal.ProjInvoiceId
+                   && itemLine.InvoiceDate   == journal.InvoiceDate
+            {
+                boolean costMissing = false;
+                real    cost = 0;
+
+                if (!_previous && this.readsCost())
+                {
+                    [cost, costMissing] = this.lineCost(itemLine.ItemId, itemLine.InventTransId, journal.ProjInvoiceId, journal.InvoiceDate);
+                }
+
+                this.addLine(_companyId, _accounting, customer, invoice, journal.InvoiceDate, itemLine.ItemId,
+                    itemLine.SalesUnit, itemLine.Qty, itemLine.DefaultDimension,
+                    this.accountingAmount(itemLine.LineAmount, journal.CurrencyId, _accounting, journal.InvoiceDate),
+                    cost, costMissing, false, true, !this.readsCost(), _previous);
+            }
+
+            while select LineAmount, DefaultDimension from hourLine
+                where hourLine.ProjInvoiceId == journal.ProjInvoiceId
+                   && hourLine.InvoiceDate   == journal.InvoiceDate
+            {
+                this.addService(_companyId, _accounting, customer, invoice, journal, hourLine.DefaultDimension,
+                    hourLine.LineAmount, _previous);
+            }
+
+            while select LineAmount, DefaultDimension from expenseLine
+                where expenseLine.ProjInvoiceId == journal.ProjInvoiceId
+                   && expenseLine.InvoiceDate   == journal.InvoiceDate
+            {
+                this.addService(_companyId, _accounting, customer, invoice, journal, expenseLine.DefaultDimension,
+                    expenseLine.LineAmount, _previous);
+            }
+
+            while select LineAmount, DefaultDimension from feeLine
+                where feeLine.ProjInvoiceId == journal.ProjInvoiceId
+                   && feeLine.InvoiceDate   == journal.InvoiceDate
+            {
+                this.addService(_companyId, _accounting, customer, invoice, journal, feeLine.DefaultDimension,
+                    feeLine.LineAmount, _previous);
+            }
+
+            while select Amount, DefaultDimension from onAccountLine
+                where onAccountLine.ProjInvoiceId == journal.ProjInvoiceId
+                   && onAccountLine.InvoiceDate   == journal.InvoiceDate
+            {
+                this.addService(_companyId, _accounting, customer, invoice, journal, onAccountLine.DefaultDimension,
+                    onAccountLine.Amount, _previous);
+            }
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>addService</Name>
+				<Source><![CDATA[
+    private void addService(str _companyId, CurrencyCode _accounting, CustAccount _customer, str _invoice,
+        ProjInvoiceJour _journal, RecId _dimension, real _amount, boolean _previous)
+    {
+        this.addLine(_companyId, _accounting, _customer, _invoice, _journal.InvoiceDate, '', '', 0, _dimension,
+            this.accountingAmount(_amount, _journal.CurrencyId, _accounting, _journal.InvoiceDate),
+            0, false, false, true, true, _previous);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>accountingAmount</Name>
+				<Source><![CDATA[
+    private real accountingAmount(real _amount, CurrencyCode _currency, CurrencyCode _accounting, TransDate _date)
+    {
+        if (!_amount || _currency == _accounting)
+        {
+            return _amount;
+        }
+
+        return CurrencyExchangeHelper::curAmount2CurAmount(_amount, _currency, _accounting, _date);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>periodTotal</Name>
+				<Source><![CDATA[
+    // The total of one currency, with the periods it covers.
+    private FCC_FinQueryRow periodTotal(CurrencyCode _accounting)
+    {
+        FCC_FinQueryRow total = this.total(_accounting);
+
+        total.parmAccountingCurrencyCode(_accounting);
+        total.parmPeriodFrom(FCC_FinanceAgentGuard::toIsoDate(fromDate));
+        total.parmPeriodTo(FCC_FinanceAgentGuard::toIsoDate(asOfDate));
+
+        if (compareFrom != dateNull())
+        {
+            total.parmPreviousFrom(FCC_FinanceAgentGuard::toIsoDate(compareFrom));
+            total.parmPreviousTo(FCC_FinanceAgentGuard::toIsoDate(compareAsOf));
+        }
+
+        return total;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

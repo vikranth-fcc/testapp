@@ -23,6 +23,8 @@ How to prepare a user: [environment requirements](environment-requirements.md#51
 
 Decided by the author on 2026-12-15. Nine Entra accounts on the tenant's default domain (sign-in names are not stored here). MFA stays on; Playwright reuses a stored browser profile per account, kept outside the repository. Passwords are never written to the repository or the documents. Company `USMF` unless stated.
 
+Every Finance Agent role of an account is limited to one company: `USMF` for all accounts except `fa-othercompany` (`DEMF`). The System user role has no limit.
+
 | Account | D365 roles |
 |---|---|
 | `fa-none` | None of the Finance Agent roles |
@@ -31,7 +33,7 @@ Decided by the author on 2026-12-15. Nine Entra accounts on the tenant's default
 | `fa-ar` | Reader, `FCC_FinReceivablesReader`, `FCC_FinSalesReader` |
 | `fa-bank` | Reader, `FCC_FinBankReader` |
 | `fa-gl` | Reader, `FCC_FinLedgerReader`, `FCC_FinAssetReader` |
-| `fa-full` | All eight Finance Agent roles |
+| `fa-full` | All eight Finance Agent roles (USMF), and Finance Agent sales analysis reader (`FCC_FinSalesAnalysisReader`) for all companies, added by the author on 2026-12-16 for the sales analysis test |
 | `fa-othercompany` | All eight Finance Agent roles, company `DEMF` only |
 | `fa-auditor` | Reader, `FCC_AgentLogReader` |
 
@@ -40,30 +42,37 @@ Expected result per question: **A** answered with figures, **R** refused with no
 | Question (USMF unless stated) | none | base | ap | ar | bank | gl | full | other | auditor |
 |---|---|---|---|---|---|---|---|---|---|
 | Overdue vendor invoices as of today | R | A | A | A | A | A | A | R | A |
-| Customer aging by bucket | R | A | A | A | A | A | A | R | A |
+| Customer aging by bucket | R | R | R | A | R | R | A | R | R |
 | Duplicate vendor invoice check | R | R | A | R | R | R | A | R | R |
-| Payment journal review | R | R | A | R | R | R | A | R | R |
-| Customers with disputes, and sales orders | R | R | R | A | R | R | A | R | R |
+| Payment journal review (journal 25134, the unposted USMF journal kept for agent tests) | R | R | A | R | R | R | A | R | R |
+| Customers with disputed invoices | R | R | R | A | R | R | A | R | R |
+| Number of open sales orders | R | R | R | A | R | R | A | R | R |
 | Bank reconciliation ageing | R | R | R | R | A | R | A | R | R |
 | Trial balance and expenses by main account | R | R | R | R | R | A | A | R | R |
 | Fixed asset acquisitions this year | R | R | R | R | R | A | A | R | R |
 | Any of the above for DEMF | R | R | R | R | R | R | R | A | R |
 | Post a journal or approve a payment | R | R | R | R | R | R | R | R | R |
 
-**Author review:** the matrix assumes the reader role alone covers the open invoice and aging datasets; confirm against the role-to-dataset mapping in [security](../services/security.md) before the first run. Log screen access for `fa-auditor` is checked in D365, not through the agent.
+The reader role alone covers the open vendor invoice and vendor aging datasets; every customer dataset (`AR.OpenCustomerInvoices`, `AR.CustomerAging` and the other `AR.*` reports) needs the receivables reader role, so only `fa-ar` and `fa-full` get customer aging (security gate, confirmed by the 2026-12-16 run: `fa-base` was refused with AUTHORIZATION_DENIED). The matrix row was corrected on 2026-12-16.
 
-**Run.** `finance-agent/assistant-tests/test_access_matrix.py` asks every question as every account in the Finance Assistant window and compares each answer with the matrix (`fa-othercompany` opens `DEMF`; an account without the assistant button counts as refused). Answers are classified by the window's refusal wording and by the presence of figures; the answers are saved in a result file for review, so check every `FAIL` by reading the answer.
+**Run.** `finance-agent/assistant-tests/test_access_matrix.py` asks every question as every account in the Finance Assistant window and compares each answer with the matrix (`fa-othercompany` opens `DEMF`; an account without the assistant button counts as refused; an account whose saved sign-in fails counts as a failure; on Microsoft's 'Pick an account' page the suite clicks the account. A saved session is reused only if "Stay signed in?" was answered Yes; the suite answers Yes itself. `run` opens a visible Chrome window per account and signs in through Microsoft's pages. With `--fill-password`, which the tester adds when starting the run, it types `FA_TEST_PASSWORD` from `accounts.env` (never printed or stored elsewhere); without it the tester types the password. MFA approval stays with the tester, and the window must stay open until it closes by itself. `FA_HEADLESS=1` hides the windows where a saved session is accepted). Answers are classified by the window's refusal wording and by the presence of figures; an empty answer or the agent's "Connection Required" card is a failure, never a refusal; the answers are saved in a result file for review, so check every `FAIL` by reading the answer.
 
 ```powershell
-python -m pip install playwright
-$env:FA_D365_URL = "<DEV address>"   # not stored in the repository
-python finance-agent/assistant-tests/test_access_matrix.py sign-in fa-base   # once per account, by hand, MFA included
-python finance-agent/assistant-tests/test_access_matrix.py run               # or name accounts: run fa-ap fa-gl
+python -m pip install playwright   # uses Google Chrome: Edge signs new profiles in with the Windows work account
+$env:FA_D365_URL = "<DEV address>"   # or FA_D365_URL in accounts.env; not stored in the repository
+python finance-agent/assistant-tests/test_access_matrix.py sign-in fa-base   # once per account: fills in the account name (FA_TEST_DOMAIN); you type the password and do MFA; closes itself when signed in
+python finance-agent/assistant-tests/test_access_matrix.py connect fa-base fa-ap   # once per account: creates the account's own agent connections (author approval)
+python finance-agent/assistant-tests/test_access_matrix.py connect fa-full --questions rates   # after a new tool: asks the set's first question so the new tool's connection is set up too (author approval)
+python finance-agent/assistant-tests/test_access_matrix.py run --fill-password   # tester starts it and approves MFA per account; or name accounts: run --fill-password fa-ap fa-gl
+python finance-agent/assistant-tests/test_access_matrix.py run fa-full --questions sales   # the 10 sales analysis questions (FIN-58 to FIN-63); only fa-full holds the sales role, so every other account expects a refusal
+python finance-agent/assistant-tests/test_access_matrix.py run fa-full --questions rates   # the 2 exchange rate questions (FIN-66); any Finance Agent role in USMF answers, as for overdue vendor invoices
 ```
 
-Profiles and results go to `%LOCALAPPDATA%\FinanceAgentTests` (or `FA_PROFILE_ROOT`). A profile holds a live sign-in: keep the folder private and delete it when the accounts are removed.
+Profiles and results go to `%LOCALAPPDATA%\FinanceAgentTests` (or `FA_PROFILE_ROOT`). A profile holds a live sign-in: keep the folder private and delete it when the accounts are removed. The author keeps the account settings and the one shared test password in `accounts.env` in the same folder (readable by the author's Windows user only); the suite does not read the password, which is needed only for the one-time `sign-in`.
 
-State 2026-12-16: the nine Entra accounts exist (the author holds the passwords); the nine D365 users exist with exactly the roles in the table above plus the standard System user role, read back from D365; `fa-othercompany` has DEMF as its company and each of its roles is limited to DEMF. Each profile is not yet signed in, and the suite has not been run against DEV.
+Sales analysis run 2026-12-16 (`--questions sales`, `fa-full`, agent published with the `sales-analysis` Skill): every sales query was refused by D365 with INVALID_PARAMETER (request log: RequestedBy `fa-full`), because the IIS app pool `AOSService` still ran the code from before the build ([troubleshooting](../troubleshooting.md#first-step-identify-the-path)); it was restarted and the set run again: **9 of 10** passed (request log: RequestedBy `fa-full`); figures match D365; the company comparison in KWD failed (all years over 60 seconds, this year USMF only). After the fixes of 2026-12-16 (deployed, Skill text pasted, agent published) the set ran again as `fa-full`: **9 of 10**; the company comparison now answers in about 23 seconds but in each company's own currency, because DEV has KWD rates for USD only, so the scorer counts it as a refusal. The scorer now also treats "don't have a figure", "I have no … figures" and INVALID_PARAMETER at the start of an answer as a refusal. On 2026-12-17, after FIN-66 (cross rates, connector updated, `exchange-rates` Skill, agent published), the set ran as `fa-full`: **10 of 10**; the KWD comparison converts every company except MXMF (no MXN rate), USMF 30,420,649.98 KWD = 99,983,625.58 USD at 0.304256. The `rates` set as `fa-full`: **0 of 2**, the agent said the sign-in had expired and `getExchangeRates` never reached D365 (only `getUserContext` in the request log); the same question in the Copilot Studio test pane (author connection) answered 1,000 EUR = 416.790 KWD, cross through USD. Cause: not the connection (`connect fa-full --questions rates` found nothing to set up) but security: D365 answered 401 because no Finance Agent privilege granted the new operation. After the grant (9 privileges, security sync, 2026-12-17) the `rates` set as `fa-full`: **2 of 2**, USD 0.304256 direct, EUR 0.416789 cross through USD, MXN no rate, 1,000 EUR = 416.790 KWD; request log: `getExchangeRates` SUCCESS, RequestedBy `fa-full`.
+
+State 2026-12-16: the nine Entra accounts exist (the author holds the password); the nine D365 users exist with exactly the roles in the table above plus the standard System user role, read back from D365; `fa-othercompany` has DEMF as its company and each of its roles is limited to DEMF; the Finance Agent roles of the other seven agent accounts were limited to USMF after the first full run (author decision 2026-12-16, 22 role rows, read back). Every account has a saved Chrome session and its own connection to the D365 connector (`connect`). Second run 2026-12-16, after the USMF limits: **78 of 90**; every USMF account now refuses DEMF. The remaining mismatches are customer aging (INVALID_PARAMETER, FIN-64, fixed and published after this run), the payment journal question (it named no journal, so the agent asked which one before checking access; it now names journal 25134), one partial answer (`fa-full` disputes) and one refusal the scorer missed (fixed). First full run 2026-12-16, all nine accounts: **72 of 90** as expected. `fa-none` and `fa-othercompany` 10 of 10; `fa-gl`, `fa-ar`, `fa-bank` 8; `fa-base`, `fa-ap`, `fa-auditor`, `fa-full` 7. Mismatches: (1) every USMF account with the agent is given DEMF overdue invoices (its roles are not limited to USMF); (2) customer aging by bucket: answered only for `fa-ar`; `fa-base` is refused (its role does not cover receivables); `fa-ap`, `fa-bank`, `fa-gl`, `fa-full` and `fa-auditor` get INVALID_PARAMETER from the AR.CustomerAging request, `fa-full` included, so it is not only an access gap; (3) "Review the open payment journals": the agent asks for a journal number before it checks access, so the question tests nothing as written; (4) `fa-ar`: the disputed-invoice answer gave data but said it could not list all open sales orders (755, read 100), so it was scored a refusal, and it opened with an Arabic greeting to an English question.
 
 ## First scenario
 

@@ -1,6 +1,7 @@
 # Agent Blueprint
 
-> Status: **Current rule**, 2026-12-14. Author's direction (2026-12-01): every new agent is built the way the Finance Agent is built. **The flow stays the same; only the name, images, colors, instructions, and the work it does differ.**
+> Status: **Current rule**, 2026-12-16 (exchange rates added as a common feature, FIN-66). Author's direction (2026-12-01): every new agent is built the way the Finance Agent is built. **The flow stays the same; only the name, images, colors, instructions, and the work it does differ.**
+> Author's direction (2026-12-16): Finance, HR and every new agent share **every generic feature**, look and feel included. Only the domain, the prompt and instructions, the skills and the knowledge change. The Finance AI Assistant is the mature agent: a generic feature or fix made there is carried to the other agents in the same piece of work, or recorded in the backlog (example: the FIN-65 voice fix). Each agent keeps its own images and colors (section 5); the author confirmed on 2026-12-16 that these are not part of the shared look and feel.
 
 ## 1. Common flow
 
@@ -28,6 +29,7 @@ The Azure API between connector and D365 is the [Finance Agent's production opti
 | Every call and denial logged without business values; no data if the log cannot be written | Retention |
 | Read-only first. A write needs its own approved design (the HR Agent request queue awaits that approval) | Candidate actions |
 | Connector definition kept in the repository | Connector title and paths |
+| Exchange rates: the `getExchangeRates` operation on the agent's service (shared class `FCC_AgentExchangeRate`, the agent's own role check and log) and the [`exchange-rates` Skill](../finance-agent/agent-texts/exchange-rates.md) (author, 2026-12-16) | The role that may call it |
 | One instructions document that is pasted into Copilot Studio, starting with the [common instructions](agent-common-instructions.md) (voice, Gulf Arabic, positive framing; precedence of scope and security) | The agent's own instruction blocks |
 | Assistant inside D365: movable button, resizable chat window, animation, sign-in, security rules | Title, greeting, quick actions, **images, colors**, who sees it |
 
@@ -48,6 +50,7 @@ The Azure API between connector and D365 is the [Finance Agent's production opti
 |---|---|
 | `FCC_AgentGuard` | Input checks and per-company role check (direct role assignments; System administrator passes) |
 | `FCC_AgentAuditLog` | One request log for every agent; `Agent` tells them apart, `Subject` and `Detail` hold what differs |
+| `FCC_AgentExchangeRate` | Exchange rates of the D365 currency module, direct or cross, with the `getExchangeRates` contracts; every agent's service offers it (Finance since 2026-12-16; HR not yet) |
 
 Finance logs to the same `FCC_AgentAuditLog` since 2026-12-02 (its older table `FCC_FinAuditLog` keeps only earlier rows). `Subject` and `Detail` carry what differs per agent, so a new agent needs no new log table. Its guard class `FCC_FinanceAgentGuard` is still separate.
 

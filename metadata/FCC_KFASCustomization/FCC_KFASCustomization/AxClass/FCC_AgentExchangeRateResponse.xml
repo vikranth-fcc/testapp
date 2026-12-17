@@ -1,0 +1,168 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_AgentExchangeRateResponse</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Output of the exchange rate inquiry. <c>errorCode</c> is empty when the call succeeded.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_AgentExchangeRateResponse
+{
+    str     errorCode;
+    str     errorMessage;
+    str     sourceSystem;
+    str     retrievedAtUtc;
+    str     dataAreaId;
+    str     asOfDate;
+    str     rateType;
+    str     toCurrencyCode;
+    str     calculationBasis;
+    boolean isComplete;
+    List    rates;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmErrorCode</Name>
+				<Source><![CDATA[
+    [DataMember('errorCode')]
+    public str parmErrorCode(str _errorCode = errorCode)
+    {
+        errorCode = _errorCode;
+        return errorCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmErrorMessage</Name>
+				<Source><![CDATA[
+    [DataMember('errorMessage')]
+    public str parmErrorMessage(str _errorMessage = errorMessage)
+    {
+        errorMessage = _errorMessage;
+        return errorMessage;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmSourceSystem</Name>
+				<Source><![CDATA[
+    [DataMember('sourceSystem')]
+    public str parmSourceSystem(str _sourceSystem = sourceSystem)
+    {
+        sourceSystem = _sourceSystem;
+        return sourceSystem;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRetrievedAtUtc</Name>
+				<Source><![CDATA[
+    [DataMember('retrievedAtUtc')]
+    public str parmRetrievedAtUtc(str _retrievedAtUtc = retrievedAtUtc)
+    {
+        retrievedAtUtc = _retrievedAtUtc;
+        return retrievedAtUtc;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDataAreaId</Name>
+				<Source><![CDATA[
+    [DataMember('dataAreaId')]
+    public str parmDataAreaId(str _dataAreaId = dataAreaId)
+    {
+        dataAreaId = _dataAreaId;
+        return dataAreaId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAsOfDate</Name>
+				<Source><![CDATA[
+    [DataMember('asOfDate')]
+    public str parmAsOfDate(str _asOfDate = asOfDate)
+    {
+        asOfDate = _asOfDate;
+        return asOfDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRateType</Name>
+				<Source><![CDATA[
+    [DataMember('rateType')]
+    public str parmRateType(str _rateType = rateType)
+    {
+        rateType = _rateType;
+        return rateType;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmToCurrencyCode</Name>
+				<Source><![CDATA[
+    [DataMember('toCurrencyCode')]
+    public str parmToCurrencyCode(str _toCurrencyCode = toCurrencyCode)
+    {
+        toCurrencyCode = _toCurrencyCode;
+        return toCurrencyCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCalculationBasis</Name>
+				<Source><![CDATA[
+    [DataMember('calculationBasis')]
+    public str parmCalculationBasis(str _calculationBasis = calculationBasis)
+    {
+        calculationBasis = _calculationBasis;
+        return calculationBasis;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmIsComplete</Name>
+				<Source><![CDATA[
+    [DataMember('isComplete')]
+    public boolean parmIsComplete(boolean _isComplete = isComplete)
+    {
+        isComplete = _isComplete;
+        return isComplete;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRates</Name>
+				<Source><![CDATA[
+    [DataMember('rates'),
+        AifCollectionType('_rates', Types::Class, classStr(FCC_AgentExchangeRateRow)),
+        AifCollectionType('return', Types::Class, classStr(FCC_AgentExchangeRateRow))]
+    public List parmRates(List _rates = rates)
+    {
+        rates = _rates;
+
+        if (!rates)
+        {
+            rates = new List(Types::Class);
+        }
+
+        return rates;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

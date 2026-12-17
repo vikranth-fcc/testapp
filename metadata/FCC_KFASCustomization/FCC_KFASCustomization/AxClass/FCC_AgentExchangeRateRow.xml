@@ -1,0 +1,135 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_AgentExchangeRateRow</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// One source currency of the exchange rate inquiry: the rate to the target currency, how it was found, and the
+/// converted amount when an amount was given.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_AgentExchangeRateRow
+{
+    str     fromCurrencyCode;
+    str     toCurrencyCode;
+    real    rate;
+    real    inverseRate;
+    str     method;
+    str     viaCurrencyCode;
+    real    amount;
+    real    convertedAmount;
+    str     flags;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmFromCurrencyCode</Name>
+				<Source><![CDATA[
+    [DataMember('fromCurrencyCode')]
+    public str parmFromCurrencyCode(str _fromCurrencyCode = fromCurrencyCode)
+    {
+        fromCurrencyCode = _fromCurrencyCode;
+        return fromCurrencyCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmToCurrencyCode</Name>
+				<Source><![CDATA[
+    [DataMember('toCurrencyCode')]
+    public str parmToCurrencyCode(str _toCurrencyCode = toCurrencyCode)
+    {
+        toCurrencyCode = _toCurrencyCode;
+        return toCurrencyCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRate</Name>
+				<Source><![CDATA[
+    [DataMember('rate')]
+    public real parmRate(real _rate = rate)
+    {
+        rate = _rate;
+        return rate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmInverseRate</Name>
+				<Source><![CDATA[
+    [DataMember('inverseRate')]
+    public real parmInverseRate(real _inverseRate = inverseRate)
+    {
+        inverseRate = _inverseRate;
+        return inverseRate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmMethod</Name>
+				<Source><![CDATA[
+    [DataMember('method')]
+    public str parmMethod(str _method = method)
+    {
+        method = _method;
+        return method;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmViaCurrencyCode</Name>
+				<Source><![CDATA[
+    [DataMember('viaCurrencyCode')]
+    public str parmViaCurrencyCode(str _viaCurrencyCode = viaCurrencyCode)
+    {
+        viaCurrencyCode = _viaCurrencyCode;
+        return viaCurrencyCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAmount</Name>
+				<Source><![CDATA[
+    [DataMember('amount')]
+    public real parmAmount(real _amount = amount)
+    {
+        amount = _amount;
+        return amount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmConvertedAmount</Name>
+				<Source><![CDATA[
+    [DataMember('convertedAmount')]
+    public real parmConvertedAmount(real _convertedAmount = convertedAmount)
+    {
+        convertedAmount = _convertedAmount;
+        return convertedAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmFlags</Name>
+				<Source><![CDATA[
+    [DataMember('flags')]
+    public str parmFlags(str _flags = flags)
+    {
+        flags = _flags;
+        return flags;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

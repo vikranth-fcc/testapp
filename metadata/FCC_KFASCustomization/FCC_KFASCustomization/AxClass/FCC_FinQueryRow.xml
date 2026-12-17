@@ -124,6 +124,16 @@ public final class FCC_FinQueryRow
     str assetName;
     str assetGroupId;
     str bookId;
+    str itemName;
+    real costAmount;
+    real grossProfit;
+    real marginPercent;
+    real intercompanyAmount;
+    str dimensionName;
+    str dimensionValue;
+    str dimensionValueName;
+    real projectRevenue;
+    real uncostedRevenue;
 }
 ]]></Declaration>
 		<Methods>
@@ -1509,6 +1519,153 @@ public final class FCC_FinQueryRow
     {
         bookId = _bookId;
         return bookId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmItemName</Name>
+				<Source><![CDATA[
+    [DataMember('itemName')]
+    public str parmItemName(str _itemName = itemName)
+    {
+        itemName = System.String::IsNullOrEmpty(_itemName) ? '' : _itemName;
+        return itemName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmCostAmount</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Posted cost of the invoiced stock, in the currency of the row.
+    /// </summary>
+    [DataMember('costAmount')]
+    public real parmCostAmount(real _costAmount = costAmount)
+    {
+        costAmount = _costAmount;
+        return costAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmGrossProfit</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Revenue less cost.
+    /// </summary>
+    [DataMember('grossProfit')]
+    public real parmGrossProfit(real _grossProfit = grossProfit)
+    {
+        grossProfit = _grossProfit;
+        return grossProfit;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmMarginPercent</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Gross profit as a percentage of revenue.
+    /// </summary>
+    [DataMember('marginPercent')]
+    public real parmMarginPercent(real _marginPercent = marginPercent)
+    {
+        marginPercent = _marginPercent;
+        return marginPercent;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmIntercompanyAmount</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The part of the revenue invoiced to intercompany customers.
+    /// </summary>
+    [DataMember('intercompanyAmount')]
+    public real parmIntercompanyAmount(real _intercompanyAmount = intercompanyAmount)
+    {
+        intercompanyAmount = _intercompanyAmount;
+        return intercompanyAmount;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDimensionName</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The financial dimension of the row.
+    /// </summary>
+    [DataMember('dimensionName')]
+    public str parmDimensionName(str _dimensionName = dimensionName)
+    {
+        dimensionName = System.String::IsNullOrEmpty(_dimensionName) ? '' : _dimensionName;
+        return dimensionName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDimensionValue</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Its value.
+    /// </summary>
+    [DataMember('dimensionValue')]
+    public str parmDimensionValue(str _dimensionValue = dimensionValue)
+    {
+        dimensionValue = System.String::IsNullOrEmpty(_dimensionValue) ? '' : _dimensionValue;
+        return dimensionValue;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDimensionValueName</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The name of the value.
+    /// </summary>
+    [DataMember('dimensionValueName')]
+    public str parmDimensionValueName(str _dimensionValueName = dimensionValueName)
+    {
+        dimensionValueName = System.String::IsNullOrEmpty(_dimensionValueName) ? '' : _dimensionValueName;
+        return dimensionValueName;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmProjectRevenue</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The part of the revenue from project invoices.
+    /// </summary>
+    [DataMember('projectRevenue')]
+    public real parmProjectRevenue(real _projectRevenue = projectRevenue)
+    {
+        projectRevenue = _projectRevenue;
+        return projectRevenue;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmUncostedRevenue</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Revenue without a cost here; left out of the gross profit.
+    /// </summary>
+    [DataMember('uncostedRevenue')]
+    public real parmUncostedRevenue(real _uncostedRevenue = uncostedRevenue)
+    {
+        uncostedRevenue = _uncostedRevenue;
+        return uncostedRevenue;
     }
 
 ]]></Source>

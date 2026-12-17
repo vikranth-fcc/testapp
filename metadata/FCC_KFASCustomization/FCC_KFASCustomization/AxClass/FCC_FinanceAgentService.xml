@@ -378,6 +378,92 @@ public final class FCC_FinanceAgentService
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>getExchangeRates</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Exchange rates of the D365 currency module, direct or cross, and converted amounts, for one company's rate type.
+    /// Common to every agent (<c>FCC_AgentExchangeRate</c>). Needs any Finance Agent role in the company. Read only.
+    /// </summary>
+    public FCC_AgentExchangeRateResponse getExchangeRates(FCC_AgentExchangeRateRequest _request)
+    {
+        FCC_AgentExchangeRateResponse response;
+        str company = _request ? _request.parmDataAreaId() : '';
+
+        try
+        {
+            if (!_request || !FCC_AgentGuard::isCompanyId(company) || !FCC_AgentGuard::companyExists(company))
+            {
+                response = this.exchangeRateError('INVALID_PARAMETER', 'dataAreaId must be one existing company.');
+            }
+            else if (!this.hasAnyFinanceRole(company))
+            {
+                response = this.exchangeRateError('AUTHORIZATION_DENIED', 'You have no Finance Agent role in this company.');
+            }
+            else
+            {
+                str problem = FCC_AgentExchangeRate::validate(_request);
+
+                response = problem ? this.exchangeRateError('INVALID_PARAMETER', problem) : FCC_AgentExchangeRate::read(_request);
+            }
+        }
+        catch (Exception::CLRError)
+        {
+            this.logCall('getExchangeRates', company, 'FAILED', 0);
+            throw error('The inquiry failed.');
+        }
+        catch (Exception::Error)
+        {
+            this.logCall('getExchangeRates', company, 'FAILED', 0);
+            throw error('The inquiry failed.');
+        }
+
+        str errorCode = response.parmErrorCode();
+
+        // When the log cannot be written, the call fails and no data is returned.
+        this.logCall('getExchangeRates', company, errorCode ? errorCode : 'SUCCESS',
+            errorCode ? 0 : response.parmRates().elements());
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>exchangeRateError</Name>
+				<Source><![CDATA[
+    private FCC_AgentExchangeRateResponse exchangeRateError(str _code, str _message)
+    {
+        FCC_AgentExchangeRateResponse response = new FCC_AgentExchangeRateResponse();
+
+        response.parmErrorCode(_code);
+        response.parmErrorMessage(_message);
+        response.parmSourceSystem('D365 Finance');
+        response.parmRetrievedAtUtc(DateTimeUtil::toStr(DateTimeUtil::utcNow()) + 'Z');
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>hasAnyFinanceRole</Name>
+				<Source><![CDATA[
+    // Any Finance Agent role in the company, as getUserContext lists them.
+    private boolean hasAnyFinanceRole(str _companyId)
+    {
+        return FCC_FinanceAgentGuard::canReadCompany(_companyId)
+            || FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinReceivablesReader), _companyId)
+            || FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinApReviewReader), _companyId)
+            || FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinPaymentReviewReader), _companyId)
+            || FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinBankReader), _companyId)
+            || FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinLedgerReader), _companyId)
+            || FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinAssetReader), _companyId)
+            || FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinSalesAnalysisReader), _companyId);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>readUserContext</Name>
 				<Source><![CDATA[
     private FCC_FinAgentContextResponse readUserContext()
@@ -410,8 +496,9 @@ public final class FCC_FinanceAgentService
             boolean bank           = FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinBankReader), companyId);
             boolean ledger         = FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinLedgerReader), companyId);
             boolean fixedAssets    = FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinAssetReader), companyId);
+            boolean salesAnalysis  = FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinSalesAnalysisReader), companyId);
 
-            if (!vendorInvoices && !receivables && !purchaseReview && !paymentReview && !bank && !ledger && !fixedAssets)
+            if (!vendorInvoices && !receivables && !purchaseReview && !paymentReview && !bank && !ledger && !fixedAssets && !salesAnalysis)
             {
                 continue;
             }
@@ -452,6 +539,7 @@ public final class FCC_FinanceAgentService
                 item.parmBank(bank);
                 item.parmLedger(ledger);
                 item.parmFixedAssets(fixedAssets);
+                item.parmSalesAnalysis(salesAnalysis);
                 companies.addEnd(item);
             }
         }

@@ -42,6 +42,13 @@ internal final class FCC_FinQueryValidator
             return 'INVALID_PARAMETER';
         }
 
+        // Only the sales analysis ranks by a chosen value or groups by a dimension.
+        if ((_request.parmRankBy() != '' || _request.parmDimensionName() != '')
+            && !FCC_FinSalesAnalysisEngine::handles(FCC_FinSemanticCatalog::dataset(_request.parmDatasetId())))
+        {
+            return 'INVALID_PARAMETER';
+        }
+
         str groupBy = FCC_FinSemanticCatalog::grouping(_request.parmDatasetId(), _request.parmGroupBy());
         str reportId = FCC_FinSemanticCatalog::dataset(_request.parmDatasetId());
 

@@ -11,7 +11,7 @@ For the `Finance Agent Read Only` (API) connector, replace the section **Paging 
 
 The Skill and child agent texts are in [`agent-texts/`](agent-texts/), one file each. Change a text there, then paste it again. Section 3 is the plan behind the length rules and is not pasted.
 
-**Size.** The instructions field takes about 8,000 characters, and each child agent has its own 8,000 (confirmed by the author, 2026-12-03). There is little room left: a new rule needs a cut elsewhere or a Skill.
+**Size.** The author gave the field as about 8,000 characters, and each child agent has its own 8,000 (2026-12-03). On 2026-12-17 the field kept the whole 8,897-character text (common block plus main text, checked after saving); the real limit is not known. There is little room left: a new rule needs a cut elsewhere or a Skill.
 
 **Not yet applied** to the published text: the [cost and speed changes](../services/agent-operations.md#1-cost-and-speed).
 
@@ -159,7 +159,7 @@ Skill `vendor-ledger`. Description ("When will this be used"): "Vendor balances 
 
 ## 2H. Sales orders Skill (draft, not tried)
 
-Skill `sales-orders`. Description: "Sales orders of a period or all of them, for all customers or one, and the list of one customer's posted invoices, paid or open. Not for overdue or open totals, balances, aging or collections." Tool: `runFinancialQuery` and `getUserContext`. Needs the role **Finance Agent sales order reader** for orders and **Finance Agent receivables reader** for invoices, for the company.
+Skill `sales-orders`. Description: "Sales orders of a period or all of them, for all customers or one, and the list of one customer's posted invoices, paid or open. Not for revenue, item or profit analysis, overdue or open totals, balances, aging or collections." Tool: `runFinancialQuery` and `getUserContext`. Needs the role **Finance Agent sales order reader** for orders and **Finance Agent receivables reader** for invoices, for the company.
 
 **Text:** [sales-orders.md](agent-texts/sales-orders.md)
 
@@ -206,6 +206,18 @@ Skill `built-files` (FIN-42). Description ("When will this be used"): "Making a 
 Limits: the figures pass through the model, so this is for small results only (one page, `isComplete` true); the agent checks logo, row count, and totals before it answers and builds nothing if a check fails (author rule 2026-12-14). Everything else uses [Report files](#2n-report-files-skill-draft-not-tried).
 
 **Text:** [built-files.md](agent-texts/built-files.md)
+
+## 2P. Sales analysis Skill (draft, not tried)
+
+Skill `sales-analysis`. Description ("When will this be used"): "Posted sales and project revenue by year and month, top customers, best-selling and most profitable items, what each customer buys, sales by store, division, business unit or department, and comparison of companies. Also management insights on sales. Not for sales orders, customer balances, expenses or stock." Tool: `runFinancialQuery` and `getUserContext` of `Finance Agent D365 Direct`. Needs the role **Finance Agent sales analysis reader** for each company, and the connector imported again (new dataset, `rankBy`, `dimensionName`). KWD comparison needs exchange rates to KWD in D365. Contract: [tool contracts](tool-contracts.md#runfinancialquery-sales-analysis-dataset).
+
+**Text:** [sales-analysis.md](agent-texts/sales-analysis.md)
+
+## 2Q. Exchange rates Skill (draft, not tried)
+
+Set up and published 2026-12-17: tool **Exchange rates and currency conversion** (end-user account, all inputs filled by AI) and Skill `exchange-rates`; `exchange-rates` is in the scope and routing lines of [main.md](agent-texts/main.md). Test pane: correct. Test account `fa-full`: 2 of 2 on 2026-12-17, after the operation was granted in the Finance Agent privileges ([testing](testing-and-release.md)).
+
+Skill `exchange-rates` (FIN-66, 2026-12-16), with the `getExchangeRates` tool (end-user authentication) and the companies/currencies/today tool. Common to every agent: each agent's connector offers the operation and each agent gets this Skill. Description, tools and text: [exchange-rates.md](agent-texts/exchange-rates.md).
 
 ## 3. Plan for long answers
 

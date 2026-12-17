@@ -1,6 +1,6 @@
 # Finance Agent Read-Only Tool Contracts
 
-> Status: **API path, not deployed**, 2026-12-14. The direct connector that runs today uses [its own definition](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json): same three operations, with `errorCode` and `afterRecId` paging.
+> Status: **API path, not deployed**, 2026-12-16. The direct connector that runs today uses [its own definition](../../../finance-agent/connector/finance-agent-d365-direct.swagger.json): same three operations, with `errorCode` and `afterRecId` paging.
 
 These read-only contracts describe the three implemented tools as exposed by the API, and list ideas for later tools.
 
@@ -129,7 +129,15 @@ Return aggregated expense information for a bounded company, period, currency, a
 
 ## `getUserContext`
 
-**Direct connector only** (deployed to DEV 2026-12-04; tests passed; not yet called over HTTP); no input and no JSON Schema for the API path. Output: `errorCode`, `errorMessage`, `sourceSystem`, `retrievedAtUtc`, `today`, `defaultCompany` (the only company, else the user's default company when the user has access to it, else empty; it is always listed), `companyCount`, `isComplete`, and `companies` (`dataAreaId`, `name`, `currencyCode`, `vendorInvoices`, `receivables`, `purchaseReview`, `paymentReview`, and `bank`, deployed to DEV 2026-12-10). `AUTHORIZATION_DENIED` when no company is available. The agent uses it for defaults; inquiries still require their inputs explicitly.
+**Direct connector only** (deployed to DEV 2026-12-04; tests passed; not yet called over HTTP); no input and no JSON Schema for the API path. Output: `errorCode`, `errorMessage`, `sourceSystem`, `retrievedAtUtc`, `today`, `defaultCompany` (the only company, else the user's default company when the user has access to it, else empty; it is always listed), `companyCount`, `isComplete`, and `companies` (`dataAreaId`, `name`, `currencyCode`, `vendorInvoices`, `receivables`, `purchaseReview`, `paymentReview`, and `bank`, deployed to DEV 2026-12-10). `AUTHORIZATION_DENIED` when no company is available. The agent uses it for defaults; inquiries still require their inputs explicitly. Since 2026-12-16 each company also has `salesAnalysis` (the user may query `SD.SalesAnalysis`).
+
+## `getExchangeRates`
+
+**Direct connector only** (FIN-66; deployed to DEV 2026-12-16, X++ tests passed; called directly as Admin 2026-12-17; not yet tried with the agent). `isComplete` is false only when the answer was cut; a currency without a rate is still a complete answer, flagged on its row. Common to every agent: the shared class `FCC_AgentExchangeRate` does the work, each agent's service adds its own role check and log entry. Input: `dataAreaId` (its ledger's default exchange rate type is used), `toCurrencyCode`, `fromCurrencyCodes` (up to 50; empty: every currency with a rate in that rate type), `asOfDate` (empty: today), `amount` (optional, 0 or more). Output: `errorCode`, `errorMessage`, `sourceSystem`, `retrievedAtUtc`, `dataAreaId`, `asOfDate`, `rateType`, `toCurrencyCode`, `calculationBasis`, `isComplete`, and `rates` (`fromCurrencyCode`, `toCurrencyCode`, `rate` for one unit with 6 decimals, `inverseRate`, `method` `Same`, `Direct` or `Cross`, `viaCurrencyCode`, `amount`, `convertedAmount` rounded as D365 rounds the target currency, `flags` `RateMissing`).
+
+- **Rates:** the rate of the pair as stored in the currency module, in either direction. Without one, a cross rate through USD, EUR or the company's accounting currency when both legs exist (DEV: EUR to KWD goes through USD). Nothing else is guessed.
+- **Errors:** `INVALID_PARAMETER` (company, currency code, date or amount), `AUTHORIZATION_DENIED` (no Finance Agent role in the company), `NO_DATA` (no currency has a rate). Rates are reference data; the operation never changes them.
+- **Reports:** `reportingCurrencyCode` on `runFinancialQuery` uses the same rates. A currency without any rate no longer stops the conversion: its rows and total stay in their own currency, flagged `RateMissing`, apart from the converted total.
 
 ## `getReconciliationExceptions`
 
@@ -221,7 +229,7 @@ General ledger (FIN-23), **deployed to DEV 2026-12-11; 172 of 172 model X++ test
 | `mainAccounts` | Up to 100 account numbers. Empty means expense accounts. In `GL.Transactions` a named account may be of any type |
 | `department` | One department dimension value |
 | `increasesOnly` | `GL.Expenses` only |
-| `outputFormat` | All datasets, for the report flow only (the agent leaves it empty): `Pdf`, `Xlsx`, `Csv`, or `Docx`. The response then carries `fileName`, `fileMimeType`, and `fileContent` (base64) and the totals, and an empty `rows`. The service reads the pages of the query itself, up to 5,000 rows and 60 pages; `isComplete` is false when more rows match. PDF, XLSX, and DOCX carry the company logo, the facts of the query, and the totals; PDF and DOCX print the first 12 columns; CSV holds the table only. Other values give `INVALID_PARAMETER` |
+| `outputFormat` | All datasets, for the report flow only (the agent leaves it empty): `Pdf`, `Xlsx`, `Csv`, or `Docx`. The response then carries `fileName`, `fileMimeType`, and `fileContent` (base64) and the totals, and an empty `rows`. The service reads the pages of the query itself, up to 5,000 rows and 60 pages; `isComplete` is false when more rows match. PDF, XLSX, and DOCX carry the company logo, the facts of the query, and the totals; every format holds every column (the PDF splits a wide table into column groups); CSV holds the table only. Other values give `INVALID_PARAMETER` |
 | `excludeYearEndEntries` | `GL.Expenses` and `GL.Transactions` only. Default false: opening, closing, and adjustment entries (period types other than operating, current posting layer) count. True leaves them out |
 | `minimumOutstandingAmount` | `GL.Transactions`: line amount without its sign. `GL.Expenses`: smallest increase to list |
 | `currencyCode` | Empty (the ledger accounting currency) or any currency code: amounts are converted at the exchange rate of each fiscal period end, balances at the as-of date. The total carries `CurrencyConverted`, or `RateMissing` when a rate is not set up: the amounts then stay in the accounting currency and the total's `description` names the pair and date |
@@ -244,6 +252,26 @@ Rules:
 - **Balances:** current posting layer, every fiscal period type, so opening balances and year-end closing entries are in the balance and a closed year's revenue and expense accounts show nothing; accounting currency, debit positive. A minimum amount (without its sign) lists fewer accounts and leaves the total unchanged. Total flags: `NotBalanced` (all accounts together do not net to zero), `IncludesClosingEntries` and `PartialPeriod` (trial balance), `NoPostings` (nothing posted up to the date, not a zero balance). `department` and `increasesOnly` are rejected: only main account is offered (E-7).
 - **Acquisitions:** an asset has one transaction for each depreciation book. When `bookId` is empty and several books hold acquisitions, the error `BOOK_REQUIRED` lists them; books are never added together. The total row names the book used. No acquisition is called unusual: the deviation check needs the FIN-28 rules.
 - `bookId` and `assetGroup` are rejected for other datasets; ledger and bank values are rejected for `FA.Acquisitions`.
+
+## `runFinancialQuery`: sales analysis dataset
+
+`SD.SalesAnalysis` (FIN-58 to FIN-61, FIN-63): posted sales from sales order invoices and project invoices, with their credit notes. Direct connector only; [contract](../../../finance-agent/contracts/run-financial-query.schema.json). Needs **Finance Agent sales analysis reader** per company. Built 2026-12-16; state in the [release notes](../release-notes.md). **Draft** definitions.
+
+| Question | `groupBy` | Ranking |
+|---|---|---|
+| Revenue by year or month (financial year January to December) | `Year`, `Period` | Newest first, so the first page holds the latest |
+| Top customers | `Customer` | `rankBy`: `Revenue` (default), `GrossProfit`, `Invoices` |
+| Best-selling or highest revenue items | `Item` | The same, and `Quantity` |
+| What each customer buys | `CustomerItem` | Largest customer first, with its one leading item by `rankBy`; every item of the customer when `customerAccounts` names one |
+| Store, division, business unit, department | `Dimension` with `dimensionName`: up to 4 names separated by commas | In the order asked, each dimension ranked by `rankBy` on its own; the total counts each line once |
+| Company comparison | `Company` (`reportingCurrencyCode` required) | By converted value. Revenue only: cost is not read (flag `CostNotRead`) unless `rankBy` is `GrossProfit` |
+
+- **Request:** `asOfDate` required; `fromDate` empty means all history; `currencyCode` empty (or the accounting currency); `top` 1 to 100 with `afterRecId` as the offset. `compareFromDate` and `compareAsOfDate` (both, with a `fromDate` after them; not with `Year` or `Period`) add `previousAmount`, `changeAmount`, `changePercent`. `dimensionName` belongs to `Dimension` only.
+- **Response:** rows hold `lineAmount` (revenue), `projectRevenue`, `uncostedRevenue`, `costAmount`, `grossProfit`, `marginPercent`, `intercompanyAmount`, `transactionCount` (invoices), `invoiceLineCount`; items `itemId`, `itemName`, `quantity`; dimensions `dimensionName`, `dimensionValue`, `dimensionValueName`. `totals` has one row per accounting currency; currencies are not added unless `reportingCurrencyCode` converts them at the as-of date rate, also for amounts of earlier years.
+- **Gross profit:** project hour, expense, fee, and on-account lines have no cost here; their revenue is `uncostedRevenue` and is left out of profit and margin. Flags: `CostMissing` (an item line without a stock movement: profit is overstated), `CostNotRead` (company comparison without cost), `NoMargin` (no costed revenue, so no margin; `marginPercent` 0 is not a value), `MixedUnits`, `NoItem`, `NoDimension`, `NoPreviousAmount`, `RateMissing`.
+- **Errors:** `DIMENSION_NOT_FOUND` names the missing dimension and lists those that exist; a repeated name or more than 4 is `INVALID_PARAMETER`.
+- **Company:** reads only the companies for which the user holds the role; the request company anchors the check. Intercompany revenue is included and shown in `intercompanyAmount`, not eliminated. A company without invoices in the period has no row and no total, so its currency needs no exchange rate.
+- **Not included:** tax, header charges and discounts, free text invoices, sales orders not invoiced, stock on hand and transfers.
 
 ## `runFinancialQuery`: D365 page link
 

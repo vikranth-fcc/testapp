@@ -1,0 +1,360 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_AgentExchangeRate</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Exchange rates of the D365 currency module (General ledger > Currencies > Currency exchange rates) for every agent.
+/// The rate type is the default exchange rate type of the current company's ledger. The rate of the pair as stored
+/// (either direction) is used when there is one; otherwise a cross rate through a currency with rates to both sides (USD, EUR,
+/// or the accounting currency of the company). Without either, the rate is missing and nothing is guessed.
+/// </summary>
+/// <remarks>
+/// Read only: rates are never added or changed. D365 is asked to convert only when the rate type holds a rate for the
+/// pair (either direction) valid on the date, so a missing rate raises no error: an error inside a transaction would
+/// abort it, and test transactions that must roll back would not.
+/// </remarks>
+public final class FCC_AgentExchangeRate
+{
+    private const int MaxCurrencies = 50;
+    private const real MaxAmount = 1000000000000000.0;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>find</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The amount of <paramref name="_to"/> for one unit of <paramref name="_from"/> at the date, in the current company.
+    /// </summary>
+    /// <returns>[rate, method, via currency]; rate 0 and an empty method when no rate exists.</returns>
+    public static container find(CurrencyCode _from, CurrencyCode _to, TransDate _date)
+    {
+        if (!_from || !_to)
+        {
+            return [0.0, '', ''];
+        }
+
+        if (_from == _to)
+        {
+            return [1.0, 'Same', ''];
+        }
+
+        real direct = FCC_AgentExchangeRate::helperRate(_from, _to, _date);
+
+        if (direct)
+        {
+            return [direct, 'Direct', ''];
+        }
+
+        container pivots = ['USD', 'EUR', Ledger::accountingCurrency(CompanyInfo::current())];
+
+        for (int position = 1; position <= conLen(pivots); position++)
+        {
+            CurrencyCode via = conPeek(pivots, position);
+
+            if (!via || via == _from || via == _to)
+            {
+                continue;
+            }
+
+            real firstRate = FCC_AgentExchangeRate::helperRate(_from, via, _date);
+
+            if (!firstRate)
+            {
+                continue;
+            }
+
+            real secondRate = FCC_AgentExchangeRate::helperRate(via, _to, _date);
+
+            if (secondRate)
+            {
+                return [firstRate * secondRate, 'Cross', via];
+            }
+        }
+
+        return [0.0, '', ''];
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>helperRate</Name>
+				<Source><![CDATA[
+    // The rate of the pair as stored in the rate type (D365 reads the reverse pair too), without going through the
+    // company's accounting currency. D365 stores rates per 100 units.
+    private static real helperRate(CurrencyCode _from, CurrencyCode _to, TransDate _date)
+    {
+        real rate;
+
+        if (!FCC_AgentExchangeRate::rateExists(_from, _to, _date))
+        {
+            return 0;
+        }
+
+        try
+        {
+            ExchangeRateHelper helper = ExchangeRateHelper::newCurrencyToCurrency(_from, _to);
+
+            helper.parmExchangeRateTypeRecId(Ledger::find(Ledger::current()).DefaultExchangeRateType);
+            helper.parmExchangeDate(_date);
+            rate = helper.getCrossRate() / 100;
+        }
+        catch (Exception::Error)
+        {
+            rate = 0;
+        }
+
+        return rate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>rateExists</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// True when the current company's rate type holds a rate between the two currencies, in either direction,
+    /// valid on the date.
+    /// </summary>
+    public static boolean rateExists(CurrencyCode _from, CurrencyCode _to, TransDate _date)
+    {
+        ExchangeRateCurrencyPair    pair;
+        ExchangeRate                rate;
+        RecId                       rateType = Ledger::find(Ledger::current()).DefaultExchangeRateType;
+
+        if (!rateType)
+        {
+            return false;
+        }
+
+        select firstonly RecId from pair
+            where pair.ExchangeRateType == rateType
+               && ((pair.FromCurrencyCode == _from && pair.ToCurrencyCode == _to)
+                || (pair.FromCurrencyCode == _to && pair.ToCurrencyCode == _from))
+            exists join rate
+                where rate.ExchangeRateCurrencyPair == pair.RecId
+                   && rate.ValidFrom <= _date
+                   && (rate.ValidTo >= _date || rate.ValidTo == dateNull());
+
+        return pair.RecId != 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>rateTypeName</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The default exchange rate type of the current company's ledger.
+    /// </summary>
+    public static str rateTypeName()
+    {
+        return ExchangeRateType::find(Ledger::find(Ledger::current()).DefaultExchangeRateType).Name;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>currencyExists</Name>
+				<Source><![CDATA[
+    public static boolean currencyExists(str _code)
+    {
+        Currency currency;
+
+        if (!_code || strLen(_code) > 3 || strKeep(_code, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') != _code)
+        {
+            return false;
+        }
+
+        select firstonly RecId from currency
+            where currency.CurrencyCode == _code;
+
+        return currency.RecId != 0;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>validate</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Checks the request; returns an empty text when it is valid. The company itself is checked by the caller.
+    /// </summary>
+    public static str validate(FCC_AgentExchangeRateRequest _request)
+    {
+        if (!FCC_AgentExchangeRate::currencyExists(_request.parmToCurrencyCode()))
+        {
+            return 'toCurrencyCode must be a currency code that exists in D365, for example KWD.';
+        }
+
+        if (_request.parmAsOfDate() && !FCC_AgentGuard::parseIsoDate(_request.parmAsOfDate()))
+        {
+            return 'asOfDate must be a date in the format yyyy-MM-dd.';
+        }
+
+        if (_request.parmAmount() < 0 || _request.parmAmount() > MaxAmount)
+        {
+            return 'amount must be 0 or more and less than 10^15.';
+        }
+
+        if (_request.parmFromCurrencyCodes().elements() > MaxCurrencies)
+        {
+            return strFmt('At most %1 source currencies can be asked at once.', MaxCurrencies);
+        }
+
+        ListEnumerator codes = _request.parmFromCurrencyCodes().getEnumerator();
+
+        while (codes.moveNext())
+        {
+            if (!FCC_AgentExchangeRate::currencyExists(codes.current()))
+            {
+                return strFmt('%1 is not a currency code that exists in D365.', codes.current());
+            }
+        }
+
+        return '';
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>read</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Reads the rates for a valid request in the requested company. Security and logging stay with the calling service.
+    /// </summary>
+    public static FCC_AgentExchangeRateResponse read(FCC_AgentExchangeRateRequest _request)
+    {
+        FCC_AgentExchangeRateResponse response = new FCC_AgentExchangeRateResponse();
+        List        rows = new List(Types::Class);
+        TransDate   rateDate = _request.parmAsOfDate()
+            ? FCC_AgentGuard::parseIsoDate(_request.parmAsOfDate())
+            : DateTimeUtil::getSystemDate(DateTimeUtil::getUserPreferredTimeZone());
+        CurrencyCode target = _request.parmToCurrencyCode();
+        int         found;
+        int         missing;
+        str         missingList;
+        str         crossList;
+
+        response.parmSourceSystem('D365 Finance');
+        response.parmRetrievedAtUtc(DateTimeUtil::toStr(DateTimeUtil::utcNow()) + 'Z');
+        response.parmDataAreaId(_request.parmDataAreaId());
+        response.parmAsOfDate(FCC_AgentGuard::toIsoDate(rateDate));
+        response.parmToCurrencyCode(target);
+
+        changecompany (_request.parmDataAreaId())
+        {
+            response.parmRateType(FCC_AgentExchangeRate::rateTypeName());
+
+            List sources = _request.parmFromCurrencyCodes().elements()
+                ? _request.parmFromCurrencyCodes()
+                : FCC_AgentExchangeRate::currenciesWithRates(target);
+
+            ListEnumerator source = sources.getEnumerator();
+
+            while (source.moveNext())
+            {
+                CurrencyCode fromCode = source.current();
+                FCC_AgentExchangeRateRow rateRow = new FCC_AgentExchangeRateRow();
+                real rate;
+                str method;
+                str via;
+
+                [rate, method, via] = FCC_AgentExchangeRate::find(fromCode, target, rateDate);
+
+                rateRow.parmFromCurrencyCode(fromCode);
+                rateRow.parmToCurrencyCode(target);
+                rateRow.parmRate(decRound(rate, 6));
+                rateRow.parmInverseRate(rate ? decRound(1 / rate, 6) : 0);
+                rateRow.parmMethod(method);
+                rateRow.parmViaCurrencyCode(via);
+                rateRow.parmAmount(_request.parmAmount());
+
+                if (rate)
+                {
+                    found++;
+                    rateRow.parmConvertedAmount(_request.parmAmount()
+                        ? CurrencyExchangeHelper::amount(_request.parmAmount() * rate, target) : 0);
+
+                    if (method == 'Cross')
+                    {
+                        crossList += (crossList ? ', ' : '') + strFmt('%1 via %2', fromCode, via);
+                    }
+                }
+                else
+                {
+                    missing++;
+                    rateRow.parmFlags('RateMissing');
+                    missingList += (missingList ? ', ' : '') + fromCode;
+                }
+
+                rows.addEnd(rateRow);
+            }
+        }
+
+        response.parmRates(rows);
+        response.parmIsComplete(true);
+
+        str basis = strFmt('Exchange rates of the D365 currency module, rate type %1 of company %2, valid on %3, to %4.',
+            response.parmRateType(), _request.parmDataAreaId(), response.parmAsOfDate(), target);
+
+        if (crossList)
+        {
+            basis += strFmt(' Cross rates (no direct rate in D365): %1.', crossList);
+        }
+
+        if (missingList)
+        {
+            basis += strFmt(' No rate and no cross rate for %1: nothing is converted for them.', missingList);
+        }
+
+        response.parmCalculationBasis(basis);
+
+        if (!found && !missing)
+        {
+            response.parmErrorCode('NO_DATA');
+            response.parmErrorMessage(strFmt('No exchange rates to %1 are set up in rate type %2.', target, response.parmRateType()));
+        }
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>currenciesWithRates</Name>
+				<Source><![CDATA[
+    // Every currency that has a rate in the company's rate type, apart from the target, in code order.
+    private static List currenciesWithRates(CurrencyCode _target)
+    {
+        ExchangeRateCurrencyPair    pair;
+        Set                         codes = new Set(Types::String);
+        List                        result = new List(Types::String);
+        RecId                       rateType = Ledger::find(Ledger::current()).DefaultExchangeRateType;
+
+        while select FromCurrencyCode, ToCurrencyCode from pair
+            where pair.ExchangeRateType == rateType
+        {
+            codes.add(pair.FromCurrencyCode);
+            codes.add(pair.ToCurrencyCode);
+        }
+
+        SetEnumerator code = codes.getEnumerator();
+
+        while (code.moveNext() && result.elements() < MaxCurrencies)
+        {
+            if (code.current() != _target)
+            {
+                result.addEnd(code.current());
+            }
+        }
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

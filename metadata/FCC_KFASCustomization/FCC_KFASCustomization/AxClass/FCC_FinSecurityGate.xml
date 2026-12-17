@@ -69,6 +69,10 @@ internal final class FCC_FinSecurityGate
                 return FCC_FinanceAgentGuard::canReadCompany(_dataAreaId);
             case 'SD.SalesOrders':
                 return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinSalesReader), _dataAreaId);
+            // Revenue with cost and margin is its own role.
+            case 'SD.SalesAnalysis':
+                return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinSalesAnalysisReader), _dataAreaId);
+
             case 'AR.OpenCustomerInvoices':
             case 'AR.CustomerInvoices':
                 return FCC_AgentGuard::hasCompanyAccess(roleStr(FCC_FinReceivablesReader), _dataAreaId);

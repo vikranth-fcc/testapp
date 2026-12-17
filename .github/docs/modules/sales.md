@@ -28,6 +28,8 @@ CRM/Dataverse, e-commerce, marketplaces, payment services, tax, carriers, wareho
 
 The [catalogued query](../finance-agent/tool-contracts.md#runfinancialquery-vendor-ledger-datasets-and-the-not-due-filter) lists sales orders created in a period (`SD.SalesOrders`, from `SalesTable` and `SalesLine`; deployed to DEV 2026-12-09). Deployed to DEV 2026-12-10: all orders without a start date, and the posted invoices of one customer (`AR.CustomerInvoices`, receivables role). Read only, per company, with the role `FCC_FinSalesReader`.
 
+Deployed to DEV 2026-12-16: the [sales analysis dataset](../finance-agent/tool-contracts.md#runfinancialquery-sales-analysis-dataset) reports posted sales order and project revenue, cost, gross profit, items and customers, with its own role `FCC_FinSalesAnalysisReader`.
+
 ## Security roles
 
 Separate sales order entry, pricing, credit, fulfillment, invoicing, customer master, and sales management duties with legal-entity restrictions.

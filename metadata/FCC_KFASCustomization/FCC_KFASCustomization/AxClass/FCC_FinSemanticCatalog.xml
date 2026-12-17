@@ -75,6 +75,8 @@ internal final class FCC_FinSemanticCatalog
                 return 'AR.CustomerInvoices';
             case 'SD.SalesOrders':
                 return 'SD.SalesOrders';
+            case 'SD.SalesAnalysis':
+                return 'SD.SalesAnalysis';
             case 'AP.VendorBalances':
                 return 'AP.VendorBalances';
             case 'AP.VendorsInMultipleCompanies':
@@ -149,6 +151,8 @@ internal final class FCC_FinSemanticCatalog
                 return 'Posted sales order and free text invoices and credit notes of one customer, as invoice account, dated from the from-date (all when empty) to the as-of date, paid or open, in every invoice currency. Invoice amounts include tax; the open amount is as open now. The total is the invoiced amount in the requested currency; invoices in other currencies are counted, listed, and reported as not added. Journal entries posted straight to the customer are not included. Draft definitions that no finance owner has approved.';
             case 'SD.SalesOrders':
                 return 'Sales orders of type Sales created (UTC) from the from-date (all when empty) to the as-of date, in every order currency. The amount of an order is the sum of its lines that are not cancelled, excluding tax, in the order currency. The total is added up only for orders in the requested currency; orders in other currencies are counted, listed, and reported as not added. Quotations and returned orders are not included. Not an invoicing or revenue report. Draft definitions that no finance owner has approved.';
+            case 'SD.SalesAnalysis':
+                return 'The financial year is January to December. Posted sales order invoices and project invoices, with their credit notes, dated from the from-date (all history when empty) to the as-of date. Revenue is the line amount in the accounting currency of the company, without tax, header charges, and header discounts. Cost is the posted and adjusted cost of invoiced stock; it can change at inventory close. Project hours, expenses, fees, and on-account lines have no cost here: they are shown as uncosted revenue and left out of the gross profit and margin. Free text invoices are not included. Quantities are in the sales unit and are not converted. Intercompany revenue is included and also shown separately. Years and months come newest first. CustomerItem gives the leading item of each customer, or every item of one customer when one is asked for. Dimension takes up to four dimension names, each with its own rows. A company comparison reads no cost unless it ranks by gross profit (CostNotRead). A row without costed revenue has no margin (NoMargin). Draft definitions that no finance owner has approved.';
             case 'AP.VendorBalances':
                 return 'Net open balance per vendor of one company in one transaction currency, from every open vendor transaction (invoices, credit notes, payments, prepayments). A positive balance is a credit balance: the amount owed to the vendor. A negative balance is a debit balance: the vendor owes the company. Zero means no open amount in that currency, including vendors with no open transactions at all. Vendors are ranked by size of balance. As open now, not a historical balance, not reconciled to the general ledger, and not a financial statement. Draft definitions that no finance owner has approved.';
             case 'AP.VendorsInMultipleCompanies':
@@ -222,6 +226,8 @@ internal final class FCC_FinSemanticCatalog
             case 'AR.CustomerInvoices':
                 return 'Draft';
             case 'SD.SalesOrders':
+                return 'Draft';
+            case 'SD.SalesAnalysis':
                 return 'Draft';
             case 'AP.VendorBalances':
                 return 'Draft';
@@ -545,6 +551,27 @@ internal final class FCC_FinSemanticCatalog
             }
         }
 
+        if (_datasetId == 'SD.SalesAnalysis')
+        {
+            switch (_groupBy)
+            {
+                case 'Company':
+                    return 'Company';
+                case 'Customer':
+                    return 'Customer';
+                case 'CustomerItem':
+                    return 'CustomerItem';
+                case 'Dimension':
+                    return 'Dimension';
+                case 'Item':
+                    return 'Item';
+                case 'Period':
+                    return 'Period';
+                case 'Year':
+                    return 'Year';
+            }
+        }
+
         if (_datasetId == 'AP.VendorBalances')
         {
             switch (_groupBy)
@@ -736,6 +763,18 @@ internal final class FCC_FinSemanticCatalog
                 return FCC_FinMetric::construct('SD.SalesOrderAmount', 1, 'Draft',
                     'TransactionCurrency',
                     'Sum of the line amounts of the sales orders created in the window, for orders in the requested currency.');
+            case 'SD.SalesRevenue':
+                return FCC_FinMetric::construct('SD.SalesRevenue', 1, 'Draft',
+                    'AccountingCurrency',
+                    'Sum of the line amounts of posted sales order invoices and project invoices in the window.');
+            case 'SD.SalesCost':
+                return FCC_FinMetric::construct('SD.SalesCost', 1, 'Draft',
+                    'AccountingCurrency',
+                    'Posted plus adjusted cost of the stock movements of those invoice lines.');
+            case 'SD.GrossProfit':
+                return FCC_FinMetric::construct('SD.GrossProfit', 1, 'Draft',
+                    'AccountingCurrency',
+                    'Sales revenue with a cost, less that cost.');
             case 'AP.VendorNetBalance':
                 return FCC_FinMetric::construct('AP.VendorNetBalance', 1, 'Draft',
                     'TransactionCurrency',

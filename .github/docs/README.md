@@ -127,6 +127,7 @@ The full rules are in the [engineering rules](standards/engineering.md) and [CON
 | [overview.md](finance-agent/overview.md) | **Start here:** functional and technical overview, test status, limitations |
 | [capabilities.md](finance-agent/capabilities.md) | Which capabilities exist, what the figures mean, open decisions |
 | [demo-guide.md](finance-agent/demo-guide.md) | Presenter's guide: what the agent can do today, demo script, limits, expected questions |
+| [marketing-brief.md](finance-agent/marketing-brief.md) | For digital marketing: positioning, key messages, approved and forbidden claims, FAQ, assets |
 | [instructions.md](finance-agent/instructions.md) | How to set up the Copilot Studio instructions, the API path block, and trial results |
 | [main.md](finance-agent/agent-texts/main.md) | Paste-ready main instructions (published) |
 | [financial-close.md](finance-agent/agent-texts/financial-close.md) | Paste-ready text: Financial close |
@@ -134,6 +135,8 @@ The full rules are in the [engineering rules](standards/engineering.md) and [CON
 | [payment-review.md](finance-agent/agent-texts/payment-review.md) | Paste-ready text: Payment review |
 | [vendor-ledger.md](finance-agent/agent-texts/vendor-ledger.md) | Paste-ready text: Vendor ledger |
 | [sales-orders.md](finance-agent/agent-texts/sales-orders.md) | Paste-ready text: Sales orders |
+| [sales-analysis.md](finance-agent/agent-texts/sales-analysis.md) | Paste-ready text: Sales analysis |
+| [exchange-rates.md](finance-agent/agent-texts/exchange-rates.md) | Paste-ready text: Exchange rates (common to every agent) |
 | [vendor-reports.md](finance-agent/agent-texts/vendor-reports.md) | Paste-ready text: Vendor reports |
 | [customer-reports.md](finance-agent/agent-texts/customer-reports.md) | Paste-ready text: Customer reports |
 | [bank-reports.md](finance-agent/agent-texts/bank-reports.md) | Paste-ready text: Bank reports |

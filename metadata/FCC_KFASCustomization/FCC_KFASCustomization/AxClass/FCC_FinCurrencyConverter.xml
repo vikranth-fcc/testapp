@@ -6,8 +6,9 @@
 /// <summary>
 /// Converts the amounts of a finished query response to the currency the user asks for
 /// (<c>reportingCurrencyCode</c>), at the exchange rate of the as-of date, with the D365 currency module.
-/// Without a rate for a currency, nothing is converted: the amounts stay in their own currency and the
-/// calculation basis and the totals say which rate is missing. The ledger datasets convert themselves,
+/// Rates come from <c>FCC_AgentExchangeRate</c>: direct, or a cross rate through USD, EUR or the accounting currency.
+/// A currency without any rate is not converted: its rows and its total stay in their own currency, flagged
+/// RateMissing, apart from the converted total; when no currency can be converted nothing is. The ledger datasets convert themselves,
 /// with the rate of each fiscal period; here only their notice is copied to the calculation basis.
 /// </summary>
 /// <remarks>
@@ -15,7 +16,6 @@
 /// </remarks>
 internal final class FCC_FinCurrencyConverter
 {
-    private const real RateProbe = 1000000;
 
     private FCC_FinQueryRequest     request;
     private FCC_FinQueryResponse    response;
@@ -24,6 +24,7 @@ internal final class FCC_FinCurrencyConverter
     private TransDate               rateDate;
     private Map                     factors;
     private str                     missing;
+    private str                     crossed;
     private DictClass               rowClass;
 }
 ]]></Declaration>
@@ -125,7 +126,7 @@ internal final class FCC_FinCurrencyConverter
             this.factorOf(currency.current());
         }
 
-        if (missing)
+        if (!this.anyConvertible(currencies))
         {
             this.noRate();
             return;
@@ -135,7 +136,16 @@ internal final class FCC_FinCurrencyConverter
 
         while (rows.moveNext())
         {
-            this.scale(rows.current());
+            FCC_FinQueryRow row = rows.current();
+
+            if (this.convertible(row))
+            {
+                this.scale(row);
+            }
+            else
+            {
+                row.parmFlags(FCC_FinApReviewRules::append(row.parmFlags(), 'RateMissing'));
+            }
         }
 
         this.convertTotals();
@@ -143,15 +153,59 @@ internal final class FCC_FinCurrencyConverter
         CurrencyCode responseCurrency = response.parmCurrencyCode() ? response.parmCurrencyCode() : accounting;
         real factor = this.factorOf(responseCurrency);
 
-        response.parmTotalOutstandingAmount(this.rounded(response.parmTotalOutstandingAmount() * factor));
-        response.parmTotalPaymentAmount(this.rounded(response.parmTotalPaymentAmount() * factor));
-
-        if (response.parmAccountingCurrencyCode())
+        if (factor)
         {
-            response.parmAccountingCurrencyCode(target);
+            response.parmTotalOutstandingAmount(this.rounded(response.parmTotalOutstandingAmount() * factor));
+            response.parmTotalPaymentAmount(this.rounded(response.parmTotalPaymentAmount() * factor));
+
+            if (response.parmAccountingCurrencyCode())
+            {
+                response.parmAccountingCurrencyCode(target);
+            }
         }
 
         response.parmCalculationBasis(response.parmCalculationBasis() + ' ' + this.convertedText(currencies));
+
+        if (missing)
+        {
+            response.parmCalculationBasis(response.parmCalculationBasis() + ' ' + strFmt(
+                'No exchange rate and no cross rate is set up for %1: those amounts stay in their own currency, flagged RateMissing, and are not in the %2 total.',
+                missing, target));
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>convertible</Name>
+				<Source><![CDATA[
+    // A row converts when its currency, and its accounting currency if it has amounts in it, have a rate.
+    private boolean convertible(FCC_FinQueryRow _row)
+    {
+        boolean hasAccounting = _row.parmAccountingAmount() != 0;
+
+        return this.factorOf(this.rowCurrency(_row)) != 0
+            && (!hasAccounting || this.factorOf(this.accountingOf(_row)) != 0);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>anyConvertible</Name>
+				<Source><![CDATA[
+    private boolean anyConvertible(Set _currencies)
+    {
+        SetEnumerator currency = _currencies.getEnumerator();
+
+        while (currency.moveNext())
+        {
+            if (this.factorOf(currency.current()))
+            {
+                return true;
+            }
+        }
+
+        return false;
     }
 
 ]]></Source>
@@ -166,7 +220,7 @@ internal final class FCC_FinCurrencyConverter
 
         while (currency.moveNext())
         {
-            if (currency.current() != target)
+            if (currency.current() != target && this.factorOf(currency.current()))
             {
                 sourceList += (sourceList ? ', ' : '') + currency.current();
             }
@@ -178,7 +232,8 @@ internal final class FCC_FinCurrencyConverter
         }
 
         return strFmt('Amounts converted from %1 to %2 at the D365 exchange rate of %3 (the as-of date).',
-            sourceList, target, FCC_FinanceAgentGuard::toIsoDate(rateDate));
+            sourceList, target, FCC_FinanceAgentGuard::toIsoDate(rateDate))
+            + (crossed ? strFmt(' Cross rates, as D365 has no direct rate: %1.', crossed) : '');
     }
 
 ]]></Source>
@@ -256,8 +311,6 @@ internal final class FCC_FinCurrencyConverter
     // Target amount of one unit of a currency at the rate of the as-of date; 0 when no rate exists.
     private real factorOf(CurrencyCode _from)
     {
-        real converted;
-
         if (_from == target)
         {
             return 1;
@@ -268,23 +321,23 @@ internal final class FCC_FinCurrencyConverter
             return factors.lookup(_from);
         }
 
-        try
+        real rate;
+        str method;
+        str via;
+
+        [rate, method, via] = FCC_AgentExchangeRate::find(_from, target, rateDate);
+        factors.insert(_from, rate);
+
+        if (!rate)
         {
-            converted = CurrencyExchangeHelper::curAmount2CurAmount(RateProbe, _from, target, rateDate);
+            missing += (missing ? ', ' : '') + strFmt('%1 to %2 on %3', _from, target, FCC_FinanceAgentGuard::toIsoDate(rateDate));
         }
-        catch (Exception::Error)
+        else if (method == 'Cross')
         {
-            converted = 0;
+            crossed += (crossed ? ', ' : '') + strFmt('%1 via %2', _from, via);
         }
 
-        factors.insert(_from, converted / RateProbe);
-
-        if (!converted && !missing)
-        {
-            missing = strFmt('%1 to %2 on %3', _from, target, FCC_FinanceAgentGuard::toIsoDate(rateDate));
-        }
-
-        return converted / RateProbe;
+        return rate;
     }
 
 ]]></Source>
@@ -338,6 +391,11 @@ internal final class FCC_FinCurrencyConverter
         names += 'parmReconciliationDifference';
         names += 'parmPreviousAmount';
         names += 'parmChangeAmount';
+        names += 'parmCostAmount';
+        names += 'parmGrossProfit';
+        names += 'parmIntercompanyAmount';
+        names += 'parmProjectRevenue';
+        names += 'parmUncostedRevenue';
 
         return names;
     }
@@ -406,6 +464,7 @@ internal final class FCC_FinCurrencyConverter
     private void convertTotals()
     {
         List converted = new List(Types::Class);
+        List unconverted = new List(Types::Class);
         FCC_FinQueryRow merged;
         str sources;
         ListEnumerator totals = response.parmTotals().getEnumerator();
@@ -414,6 +473,15 @@ internal final class FCC_FinCurrencyConverter
         {
             FCC_FinQueryRow total = totals.current();
             CurrencyCode source = this.rowCurrency(total);
+
+            if (!this.convertible(total))
+            {
+                // Kept in its own currency, apart from the converted total.
+                total.parmFlags(FCC_FinApReviewRules::append(total.parmFlags(), 'RateMissing'));
+                total.parmDescription(strFmt('No exchange rate from %1 to %2: not converted and not in the %2 total.', source, target));
+                unconverted.addEnd(total);
+                continue;
+            }
 
             sources += (sources ? ', ' : '') + source;
             this.scale(total);
@@ -438,10 +506,25 @@ internal final class FCC_FinCurrencyConverter
             merged.parmChangePercent(decRound(merged.parmChangeAmount() / abs(merged.parmPreviousAmount()) * 100, 1));
         }
 
+        if (merged.parmLineAmount() && merged.parmGrossProfit())
+        {
+            real costed = merged.parmLineAmount() - merged.parmUncostedRevenue();
+
+            merged.parmMarginPercent(costed ? decRound(merged.parmGrossProfit() / abs(costed) * 100, 1) : 0);
+        }
+
         merged.parmFlags(FCC_FinApReviewRules::append(merged.parmFlags(), 'CurrencyConverted'));
         merged.parmDescription(strFmt('Converted from %1 to %2 at the D365 exchange rate of %3 (the as-of date).',
             sources, target, FCC_FinanceAgentGuard::toIsoDate(rateDate)));
         converted.addEnd(merged);
+
+        ListEnumerator apart = unconverted.getEnumerator();
+
+        while (apart.moveNext())
+        {
+            converted.addEnd(apart.current());
+        }
+
         response.parmTotals(converted);
     }
 

@@ -67,6 +67,7 @@ internal abstract class FCC_FinReportEngine
             case 'GL.Transactions':
             case 'GL.Balances':
             case 'FA.Acquisitions':
+            case 'SD.SalesAnalysis':
                 return true;
         }
 
@@ -110,6 +111,9 @@ internal abstract class FCC_FinReportEngine
 
             case 'FA.Acquisitions':
                 return new FCC_FinAssetReportEngine();
+
+            case 'SD.SalesAnalysis':
+                return new FCC_FinSalesAnalysisEngine();
         }
 
         throw error('The dataset has no query engine.');
@@ -133,6 +137,11 @@ internal abstract class FCC_FinReportEngine
         if (FCC_FinAssetReportEngine::handles(_datasetId))
         {
             return FCC_FinAssetReportEngine::accepts(_request, _datasetId, _groupBy);
+        }
+
+        if (FCC_FinSalesAnalysisEngine::handles(_datasetId))
+        {
+            return FCC_FinSalesAnalysisEngine::accepts(_request, _datasetId, _groupBy);
         }
 
         TransDate asOf = FCC_FinanceAgentGuard::parseIsoDate(_request.parmAsOfDate());
@@ -277,7 +286,7 @@ internal abstract class FCC_FinReportEngine
 			<Method>
 				<Name>isAccount</Name>
 				<Source><![CDATA[
-    private static boolean isAccount(List _accounts)
+    protected static boolean isAccount(List _accounts)
     {
         if (!_accounts)
         {
@@ -564,6 +573,19 @@ internal abstract class FCC_FinReportEngine
         }
 
         return totalsByCurrency.lookup(_currency);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>totalRows</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// The total rows by currency, for a dataset that derives values from the finished sums.
+    /// </summary>
+    protected MapEnumerator totalRows()
+    {
+        return totalsByCurrency.getEnumerator();
     }
 
 ]]></Source>

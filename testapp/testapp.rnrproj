@@ -396,6 +396,31 @@
       <Name>FCC_FinReportLogo</Name>
       <Link>Resources\FCC_FinReportLogo</Link>
     </Content>
+    <Content Include="AxClass\FCC_AgentExchangeRate">
+      <SubType>Content</SubType>
+      <Name>FCC_AgentExchangeRate</Name>
+      <Link>Classes\FCC_AgentExchangeRate</Link>
+    </Content>
+    <Content Include="AxClass\FCC_AgentExchangeRateRequest">
+      <SubType>Content</SubType>
+      <Name>FCC_AgentExchangeRateRequest</Name>
+      <Link>Classes\FCC_AgentExchangeRateRequest</Link>
+    </Content>
+    <Content Include="AxClass\FCC_AgentExchangeRateResponse">
+      <SubType>Content</SubType>
+      <Name>FCC_AgentExchangeRateResponse</Name>
+      <Link>Classes\FCC_AgentExchangeRateResponse</Link>
+    </Content>
+    <Content Include="AxClass\FCC_AgentExchangeRateRow">
+      <SubType>Content</SubType>
+      <Name>FCC_AgentExchangeRateRow</Name>
+      <Link>Classes\FCC_AgentExchangeRateRow</Link>
+    </Content>
+    <Content Include="AxClass\FCC_AgentExchangeRateTest">
+      <SubType>Content</SubType>
+      <Name>FCC_AgentExchangeRateTest</Name>
+      <Link>Classes\FCC_AgentExchangeRateTest</Link>
+    </Content>
     <Content Include="AxClass\FCC_FinCurrencyConverter">
       <SubType>Content</SubType>
       <Name>FCC_FinCurrencyConverter</Name>
@@ -486,6 +511,16 @@
       <Name>FCC_FinSalesEngine</Name>
       <Link>Classes\FCC_FinSalesEngine</Link>
     </Content>
+    <Content Include="AxClass\FCC_FinSalesAnalysisTest">
+      <SubType>Content</SubType>
+      <Name>FCC_FinSalesAnalysisTest</Name>
+      <Link>Classes\FCC_FinSalesAnalysisTest</Link>
+    </Content>
+    <Content Include="AxClass\FCC_FinSalesAnalysisEngine">
+      <SubType>Content</SubType>
+      <Name>FCC_FinSalesAnalysisEngine</Name>
+      <Link>Classes\FCC_FinSalesAnalysisEngine</Link>
+    </Content>
     <Content Include="AxClass\FCC_FinLedgerSalesTest">
       <SubType>Content</SubType>
       <Name>FCC_FinLedgerSalesTest</Name>
@@ -496,15 +531,30 @@
       <Name>FCC_FinSalesInquire</Name>
       <Link>Security Privileges\FCC_FinSalesInquire</Link>
     </Content>
+    <Content Include="AxSecurityPrivilege\FCC_FinSalesAnalysisInquire">
+      <SubType>Content</SubType>
+      <Name>FCC_FinSalesAnalysisInquire</Name>
+      <Link>Security Privileges\FCC_FinSalesAnalysisInquire</Link>
+    </Content>
     <Content Include="AxSecurityDuty\FCC_FinSalesInquireDuty">
       <SubType>Content</SubType>
       <Name>FCC_FinSalesInquireDuty</Name>
       <Link>Security Duties\FCC_FinSalesInquireDuty</Link>
     </Content>
+    <Content Include="AxSecurityDuty\FCC_FinSalesAnalysisInquireDuty">
+      <SubType>Content</SubType>
+      <Name>FCC_FinSalesAnalysisInquireDuty</Name>
+      <Link>Security Duties\FCC_FinSalesAnalysisInquireDuty</Link>
+    </Content>
     <Content Include="AxSecurityRole\FCC_FinSalesReader">
       <SubType>Content</SubType>
       <Name>FCC_FinSalesReader</Name>
       <Link>Security Roles\FCC_FinSalesReader</Link>
+    </Content>
+    <Content Include="AxSecurityRole\FCC_FinSalesAnalysisReader">
+      <SubType>Content</SubType>
+      <Name>FCC_FinSalesAnalysisReader</Name>
+      <Link>Security Roles\FCC_FinSalesAnalysisReader</Link>
     </Content>
     <Content Include="AxClass\FCC_FinReceivablesQueryTest">
       <SubType>Content</SubType>

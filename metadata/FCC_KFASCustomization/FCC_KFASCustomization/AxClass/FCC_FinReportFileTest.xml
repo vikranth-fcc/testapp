@@ -324,6 +324,129 @@ internal final class FCC_FinReportFileTest extends SysTestCase
 ]]></Source>
 			</Method>
 			<Method>
+				<Name>testServiceEmptyResultMakesNoFile</Name>
+				<Source><![CDATA[
+    // A request that matches nothing gives no file, no rows, and the code REPORT_EMPTY (FIN-38).
+    [SysTestMethodAttribute]
+    public void testServiceEmptyResultMakesNoFile()
+    {
+        FCC_FinQueryRequest request = this.serviceRequest('Vendor', 10, 'Pdf');
+
+        request.parmVendorAccounts(new List(Types::String));
+        request.parmVendorAccounts().addEnd('ZZ-NO-SUCH-VENDOR');
+
+        FCC_FinQueryResponse response = new FCC_FinIntelligenceService().runFinancialQuery(request);
+
+        this.assertEquals('REPORT_EMPTY', response.parmErrorCode(), response.parmErrorMessage());
+        this.assertEquals('', response.parmFileContent());
+        this.assertEquals('', response.parmFileName());
+        this.assertEquals(0, response.parmRows().elements());
+        this.assertEquals(false, response.parmIsComplete());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testPdfPrintsLongTextInFull</Name>
+				<Source><![CDATA[
+    // A long name is wrapped in its cell, never cut: the last word is in the PDF, and so is the Word text.
+    [SysTestMethodAttribute]
+    public void testPdfPrintsLongTextInFull()
+    {
+        str longName;
+
+        for (int i = 1; i <= 60; i++)
+        {
+            longName += strFmt('word%1 ', i);
+        }
+
+        longName += 'ENDMARKER';
+
+        FCC_FinQueryRequest request = new FCC_FinQueryRequest();
+        FCC_FinQueryResponse response = this.response();
+
+        response.parmRows().addEnd(this.row('V-9', longName, 10));
+        response.parmMatchedRowCount(4);
+        request.parmOutputFormat('Pdf');
+        FCC_FinReportFile::attach(request, response);
+
+        System.String pdf = System.Text.Encoding::GetEncoding('iso-8859-1').GetString(this.bytes(response));
+
+        this.assertEquals(true, pdf.IndexOf('ENDMARKER', System.StringComparison::Ordinal) >= 0, 'PDF keeps the end of the long name');
+        this.assertEquals(true, pdf.IndexOf('word1 ', System.StringComparison::Ordinal) >= 0, 'PDF keeps the start');
+
+        response = this.response();
+        response.parmRows().addEnd(this.row('V-9', longName, 10));
+        request.parmOutputFormat('Docx');
+        FCC_FinReportFile::attach(request, response);
+
+        System.IO.MemoryStream stream = new System.IO.MemoryStream(this.bytes(response));
+        System.IO.Compression.ZipArchive zip = new System.IO.Compression.ZipArchive(stream, System.IO.Compression.ZipArchiveMode::Read);
+        System.IO.StreamReader reader = new System.IO.StreamReader(zip.GetEntry('word/document.xml').Open());
+        str xml = reader.ReadToEnd();
+
+        reader.Dispose();
+        zip.Dispose();
+
+        this.assertEquals(true, strScan(xml, 'ENDMARKER', 1, strLen(xml)) > 0, 'Word keeps the end of the long name');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testWideTableKeepsEveryColumn</Name>
+				<Source><![CDATA[
+    // 21 filled columns: the table has all of them, and the PDF and Word file print every header and value.
+    [SysTestMethodAttribute]
+    public void testWideTableKeepsEveryColumn()
+    {
+        FCC_FinQueryRow row = this.row('V-1', 'Contoso', 100);
+
+        row.parmCustomerAccount('C-1');
+        row.parmCustomerName('Customer one');
+        row.parmInvoiceNumber('INV-1');
+        row.parmInvoiceDate('2026-01-01');
+        row.parmDueDate('2026-02-01');
+        row.parmDisputeStatus('None');
+        row.parmPurchaseOrderNumber('PO-1');
+        row.parmItemId('ITEM-1');
+        row.parmPackingSlipId('PS-1');
+        row.parmReceiptDate('2026-01-15');
+        row.parmBankAccountId('BANK-1');
+        row.parmBankName('Wide bank');
+        row.parmVoucher('VOU-1');
+        row.parmTransactionDate('2026-01-20');
+        row.parmPaymentMethod('CHECK');
+        row.parmPaymentReference('REF-LAST');
+        row.parmLineAmount(5);
+        row.parmUnitPrice(2.5);
+
+        FCC_FinQueryResponse response = this.response();
+        List rows = new List(Types::Class);
+
+        rows.addEnd(row);
+        response.parmRows(rows);
+        response.parmMatchedRowCount(1);
+
+        FCC_FinReportTable table = FCC_FinReportTable::fromRows(rows);
+
+        this.assertEquals(21, table.columnCount());
+
+        FCC_FinQueryRequest request = new FCC_FinQueryRequest();
+
+        request.parmOutputFormat('Pdf');
+        FCC_FinReportFile::attach(request, response);
+
+        System.String pdf = System.Text.Encoding::GetEncoding('iso-8859-1').GetString(this.bytes(response));
+
+        this.assertEquals(true, pdf.IndexOf('REF-LAST', System.StringComparison::Ordinal) >= 0, 'PDF prints the last text column');
+        this.assertEquals(true, pdf.IndexOf('Wide bank', System.StringComparison::Ordinal) >= 0, 'PDF prints a middle column');
+        this.assertEquals(true, pdf.IndexOf('ITEM-1', System.StringComparison::Ordinal) >= 0, 'PDF prints a column beyond the first twelve');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
 				<Name>testServicePagesBeyondTop</Name>
 				<Source><![CDATA[
     // A page size of 3 still gives a file with every row: the service reads the pages.

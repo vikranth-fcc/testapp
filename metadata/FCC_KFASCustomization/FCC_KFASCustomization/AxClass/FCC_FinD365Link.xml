@@ -53,6 +53,7 @@ internal final class FCC_FinD365Link
             case 'AR.CustomerReceipts':
                 return menuItemDisplayStr(CustTrans);
             case 'AR.CustomerInvoices':
+            case 'SD.SalesAnalysis':
                 return menuItemDisplayStr(CustInvoiceJournal);
             case 'SD.SalesOrders':
                 return menuItemDisplayStr(SalesTableListPage);

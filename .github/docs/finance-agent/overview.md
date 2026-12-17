@@ -186,7 +186,7 @@ Development environment, test company `USMF`.
 | Agent: other company and write request refused; off-topic not answered | Passed | 2026-11-29 |
 | Aging and the rebuilt service, live | Confirmed by the author; results not captured | 2026-11-30 |
 | X++ tests: service (31), assistant (5), payables query (11), receivables query (7), close status (4), pass-through (1) | 59 of 59 passed | 2026-12-01 |
-| API unit tests, including connector contract checks | 176 of 176 passed | 2026-12-03 |
+| API unit tests, including connector contract checks | 283 of 283 passed (176 of 176 on 2026-12-03) | 2026-12-16 |
 | Request log record of a real agent call | Recorded for real Finance agent calls ([agent operations](../services/agent-operations.md#2-what-is-tracked)); content not reviewed | 2026-12-08 |
 | Agent with the [combined instructions](instructions.md) | **Not run** | |
 | Paging beyond one page, timeouts, failures | Not run | |

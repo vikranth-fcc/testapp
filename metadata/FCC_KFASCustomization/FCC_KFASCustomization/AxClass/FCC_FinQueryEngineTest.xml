@@ -423,6 +423,9 @@ internal final class FCC_FinQueryEngineTest extends SysTestCase
 
         this.sample();
 
+        // Roles are removed only inside the test transaction, which tearDown rolls back.
+        this.assertTrue(appl.ttsLevel() > 0, 'Role removal needs the open test transaction.');
+
         while select forupdate securityUserRole
             where securityUserRole.User == curUserId()
         {

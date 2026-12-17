@@ -11,6 +11,23 @@
         "SalesOrder"
       ],
       "basis": "Sales orders of type Sales created (UTC) from the from-date (all when empty) to the as-of date, in every order currency. The amount of an order is the sum of its lines that are not cancelled, excluding tax, in the order currency. The total is added up only for orders in the requested currency; orders in other currencies are counted, listed, and reported as not added. Quotations and returned orders are not included. Not an invoicing or revenue report. Draft definitions that no finance owner has approved."
+    },
+    {
+      "id": "SD.SalesAnalysis",
+      "version": 1,
+      "status": "Draft",
+      "grain": "One year, month, customer, item, customer and item, financial dimension value, or company",
+      "source": "CustInvoiceJour with CustInvoiceTrans, and ProjInvoiceJour with its line tables; cost from InventTrans",
+      "groupings": [
+        "Year",
+        "Period",
+        "Customer",
+        "Item",
+        "CustomerItem",
+        "Dimension",
+        "Company"
+      ],
+      "basis": "The financial year is January to December. Posted sales order invoices and project invoices, with their credit notes, dated from the from-date (all history when empty) to the as-of date. Revenue is the line amount in the accounting currency of the company, without tax, header charges, and header discounts. Cost is the posted and adjusted cost of invoiced stock; it can change at inventory close. Project hours, expenses, fees, and on-account lines have no cost here: they are shown as uncosted revenue and left out of the gross profit and margin. Free text invoices are not included. Quantities are in the sales unit and are not converted. Intercompany revenue is included and also shown separately. Years and months come newest first. CustomerItem gives the leading item of each customer, or every item of one customer when one is asked for. Dimension takes up to four dimension names, each with its own rows. A company comparison reads no cost unless it ranks by gross profit (CostNotRead). A row without costed revenue has no margin (NoMargin). Draft definitions that no finance owner has approved."
     }
   ],
   "metrics": [
@@ -29,6 +46,30 @@
       "dataset": "SD.SalesOrders",
       "unit": "TransactionCurrency",
       "definition": "Sum of the line amounts of the sales orders created in the window, for orders in the requested currency."
+    },
+    {
+      "id": "SD.SalesRevenue",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "SD.SalesAnalysis",
+      "unit": "AccountingCurrency",
+      "definition": "Sum of the line amounts of posted sales order invoices and project invoices in the window."
+    },
+    {
+      "id": "SD.SalesCost",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "SD.SalesAnalysis",
+      "unit": "AccountingCurrency",
+      "definition": "Posted plus adjusted cost of the stock movements of those invoice lines."
+    },
+    {
+      "id": "SD.GrossProfit",
+      "version": 1,
+      "status": "Draft",
+      "dataset": "SD.SalesAnalysis",
+      "unit": "AccountingCurrency",
+      "definition": "Sales revenue with a cost, less that cost."
     }
   ]
 }

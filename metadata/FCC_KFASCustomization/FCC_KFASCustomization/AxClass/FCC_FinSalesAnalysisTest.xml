@@ -1,0 +1,469 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_FinSalesAnalysisTest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Posted sales analysis: revenue, cost and gross profit, items, customers, dimensions, comparison,
+/// company grouping, request checks, and the role.
+/// </summary>
+/// <remarks>
+/// The invoices are dated in 1901 so that no company data falls in the window. Each test runs in a
+/// transaction that is always rolled back. Run as a system administrator.
+/// </remarks>
+[SysTestCaseDataDependencyAttribute('USMF')]
+internal final class FCC_FinSalesAnalysisTest extends SysTestCase
+{
+    private const str Company = 'USMF';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>setUp</Name>
+				<Source><![CDATA[
+    public void setUp()
+    {
+        super();
+        ttsbegin;
+        this.grantRole();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>grantRole</Name>
+				<Source><![CDATA[
+    // Without organization conditions the assignment covers every company.
+    private void grantRole()
+    {
+        SecurityRole        role;
+        SecurityUserRole    userRole;
+
+        select firstonly RecId from role
+            where role.AotName == roleStr(FCC_FinSalesAnalysisReader);
+
+        this.assertNotEqual(0, role.RecId);
+
+        select firstonly RecId from userRole
+            where userRole.User         == curUserId()
+               && userRole.SecurityRole == role.RecId;
+
+        if (!userRole.RecId)
+        {
+            userRole.User             = curUserId();
+            userRole.SecurityRole     = role.RecId;
+            userRole.AssignmentStatus = RoleAssignmentStatus::Enabled;
+            userRole.doInsert();
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>tearDown</Name>
+				<Source><![CDATA[
+    public void tearDown()
+    {
+        ttsabort;
+        super();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>invoice</Name>
+				<Source><![CDATA[
+    // One invoice line with its stock movement; a negative cost amount is an issue, as inventory books it.
+    private void invoice(str _invoice, str _customer, str _item, TransDate _date, real _revenue,
+        real _cost, real _quantity = 1, str _intercompany = '')
+    {
+        changecompany (Company)
+        {
+            CustInvoiceJour     journal;
+            CustInvoiceTrans    line;
+            InventTransOrigin   origin;
+            InventTrans         inventTrans;
+
+            journal.InvoiceAccount        = _customer;
+            journal.OrderAccount          = _customer;
+            journal.SalesId               = _invoice;
+            journal.InvoiceId             = _invoice;
+            journal.InvoiceDate           = _date;
+            journal.LedgerVoucher         = _invoice;
+            journal.InterCompanyCompanyId = _intercompany;
+            Common journalRecord = journal;
+            journalRecord.doInsert();
+
+            line.SalesId       = _invoice;
+            line.InvoiceId     = _invoice;
+            line.InvoiceDate   = _date;
+            line.LineNum       = 1;
+            line.ItemId        = _item;
+            line.InventTransId = _invoice + '-1';
+            line.Qty           = _quantity;
+            line.SalesUnit     = 'ea';
+            line.LineAmountMST = _revenue;
+            Common lineRecord = line;
+            lineRecord.doInsert();
+
+            origin.InventTransId = _invoice + '-1';
+            origin.ItemId        = _item;
+            Common originRecord = origin;
+            originRecord.doInsert();
+
+            inventTrans.InventTransOrigin = origin.RecId;
+            inventTrans.ItemId            = _item;
+            inventTrans.InvoiceId         = _invoice;
+            inventTrans.DateFinancial     = _date;
+            inventTrans.CostAmountPosted  = -_cost;
+            Common inventRecord = inventTrans;
+            inventRecord.doInsert();
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>sampleData</Name>
+				<Source><![CDATA[
+    private void sampleData()
+    {
+        this.invoice('ZZS1', 'ZZC1', 'ZZI1', mkDate(5, 1, 1901), 100, 60, 2);
+        this.invoice('ZZS2', 'ZZC1', 'ZZI2', mkDate(6, 1, 1901), 300, 100, 1);
+        this.invoice('ZZS3', 'ZZC2', 'ZZI1', mkDate(7, 2, 1901), 50, 30, 9, 'demf');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>request</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRequest request(str _groupBy)
+    {
+        FCC_FinQueryRequest request = new FCC_FinQueryRequest();
+
+        request.parmDatasetId('SD.SalesAnalysis');
+        request.parmGroupBy(_groupBy);
+        request.parmDataAreaId(Company);
+        request.parmFromDate('1901-01-01');
+        request.parmAsOfDate('1901-12-31');
+        request.parmTop(100);
+
+        return request;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>query</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryResponse query(FCC_FinQueryRequest _request, str _errorCode = '')
+    {
+        FCC_FinQueryResponse response = new FCC_FinIntelligenceService().runFinancialQuery(_request);
+
+        this.assertEquals(_errorCode, response.parmErrorCode());
+
+        return response;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>rowAt</Name>
+				<Source><![CDATA[
+    private FCC_FinQueryRow rowAt(List _rows, int _position)
+    {
+        ListEnumerator rows = _rows.getEnumerator();
+
+        for (int i = 1; i <= _position; i++)
+        {
+            this.assertTrue(rows.moveNext());
+        }
+
+        return rows.current();
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testCustomersAndTotals</Name>
+				<Source><![CDATA[
+    public void testCustomersAndTotals()
+    {
+        this.sampleData();
+
+        FCC_FinQueryResponse response = this.query(this.request('Customer'));
+        FCC_FinQueryRow first = this.rowAt(response.parmRows(), 1);
+        FCC_FinQueryRow total = this.rowAt(response.parmTotals(), 1);
+
+        this.assertEquals(2, response.parmRows().elements());
+        this.assertEquals('ZZC1', first.parmCustomerAccount());
+        this.assertEquals(400.0, first.parmLineAmount());
+        this.assertEquals(160.0, first.parmCostAmount());
+        this.assertEquals(240.0, first.parmGrossProfit());
+        this.assertEquals(60.0, first.parmMarginPercent());
+        this.assertEquals(2, first.parmTransactionCount());
+        this.assertEquals(450.0, total.parmLineAmount());
+        this.assertEquals(190.0, total.parmCostAmount());
+        this.assertEquals(50.0, total.parmIntercompanyAmount());
+        this.assertEquals(3, total.parmTransactionCount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testItemsByQuantityAndRevenue</Name>
+				<Source><![CDATA[
+    public void testItemsByQuantityAndRevenue()
+    {
+        this.sampleData();
+
+        FCC_FinQueryRequest request = this.request('Item');
+        this.assertEquals('ZZI2', this.rowAt(this.query(request).parmRows(), 1).parmItemId());
+
+        request.parmRankBy('Quantity');
+        FCC_FinQueryRow first = this.rowAt(this.query(request).parmRows(), 1);
+
+        this.assertEquals('ZZI1', first.parmItemId());
+        this.assertEquals(11.0, first.parmQuantity());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testCustomerItemAndMonth</Name>
+				<Source><![CDATA[
+    public void testCustomerItemAndMonth()
+    {
+        this.sampleData();
+
+        // Without a customer: each customer's leading item, so one row per customer.
+        FCC_FinQueryResponse response = this.query(this.request('CustomerItem'));
+
+        this.assertEquals(2, response.parmRows().elements());
+        this.assertEquals('ZZI2', this.rowAt(response.parmRows(), 1).parmItemId());
+        this.assertEquals('ZZC2', this.rowAt(response.parmRows(), 2).parmCustomerAccount());
+        this.assertEquals(1, this.rowAt(response.parmRows(), 2).parmRank());
+
+        // One customer: all its items.
+        FCC_FinQueryRequest request = this.request('CustomerItem');
+        List customers = new List(Types::String);
+        customers.addEnd('ZZC1');
+        request.parmCustomerAccounts(customers);
+        this.assertEquals(2, this.query(request).parmRows().elements());
+
+        // Newest month first.
+        response = this.query(this.request('Period'));
+
+        this.assertEquals(2, response.parmRows().elements());
+        this.assertEquals(50.0, this.rowAt(response.parmRows(), 1).parmLineAmount());
+        this.assertEquals(400.0, this.rowAt(response.parmRows(), 2).parmLineAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testComparison</Name>
+				<Source><![CDATA[
+    public void testComparison()
+    {
+        this.sampleData();
+
+        FCC_FinQueryRequest request = this.request('Customer');
+        request.parmFromDate('1901-02-01');
+        request.parmCompareFromDate('1901-01-01');
+        request.parmCompareAsOfDate('1901-01-31');
+        FCC_FinQueryRow total = this.rowAt(this.query(request).parmTotals(), 1);
+
+        this.assertEquals(50.0, total.parmLineAmount());
+        this.assertEquals(400.0, total.parmPreviousAmount());
+        this.assertEquals(-350.0, total.parmChangeAmount());
+        this.assertEquals(-87.5, total.parmChangePercent());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testDimensions</Name>
+				<Source><![CDATA[
+    // Lines without a dimension stay visible as their own group, and nothing is lost from the total.
+    public void testDimensions()
+    {
+        this.sampleData();
+
+        FCC_FinQueryRequest request = this.request('Dimension');
+        this.query(request, 'INVALID_PARAMETER');
+
+        request.parmDimensionName('NoSuchDimension');
+        this.query(request, 'DIMENSION_NOT_FOUND');
+
+        request.parmDimensionName('Department');
+        FCC_FinQueryResponse response = this.query(request);
+
+        this.assertEquals(1, response.parmRows().elements());
+        this.assertEquals(450.0, this.rowAt(response.parmRows(), 1).parmLineAmount());
+
+        // Two dimensions in one call: each gives its own rows, and the total counts every line once.
+        request.parmDimensionName('Department, BusinessUnit');
+        response = this.query(request);
+
+        this.assertEquals(2, response.parmRows().elements());
+        this.assertEquals('Department', this.rowAt(response.parmRows(), 1).parmDimensionName());
+        this.assertEquals('BusinessUnit', this.rowAt(response.parmRows(), 2).parmDimensionName());
+        this.assertEquals(450.0, this.rowAt(response.parmRows(), 2).parmLineAmount());
+        this.assertEquals(450.0, this.rowAt(response.parmTotals(), 1).parmLineAmount());
+
+        request.parmDimensionName('Department, Department');
+        this.query(request, 'INVALID_PARAMETER');
+        request.parmDimensionName('A, B, C, D, E');
+        this.query(request, 'INVALID_PARAMETER');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testProjectInvoice</Name>
+				<Source><![CDATA[
+    // A project invoice with an hour line adds revenue but no profit.
+    public void testProjectInvoice()
+    {
+        this.sampleData();
+
+        changecompany (Company)
+        {
+            ProjInvoiceJour journal;
+            ProjInvoiceEmpl hours;
+
+            journal.ProjInvoiceId = 'ZZP1';
+            journal.InvoiceDate   = mkDate(8, 1, 1901);
+            journal.OrderAccount  = 'ZZC1';
+            journal.CurrencyId    = Ledger::accountingCurrency(CompanyInfo::current());
+            Common journalRecord = journal;
+            journalRecord.doInsert();
+
+            hours.ProjInvoiceId = 'ZZP1';
+            hours.InvoiceDate   = mkDate(8, 1, 1901);
+            hours.LineAmount    = 500;
+            Common hourRecord = hours;
+            hourRecord.doInsert();
+        }
+
+        FCC_FinQueryRow total = this.rowAt(this.query(this.request('Customer')).parmTotals(), 1);
+
+        this.assertEquals(950.0, total.parmLineAmount());
+        this.assertEquals(500.0, total.parmProjectRevenue());
+        this.assertEquals(500.0, total.parmUncostedRevenue());
+        this.assertEquals(260.0, total.parmGrossProfit());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testAllHistory</Name>
+				<Source><![CDATA[
+    public void testAllHistory()
+    {
+        this.sampleData();
+
+        FCC_FinQueryRequest request = this.request('Year');
+        request.parmFromDate('');
+
+        this.assertEquals(450.0, this.rowAt(this.query(request).parmTotals(), 1).parmLineAmount());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testCompany</Name>
+				<Source><![CDATA[
+    public void testCompany()
+    {
+        this.sampleData();
+
+        FCC_FinQueryRequest request = this.request('Company');
+        this.query(request, 'INVALID_PARAMETER');
+
+        request.parmReportingCurrencyCode(Ledger::accountingCurrency(CompanyInfo::findDataArea(Company).RecId));
+        FCC_FinQueryResponse response = this.query(request);
+        boolean found;
+        ListEnumerator rows = response.parmRows().getEnumerator();
+
+        while (rows.moveNext())
+        {
+            FCC_FinQueryRow row = rows.current();
+
+            if (strLwr(row.parmCompanyId()) == strLwr(Company))
+            {
+                found = true;
+                this.assertEquals(450.0, row.parmLineAmount());
+                // A company comparison reads no cost unless it ranks by gross profit.
+                this.assertEquals(0.0, row.parmCostAmount());
+                this.assertTrue(strScan(row.parmFlags(), 'CostNotRead', 1, strLen(row.parmFlags())) > 0);
+            }
+        }
+
+        this.assertTrue(found);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testNoMargin</Name>
+				<Source><![CDATA[
+    // Cost without revenue has no margin: the row says so instead of showing 0.
+    public void testNoMargin()
+    {
+        this.sampleData();
+        this.invoice('ZZS4', 'ZZC3', 'ZZI1', mkDate(8, 1, 1901), 0, 10);
+
+        FCC_FinQueryRow last = this.rowAt(this.query(this.request('Customer')).parmRows(), 3);
+
+        this.assertEquals('ZZC3', last.parmCustomerAccount());
+        this.assertTrue(strScan(last.parmFlags(), 'NoMargin', 1, strLen(last.parmFlags())) > 0);
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testRequestChecks</Name>
+				<Source><![CDATA[
+    public void testRequestChecks()
+    {
+        FCC_FinQueryRequest request = this.request('Customer');
+        request.parmFromDate('not-a-date');
+        this.query(request, 'INVALID_PARAMETER');
+
+        request = this.request('Customer');
+        request.parmRankBy('Quantity');
+        this.query(request, 'INVALID_PARAMETER');
+
+        request = this.request('Period');
+        request.parmCompareFromDate('1900-01-01');
+        request.parmCompareAsOfDate('1900-12-31');
+        this.query(request, 'INVALID_PARAMETER');
+
+        request = this.request('Customer');
+        request.parmBalanceType('Credit');
+        this.query(request, 'INVALID_PARAMETER');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testRoleIsInstalled</Name>
+				<Source><![CDATA[
+    public void testRoleIsInstalled()
+    {
+        SecurityRole role;
+
+        select firstonly RecId from role
+            where role.AotName == roleStr(FCC_FinSalesAnalysisReader);
+
+        this.assertNotEqual(0, role.RecId);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

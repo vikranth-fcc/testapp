@@ -597,6 +597,9 @@ internal final class FCC_FinanceAgentSecurityTest extends SysTestCase
 
         this.openInvoice('FAA', 10);
 
+        // Roles are removed only inside the test transaction, which tearDown rolls back.
+        this.assertTrue(appl.ttsLevel() > 0, 'Role removal needs the open test transaction.');
+
         while select forupdate securityUserRole
             where securityUserRole.User == curUserId()
         {
@@ -735,6 +738,9 @@ internal final class FCC_FinanceAgentSecurityTest extends SysTestCase
         this.assertEquals('INVALID_PARAMETER', this.aging([3651]).parmErrorCode());
         this.assertEquals('INVALID_PARAMETER', this.aging([1, 2, 3, 4, 5, 6, 7]).parmErrorCode());
 
+        // Roles are removed only inside the test transaction, which tearDown rolls back.
+        this.assertTrue(appl.ttsLevel() > 0, 'Role removal needs the open test transaction.');
+
         while select forupdate securityUserRole
             where securityUserRole.User == curUserId()
         {
@@ -774,6 +780,9 @@ internal final class FCC_FinanceAgentSecurityTest extends SysTestCase
         SecurityUserRole securityUserRole;
 
         this.openInvoice('FAA', 10);
+
+        // Roles are removed only inside the test transaction, which tearDown rolls back.
+        this.assertTrue(appl.ttsLevel() > 0, 'Role removal needs the open test transaction.');
 
         while select forupdate securityUserRole
             where securityUserRole.User == curUserId()

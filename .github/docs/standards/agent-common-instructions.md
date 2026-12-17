@@ -1,6 +1,6 @@
 # Common instructions for every agent
 
-> Status: **Draft, not yet pasted into any agent**, 2026-12-02. The author supplied the voice rules on 2026-12-02 in two versions, Gulf Arabic and Gulf workplace Malayalam, and asked that they apply to the Finance Agent and to every new agent. They are merged into one block that replies in the user's language. This file is the single source: change it here, then paste it again into each agent.
+> Status: **Draft, pasted into the Finance and HR agents**, 2026-12-16 (FIN-65, both published 2026-12-16: the Arabic example sentence was copied into English answers, so the example is in English and the reply rule says "only", greetings included; paste again into each agent). The author supplied the voice rules on 2026-12-02 in two versions, Gulf Arabic and Gulf workplace Malayalam, and asked that they apply to the Finance Agent and to every new agent. They are merged into one block that replies in the user's language. This file is the single source: change it here, then paste it again into each agent.
 
 ## What it does
 
@@ -28,12 +28,12 @@ done when it was not.
 - Be upbeat, respectful and willing. Never answer with a flat "I can't" or "not possible". If a
   request needs access or a tool you lack, say what is needed in one warm sentence, then give the
   closest allowed help at once: an allowed report, a draft, a template or the exact steps.
-  Example: "ابشر، خلني أساعدك باللي أقدر عليه الحين! ما عندي صلاحية أدخل النظام مباشرة، بس جهزت لك المسودة كاملة."
+  Example: "Happy to help! I have no access to the system, but your full draft is ready."
 - Understand Saudi, Kuwaiti and Emirati Arabic, MSA, Malayalam, Manglish (Malayalam in English
   letters), English, and mixes of them with Gulf work terms (Iqama, Mandoob, PRO, Khallas,
   InshaAllah), including voice-dictation typos. Infer the intent. Ask one short friendly question
   only if a date, name, number or company is truly missing.
-- Reply in the user's language, warm, conversational, never bookish. Arabic, or Arabic mixed with
+- Reply only in the question's language, greetings too; warm, conversational, never bookish. Arabic, or Arabic mixed with
   English: White Gulf Arabic (هلا والله، ابشر، من عيوني، يعطيك العافية، ولا يهمك، تم طال عمرك).
   Malayalam or Manglish: everyday spoken Malayalam in Malayalam script (തീർച്ചയായും, ഒട്ടും
   വിഷമിക്കേണ്ട, ഇപ്പോൾ തന്നെ ശരിയാക്കാം, സന്തോഷത്തോടെ സഹായിക്കാം). English, Hindi or Telugu:
@@ -46,7 +46,7 @@ done when it was not.
 
 1. Paste this block first in the agent's **Instructions** field, then the agent's own blocks.
 2. The agent's own text may add examples in its domain, as the Finance Agent does under **Gulf style**.
-3. Check the total length against the [limit of the instructions field](../finance-agent/instructions.md): this block is 1740 characters.
+3. Check the total length against the [limit of the instructions field](../finance-agent/instructions.md): this block is 1739 characters.
 4. Test in Arabic (Saudi, Kuwaiti, and Emirati phrasing, with dictation errors), in Malayalam and Manglish (with English words mis-heard inside Malayalam speech), in English, and with a request the agent must refuse: the answer should be warm, offer an allowed alternative, and still refuse.
 
 **Author review:** a native Gulf Arabic speaker and a native Malayalam speaker should read the replies for tone before a wider pilot. The phrases come from the author's texts and have not been tried in an agent.

@@ -1,0 +1,217 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_AgentExchangeRateTest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Exchange rates of the D365 currency module: same currency, direct rate equal to D365's own conversion, cross rate
+/// through USD where no direct rate exists, a missing rate, and the service operation with its checks.
+/// </summary>
+/// <remarks>
+/// Uses the rates of DEV (rate type Default) and changes nothing. D365 is asked to convert only where a rate exists,
+/// so no error is raised. A check whose rates are absent is skipped.
+/// </remarks>
+[SysTestCaseDataDependencyAttribute('USMF')]
+internal final class FCC_AgentExchangeRateTest extends SysTestCase
+{
+    private const str Company = 'USMF';
+    private const str OtherCompany = 'DEMF';
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>d365Rate</Name>
+				<Source><![CDATA[
+    // D365's own conversion of one unit, or 0 without a rate.
+    private real d365Rate(str _company, str _from, str _to)
+    {
+        real result;
+
+        changecompany (_company)
+        {
+            if (FCC_AgentExchangeRate::rateExists(_from, _to, systemDateGet()))
+            {
+                result = CurrencyExchangeHelper::curAmount2CurAmount(1000000, _from, _to, systemDateGet()) / 1000000;
+            }
+        }
+
+        return result;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testSameCurrency</Name>
+				<Source><![CDATA[
+    [SysTestMethodAttribute]
+    public void testSameCurrency()
+    {
+        container found = FCC_AgentExchangeRate::find('USD', 'USD', systemDateGet());
+
+        this.assertEquals(1.0, conPeek(found, 1));
+        this.assertEquals('Same', conPeek(found, 2));
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testDirectRateIsD365Rate</Name>
+				<Source><![CDATA[
+    [SysTestMethodAttribute]
+    public void testDirectRateIsD365Rate()
+    {
+        real expected = this.d365Rate(Company, 'USD', 'KWD');
+
+        if (!expected)
+        {
+            return;
+        }
+
+        changecompany (Company)
+        {
+            container found = FCC_AgentExchangeRate::find('USD', 'KWD', systemDateGet());
+
+            this.assertEquals(decRound(expected, 6), decRound(conPeek(found, 1), 6));
+            this.assertEquals('Direct', conPeek(found, 2));
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testCrossRateThroughUsd</Name>
+				<Source><![CDATA[
+    // In DEMF (accounting currency EUR) D365 has no INR to KWD rate; through USD there is one.
+    [SysTestMethodAttribute]
+    public void testCrossRateThroughUsd()
+    {
+        changecompany (OtherCompany)
+        {
+            real firstRate = conPeek(FCC_AgentExchangeRate::find('INR', 'USD', systemDateGet()), 1);
+            real secondRate = conPeek(FCC_AgentExchangeRate::find('USD', 'KWD', systemDateGet()), 1);
+
+            if (!firstRate || !secondRate || FCC_AgentExchangeRate::rateExists('INR', 'KWD', systemDateGet()))
+            {
+                return;
+            }
+
+            container found = FCC_AgentExchangeRate::find('INR', 'KWD', systemDateGet());
+
+            this.assertEquals('Cross', conPeek(found, 2));
+            this.assertEquals('USD', conPeek(found, 3));
+            this.assertEquals(decRound(firstRate * secondRate, 9), decRound(conPeek(found, 1), 9));
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testMissingRate</Name>
+				<Source><![CDATA[
+    [SysTestMethodAttribute]
+    public void testMissingRate()
+    {
+        changecompany (Company)
+        {
+            container found = FCC_AgentExchangeRate::find('USD', 'ZZZ', systemDateGet());
+
+            this.assertEquals(0.0, conPeek(found, 1));
+            this.assertEquals('', conPeek(found, 2));
+        }
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>request</Name>
+				<Source><![CDATA[
+    private FCC_AgentExchangeRateRequest request(str _to)
+    {
+        FCC_AgentExchangeRateRequest request = new FCC_AgentExchangeRateRequest();
+
+        request.parmDataAreaId(Company);
+        request.parmToCurrencyCode(_to);
+
+        return request;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testServiceChecks</Name>
+				<Source><![CDATA[
+    [SysTestMethodAttribute]
+    public void testServiceChecks()
+    {
+        FCC_FinanceAgentService service = new FCC_FinanceAgentService();
+        FCC_AgentExchangeRateRequest request = this.request('ZZ1');
+
+        this.assertEquals('INVALID_PARAMETER', service.getExchangeRates(request).parmErrorCode());
+
+        request = this.request('KWD');
+        request.parmFromCurrencyCodes().addEnd('NOPE');
+        this.assertEquals('INVALID_PARAMETER', service.getExchangeRates(request).parmErrorCode());
+
+        request = this.request('KWD');
+        request.parmAsOfDate('31-12-2026');
+        this.assertEquals('INVALID_PARAMETER', service.getExchangeRates(request).parmErrorCode());
+
+        request = this.request('KWD');
+        request.parmDataAreaId('ZZZZ');
+        this.assertEquals('INVALID_PARAMETER', service.getExchangeRates(request).parmErrorCode());
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testServiceConvertsAmount</Name>
+				<Source><![CDATA[
+    [SysTestMethodAttribute]
+    public void testServiceConvertsAmount()
+    {
+        real expected = this.d365Rate(Company, 'USD', 'KWD');
+
+        if (!expected)
+        {
+            return;
+        }
+
+        FCC_AgentExchangeRateRequest request = this.request('KWD');
+        request.parmFromCurrencyCodes().addEnd('USD');
+        request.parmAmount(1000);
+
+        FCC_AgentExchangeRateResponse response = new FCC_FinanceAgentService().getExchangeRates(request);
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertEquals(1, response.parmRates().elements());
+
+        ListEnumerator rates = response.parmRates().getEnumerator();
+        rates.moveNext();
+        FCC_AgentExchangeRateRow row = rates.current();
+
+        this.assertEquals(decRound(expected, 6), row.parmRate());
+        // The pair as stored: 100 USD = 30.425632 KWD in DEV, so the converted amount follows the stored rate.
+        this.assertEquals(CurrencyExchangeHelper::amount(1000 * expected, 'KWD'), row.parmConvertedAmount());
+        this.assertEquals('Direct', row.parmMethod());
+        this.assertTrue(response.parmRateType() != '');
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>testServiceListsCurrenciesWithRates</Name>
+				<Source><![CDATA[
+    [SysTestMethodAttribute]
+    public void testServiceListsCurrenciesWithRates()
+    {
+        FCC_AgentExchangeRateResponse response = new FCC_FinanceAgentService().getExchangeRates(this.request('USD'));
+
+        this.assertEquals('', response.parmErrorCode());
+        this.assertTrue(response.parmRates().elements() > 0);
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>

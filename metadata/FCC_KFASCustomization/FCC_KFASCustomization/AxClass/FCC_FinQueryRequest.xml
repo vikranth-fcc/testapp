@@ -49,6 +49,8 @@ public final class FCC_FinQueryRequest
     int minimumAgeDays;
     str bookId;
     str assetGroup;
+    str rankBy;
+    str dimensionName;
 }
 ]]></Declaration>
 		<Methods>
@@ -629,6 +631,36 @@ public final class FCC_FinQueryRequest
     {
         assetGroup = System.String::IsNullOrEmpty(_assetGroup) ? '' : _assetGroup;
         return assetGroup;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmRankBy</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sales analysis ranking: Revenue (default), Quantity, GrossProfit, or Invoices.
+    /// </summary>
+    [DataMember('rankBy')]
+    public str parmRankBy(str _rankBy = rankBy)
+    {
+        rankBy = System.String::IsNullOrEmpty(_rankBy) ? '' : _rankBy;
+        return rankBy;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmDimensionName</Name>
+				<Source><![CDATA[
+    /// <summary>
+    /// Sales analysis: the financial dimension to group by.
+    /// </summary>
+    [DataMember('dimensionName')]
+    public str parmDimensionName(str _dimensionName = dimensionName)
+    {
+        dimensionName = System.String::IsNullOrEmpty(_dimensionName) ? '' : _dimensionName;
+        return dimensionName;
     }
 
 ]]></Source>

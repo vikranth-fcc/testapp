@@ -1,0 +1,92 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<AxClass xmlns:i="http://www.w3.org/2001/XMLSchema-instance">
+	<Name>FCC_AgentExchangeRateRequest</Name>
+	<SourceCode>
+		<Declaration><![CDATA[
+/// <summary>
+/// Input of the exchange rate inquiry that every agent offers: one company (its rate type is used), the target
+/// currency, the source currencies (empty: every currency with a rate in that rate type), the date, and an optional
+/// amount to convert.
+/// </summary>
+[DataContractAttribute]
+public final class FCC_AgentExchangeRateRequest
+{
+    str     dataAreaId;
+    str     toCurrencyCode;
+    List    fromCurrencyCodes;
+    str     asOfDate;
+    real    amount;
+}
+]]></Declaration>
+		<Methods>
+			<Method>
+				<Name>parmDataAreaId</Name>
+				<Source><![CDATA[
+    [DataMember('dataAreaId')]
+    public str parmDataAreaId(str _dataAreaId = dataAreaId)
+    {
+        dataAreaId = _dataAreaId;
+        return dataAreaId;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmToCurrencyCode</Name>
+				<Source><![CDATA[
+    [DataMember('toCurrencyCode')]
+    public str parmToCurrencyCode(str _toCurrencyCode = toCurrencyCode)
+    {
+        toCurrencyCode = _toCurrencyCode;
+        return toCurrencyCode;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmFromCurrencyCodes</Name>
+				<Source><![CDATA[
+    [DataMember('fromCurrencyCodes'),
+        AifCollectionType('_fromCurrencyCodes', Types::String),
+        AifCollectionType('return', Types::String)]
+    public List parmFromCurrencyCodes(List _fromCurrencyCodes = fromCurrencyCodes)
+    {
+        fromCurrencyCodes = _fromCurrencyCodes;
+
+        if (!fromCurrencyCodes)
+        {
+            fromCurrencyCodes = new List(Types::String);
+        }
+
+        return fromCurrencyCodes;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAsOfDate</Name>
+				<Source><![CDATA[
+    [DataMember('asOfDate')]
+    public str parmAsOfDate(str _asOfDate = asOfDate)
+    {
+        asOfDate = _asOfDate;
+        return asOfDate;
+    }
+
+]]></Source>
+			</Method>
+			<Method>
+				<Name>parmAmount</Name>
+				<Source><![CDATA[
+    [DataMember('amount')]
+    public real parmAmount(real _amount = amount)
+    {
+        amount = _amount;
+        return amount;
+    }
+
+]]></Source>
+			</Method>
+		</Methods>
+	</SourceCode>
+</AxClass>
